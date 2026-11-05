@@ -1,8 +1,8 @@
 # TOMMI.exe — THE UNWRITTEN NAME
 
-**Game design document + sceneggiatura implementabile · Versione 1.0**  
+**Game design document + sceneggiatura implementabile · Versione 1.1 (adattata alla console reale)**  
 **Genere:** mystery adventure 2D, dark comedy, puzzle, companion  
-**Piattaforma:** ESP32-S3 con PSRAM, display TFT, D-pad, A/B  
+**Piattaforma:** ESP32-32E con display 4" 480×320 integrato (E32R40T, niente PSRAM), 7 tasti meccanici (D-pad, A, B, MENU), touch resistivo con pennino, speaker  
 **Durata obiettivo:** 30–45 minuti  
 **Lingua dialoghi:** inglese semplice con espressioni italiane caratteristiche di Bia  
 **Stato:** storia completa, contenuti personalizzabili segnalati in appendice
@@ -25,7 +25,16 @@
 - I dialoghi sono in inglese, tranne le espressioni ricorrenti di Bia; testi di interfaccia in inglese.
 - Ogni enigma ha un suggerimento Bia e una soluzione esplicita. Nessun fallimento blocca il gioco definitivamente.
 
-**Controlli:** D-pad per muoversi o scegliere; A per interagire/confermare; B per annullare o aprire inventario; pressione lunga B per menu. Il nome finale si inserisce tramite tastiera su schermo navigabile col D-pad. Limite suggerito: 10 caratteri, con lettere, numeri, spazio e backspace; conferma separata per evitare errori.
+**Controlli:** D-pad per muoversi o scegliere; A per interagire/confermare; B per annullare o aprire inventario; MENU (tasto dedicato) per il menu. Il touch con pennino è facoltativo e serve solo per momenti speciali: il gioco deve essere sempre completabile solo con i tasti. Il nome finale si inserisce tramite tastiera su schermo navigabile col D-pad (oppure toccando i tasti col pennino). Limite suggerito: 10 caratteri, con lettere, numeri, spazio e backspace; conferma separata per evitare errori.
+
+**Vincoli della console (da rispettare in tutte le scene):**
+- **Risoluzione del gioco 240×160**, ingrandita 2× sul display 480×320. Tile da 16×16 px: una schermata mostra 15×10 tile.
+- **Niente PSRAM:** circa 300 KB di RAM. Un solo buffer di schermo da 240×160; sprite e tileset letti direttamente dalla flash.
+- **Fluidità:** 15–25 fps aggiornando lo schermo intero. Va bene per esplorazione e dialoghi; niente effetti che richiedono 60 fps.
+- **Flash da 4 MB:** codice e asset devono stare in circa 3 MB. Niente microSD, perché i suoi pin sono usati dai tasti.
+- **Audio:** DAC a 8 bit mono sullo speaker integrato. Effetti brevi e musica chiptune semplice, niente audio di alta qualità.
+- **Testo:** font pixel da 8 px di altezza (16 px reali sullo schermo). Al massimo circa 28 caratteri per riga e 3 righe per box di dialogo.
+- **LED RGB sulla scheda:** utilizzabile per piccoli effetti (es. viola quando compare Bia, rosso nel momento del reveal).
 
 **Mappa complessiva:** BOOT → HUB (porta con tre sigilli) → LIBRARY OF NAMES → CLOCK THAT FORGOT (Zurigo) → THE OBSERVER → HUB / PORTA → REVEAL → NAME THE CAT → BIRTHDAY → COMPANION.
 
@@ -118,7 +127,7 @@ Questo è il primo indizio onesto: il sistema riconosce già Tommi, ma la *subje
 
 ## 3. HUB — “THE ROOM BETWEEN”
 
-**Layout minimo:** stanza 12×8 tile, porta al nord, tre accessi laterali che si sbloccano in sequenza, specchio e terminale. Il gatto segue il giocatore o compare accanto ai punti interattivi.
+**Layout minimo:** stanza 12×8 tile (entra in una sola schermata da 15×10, senza scorrimento), porta al nord, tre accessi laterali che si sbloccano in sequenza, specchio e terminale. Il gatto segue il giocatore o compare accanto ai punti interattivi.
 
 **Primo incontro con Bia:** Bia è seduta su una panchina in una stanza impossibilmente tranquilla, appena oltre la prima soglia.
 
@@ -512,7 +521,7 @@ CAT: ...I suppose that's fair.
 
 ## 9. NAME THE CAT — Scena interattiva fondamentale
 
-**Interfaccia:** titolo `GIVE YOUR COMPANION A NAME`. Sotto, occhi animati e campo testo. Tastiera virtuale 6×N navigabile con D-pad, A seleziona, B cancella; tasto `DONE`. Lunghezza 1–10 caratteri dopo trim; lettere e numeri, spazio interno facoltativo. Nessun nome imposto, suggerito o canonico.
+**Interfaccia:** titolo `GIVE YOUR COMPANION A NAME`. Sotto, occhi animati e campo testo. Tastiera virtuale 6×N navigabile con D-pad, A seleziona, B cancella; tasto `DONE`. A 240×160 i tasti sono di circa 14×14 px; è possibile anche toccarli col pennino. Lunghezza 1–10 caratteri dopo trim; lettere e numeri, spazio interno facoltativo. Nessun nome imposto, suggerito o canonico.
 
 **Preview dinamica:**
 ```text
@@ -596,8 +605,10 @@ CAT_NAME: Guess we're roommates now.
 
 **Interazioni:**
 - **A breve:** il gatto guarda verso il pulsante, poi reagisce con occhi felici o curiosi.
-- **B breve:** apre menu `TALK / BIA / MEMORIES / SETTINGS / REPLAY`.
-- **Inattività:** occhi lenti → sonno → risveglio al pulsante.
+- **B breve:** il gatto chiude gli occhi soddisfatto per un attimo; nei menu torna indietro.
+- **MENU:** apre il menu `TALK / BIA / MEMORIES / SETTINGS / REPLAY`.
+- **Tocco sugli occhi (pennino):** carezza → stato `HAPPY`. Facoltativo.
+- **Inattività:** occhi lenti → sonno → risveglio al pulsante. Durante il sonno si può abbassare la retroilluminazione per non stancare il display.
 - **BIA:** `ASK FOR A KISS` → compare un cuore e una mini battuta di Bia. Nessuna connessione al PC necessaria.
 - **MEMORIES:** visualizza il disegno di Zurigo e i tre frammenti raccolti.
 - **REPLAY:** avvia una nuova partita mantenendo il nome e lo sblocco del companion; conferma esplicita. Il replay non deve cancellare il companion.
@@ -656,11 +667,11 @@ CAT_NAME: Guess we're roommates now.
 }
 ```
 
-**Regole di salvataggio:** salvare a ogni sigillo, raccolta disegno, scelta del nome e completamento; per i dialoghi si può salvare al cambio scena. Usare NVS/Preferences per i flag e il nome; asset su flash o microSD secondo dimensione finale. Al boot: se `companion_unlocked && !replay_active`, aprire companion; altrimenti riprendere la storia dal checkpoint. Distinguere chiaramente `story_completed` e `companion_unlocked` per evitare stati incoerenti dopo spegnimenti.
+**Regole di salvataggio:** salvare a ogni sigillo, raccolta disegno, scelta del nome e completamento; per i dialoghi si può salvare al cambio scena. Usare NVS/Preferences per i flag e il nome; tutti gli asset stanno nella flash (niente microSD). Al boot: se `companion_unlocked && !replay_active`, aprire companion; altrimenti riprendere la storia dal checkpoint. Distinguere chiaramente `story_completed` e `companion_unlocked` per evitare stati incoerenti dopo spegnimenti.
 
 **Scene ID suggeriti:** `BOOT`, `HUB`, `BIA_INTRO`, `LIBRARY`, `LIBRARY_SOLVED`, `CLOCK`, `CLOCK_SOLVED`, `OBSERVER`, `OBSERVER_SOLVED`, `DOOR`, `REVEAL`, `KEEP_CAT`, `NAME_CAT`, `BIRTHDAY`, `COMPANION`.
 
-**Asset minimi:** 1 tileset condiviso, 4 ambienti piccoli, sprite Tommi e Bia, gatto occhi + mini sprite, 3 NPC, 3 icone sigillo, 1 disegno di gatto, 1 tastiera, 6–8 effetti sonori e 3 loop musicali brevi. Evitare filmati e immagini a pieno schermo non compresse. Le dimensioni effettive dipendono dal display scelto.
+**Asset minimi:** 1 tileset condiviso, 4 ambienti piccoli, sprite Tommi e Bia, gatto occhi + mini sprite, 3 NPC, 3 icone sigillo, 1 disegno di gatto, 1 tastiera, 6–8 effetti sonori e 3 loop musicali brevi. Evitare filmati e immagini a pieno schermo non compresse. Dimensioni: schermo di gioco 240×160, tile 16×16, sprite dei personaggi 16×24 o 16×32, ritratti nei dialoghi 32×32 o 48×48, disegno di Zurigo al massimo 240×160. Grafica con palette ridotta (16–32 colori) per risparmiare flash. Audio: effetti a 8 bit, 8–11 kHz; musica come chiptune generata dal codice o loop brevi.
 
 ---
 
@@ -674,7 +685,7 @@ CAT_NAME: Guess we're roommates now.
 
 **Quarto blocco:** companion, bacini, easter egg, polishing e test di spegnimento in ogni checkpoint.
 
-**Test obbligatori:** nomi lunghi, nome vuoto, backspace, accenti (se supportati), spegnimento durante conferma nome, replay, puzzle sbagliati, mancati bacini, inventario pieno, schermate su display piccolo.
+**Test obbligatori:** nomi lunghi, nome vuoto, backspace, accenti (se supportati), spegnimento durante conferma nome, replay, puzzle sbagliati, mancati bacini, inventario pieno, leggibilità del testo a 240×160, fluidità sulla scheda reale, gioco completabile senza touch.
 
 ---
 
@@ -694,4 +705,4 @@ CAT_NAME: Guess we're roommates now.
 
 La storia è “Tommi entra in un posto strano, ritrova piccole tracce di cose condivise, e sceglie liberamente di dare casa a qualcuno che non sa ancora come chiamarsi”. Bia è una presenza affettuosa, ironica, a volte inspiegabile, che lo accompagna. Il regalo vero non è la schermata di compleanno: è il gatto che rimane lì, con il nome scelto da Tommi.
 
-**Fine della sceneggiatura v1.0.**
+**Fine della sceneggiatura v1.1.**
