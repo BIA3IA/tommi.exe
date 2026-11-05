@@ -1,6 +1,6 @@
 # tools/import_pixellab.py art_src/pixellab/tommi.zip tommi --scale 2
-frame = [41, 64]
-anchor = [19, 64]
+frame = [38, 65]
+anchor = [20, 65]
 directions = ["down", "right", "up", "left"]
 frame_ms = 100
 

@@ -56,6 +56,22 @@ def test_frames_with_different_canvas_sizes_line_up(tmp_path):
     assert info["animations"] == {"idle": [0], "walk": [1, 2]}
 
 
+def test_animation_names_are_case_insensitive(tmp_path):
+    zip_path = tmp_path / "c.zip"
+    make_zip(zip_path, square(128, 30), [square(128, 30)] * 2)
+    with zipfile.ZipFile(zip_path) as z:
+        files = {n: z.read(n) for n in z.namelist()}
+    meta = json.loads(files["metadata.json"])
+    frames = meta["states"][0]["frames"]
+    frames["animations"] = {"walking": frames["animations"]["Walking"]}
+    files["metadata.json"] = json.dumps(meta).encode()
+    with zipfile.ZipFile(zip_path, "w") as z:
+        for n, data in files.items():
+            z.writestr(n, data)
+    _, info = ip.build_sheet(ip.load_frames(zip_path), 3)
+    assert info["animations"]["walk"] == [1, 2]
+
+
 def test_still_character_has_one_column(tmp_path):
     zip_path = tmp_path / "npc.zip"
     make_zip(zip_path, square(128, 30), [])
