@@ -7,6 +7,8 @@
 namespace engine {
 namespace {
 
+constexpr uint32_t kMusicFadeSamples = Synth::kSampleRate / 100;
+
 static_assert(std::atomic<uint32_t>::is_always_lock_free, "La coda audio richiede atomiche lock-free");
 
 uint32_t samples_for(uint16_t ms) {
@@ -73,6 +75,21 @@ bool Synth::play(const Sfx& sfx) {
   return enqueue(command);
 }
 
+bool Synth::play_music(const engine::Music* track) {
+  if (track) {
+    if (!track->notes || track->count == 0 || track->count > 256 || track->volume > 127) return false;
+    for (std::size_t i = 0; i < track->count; ++i) {
+      const auto& note = track->notes[i];
+      if (note.duration_ms == 0 || note.duration_ms > 5000 ||
+          (note.frequency_hz != 0 && (note.frequency_hz < 20 || note.frequency_hz > 5000))) return false;
+    }
+  }
+  Command command;
+  command.action = Action::Music;
+  command.music = track;
+  return enqueue(command);
+}
+
 bool Synth::stop_all() {
   return enqueue(Command{});
 }
@@ -91,25 +108,65 @@ void Synth::consume() {
     const Command command = queue_[read % kQueueCapacity];
     if (command.action == Action::Stop) {
       for (auto& channel : channels_) channel.duration = 0;
+      start_music(nullptr);
+      next_music_ = nullptr;
     } else if (command.action == Action::Mute) {
       muted_ = command.muted;
+    } else if (command.action == Action::Music) {
+      if (command.music != next_music_) {
+        next_music_ = command.music;
+        if (!music_) start_music(next_music_);
+      }
     } else {
-      Channel& channel = channels_[command.channel];
-      channel = Channel{};
-      channel.sound = command.sound;
-      Tone& tone = channel.sound.tone;
-      tone.frequency_hz = std::clamp<int>(tone.frequency_hz, 20, 5000);
-      tone.end_frequency_hz = std::clamp<int>(tone.end_frequency_hz, 20, 5000);
-      tone.duration_ms = std::clamp<int>(tone.duration_ms, 1, 5000);
-      tone.volume = std::min<int>(tone.volume, 127);
-      if (tone.duty != 12 && tone.duty != 25 && tone.duty != 50) tone.duty = 50;
-      channel.duration = samples_for(tone.duration_ms);
-      channel.attack = std::min(samples_for(tone.attack_ms), channel.duration);
-      channel.release = std::min(samples_for(tone.release_ms), channel.duration);
+      start_channel(channels_[command.channel], command.sound);
     }
     ++read;
     read_.store(read, std::memory_order_release);
   }
+}
+
+void Synth::start_channel(Channel& channel, const Sfx& sound) {
+  channel = Channel{};
+  channel.sound = sound;
+  Tone& tone = channel.sound.tone;
+  tone.frequency_hz = std::clamp<int>(tone.frequency_hz, 20, 5000);
+  tone.end_frequency_hz = std::clamp<int>(tone.end_frequency_hz, 20, 5000);
+  tone.duration_ms = std::clamp<int>(tone.duration_ms, 1, 5000);
+  tone.volume = std::min<int>(tone.volume, 127);
+  if (tone.duty != 12 && tone.duty != 25 && tone.duty != 50) tone.duty = 50;
+  channel.duration = samples_for(tone.duration_ms);
+  channel.attack = std::min(samples_for(tone.attack_ms), channel.duration);
+  channel.release = std::min(samples_for(tone.release_ms), channel.duration);
+}
+
+void Synth::start_music(const engine::Music* track) {
+  music_ = track;
+  music_note_ = 0;
+  music_gain_ = 0;
+  music_channel_ = Channel{};
+}
+
+int Synth::music_sample() {
+  if (!music_) return 0;
+  if (music_ != next_music_) {
+    if (music_gain_ > 0) --music_gain_;
+    if (music_gain_ == 0) {
+      start_music(next_music_);
+      if (!music_) return 0;
+    }
+  } else if (music_gain_ < kMusicFadeSamples) {
+    ++music_gain_;
+  }
+  if (music_channel_.age >= music_channel_.duration) {
+    const auto& note = music_->notes[music_note_];
+    music_note_ = (music_note_ + 1) % music_->count;
+    Sfx sound;
+    sound.waveform = Waveform::Triangle;
+    sound.tone = {note.frequency_hz, note.frequency_hz, note.duration_ms, 5, 10,
+                  static_cast<uint8_t>(note.frequency_hz ? music_->volume : 0), 50};
+    start_channel(music_channel_, sound);
+  }
+  return sample(music_channel_) * static_cast<int>(music_gain_) / static_cast<int>(kMusicFadeSamples);
 }
 
 int Synth::sample(Channel& channel) {
@@ -154,7 +211,9 @@ int Synth::sample(Channel& channel) {
 void Synth::fill(uint8_t* samples, size_t count) {
   consume();
   for (size_t i = 0; i < count; ++i) {
-    int mixed = 0;
+    const bool triangle_effect = channels_[2].age < channels_[2].duration;
+    const int melody = music_sample();
+    int mixed = triangle_effect ? 0 : melody;
     for (auto& channel : channels_) mixed += sample(channel);
     samples[i] = muted_ ? 128 : std::clamp(mixed + 128, 0, 255);
   }

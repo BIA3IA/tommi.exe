@@ -116,6 +116,28 @@ void test_replay_keeps_name_and_unlock_and_starts_the_prologue() {
   TEST_ASSERT_EQUAL(1, flag(saved, "replay_active"));
 }
 
+void test_audio_setting_is_saved_in_companion_and_preserved_by_replay() {
+  World w;
+  uint8_t samples[512];
+  synth.fill(samples, sizeof(samples));
+  TEST_ASSERT_TRUE(w.companion.run("companion_sound"));
+  TEST_ASSERT_GREATER_OR_EQUAL(0, play(w.companion, nullptr, 0));
+  TEST_ASSERT_EQUAL(1, flag(w.state, "audio_muted"));
+  engine::GameState saved;
+  engine::SavePoint where;
+  TEST_ASSERT_TRUE(engine::load_game(saved, where));
+  TEST_ASSERT_EQUAL(1, flag(saved, "audio_muted"));
+  TEST_ASSERT_EQUAL_STRING("HUB", where.room);
+  TEST_ASSERT_TRUE(w.companion.run("companion_replay"));
+  const int yes = 0;
+  TEST_ASSERT_GREATER_OR_EQUAL(0, play(w.companion, &yes, 1));
+  TEST_ASSERT_EQUAL(1, flag(w.state, "audio_muted"));
+  TEST_ASSERT_TRUE(engine::load_game(saved, where));
+  TEST_ASSERT_EQUAL(1, flag(saved, "audio_muted"));
+  TEST_ASSERT_EQUAL(1, flag(saved, "replay_active"));
+  TEST_ASSERT_EQUAL(0, flag(saved, "memory_1"));
+}
+
 int main(int, char**) {
   UNITY_BEGIN();
   RUN_TEST(test_starts_happy_then_idles);
@@ -124,5 +146,6 @@ int main(int, char**) {
   RUN_TEST(test_idp_no_makes_it_rain);
   RUN_TEST(test_talk_says_something);
   RUN_TEST(test_replay_keeps_name_and_unlock_and_starts_the_prologue);
+  RUN_TEST(test_audio_setting_is_saved_in_companion_and_preserved_by_replay);
   return UNITY_END();
 }

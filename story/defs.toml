@@ -1,6 +1,7 @@
 # Personaggi, flag e oggetti della storia. Le voci sono in assets/audio/sfx.toml.
 
 [speakers.BIA]
+led = "#a040ff"
 voice = "bia"
 portrait = "bia"
 speed = 1
@@ -47,6 +48,7 @@ bool = [
   "cat_drawing", "saw_heart", "trusted_bia",
   "kiss_1", "kiss_2", "kiss_3",
   "companion_unlocked", "story_completed", "replay_active",
+  "audio_muted",
   "bia_met",
   # scene viste una volta sola
   "seen_hub_arrival", "seen_hub_return_1", "seen_hub_return_2", "seen_observer_threshold",

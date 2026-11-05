@@ -1,4 +1,5 @@
 #include "story_room.h"
+#include "music_tracks.h"
 
 #include <cstdio>
 #include <cstring>
@@ -31,11 +32,63 @@ StoryRoom::StoryRoom(engine::SceneManager& scenes, engine::GameState& state, eng
       vm_(engine::ScriptProgram::generated(), state, *this) {}
 
 bool StoryRoom::run(const char* label) {
+  led(0, 0, 0);
   waiting_ = Waiting::Nothing;
   return vm_.start(label);
 }
 
+void StoryRoom::enter() {
+  RoomScene::enter();
+  sound_initialized_ = false;
+  apply_sound_setting();
+}
+
+void StoryRoom::draw(engine::Canvas& canvas) {
+  if (paused()) {
+    pause_.draw(canvas);
+    draw_led_indicator(canvas);
+  } else RoomScene::draw(canvas);
+}
+
+void StoryRoom::apply_sound_setting() {
+  const bool muted = condition("audio_muted");
+  if ((!sound_initialized_ || muted != applied_muted_) && synth_.set_muted(muted)) {
+    applied_muted_ = muted;
+    sound_initialized_ = true;
+  }
+}
+
+void StoryRoom::toggle_sound() {
+  const auto id = static_cast<std::size_t>(gen::story::Flag::F_audio_muted);
+  state_.flags[id] = !state_.flags[id];
+  apply_sound_setting();
+  // Cambiare audio conserva l'ultimo checkpoint, anche a metà dialogo o nel companion.
+  engine::GameState saved;
+  engine::SavePoint point;
+  if (!engine::load_game(saved, point)) {
+    platform::log("preferenza audio non salvata: checkpoint non disponibile");
+    return;
+  }
+  saved.flags[id] = state_.flags[id];
+  if (!engine::save_game(saved, point)) platform::log("salvataggio audio non riuscito");
+}
+
 void StoryRoom::update(const engine::Input& input) {
+  apply_sound_setting();
+  apply_music();
+  if (paused()) {
+    if (pause_.update(input, state_) == PauseMenu::Action::ToggleSound) {
+      toggle_sound();
+      pause_.open(state_);
+    }
+    return;
+  }
+  // Il buio ospita prologo, finale e companion, che gestiscono i propri flussi.
+  if (!changing_room() && room() && std::strcmp(room()->name, "VOID") != 0 &&
+      input.pressed(platform::BTN_MENU)) {
+    pause_.open(state_);
+    return;
+  }
   RoomScene::update(input);
   play_voice();
   play_menu_sounds();
@@ -48,6 +101,7 @@ void StoryRoom::update(const engine::Input& input) {
     }
   }
   vm_.tick();
+  if (!vm_.running() && !led_override_) set_led_color(0);
 }
 
 void StoryRoom::play_voice() {
@@ -80,10 +134,21 @@ bool StoryRoom::condition(const char* flag) const {
 
 void StoryRoom::draw_overlay(engine::Canvas& canvas) {
   if (image_) engine::draw_image(canvas, *image_, image_x_, image_y_);
+  draw_led_indicator(canvas);
   engine::darken(canvas, fade_level_);
 }
 
+void StoryRoom::draw_led_indicator(engine::Canvas& canvas) {
+#ifndef ARDUINO
+  if (led_rgb_) {
+    const uint16_t color = ((led_rgb_ >> 8) & 0xF800) | ((led_rgb_ >> 5) & 0x07E0) | ((led_rgb_ >> 3) & 0x001F);
+    canvas.fill_rect(462, 4, 10, 10, color);
+  }
+#endif
+}
+
 void StoryRoom::dialogue(const engine::ScriptSpeaker* speaker, const char* expression, const char* text) {
+  if (!led_override_) set_led_color(speaker && speaker->led >= 0 ? static_cast<uint32_t>(speaker->led) : 0);
   engine::DialogBox::Line line;
   line.text = text ? text : "";
   line.cat_name = state_.cat_name;
@@ -167,14 +232,36 @@ void StoryRoom::sfx(const char* sound) {
   if (const engine::Sfx* s = gen::audio::find_sfx(sound)) synth_.play(*s);
 }
 
-// Musica e LED arrivano più avanti (M7).
-void StoryRoom::music(const char*) {}
-void StoryRoom::led(uint8_t, uint8_t, uint8_t) {}
+void StoryRoom::music(const char* name) {
+  desired_music_ = name ? find_music(name) : nullptr;
+  music_pending_ = true;
+  apply_music();
+}
+
+void StoryRoom::apply_music() {
+  if (music_pending_ && synth_.play_music(desired_music_)) music_pending_ = false;
+}
+
+void StoryRoom::set_led_color(uint32_t rgb) {
+  led_rgb_ = rgb;
+  platform::set_led(static_cast<uint8_t>(rgb >> 16), static_cast<uint8_t>(rgb >> 8), static_cast<uint8_t>(rgb));
+}
+
+void StoryRoom::led(uint8_t red, uint8_t green, uint8_t blue) {
+  const uint32_t rgb = (static_cast<uint32_t>(red) << 16) | (static_cast<uint32_t>(green) << 8) | blue;
+  led_override_ = rgb != 0;
+  set_led_color(rgb);
+}
 void StoryRoom::give(const char*, const char*, const char*) {}
 
 void StoryRoom::checkpoint() { save(); }
 
 void StoryRoom::on_room_entered(const char* room, const char* spawn) {
+  led(0, 0, 0);
+  if (std::strcmp(room, "HUB") == 0) music("calm");
+  else if (std::strcmp(room, "LIBRARY") == 0 || std::strcmp(room, "STATION") == 0) music("memory");
+  else if (std::strcmp(room, "OBSERVER") == 0) music("observer");
+  else music(nullptr);
   // Il buio (prologo, finale) non è un posto da cui ripartire: si tiene l'ultima stanza vera.
   if (std::strcmp(room, "VOID") == 0) return;
   std::snprintf(where_.room, sizeof(where_.room), "%s", room);

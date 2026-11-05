@@ -3,6 +3,9 @@
 #include <cstring>
 
 #include "engine/save.h"
+#include "game/birthday_scene.h"
+#include "game/companion_room.h"
+#include "game/name_entry_scene.h"
 #include "../support/story_harness.h"
 
 using namespace harness;
@@ -78,17 +81,32 @@ void test_passages_stay_locked_until_their_seals() {
   TEST_ASSERT_EQUAL(0, flag(state, "seen_observer_arrival"));
 }
 
-void test_three_memories_connect_through_the_hub_and_survive_reload() {
+void test_boot_to_companion_with_kuromi_and_a_saved_restart() {
   engine::GameState state;
-  set_flag(state, "seen_hub_arrival");
   game::StoryRoom room(scenes, state, synth);
-  TEST_ASSERT_TRUE(room.start_in("LIBRARY", "from_hub"));
+  TEST_ASSERT_TRUE(room.start_in("VOID", "center"));
   scenes.start(&room);
+  TEST_ASSERT_TRUE(room.run("boot"));
+  const int boot[] = {1, 2};
+  finish(room, boot, 2);
+  TEST_ASSERT_EQUAL_STRING("HUB", room.room()->name);
   tick();
   finish(room);
-  const int librarian = 1;
+  TEST_ASSERT_EQUAL(1, flag(state, "seen_hub_arrival"));
+  touch(room, "to_library");
+  TEST_ASSERT_EQUAL_STRING("LIBRARY", room.room()->name);
+  tick();
+  finish(room);
+  TEST_ASSERT_EQUAL(1, flag(state, "seen_library_arrival"));
+  const int wrong = 0;
+  for (int i = 0; i < 2; ++i) {
+    TEST_ASSERT_TRUE(room.run("library_accuse"));
+    finish(room, &wrong, 1);
+  }
+  TEST_ASSERT_EQUAL(2, counter(state, "library_errors"));
+  const int help_then_solve[] = {3, 1};
   TEST_ASSERT_TRUE(room.run("library_accuse"));
-  finish(room, &librarian, 1);
+  finish(room, help_then_solve, 2);
   TEST_ASSERT_EQUAL(1, flag(state, "memory_1"));
   touch(room, "to_hub");
   TEST_ASSERT_EQUAL_STRING("HUB", room.room()->name);
@@ -113,6 +131,16 @@ void test_three_memories_connect_through_the_hub_and_survive_reload() {
   tick();
   finish(room);
   TEST_ASSERT_EQUAL(1, flag(state, "seen_hub_return_2"));
+
+  passage(room, 436, 200, engine::Facing::Right);
+  TEST_ASSERT_EQUAL_STRING("STATION", room.room()->name);
+  passage(room, 240, 222, engine::Facing::Down);
+  TEST_ASSERT_EQUAL(1, flag(state, "kuromi_kept"));
+  saved_in("STATION", "kuromi_kept");
+  touch(room, "to_hub");
+  TEST_ASSERT_EQUAL_STRING("HUB", room.room()->name);
+  tick();
+  finish(room);
 
   passage(room, 240, 286, engine::Facing::Down);
   TEST_ASSERT_EQUAL_STRING("OBSERVER", room.room()->name);
@@ -139,21 +167,68 @@ void test_three_memories_connect_through_the_hub_and_survive_reload() {
   for (const char* memory : {"memory_1", "memory_2", "memory_3", "cat_drawing", "kiss_3"}) {
     TEST_ASSERT_EQUAL(1, flag(restored, memory));
   }
+  TEST_ASSERT_EQUAL(1, flag(restored, "kuromi_kept"));
+  game::NameEntryScene name_entry(scenes, restored, synth);
+  game::BirthdayScene birthday(scenes);
+  game::CompanionRoom companion(scenes, restored, synth, restarted);
+  restarted.set_side_scenes(&name_entry, &birthday);
+  restarted.set_companion(&companion);
   TEST_ASSERT_TRUE(restarted.run("hub_door"));
-  // Il finale ha la sua suite: qui basta verificare che la porta lo avvii.
-  for (int i = 0; i < 1800 && std::strcmp(restarted.room()->name, "VOID") != 0; ++i) {
-    if (restarted.dialog().is_open()) {
+  const int answers[] = {0, 2, 1, 0, 0};  // apri, WTF, non ancora, sì, conferma
+  int answered = 0;
+  bool typed = false;
+  bool saw_birthday = false;
+  for (int i = 0; i < 30 * 600 && scenes.current() != &companion; ++i) {
+    if (scenes.transitioning()) {
+      tick();
+    } else if (scenes.current() == &name_entry) {
+      if (!typed) {
+        tick(platform::BTN_A);  // A
+        tick();
+        for (int j = 0; j < 5; ++j) { tick(platform::BTN_DOWN); tick(); }
+        for (int j = 0; j < 2; ++j) { tick(platform::BTN_RIGHT); tick(); }
+        typed = true;
+      }
+      tick(platform::BTN_A);  // FATTO
+      tick();
+    } else if (scenes.current() == &birthday) {
+      saw_birthday = true;
+      tick(platform::BTN_A);
+      tick();
+    } else if (restarted.choice_menu().is_open()) {
+      TEST_ASSERT_LESS_THAN(5, answered);
+      const int target = answers[answered++];
+      for (int j = 0; j < 4; ++j) tick(platform::BTN_LEFT | platform::BTN_UP);
+      for (int j = 0; j < target; ++j) tick(platform::BTN_RIGHT | platform::BTN_DOWN);
+      tick(platform::BTN_A);
+    } else if (restarted.dialog().is_open()) {
       tick(restarted.dialog().page_complete() ? platform::BTN_A : platform::BTN_B);
     } else {
-      tick(restarted.choice_menu().is_open() ? platform::BTN_A : 0);
+      tick();
     }
   }
-  TEST_ASSERT_EQUAL_STRING("VOID", restarted.room()->name);
+  TEST_ASSERT_EQUAL(5, answered);
+  TEST_ASSERT_TRUE(typed);
+  TEST_ASSERT_TRUE(saw_birthday);
+  TEST_ASSERT_EQUAL_PTR(&companion, scenes.current());
+  TEST_ASSERT_EQUAL_STRING("A", restored.cat_name);
+  for (const char* f : {"memory_1", "memory_2", "memory_3", "cat_drawing", "kuromi_kept",
+                        "companion_unlocked", "story_completed"}) {
+    TEST_ASSERT_EQUAL(1, flag(restored, f));
+  }
+  engine::GameState completed;
+  TEST_ASSERT_TRUE(engine::load_game(completed, where));
+  TEST_ASSERT_EQUAL_STRING("A", completed.cat_name);
+  TEST_ASSERT_EQUAL(1, flag(completed, "story_completed"));
+  TEST_ASSERT_EQUAL(1, flag(completed, "companion_unlocked"));
+  TEST_ASSERT_EQUAL(1, flag(completed, "kuromi_kept"));
+  TEST_ASSERT_EQUAL_STRING("HUB", where.room);
+
 }
 
 int main(int, char**) {
   UNITY_BEGIN();
   RUN_TEST(test_passages_stay_locked_until_their_seals);
-  RUN_TEST(test_three_memories_connect_through_the_hub_and_survive_reload);
+  RUN_TEST(test_boot_to_companion_with_kuromi_and_a_saved_restart);
   return UNITY_END();
 }

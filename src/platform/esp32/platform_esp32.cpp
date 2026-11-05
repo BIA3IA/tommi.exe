@@ -24,6 +24,9 @@ constexpr int kPinTouchIrq = 36;
 
 constexpr int kPinAudioEnable = 4;            // attivo basso
 constexpr int kPinLedRgb[] = {22, 16, 17};    // anodo comune: attivi bassi
+// Canali 0/1 (timer 0) e 2 (timer 1); la retroilluminazione usa 7 (timer 3).
+constexpr uint8_t kLedChannels[] = {0, 1, 2};
+bool led_ready = false;
 
 class LGFX_E32R40T : public lgfx::LGFX_Device {
  public:
@@ -177,6 +180,16 @@ void init() {
   lcd.setRotation(1);
   lcd.setBrightness(255);
   lcd.fillScreen(TFT_BLACK);
+
+  for (uint8_t channel : kLedChannels) {
+    if (ledcSetup(channel, 5000, 8) == 0) {
+      log("PWM LED RGB non disponibile");
+      return;
+    }
+    ledcWrite(channel, 255);  // alto costante: spento, prima di collegare il pin
+  }
+  for (int i = 0; i < 3; ++i) ledcAttachPin(kPinLedRgb[i], kLedChannels[i]);
+  led_ready = true;
 }
 
 lgfx::LGFX_Device& display() { return lcd; }
@@ -240,6 +253,12 @@ void audio_end() {
 void log(const char* message) { Serial.println(message); }
 
 void set_backlight(uint8_t level) { lcd.setBrightness(level); }
+
+void set_led(uint8_t red, uint8_t green, uint8_t blue) {
+  if (!led_ready) return;
+  const uint8_t values[] = {red, green, blue};
+  for (int i = 0; i < 3; ++i) ledcWrite(kLedChannels[i], 255 - values[i]);
+}
 
 bool has_arg(const char*) { return false; }
 

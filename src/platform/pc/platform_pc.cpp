@@ -101,6 +101,9 @@ extern char** g_argv;
 
 void set_backlight(uint8_t) {}
 
+// L’indicatore RGB è disegnato dalla scena, senza alterare i pixel del display qui.
+void set_led(uint8_t, uint8_t, uint8_t) {}
+
 bool has_arg(const char* name) {
   for (int i = 1; i < g_argc; ++i) {
     if (std::strcmp(g_argv[i], name) == 0) return true;

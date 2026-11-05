@@ -2,6 +2,7 @@
 # Nel finale il gatto è solo due occhi nel buio: parla come EYES, senza ritratto.
 
 @finale
+music stop
 fade out
 room VOID center
 hide actor tommi

@@ -8,6 +8,7 @@
 #include "../engine/script_vm.h"
 #include "../engine/synth.h"
 #include "side_scene.h"
+#include "pause_menu.h"
 
 namespace game {
 
@@ -29,7 +30,10 @@ class StoryRoom : public engine::RoomScene, private engine::ScriptHost {
   void set_companion(engine::Scene* companion) { companion_ = companion; }
   bool script_running() const { return vm_.running(); }
 
+  void enter() override;
   void update(const engine::Input& input) override;
+  void draw(engine::Canvas& canvas) override;
+  bool paused() const { return pause_.is_open(); }
 
  protected:
   void on_script(const char* script) override { run(script); }
@@ -45,6 +49,8 @@ class StoryRoom : public engine::RoomScene, private engine::ScriptHost {
   engine::GameState& state() { return state_; }
   engine::Synth& synth() { return synth_; }
   void save();
+  void toggle_sound();
+  void apply_sound_setting();
 
  private:
   enum class Waiting : uint8_t { Nothing, Dialogue, Choice, Timer, Fade, Room, Side };
@@ -71,9 +77,19 @@ class StoryRoom : public engine::RoomScene, private engine::ScriptHost {
   uint16_t choice_result() const override;
   void error(const char* message, uint16_t offset) override;
 
+  void apply_music();
+  void set_led_color(uint32_t rgb);
+  void draw_led_indicator(engine::Canvas& canvas);
   void play_voice();
   void play_menu_sounds();
 
+  const engine::Music* desired_music_ = nullptr;
+  bool music_pending_ = false;
+  uint32_t led_rgb_ = 0;
+  bool led_override_ = false;
+  PauseMenu pause_;
+  bool sound_initialized_ = false;
+  bool applied_muted_ = false;
   engine::GameState& state_;
   engine::SavePoint where_;
   engine::Synth& synth_;

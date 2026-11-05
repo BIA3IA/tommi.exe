@@ -116,3 +116,47 @@ def test_invalid_utf8_is_a_located_build_error(tmp_path):
         audio.build(tmp_path, tmp_path / "out")
     assert error.value.path == path
     assert error.value.line == 1
+
+
+def music_source(tmp_path, text, name="calm"):
+    path = tmp_path / f"assets/audio/music/{name}.mus"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding="utf-8")
+    return path
+
+
+def test_music_generates_named_tracks_and_valid_cpp(tmp_path):
+    path = music_source(tmp_path, "volume = 14\nnotes = [[262, 480], [0, 240]]\n")
+    out = tmp_path / "generated"
+    assert audio.build(tmp_path, out) == [path]
+    cpp = (out / "audio.cpp").read_text()
+    assert "{262, 480}" in cpp
+    assert "{0, 240}" in cpp
+    assert "music_calm = {notes_calm, 2, 14}" in cpp
+    assert '{"calm", &music_calm}' in cpp
+    assert "kMusicCount = 1" in cpp
+    compile_generated(out)
+
+
+@pytest.mark.parametrize("text", [
+    "notes = []", "notes = [[262, 0]]", "notes = [[262, 5001]]",
+    "notes = [[19, 100]]", "notes = [[5001, 100]]", "notes = [[true, 100]]",
+    "notes = [[262, 100, 2]]", "notes = [[262, 100.0]]", "notes = [262]",
+    "notes = [[262, 100]]\nvolume = 128", "notes = [[262, 100]]\nvolume = true",
+    "notes = [[262, 100]]\ntempo = 120", "volume = 12", "notes = [",
+])
+def test_invalid_music_is_rejected(tmp_path, text):
+    path = music_source(tmp_path, text)
+    with pytest.raises(BuildError) as error:
+        audio.build(tmp_path, tmp_path / "generated")
+    assert str(path) in str(error.value)
+
+
+def test_music_rejects_too_many_notes_and_invalid_resource_name(tmp_path):
+    music_source(tmp_path, "notes = [" + ",".join("[262,1]" for _ in range(257)) + "]")
+    with pytest.raises(BuildError, match="256"):
+        audio.build(tmp_path, tmp_path / "generated")
+    music_source(tmp_path, "notes = [[262, 100]]", name="not-a-name")
+    (tmp_path / "assets/audio/music/calm.mus").unlink()
+    with pytest.raises(BuildError, match="nome non valido"):
+        audio.build(tmp_path, tmp_path / "generated")

@@ -40,7 +40,11 @@ Tommi gioca *The Unwritten Name* dall'avvio al nome del gatto in 30–45 minuti,
 4. Se il salvataggio è corrotto o di una versione incompatibile, si comporta come il caso 1, ma **senza mai sovrascrivere un companion già sbloccato** (vedi FR-08).
 
 ### Esplorazione
-D-pad per muoversi. A interagisce con ciò che il personaggio ha davanti (NPC, oggetto, uscita). Il gatto segue Tommi. MENU apre la pausa.
+D-pad per muoversi. A interagisce con ciò che il personaggio ha davanti (NPC, oggetto, uscita). Il gatto segue Tommi. MENU apre la pausa nelle stanze esplorabili, anche durante dialoghi e scelte. Movimento, testo e script restano fermi. `RIPRENDI` o MENU tornano al punto sospeso; B torna al livello precedente del menu.
+
+- La pausa contiene `RIPRENDI / OGGETTI / AUDIO`. Gli oggetti visibili dipendono dai flag di raccolta: post-it rosa, Kuromi, segnalibro, biglietto. I disegni si possono rivedere senza consumarli.
+- La preferenza `audio_muted` è salvata subito, condivisa fra avventura e companion e ripristinata al riavvio. Cambiarla aggiorna solo questa preferenza nell’ultimo checkpoint, senza salvare una scena a metà. Nei salvataggi precedenti, senza questo flag, l'audio parte attivo.
+- Prologo, finale e scene di inserimento del nome/compleanno mantengono i propri controlli; MENU nel companion apre il menu del gatto.
 
 ### Dialogo e scelte
 - Il testo compare lettera per lettera. A completa la riga, poi passa alla successiva.
@@ -97,7 +101,7 @@ Ispirazione: i box di dialogo di Undertale e Deltarune. È solo un riferimento d
 - **FR-08 Salvataggio**:
   - si salva ai checkpoint di `STORIA.md` §13 e a ogni cambio di stanza;
   - uno spegnimento in qualsiasi momento lascia il salvataggio precedente o quello nuovo, mai uno rovinato;
-  - `RIGIOCA` riparte da `BOOT` tenendo `cat_name` e `companion_unlocked`.
+  - `RIGIOCA` riparte da `BOOT` tenendo `cat_name`, `companion_unlocked` e la preferenza audio.
 - **FR-09 Bacini**: `SÌ / NON ORA`. Con `NON ORA` si può richiedere il bacino più tardi. Raccogliendone 3 si vede il segreto dell'epilogo.
 - **FR-10 Nome**:
   - da 1 a 10 caratteri dopo aver tolto gli spazi all'inizio e alla fine;
@@ -111,7 +115,7 @@ Ispirazione: i box di dialogo di Undertale e Deltarune. È solo un riferimento d
   - quando nessuno lo usa, il gatto si addormenta e la retroilluminazione si abbassa.
 - **FR-12 Pausa** (MENU durante la storia): `CONTINUA / OGGETTI / AUDIO SÌ-NO`. `OGGETTI` mostra il disegno dopo che è stato raccolto.
 - **FR-13 Audio**: una voce di testo per ogni personaggio (vedi "Stile dei dialoghi"); suoni per selezione, conferma, errore, bacino e porta; 3 musiche in loop (stanze calme, biblioteca e stazione, Observer); un silenzio voluto nel finale. L'opzione sonoro acceso/spento viene salvata.
-- **FR-14 LED**: viola quando Bia è in scena, rosso al reveal, spento nel resto del gioco. Il simulatore lo mostra con un piccolo indicatore.
+- **FR-14 LED**: viola durante le battute di Bia, rosso per tutta la rivelazione dell’Osservatore anche quando parla Bia, spento negli altri dialoghi e al termine della scena. Il simulatore lo mostra con un piccolo indicatore.
 - **FR-15 Strumenti di sviluppo** (solo nel simulatore): avvio diretto da una stanza o un'etichetta dello script, impostazione di flag, partita da zero. Nel firmware non sono inclusi.
 
 ## Vincoli

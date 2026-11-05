@@ -34,6 +34,9 @@ bool save_write(const uint8_t* data, size_t size);
 // 0 spento, 255 massimo. Nel simulatore non fa niente.
 void set_backlight(uint8_t level);
 
+// Intensità RGB: 0 spento, 255 massimo. Il simulatore disegna l’indicatore nella scena.
+void set_led(uint8_t red, uint8_t green, uint8_t blue);
+
 // Opzioni da riga di comando (solo nel simulatore; sulla scheda sempre false).
 bool has_arg(const char* name);
 

@@ -3,7 +3,13 @@
 @observer_arrival
 if seen_observer_arrival -> observer_done
 : Una stanza buia. Monitor ovunque. Al centro, un occhio enorme.
+music stop
+wait 250
+music observer
+wait 350
+music stop
 : La musica si ferma. Poi riparte. Poi ci ripensa.
+music observer
 OBSERVER: {shake}BENVENUTO, UTENTE.{/shake}
 CAT: Tranquillo. È solo grande.
 CAT: E ci guarda.

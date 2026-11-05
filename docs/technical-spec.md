@@ -246,13 +246,18 @@ L'output è `src/generated/story.{h,cpp}`:
   - i pixel semitrasparenti vengono rifiutati, così si scopre subito l'arte da AI non ripulita.
 
 ### Musica `.mus`
+I file in `assets/audio/music/` sono TOML. Ogni brano contiene una melodia originale in loop:
+
+```toml
+volume = 14
+notes = [[262, 480], [330, 240], [0, 240]]
 ```
-tempo 120
-ch1 square50: C4 8 E4 8 G4 4 - 4 | ...
-ch2 triangle: C3 2 G2 2 | ...
-ch3 noise:    x 8 - 8 x 8 - 8 | ...
-```
-Durate in frazioni (4 = semiminima). `-` è una pausa, `|` è solo visivo. Il compilatore controlla che ogni battuta abbia la stessa durata su tutti i canali.
+
+Ogni coppia indica frequenza in Hz e durata in millisecondi. Frequenza `0` significa pausa; le note usano 20–5000 Hz, durate 1–5000 ms, volume 0–127 e da 1 a 256 note. `tools/audio.py` genera le sequenze e la ricerca per nome; `storyc.py` verifica l'esistenza del brano usato da `music`.
+
+`calm` accompagna l'HUB, `memory` Biblioteca e Stazione, `observer` l'Osservatore. Il finale e il companion restano in silenzio salvo voci ed effetti. Una richiesta dello stesso brano non lo fa ripartire. Cambio e arresto usano una breve dissolvenza di circa 10 ms. L'audio disattivato mantiene il tempo musicale.
+
+Il mixer resta a quattro voci: la musica occupa il canale triangolare quando non è usato da un effetto; un effetto triangolare ha precedenza, mentre il tempo del brano continua. La notazione multicanale con tempo e battute resta un'eventuale estensione futura.
 
 ## Pipeline di build
 - `scripts/prebuild.py` è un `extra_scripts = pre:` in tutti gli ambienti. Lancia `uv run --project tools python tools/build_assets.py`.

@@ -16,18 +16,23 @@ uint32_t fake_millis = 0;
 platform::AudioFill audio_fill = nullptr;
 void* audio_context = nullptr;
 uint32_t audio_rate = 0;
+uint32_t fake_led = 0;
 
 }  // namespace
 
 namespace platform {
 
-void init() {}
+void init() { fake_led = 0; }
 lgfx::LGFX_Device& display() { return lcd; }
 uint8_t buttons() { return fake_buttons; }
 uint32_t millis() { return fake_millis; }
 void log(const char* message) { std::printf("%s\n", message); }
 
 void set_backlight(uint8_t) {}
+
+void set_led(uint8_t red, uint8_t green, uint8_t blue) {
+  fake_led = (static_cast<uint32_t>(red) << 16) | (static_cast<uint32_t>(green) << 8) | blue;
+}
 
 bool has_arg(const char*) { return false; }
 
@@ -78,6 +83,7 @@ void pull_audio(uint8_t* samples, size_t count) {
   else std::memset(samples, 128, count);
 }
 uint32_t audio_sample_rate() { return audio_rate; }
+uint32_t led_rgb() { return fake_led; }
 void set_buttons(uint8_t mask) { fake_buttons = mask; }
 void set_millis(uint32_t ms) { fake_millis = ms; }
 void advance_millis(uint32_t ms) { fake_millis += ms; }

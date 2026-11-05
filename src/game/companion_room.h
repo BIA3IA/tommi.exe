@@ -43,7 +43,6 @@ class CompanionRoom : public StoryRoom {
   uint32_t random_ = 0x2545F491u;
   int line_count_ = 0;
   bool chatter_pending_ = false;
-  bool muted_ = false;
 };
 
 }  // namespace game

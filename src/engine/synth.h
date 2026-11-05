@@ -29,6 +29,18 @@ struct Sfx {
   Tone tone;
 };
 
+struct MusicNote {
+  uint16_t frequency_hz;  // 0: pausa
+  uint16_t duration_ms;
+};
+
+// Partitura immutabile: deve restare valida finché il sintetizzatore può usarla.
+struct Music {
+  const MusicNote* notes;
+  std::size_t count;
+  uint8_t volume;
+};
+
 class Synth {
  public:
   static constexpr uint32_t kSampleRate = 11025;
@@ -44,17 +56,20 @@ class Synth {
   bool blip(const Voice& voice);
   bool play(const Sfx& sfx);
   bool stop_all();
+  // nullptr sfuma soltanto la musica; la stessa partitura non riparte da capo.
+  bool play_music(const Music* track);
   bool set_muted(bool muted);
   // Un solo consumatore: la callback della piattaforma, oppure i test.
   void fill(uint8_t* samples, size_t count);
 
  private:
-  enum class Action : uint8_t { Note, Stop, Mute };
+  enum class Action : uint8_t { Note, Stop, Mute, Music };
   struct Command {
     Action action = Action::Stop;
     uint8_t channel = 0;
     Sfx sound;
     bool muted = false;
+    const engine::Music* music = nullptr;
   };
   struct Channel {
     Sfx sound;
@@ -69,12 +84,21 @@ class Synth {
   bool enqueue(const Command& command);
   void consume();
   int sample(Channel& channel);
+  void start_channel(Channel& channel, const Sfx& sound);
+  void start_music(const engine::Music* track);
+  int music_sample();
   static void audio_fill(void* context, uint8_t* samples, size_t count);
 
   Command queue_[kQueueCapacity];
   std::atomic<uint32_t> write_{0};
   std::atomic<uint32_t> read_{0};
   Channel channels_[4];
+  // La musica continua a scorrere mentre un effetto triangle occupa il suo canale.
+  Channel music_channel_;
+  const engine::Music* music_ = nullptr;
+  const engine::Music* next_music_ = nullptr;
+  std::size_t music_note_ = 0;
+  uint32_t music_gain_ = 0;
   uint32_t random_;
   bool muted_ = false;
   bool begun_ = false;

@@ -66,8 +66,7 @@ bool CompanionRoom::handle_special(const char* name) {
   } else if (std::strcmp(name, "chatter") == 0) {
     chatter_pending_ = true;
   } else if (std::strcmp(name, "toggle_sound") == 0) {
-    muted_ = !muted_;
-    synth().set_muted(muted_);
+    toggle_sound();
   } else if (std::strcmp(name, "replay") == 0) {
     replay();
   } else {
@@ -77,11 +76,13 @@ bool CompanionRoom::handle_special(const char* name) {
 }
 
 void CompanionRoom::replay() {
-  // Si ricomincia la storia: restano solo il nome e lo sblocco del companion.
+  // Si ricomincia la storia conservando nome, sblocco e preferenza audio.
   engine::GameState& s = state();
   char name[sizeof(s.cat_name)];
   std::memcpy(name, s.cat_name, sizeof(name));
+  const bool muted = s.flags[static_cast<std::size_t>(gen::story::Flag::F_audio_muted)];
   s = engine::GameState();
+  s.flags[static_cast<std::size_t>(gen::story::Flag::F_audio_muted)] = muted;
   std::memcpy(s.cat_name, name, sizeof(name));
   for (std::size_t i = 0; i < gen::story::kFlagCount; ++i) {
     const char* flag = gen::story::kFlagNames[i].name;
@@ -137,6 +138,7 @@ void CompanionRoom::react(const engine::Input& input) {
 }
 
 void CompanionRoom::update(const engine::Input& input) {
+  apply_sound_setting();
   ++ticks_;
   if (script_running() || dialog().is_open() || choice_menu().is_open() || changing_room()) {
     const bool pressed = input.pressed(platform::BTN_A) || input.pressed(platform::BTN_B);
