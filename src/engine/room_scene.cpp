@@ -30,11 +30,8 @@ Facing opposite(Facing f) { return static_cast<Facing>((static_cast<int>(f) + 2)
 
 }  // namespace
 
-RoomScene::RoomScene(SceneManager& scenes, const gen::img::Image& player, const gen::img::Image* follower)
-    : scenes_(scenes) {
+RoomScene::RoomScene(SceneManager& scenes, const gen::img::Image& player) : scenes_(scenes) {
   player_.setup(&player);
-  follower_.setup(follower);
-  has_follower_ = follower != nullptr;
 }
 
 bool RoomScene::start_in(const char* room, const char* spawn) { return load(room, spawn); }
@@ -73,11 +70,6 @@ bool RoomScene::load(const char* room_name, const char* spawn_name) {
   const int y = spawn ? spawn->y : gen::map::kHeight * kTile / 2;
   player_.place(x, y);
   player_.set_walking(false);
-  follower_.place(x, y);
-  for (int i = 0; i < kTrail; ++i) {
-    trail_x_[i] = static_cast<int16_t>(x);
-    trail_y_[i] = static_cast<int16_t>(y);
-  }
 
   npc_count_ = 0;
   for (int i = 0; i < room_->object_count && npc_count_ < kMaxNpcs; ++i) {
@@ -102,6 +94,17 @@ bool RoomScene::load(const char* room_name, const char* spawn_name) {
 void RoomScene::say(const DialogBox::Line& line) {
   dialog_.set_on_top(player_.y() > 200);
   dialog_.open(line);
+}
+
+void RoomScene::ask(const char* const* options, int count) { choice_.open(options, count, player_.y() > 200); }
+
+Actor* RoomScene::find_actor(const char* name) {
+  if (!name) return nullptr;
+  if (std::strcmp(name, "tommi") == 0) return &player_;
+  for (int i = 0; i < npc_count_; ++i) {
+    if (std::strcmp(npcs_[i].object->actor, name) == 0) return &npcs_[i].actor;
+  }
+  return nullptr;
 }
 
 bool RoomScene::visible(const gen::map::Object& o) const { return !o.condition || condition(o.condition); }
@@ -143,34 +146,8 @@ void RoomScene::move_player(const Input& input) {
   int y = player_.y();
   if (dx != 0 && !blocked(x + dx, y)) x += dx;
   if (dy != 0 && !blocked(x, y + dy)) y += dy;
-  const bool moved = x != player_.x() || y != player_.y();
   player_.place(x, y);
   player_.set_walking(dx != 0 || dy != 0);
-  move_follower(moved);
-}
-
-void RoomScene::move_follower(bool player_moved) {
-  if (!has_follower_ || !player_moved) {
-    follower_.set_walking(false);
-    return;
-  }
-  // Il gatto ripercorre la scia di Tommi con qualche passo di ritardo.
-  trail_x_[trail_head_] = static_cast<int16_t>(player_.x());
-  trail_y_[trail_head_] = static_cast<int16_t>(player_.y());
-  trail_head_ = (trail_head_ + 1) % kTrail;
-  const int tx = trail_x_[trail_head_];
-  const int ty = trail_y_[trail_head_];
-  const int dx = tx - follower_.x();
-  const int dy = ty - follower_.y();
-  if (dx != 0 || dy != 0) {
-    if ((dx < 0 ? -dx : dx) > (dy < 0 ? -dy : dy)) {
-      follower_.face(dx < 0 ? Facing::Left : Facing::Right);
-    } else {
-      follower_.face(dy < 0 ? Facing::Up : Facing::Down);
-    }
-  }
-  follower_.place(tx, ty);
-  follower_.set_walking(true);
 }
 
 void RoomScene::interact() {
@@ -228,15 +205,17 @@ void RoomScene::check_exits_and_triggers() {
 void RoomScene::update(const Input& input) {
   if (!room_) return;
   player_.update();
-  follower_.update();
   for (int i = 0; i < npc_count_; ++i) npcs_[i].actor.update();
 
   // Il tasto che chiude un dialogo non deve anche riaprirlo parlando di nuovo con chi hai davanti.
-  const bool was_talking = dialog_.is_open();
-  if (was_talking) dialog_.update(input);
+  const bool was_talking = dialog_.is_open() || choice_.is_open();
+  if (dialog_.is_open()) {
+    dialog_.update(input);
+  } else if (choice_.is_open()) {
+    choice_.update(input);
+  }
   if (was_talking || busy() || scenes_.transitioning()) {
     player_.set_walking(false);
-    follower_.set_walking(false);
     return;
   }
   if (input.pressed(platform::BTN_A)) {
@@ -266,10 +245,9 @@ void RoomScene::draw(Canvas& canvas) {
   if (!room_) return;
   draw_layer(canvas, room_->ground);
 
-  const Actor* order[kMaxNpcs + 2];
+  const Actor* order[kMaxNpcs + 1];
   int n = 0;
   order[n++] = &player_;
-  if (has_follower_) order[n++] = &follower_;
   for (int i = 0; i < npc_count_; ++i) {
     if (visible(*npcs_[i].object)) order[n++] = &npcs_[i].actor;
   }
@@ -284,7 +262,9 @@ void RoomScene::draw(Canvas& canvas) {
   for (int i = 0; i < n; ++i) order[i]->draw(canvas);
 
   draw_layer(canvas, room_->over);
+  draw_overlay(canvas);
   dialog_.draw(canvas);
+  choice_.draw(canvas);
 }
 
 }  // namespace engine

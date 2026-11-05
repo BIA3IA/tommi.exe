@@ -9,6 +9,13 @@
 namespace {
 
 LGFX lcd(platform::kScreenWidth, platform::kScreenHeight, 2);
+SDL_AudioDeviceID audio_device = 0;
+platform::AudioFill audio_fill = nullptr;
+void* audio_context = nullptr;
+
+void audio_callback(void*, Uint8* samples, int count) {
+  audio_fill(audio_context, samples, static_cast<size_t>(count));
+}
 
 struct KeyBinding {
   SDL_Scancode scancode;
@@ -52,6 +59,39 @@ uint8_t buttons() {
 }
 
 uint32_t millis() { return SDL_GetTicks(); }
+
+bool audio_begin(uint32_t sample_rate, AudioFill fill, void* context) {
+  if (audio_device || !fill || sample_rate != 11025) return false;
+  if (SDL_InitSubSystem(SDL_INIT_AUDIO) != 0) {
+    log(SDL_GetError());
+    return false;
+  }
+  SDL_AudioSpec desired{};
+  desired.freq = sample_rate;
+  desired.format = AUDIO_U8;
+  desired.channels = 1;
+  desired.samples = 256;
+  desired.callback = audio_callback;
+  audio_device = SDL_OpenAudioDevice(nullptr, 0, &desired, nullptr, 0);
+  if (!audio_device) {
+    log(SDL_GetError());
+    SDL_QuitSubSystem(SDL_INIT_AUDIO);
+    return false;
+  }
+  audio_fill = fill;
+  audio_context = context;
+  SDL_PauseAudioDevice(audio_device, 0);
+  return true;
+}
+
+void audio_end() {
+  if (!audio_device) return;
+  SDL_CloseAudioDevice(audio_device);
+  audio_device = 0;
+  audio_fill = nullptr;
+  audio_context = nullptr;
+  SDL_QuitSubSystem(SDL_INIT_AUDIO);
+}
 
 void log(const char* message) { std::printf("%s\n", message); }
 

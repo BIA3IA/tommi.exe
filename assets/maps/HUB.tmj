@@ -11,7 +11,7 @@
  "infinite": false,
  "compressionlevel": -1,
  "nextlayerid": 3,
- "nextobjectid": 7,
+ "nextobjectid": 8,
  "layers": [
   {
    "id": 1,
@@ -295,6 +295,35 @@
        "name": "to_spawn",
        "type": "string",
        "value": "from_hub"
+      }
+     ]
+    },
+    {
+     "id": 7,
+     "name": "cat",
+     "type": "npc",
+     "x": 300,
+     "y": 250,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "point": true,
+     "properties": [
+      {
+       "name": "actor",
+       "type": "string",
+       "value": "cat"
+      },
+      {
+       "name": "script",
+       "type": "string",
+       "value": "cat_interact"
+      },
+      {
+       "name": "facing",
+       "type": "string",
+       "value": "left"
       }
      ]
     }

@@ -15,7 +15,7 @@ uint32_t now = 0;
 
 class ProbeRoom : public engine::RoomScene {
  public:
-  ProbeRoom() : RoomScene(scenes, gen::img::sprites_tommi, &gen::img::sprites_cat) {}
+  ProbeRoom() : RoomScene(scenes, gen::img::sprites_tommi) {}
   const char* last_script = nullptr;
 
  protected:
@@ -101,10 +101,21 @@ void test_exit_moves_to_the_library() {
   TEST_ASSERT_EQUAL_STRING("LIBRARY", room.room()->name);
 }
 
+void test_a_on_the_cat_runs_its_script() {
+  ProbeRoom room;
+  room.start_in("HUB", "start");
+  scenes.start(&room);
+  hold(platform::BTN_RIGHT, 15);  // il gatto sta a destra del punto di partenza: ci si ferma contro di lui
+  hold(platform::BTN_A, 1);
+  TEST_ASSERT_NOT_NULL(room.last_script);
+  TEST_ASSERT_EQUAL_STRING("cat_interact", room.last_script);
+}
+
 int main(int, char**) {
   UNITY_BEGIN();
   RUN_TEST(test_walls_stop_the_player);
   RUN_TEST(test_talking_to_bia_opens_dialogue_and_blocks_movement);
   RUN_TEST(test_exit_moves_to_the_library);
+  RUN_TEST(test_a_on_the_cat_runs_its_script);
   return UNITY_END();
 }

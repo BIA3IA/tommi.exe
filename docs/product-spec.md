@@ -2,7 +2,7 @@
 
 ## Stato
 Pronta per l'implementazione. Copre la Story Mode e la Companion Mode.
-Hardware e scocca restano in [`PIANO.md`](PIANO.md). Trama e testi di riferimento sono in [`STORIA.md`](STORIA.md) (v1.1).
+Hardware e scocca restano in [`PIANO.md`](PIANO.md). Trama e testi di riferimento sono in [`STORIA.md`](STORIA.md) (v1.2).
 
 ## Problema
 La storia è scritta, ma non esiste ancora il gioco. Serve un motore piccolo e un modo di inserire i contenuti, per arrivare a un'avventura completa giocabile prima nel simulatore PC e poi sulla scheda.
@@ -26,7 +26,7 @@ Tommi gioca *The Unwritten Name* dall'avvio al nome del gatto in 30–45 minuti,
 - Stanze con scorrimento o telecamera.
 - Combattimenti, statistiche, game over.
 - Più slot di salvataggio.
-- Traduzioni: i testi restano come in `STORIA.md`, inglese con le frasi italiane di Bia.
+- Traduzioni: il gioco è in italiano, con dentro le espressioni inglesi che Bia e Tommi usano davvero (elenco in `STORIA.md` §0).
 - Funzioni che *richiedono* il touch: il touch resta un extra facoltativo.
 - Connessione al PC o a internet.
 - Effetti che richiedono più di 30 fps.
@@ -52,12 +52,12 @@ D-pad per muoversi. A interagisce con ciò che il personaggio ha davanti (NPC, o
 - Bia dà suggerimenti in qualsiasi momento: dopo 2 errori compare il suggerimento base, dopo 4 il secondo, più esplicito.
 
 ### Nome del gatto
-1. Tastiera su schermo, poi `DONE`.
-2. Anteprima, poi `CONFIRM` o `EDIT`. `EDIT` torna alla tastiera senza perdere il testo.
-3. `CONFIRM` salva il nome e lo sblocco del companion in un'unica scrittura atomica, poi si passa all'epilogo.
+1. Tastiera su schermo, poi `FATTO`.
+2. Anteprima, poi `CONFERMA` o `MODIFICA`. `MODIFICA` torna alla tastiera senza perdere il testo.
+3. `CONFERMA` salva il nome e lo sblocco del companion in un'unica scrittura atomica, poi si passa all'epilogo.
 
 ### Companion
-Occhi animati, reazioni ai tasti, menu `TALK / BIA / MEMORIES / SETTINGS / REPLAY`, sonno quando nessuno lo usa.
+Occhi animati, reazioni ai tasti, menu `PARLA / BIA / MEMORIE / IMPOSTAZIONI / RIGIOCA`, sonno quando nessuno lo usa.
 
 ## Stile dei dialoghi
 Ispirazione: i box di dialogo di Undertale e Deltarune. È solo un riferimento di stile: font, suoni e grafica sono originali.
@@ -97,8 +97,8 @@ Ispirazione: i box di dialogo di Undertale e Deltarune. È solo un riferimento d
 - **FR-08 Salvataggio**:
   - si salva ai checkpoint di `STORIA.md` §13 e a ogni cambio di stanza;
   - uno spegnimento in qualsiasi momento lascia il salvataggio precedente o quello nuovo, mai uno rovinato;
-  - `REPLAY` riparte da `BOOT` tenendo `cat_name` e `companion_unlocked`.
-- **FR-09 Bacini**: `YES / NOT NOW`. Con `NOT NOW` si può richiedere il bacino più tardi. Raccogliendone 3 si vede il segreto dell'epilogo.
+  - `RIGIOCA` riparte da `BOOT` tenendo `cat_name` e `companion_unlocked`.
+- **FR-09 Bacini**: `SÌ / NON ORA`. Con `NON ORA` si può richiedere il bacino più tardi. Raccogliendone 3 si vede il segreto dell'epilogo.
 - **FR-10 Nome**:
   - da 1 a 10 caratteri dopo aver tolto gli spazi all'inizio e alla fine;
   - sono ammessi A–Z, a–z, 0–9 e spazio interno;
@@ -109,7 +109,7 @@ Ispirazione: i box di dialogo di Undertale e Deltarune. È solo un riferimento d
   - reazioni ad A e B, e il menu di FR-11/§11;
   - battute casuali con un tempo minimo tra l'una e l'altra;
   - quando nessuno lo usa, il gatto si addormenta e la retroilluminazione si abbassa.
-- **FR-12 Pausa** (MENU durante la storia): `RESUME / ITEMS / SOUND ON-OFF`. `ITEMS` mostra il disegno dopo che è stato raccolto.
+- **FR-12 Pausa** (MENU durante la storia): `CONTINUA / OGGETTI / AUDIO SÌ-NO`. `OGGETTI` mostra il disegno dopo che è stato raccolto.
 - **FR-13 Audio**: una voce di testo per ogni personaggio (vedi "Stile dei dialoghi"); suoni per selezione, conferma, errore, bacino e porta; 3 musiche in loop (stanze calme, biblioteca e stazione, Observer); un silenzio voluto nel finale. L'opzione sonoro acceso/spento viene salvata.
 - **FR-14 LED**: viola quando Bia è in scena, rosso al reveal, spento nel resto del gioco. Il simulatore lo mostra con un piccolo indicatore.
 - **FR-15 Strumenti di sviluppo** (solo nel simulatore): avvio diretto da una stanza o un'etichetta dello script, impostazione di flag, partita da zero. Nel firmware non sono inclusi.
@@ -128,8 +128,8 @@ Ispirazione: i box di dialogo di Undertale e Deltarune. È solo un riferimento d
 - **CA-02** (FR-04, FR-05): ogni battuta di `story/` sta nel box senza uscire dai bordi. Il controllo della build segnala le righe singole troppo lunghe.
 - **CA-03** (FR-06, FR-07): ogni enigma si risolve anche sbagliando apposta; dopo 2 e 4 errori compaiono i suggerimenti giusti.
 - **CA-04** (tutta la storia): il test automatico di playthrough arriva da `BOOT` all'epilogo con le scelte di riferimento e controlla i flag finali.
-- **CA-05** (FR-10): nomi vuoti, di soli spazi o con più di 10 caratteri non si possono confermare; `EDIT` conserva il testo.
-- **CA-06** (FR-11, FR-08): dopo lo sblocco, ogni avvio porta al companion; `REPLAY` non cancella il nome.
+- **CA-05** (FR-10): nomi vuoti, di soli spazi o con più di 10 caratteri non si possono confermare; `MODIFICA` conserva il testo.
+- **CA-06** (FR-11, FR-08): dopo lo sblocco, ogni avvio porta al companion; `RIGIOCA` non cancella il nome.
 - **CA-08** (FR-04, FR-13):
   - ogni personaggio si riconosce a occhi chiusi dalla voce;
   - B completa la pagina e A la fa avanzare;
@@ -140,5 +140,5 @@ Ispirazione: i box di dialogo di Undertale e Deltarune. È solo un riferimento d
 ## Decisioni di prodotto ancora aperte (non bloccano l'inizio)
 - Palette e grafica definitive, aspetto degli occhi del gatto: arriveranno con gli sprite.
 - Melodie delle 3 musiche: chi le scrive, se tu oppure io partendo da un'indicazione di atmosfera.
-- Contenuto di `SETTINGS` nel companion (luminosità? volume?) e testi del menu `TALK`.
+- Contenuto di `IMPOSTAZIONI` nel companion (luminosità? volume?) e testi del menu `PARLA`.
 - Easter egg sul Pokémon preferito di Tommi.

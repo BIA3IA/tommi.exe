@@ -1,0 +1,75 @@
+#pragma once
+
+#include <cstdint>
+
+#include "../engine/game_state.h"
+#include "../engine/room_scene.h"
+#include "../engine/script_vm.h"
+#include "../engine/synth.h"
+
+namespace game {
+
+// La stanza esplorabile collegata alla storia: gli script di story/ decidono cosa succede.
+class StoryRoom : public engine::RoomScene, private engine::ScriptHost {
+ public:
+  StoryRoom(engine::SceneManager& scenes, engine::GameState& state, engine::Synth& synth);
+
+  // Il comando "room" degli script nasconderebbe RoomScene::room().
+  using RoomScene::room;
+
+  bool run(const char* label);
+  bool script_running() const { return vm_.running(); }
+
+  void update(const engine::Input& input) override;
+
+ protected:
+  void on_script(const char* script) override { run(script); }
+  bool condition(const char* flag) const override;
+  bool busy() const override;
+  void draw_overlay(engine::Canvas& canvas) override;
+
+ private:
+  enum class Waiting : uint8_t { Nothing, Dialogue, Choice, Timer, Fade, Room };
+
+  void dialogue(const engine::ScriptSpeaker* speaker, const char* expression, const char* text) override;
+  void choice(const engine::ScriptChoice* options, uint16_t count) override;
+  void wait(uint16_t milliseconds) override;
+  void fade(bool fade_in) override;
+  void room(const char* room, const char* spawn) override;
+  void move_to(const char* actor, const char* spawn) override;
+  void move_by(const char* actor, int16_t dx, int16_t dy) override;
+  void face(const char* actor, uint16_t direction) override;
+  void show_actor(const char* actor) override;
+  void hide_actor(const char* actor) override;
+  void show_image(const char* image, int16_t x, int16_t y) override;
+  void hide_image() override;
+  void music(const char* music) override;
+  void sfx(const char* sound) override;
+  void led(uint8_t red, uint8_t green, uint8_t blue) override;
+  void give(const char* item, const char* image, const char* display_name) override;
+  void checkpoint() override;
+  void special(const char* scene) override;
+  bool action_done() const override;
+  uint16_t choice_result() const override;
+  void error(const char* message, uint16_t offset) override;
+
+  void play_voice();
+  void play_menu_sounds();
+
+  engine::GameState& state_;
+  engine::Synth& synth_;
+  engine::ScriptVM vm_;
+  const engine::Voice* voice_ = nullptr;
+  int letters_ = 0;
+  int last_selected_ = 0;
+  Waiting waiting_ = Waiting::Nothing;
+  int timer_ticks_ = 0;
+  int fade_level_ = 256;  // 0 nero, 256 nessuna dissolvenza
+  int fade_step_ = 0;
+  uint16_t choice_index_[engine::ChoiceMenu::kMaxOptions] = {};
+  const gen::img::Image* image_ = nullptr;
+  int image_x_ = 0;
+  int image_y_ = 0;
+};
+
+}  // namespace game

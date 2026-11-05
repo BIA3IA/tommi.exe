@@ -1,6 +1,9 @@
 // E32R40T. Pin presi da lcdwiki.com/4.0inch_ESP32-32E_Display
 
 #include <Arduino.h>
+#include <atomic>
+#include <driver/i2s.h>
+#include <freertos/semphr.h>
 
 #include <LovyanGFX.hpp>
 
@@ -92,6 +95,48 @@ class LGFX_E32R40T : public lgfx::LGFX_Device {
 
 LGFX_E32R40T lcd;
 
+constexpr size_t kAudioSamples = 128;
+platform::AudioFill audio_fill = nullptr;
+void* audio_context = nullptr;
+TaskHandle_t audio_task = nullptr;
+StaticTask_t audio_task_storage;
+StackType_t audio_stack[2048];
+StaticSemaphore_t audio_done_storage;
+SemaphoreHandle_t audio_done = nullptr;
+std::atomic<bool> audio_running{false};
+
+void audio_worker(void*) {
+  uint8_t samples[kAudioSamples];
+  uint16_t output[kAudioSamples];
+  unsigned silent_blocks = 3;
+  while (audio_running.load(std::memory_order_acquire)) {
+    audio_fill(audio_context, samples, kAudioSamples);
+    bool audible = false;
+    for (size_t i = 0; i < kAudioSamples; ++i) {
+      audible |= samples[i] != 128;
+      // Il mono I2S legacy scambia le coppie di campioni a 16 bit.
+      output[i ^ 1] = static_cast<uint16_t>(samples[i]) << 8;
+    }
+    if (audible) {
+      silent_blocks = 0;
+      digitalWrite(kPinAudioEnable, LOW);
+    }
+    size_t written = 0;
+    if (i2s_write(I2S_NUM_0, output, sizeof(output), &written, pdMS_TO_TICKS(100)) != ESP_OK ||
+        written != sizeof(output)) {
+      platform::log("Scrittura audio I2S fallita");
+      break;
+    }
+    // Prima di spegnere l'ampli devono uscire anche i due buffer DMA.
+    if (!audible && silent_blocks < 3 && ++silent_blocks == 3) {
+      digitalWrite(kPinAudioEnable, HIGH);
+    }
+  }
+  digitalWrite(kPinAudioEnable, HIGH);
+  xSemaphoreGive(audio_done);
+  vTaskSuspend(nullptr);
+}
+
 struct ButtonPin {
   int pin;
   uint8_t button;
@@ -144,6 +189,52 @@ uint8_t buttons() {
 }
 
 uint32_t millis() { return ::millis(); }
+
+bool audio_begin(uint32_t sample_rate, AudioFill fill, void* context) {
+  if (audio_task || !fill || sample_rate != 11025) return false;
+  pinMode(kPinAudioEnable, OUTPUT);
+  digitalWrite(kPinAudioEnable, HIGH);
+  i2s_config_t config{};
+  config.mode = static_cast<i2s_mode_t>(I2S_MODE_MASTER | I2S_MODE_TX | I2S_MODE_DAC_BUILT_IN);
+  config.sample_rate = sample_rate;
+  config.bits_per_sample = I2S_BITS_PER_SAMPLE_16BIT;
+  config.channel_format = I2S_CHANNEL_FMT_ONLY_LEFT;
+  config.communication_format = I2S_COMM_FORMAT_STAND_MSB;
+  config.dma_buf_count = 2;
+  config.dma_buf_len = kAudioSamples;
+  config.tx_desc_auto_clear = true;
+  if (i2s_driver_install(I2S_NUM_0, &config, 0, nullptr) != ESP_OK) return false;
+  if (i2s_set_dac_mode(I2S_DAC_CHANNEL_LEFT_EN) != ESP_OK) {
+    i2s_driver_uninstall(I2S_NUM_0);
+    return false;
+  }
+  audio_fill = fill;
+  audio_context = context;
+  audio_done = xSemaphoreCreateBinaryStatic(&audio_done_storage);
+  audio_running.store(true, std::memory_order_release);
+  audio_task = xTaskCreateStaticPinnedToCore(audio_worker, "audio", sizeof(audio_stack), nullptr, 2,
+                                            audio_stack, &audio_task_storage, xPortGetCoreID());
+  if (!audio_task) {
+    audio_running.store(false, std::memory_order_release);
+    i2s_set_dac_mode(I2S_DAC_CHANNEL_DISABLE);
+    i2s_driver_uninstall(I2S_NUM_0);
+    return false;
+  }
+  return true;
+}
+
+void audio_end() {
+  if (!audio_task) return;
+  audio_running.store(false, std::memory_order_release);
+  xSemaphoreTake(audio_done, portMAX_DELAY);
+  vTaskDelete(audio_task);
+  audio_task = nullptr;
+  i2s_set_dac_mode(I2S_DAC_CHANNEL_DISABLE);
+  i2s_driver_uninstall(I2S_NUM_0);
+  audio_fill = nullptr;
+  audio_context = nullptr;
+  digitalWrite(kPinAudioEnable, HIGH);
+}
 
 void log(const char* message) { Serial.println(message); }
 

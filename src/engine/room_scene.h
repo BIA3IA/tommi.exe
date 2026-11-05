@@ -4,6 +4,7 @@
 
 #include "../generated/maps.h"
 #include "actor.h"
+#include "choice_menu.h"
 #include "dialog_box.h"
 #include "scene.h"
 
@@ -16,7 +17,7 @@ class RoomScene : public Scene {
   static constexpr int kMaxNpcs = 6;
   static constexpr int kSpeed = 3;  // px per tick
 
-  RoomScene(SceneManager& scenes, const gen::img::Image& player, const gen::img::Image* follower);
+  RoomScene(SceneManager& scenes, const gen::img::Image& player);
 
   // Prima stanza, senza dissolvenza: da chiamare prima di SceneManager::start().
   bool start_in(const char* room, const char* spawn);
@@ -24,7 +25,12 @@ class RoomScene : public Scene {
   bool go_to(const char* room, const char* spawn);
 
   void say(const DialogBox::Line& line);
+  void ask(const char* const* options, int count);
   DialogBox& dialog() { return dialog_; }
+  const DialogBox& dialog() const { return dialog_; }
+  const ChoiceMenu& choice_menu() const { return choice_; }
+  // "tommi" è il giocatore, gli altri nomi sono gli NPC della stanza (proprietà actor in Tiled).
+  Actor* find_actor(const char* name);
   const gen::map::Room* room() const { return room_; }
   Actor& player() { return player_; }
 
@@ -39,7 +45,10 @@ class RoomScene : public Scene {
     return true;
   }
   // Mentre è true il giocatore non si muove (script in corso, menu…).
-  virtual bool busy() const { return dialog_.is_open(); }
+  virtual bool busy() const { return dialog_.is_open() || choice_.is_open(); }
+  bool changing_room() const { return scenes_.transitioning(); }
+  // Disegnato sopra la stanza e sotto dialoghi e scelte.
+  virtual void draw_overlay(Canvas& canvas) { (void)canvas; }
 
  private:
   struct Npc {
@@ -51,7 +60,6 @@ class RoomScene : public Scene {
   bool visible(const gen::map::Object& o) const;
   bool blocked(int x, int y) const;
   void move_player(const Input& input);
-  void move_follower(bool player_moved);
   void interact();
   void check_exits_and_triggers();
   void draw_layer(Canvas& canvas, const uint8_t* layer) const;
@@ -62,19 +70,13 @@ class RoomScene : public Scene {
   const char* pending_spawn_ = nullptr;
 
   Actor player_;
-  Actor follower_;
-  bool has_follower_ = false;
   Npc npcs_[kMaxNpcs];
   int npc_count_ = 0;
-
-  static constexpr int kTrail = 14;
-  int16_t trail_x_[kTrail] = {};
-  int16_t trail_y_[kTrail] = {};
-  int trail_head_ = 0;
 
   uint32_t triggers_inside_ = 0;  // un bit per oggetto della stanza
   uint32_t triggers_fired_ = 0;   // per i trigger "once"; diventerà un flag salvato in M5
   DialogBox dialog_;
+  ChoiceMenu choice_;
 };
 
 }  // namespace engine

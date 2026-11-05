@@ -1,5 +1,7 @@
 #pragma once
 
+#include <cstddef>
+#include <cstdio>
 #include <cstdint>
 
 #include <LovyanGFX.hpp>
@@ -24,5 +26,9 @@ lgfx::LGFX_Device& display();
 uint8_t buttons();
 uint32_t millis();
 void log(const char* message);
+
+using AudioFill = void (*)(void* context, uint8_t* samples, size_t count);
+bool audio_begin(uint32_t sample_rate, AudioFill fill, void* context);
+void audio_end();
 
 }  // namespace platform

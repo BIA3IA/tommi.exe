@@ -144,6 +144,8 @@ GLYPHS: dict[str, str] = {
     "“": ".#.# #.#. #.#.",  # “
     "”": ".#.# .#.# #.#.",  # ”
     "♡": "....... .##.##. #..#..# #.....# .#...#. ..#.#.. ...#...",  # ♡
+    "→": "..... ..#.. ...#. ##### ...#. ..#..",
+    "█": "#### #### #### #### #### #### ####",  # parole censurate dall'Observer
 }
 
 # Lettere accentate: lettera di base + segni (colonna, riga della cella).

@@ -125,5 +125,7 @@ glyphs = [
   { char = "“", x = 33, y = 52, w = 4, advance = 5 },  # U+201C
   { char = "”", x = 38, y = 52, w = 4, advance = 5 },  # U+201D
   { char = "…", x = 43, y = 52, w = 5, advance = 6 },  # U+2026
-  { char = "♡", x = 49, y = 52, w = 7, advance = 8 },  # U+2661
+  { char = "→", x = 49, y = 52, w = 5, advance = 6 },  # U+2192
+  { char = "█", x = 55, y = 52, w = 4, advance = 5 },  # U+2588
+  { char = "♡", x = 60, y = 52, w = 7, advance = 8 },  # U+2661
 ]

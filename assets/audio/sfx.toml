@@ -1,0 +1,121 @@
+[voices.bia]
+frequency = 920
+duty = 50
+volume = 26
+duration = 42
+attack = 7
+release = 26
+variation = 65
+every = 2
+
+[voices.cat]
+frequency = 640
+duty = 25
+volume = 39
+duration = 22
+attack = 1
+release = 6
+variation = 45
+every = 1
+
+[voices.system]
+frequency = 1240
+duty = 12
+volume = 32
+duration = 30
+attack = 1
+release = 5
+variation = 0
+every = 1
+
+[voices.observer]
+frequency = 235
+duty = 12
+volume = 42
+duration = 48
+attack = 2
+release = 18
+variation = 17
+every = 2
+
+[voices.librarian]
+frequency = 310
+duty = 25
+volume = 40
+duration = 54
+attack = 4
+release = 30
+variation = 38
+every = 2
+
+[voices.clockkeeper]
+frequency = 185
+duty = 50
+volume = 30
+duration = 60
+attack = 12
+release = 35
+variation = 8
+every = 2
+
+[voices.narrator]
+frequency = 520
+duty = 50
+volume = 24
+duration = 30
+attack = 4
+release = 18
+variation = 16
+every = 2
+
+[sfx.select]
+frequency = 740
+end_frequency = 880
+duration = 35
+volume = 32
+duty = 25
+
+[sfx.confirm]
+waveform = "triangle"
+frequency = 520
+end_frequency = 1040
+duration = 130
+attack = 3
+release = 70
+volume = 56
+
+[sfx.error]
+frequency = 220
+end_frequency = 110
+duration = 180
+attack = 2
+release = 100
+volume = 44
+duty = 12
+
+[sfx.kiss]
+waveform = "noise"
+frequency = 900
+end_frequency = 2200
+duration = 85
+attack = 14
+release = 65
+volume = 38
+
+[sfx.door]
+waveform = "noise"
+frequency = 170
+end_frequency = 55
+duration = 260
+attack = 4
+release = 220
+volume = 52
+
+[sfx.item]
+waveform = "triangle"
+frequency = 660
+end_frequency = 1760
+duration = 240
+attack = 6
+release = 170
+volume = 52

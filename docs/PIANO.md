@@ -121,7 +121,7 @@ Per restare realistici:
 | Brani musicali | 2–4 brevi in loop |
 | Durata | 20–40 minuti |
 
-La sceneggiatura (v1.1, *The Unwritten Name*) è in [`docs/STORIA.md`](STORIA.md), già adattata alla scheda ESP32-32E.
+La sceneggiatura (v1.2, *The Unwritten Name*) è in [`docs/STORIA.md`](STORIA.md), già adattata alla scheda ESP32-32E.
 
 ---
 
@@ -186,8 +186,8 @@ Ogni tappa ha un **"fatto quando"**: non si passa alla successiva finché non è
 
 ## 7. Decisioni ancora aperte
 
-- [ ] Data del compleanno (per il calendario delle tappe)
-- [x] Trama, personaggi e finale → `docs/STORIA.md` (v1.1, adattata alla scheda)
+- [x] Data del compleanno: **17 novembre**, Tommi compie **25 anni** (riferimento per il calendario delle tappe)
+- [x] Trama, personaggi e finale → `docs/STORIA.md` (v1.2, 30–45 minuti)
 - [ ] Stile grafico preciso (palette, dimensione dei personaggi)
 - [ ] Nome e aspetto del gatto
 - [ ] Design della scocca
