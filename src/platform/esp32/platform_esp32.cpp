@@ -1,6 +1,7 @@
 // E32R40T. Pin presi da lcdwiki.com/4.0inch_ESP32-32E_Display
 
 #include <Arduino.h>
+#include <Preferences.h>
 #include <atomic>
 #include <driver/i2s.h>
 #include <freertos/semphr.h>
@@ -237,5 +238,30 @@ void audio_end() {
 }
 
 void log(const char* message) { Serial.println(message); }
+
+bool has_arg(const char*) { return false; }
+
+namespace {
+Preferences prefs;
+bool prefs_open = false;
+
+bool open_prefs() {
+  if (!prefs_open) prefs_open = prefs.begin("tommi", false);
+  return prefs_open;
+}
+}  // namespace
+
+// In NVS la scrittura di una chiave è atomica: dopo uno spegnimento resta il valore vecchio o il nuovo.
+bool save_read(uint8_t* data, size_t capacity, size_t& size) {
+  if (!open_prefs()) return false;
+  const size_t length = prefs.getBytesLength("save");
+  if (length == 0 || length > capacity) return false;
+  size = prefs.getBytes("save", data, length);
+  return size == length;
+}
+
+bool save_write(const uint8_t* data, size_t size) {
+  return open_prefs() && prefs.putBytes("save", data, size) == size;
+}
 
 }  // namespace platform

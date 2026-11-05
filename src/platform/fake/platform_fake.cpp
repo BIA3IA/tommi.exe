@@ -27,6 +27,35 @@ uint8_t buttons() { return fake_buttons; }
 uint32_t millis() { return fake_millis; }
 void log(const char* message) { std::printf("%s\n", message); }
 
+bool has_arg(const char*) { return false; }
+
+namespace {
+uint8_t fake_save[4096];
+size_t fake_save_size = 0;
+}  // namespace
+
+bool save_read(uint8_t* data, size_t capacity, size_t& size) {
+  if (fake_save_size == 0 || fake_save_size > capacity) return false;
+  std::memcpy(data, fake_save, fake_save_size);
+  size = fake_save_size;
+  return true;
+}
+
+bool save_write(const uint8_t* data, size_t size) {
+  if (size > sizeof(fake_save)) return false;
+  std::memcpy(fake_save, data, size);
+  fake_save_size = size;
+  return true;
+}
+
+namespace fake {
+void clear_save() { fake_save_size = 0; }
+uint8_t* save_bytes(size_t& size) {
+  size = fake_save_size;
+  return fake_save;
+}
+}  // namespace fake
+
 bool audio_begin(uint32_t sample_rate, AudioFill fill, void* context) {
   if (audio_fill || !fill || sample_rate != 11025) return false;
   audio_fill = fill;

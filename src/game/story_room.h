@@ -3,6 +3,7 @@
 #include <cstdint>
 
 #include "../engine/game_state.h"
+#include "../engine/save.h"
 #include "../engine/room_scene.h"
 #include "../engine/script_vm.h"
 #include "../engine/synth.h"
@@ -27,6 +28,7 @@ class StoryRoom : public engine::RoomScene, private engine::ScriptHost {
   bool condition(const char* flag) const override;
   bool busy() const override;
   void draw_overlay(engine::Canvas& canvas) override;
+  void on_room_entered(const char* room, const char* spawn) override;
 
  private:
   enum class Waiting : uint8_t { Nothing, Dialogue, Choice, Timer, Fade, Room };
@@ -56,7 +58,10 @@ class StoryRoom : public engine::RoomScene, private engine::ScriptHost {
   void play_voice();
   void play_menu_sounds();
 
+  void save();
+
   engine::GameState& state_;
+  engine::SavePoint where_;
   engine::Synth& synth_;
   engine::ScriptVM vm_;
   const engine::Voice* voice_ = nullptr;

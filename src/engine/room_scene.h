@@ -47,6 +47,10 @@ class RoomScene : public Scene {
   // Mentre è true il giocatore non si muove (script in corso, menu…).
   virtual bool busy() const { return dialog_.is_open() || choice_.is_open(); }
   bool changing_room() const { return scenes_.transitioning(); }
+  virtual void on_room_entered(const char* room, const char* spawn) {
+    (void)room;
+    (void)spawn;
+  }
   // Disegnato sopra la stanza e sotto dialoghi e scelte.
   virtual void draw_overlay(Canvas& canvas) { (void)canvas; }
 

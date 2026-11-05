@@ -12,4 +12,7 @@ void set_buttons(uint8_t mask);
 void set_millis(uint32_t ms);
 void advance_millis(uint32_t ms);
 
+void clear_save();
+uint8_t* save_bytes(size_t& size);  // per rovinarlo apposta nei test
+
 }  // namespace platform::fake

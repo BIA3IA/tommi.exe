@@ -88,6 +88,7 @@ bool RoomScene::load(const char* room_name, const char* spawn_name) {
     npc.actor.face(facing);
   }
   triggers_inside_ = 0;
+  on_room_entered(room_->name, spawn_name);
   return true;
 }
 
@@ -107,7 +108,10 @@ Actor* RoomScene::find_actor(const char* name) {
   return nullptr;
 }
 
-bool RoomScene::visible(const gen::map::Object& o) const { return !o.condition || condition(o.condition); }
+bool RoomScene::visible(const gen::map::Object& o) const {
+  if (!o.condition) return true;
+  return o.condition[0] == '!' ? !condition(o.condition + 1) : condition(o.condition);
+}
 
 bool RoomScene::blocked(int x, int y) const {
   const int x0 = x - kFeetHalfW, x1 = x + kFeetHalfW, y0 = y - kFeetH, y1 = y;

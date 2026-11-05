@@ -5,6 +5,11 @@
 void setup();
 void loop();
 
+namespace platform {
+int g_argc = 0;
+char** g_argv = nullptr;
+}  // namespace platform
+
 namespace {
 
 int run_game(bool* running) {
@@ -15,4 +20,8 @@ int run_game(bool* running) {
 
 }  // namespace
 
-int main(int, char**) { return lgfx::Panel_sdl::main(run_game); }
+int main(int argc, char** argv) {
+  platform::g_argc = argc;
+  platform::g_argv = argv;
+  return lgfx::Panel_sdl::main(run_game);
+}

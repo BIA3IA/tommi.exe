@@ -42,10 +42,28 @@ speed = 1
 
 [flags]
 bool = [
-  "bia_met",
+  # avanzamento e scelte principali
   "memory_1", "memory_2", "memory_3",
   "cat_drawing", "saw_heart", "trusted_bia",
   "kiss_1", "kiss_2", "kiss_3",
   "companion_unlocked", "story_completed", "replay_active",
+  "bia_met",
+  # scene viste una volta sola
+  "seen_hub_arrival", "seen_hub_return_1", "seen_hub_return_2", "seen_observer_threshold",
+  "seen_library_arrival", "seen_library_exit", "seen_station_arrival", "seen_station_exit",
+  "seen_observer_arrival", "seen_observer_exit",
+  "bia_met_library", "bia_met_station", "bia_met_observer", "heard_witness_c",
+  # ricompense e scelte facoltative
+  "library_bookmark", "station_ticket", "read_access_log", "showed_drawing",
+  # seconda lettura degli oggetti
+  "ex_hub_bowl", "ex_hub_tally", "ex_hub_cushion", "ex_hub_window", "ex_hub_plant", "ex_hub_terminal",
+  "ex_library_shelf_names", "ex_library_catalogue_c", "ex_library_return_slot", "ex_library_bookend",
+  "ex_library_black_ledger",
+  "ex_station_weather_terminal", "ex_station_clock_right", "ex_station_signs", "ex_station_bench",
+  "ex_station_puddle", "ex_station_lost_property", "ex_station_vending", "ex_station_table",
+  "ex_observer_eye", "ex_observer_static", "ex_observer_cables",
+  # appoggio per le condizioni composte delle scelte (es. "un bacino rimandato qualsiasi"):
+  # si impostano subito prima della scelta, non hanno significato salvato
+  "tmp_a", "tmp_b",
 ]
-counter = ["library_errors", "clock_errors", "observer_errors"]
+counter = ["library_errors", "clock_errors", "observer_errors", "cat_clues", "cat_pets"]

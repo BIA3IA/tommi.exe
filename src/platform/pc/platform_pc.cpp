@@ -3,6 +3,7 @@
 #include <LGFX_AUTODETECT.hpp>
 
 #include <cstdio>
+#include <cstring>
 
 #include "../platform.h"
 
@@ -94,5 +95,38 @@ void audio_end() {
 }
 
 void log(const char* message) { std::printf("%s\n", message); }
+
+extern int g_argc;
+extern char** g_argv;
+
+bool has_arg(const char* name) {
+  for (int i = 1; i < g_argc; ++i) {
+    if (std::strcmp(g_argv[i], name) == 0) return true;
+  }
+  return false;
+}
+
+namespace {
+constexpr const char* kSavePath = "save.bin";
+}
+
+bool save_read(uint8_t* data, size_t capacity, size_t& size) {
+  if (has_arg("--fresh")) return false;
+  FILE* f = std::fopen(kSavePath, "rb");
+  if (!f) return false;
+  size = std::fread(data, 1, capacity, f);
+  std::fclose(f);
+  return size > 0;
+}
+
+bool save_write(const uint8_t* data, size_t size) {
+  // Scrittura su un file temporaneo e rinomina: rename() è atomica, quindi niente file a metà.
+  const char* tmp = "save.bin.tmp";
+  FILE* f = std::fopen(tmp, "wb");
+  if (!f) return false;
+  const bool ok = std::fwrite(data, 1, size, f) == size && std::fflush(f) == 0;
+  std::fclose(f);
+  return ok && std::rename(tmp, kSavePath) == 0;
+}
 
 }  // namespace platform

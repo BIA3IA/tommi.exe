@@ -1,6 +1,7 @@
 #include "engine/font.h"
 #include "engine/game_loop.h"
 #include "engine/game_state.h"
+#include "engine/save.h"
 #include "engine/synth.h"
 #include "game/story_room.h"
 #include "platform/platform.h"
@@ -50,8 +51,16 @@ void setup() {
     }
   }
   if (!synth.begin()) platform::log("audio non disponibile: si gioca senza suoni");
-  room.start_in("VOID", "center");
-  room.run("boot");
+  // Con un salvataggio valido si riprende da lì; altrimenti si parte dal prologo.
+  // Nel simulatore --fresh ignora il salvataggio senza cancellarlo.
+  engine::SavePoint where;
+  if (engine::load_game(state, where) && room.start_in(where.room, where.spawn)) {
+    platform::log("salvataggio caricato");
+  } else {
+    state = engine::GameState();
+    room.start_in("VOID", "center");
+    room.run("boot");
+  }
   title.next = &room;
   app.set_show_stats(true);
   app.scenes().start(&title);

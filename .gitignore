@@ -7,3 +7,4 @@ src/generated/
 tools/.venv/
 __pycache__/
 save.bin
+save.bin.tmp

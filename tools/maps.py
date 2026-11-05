@@ -2,6 +2,7 @@
 
 Ogni stanza è 15×10 tile da 32 px, con un solo tileset esterno (.tsj) in assets/tilesets/.
 Livelli: "ground" (obbligatorio), "over" (sopra i personaggi, facoltativo), "objects".
+visible_if / enabled_if: un flag, oppure "!flag" per "finché il flag è falso".
 """
 
 from __future__ import annotations
@@ -136,7 +137,7 @@ def convert(path: Path, root: Path, labels, flags) -> dict:
         if labels is not None and "script" in props and props["script"] not in labels:
             raise BuildError(path, None, f"{where}: lo script @{props['script']} non esiste in story/")
         for key in ("visible_if", "enabled_if"):
-            if flags is not None and key in props and props[key] not in flags:
+            if flags is not None and key in props and props[key].removeprefix("!") not in flags:
                 raise BuildError(path, None, f"{where}: il flag {props[key]} non è dichiarato in story/defs.toml")
         objects.append({
             "kind": kind,

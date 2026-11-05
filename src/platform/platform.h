@@ -27,6 +27,13 @@ uint8_t buttons();
 uint32_t millis();
 void log(const char* message);
 
+// Il salvataggio è un blocco di byte. Una scrittura interrotta lascia il vecchio o il nuovo, mai metà.
+bool save_read(uint8_t* data, size_t capacity, size_t& size);
+bool save_write(const uint8_t* data, size_t size);
+
+// Opzioni da riga di comando (solo nel simulatore; sulla scheda sempre false).
+bool has_arg(const char* name);
+
 using AudioFill = void (*)(void* context, uint8_t* samples, size_t count);
 bool audio_begin(uint32_t sample_rate, AudioFill fill, void* context);
 void audio_end();

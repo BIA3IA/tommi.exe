@@ -167,11 +167,24 @@ void StoryRoom::sfx(const char* sound) {
   if (const engine::Sfx* s = gen::audio::find_sfx(sound)) synth_.play(*s);
 }
 
-// Musica, LED e salvataggi arrivano più avanti (M5, M7).
+// Musica e LED arrivano più avanti (M7).
 void StoryRoom::music(const char*) {}
 void StoryRoom::led(uint8_t, uint8_t, uint8_t) {}
 void StoryRoom::give(const char*, const char*, const char*) {}
-void StoryRoom::checkpoint() {}
+
+void StoryRoom::checkpoint() { save(); }
+
+void StoryRoom::on_room_entered(const char* room, const char* spawn) {
+  std::snprintf(where_.room, sizeof(where_.room), "%s", room);
+  std::snprintf(where_.spawn, sizeof(where_.spawn), "%s", spawn ? spawn : "");
+  save();
+}
+
+void StoryRoom::save() {
+  // Il buio del prologo non è un posto da cui ripartire: se si spegne lì, si ricomincia.
+  if (std::strcmp(where_.room, "VOID") == 0) return;
+  if (!engine::save_game(state_, where_)) platform::log("salvataggio non riuscito");
+}
 
 void StoryRoom::special(const char* scene) {
   char message[64];

@@ -106,3 +106,14 @@ def test_generated_cpp_compiles(project, tmp_path):
     (out / "images.h").write_text("#pragma once\nnamespace gen::img { struct Image {}; extern const Image tilesets_t; }\n")
     if shutil.which("g++"):
         subprocess.run(["g++", "-std=c++17", "-fsyntax-only", "-I", str(out), str(out / "maps.cpp")], check=True)
+
+
+def test_negated_condition_is_checked_without_the_bang(project):
+    (project / "story").mkdir()
+    (project / "story/defs.toml").write_text('[flags]\nbool = ["seen"]\n')
+    write_room(project, "A", objects=[{"type": "interact", "properties": prop(script="x", visible_if="!seen")}])
+    (project / "story/a.story").write_text("@x\nend\n")
+    maps.build(project, project / "out")
+    write_room(project, "A", objects=[{"type": "interact", "properties": prop(script="x", visible_if="!nope")}])
+    with pytest.raises(BuildError, match="nope"):
+        maps.build(project, project / "out")
