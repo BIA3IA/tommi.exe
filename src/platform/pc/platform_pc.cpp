@@ -1,11 +1,3 @@
-// Simulatore PC: LovyanGFX disegna in una finestra SDL2, la tastiera fa da tasti.
-//
-//   Frecce          -> D-pad
-//   Z / Spazio      -> A
-//   X / Backspace   -> B
-//   Invio / Esc     -> MENU
-//   Ctrl+1..6       -> zoom della finestra (scorciatoia di LovyanGFX)
-
 #define LGFX_AUTODETECT
 #include <LovyanGFX.hpp>
 #include <LGFX_AUTODETECT.hpp>
@@ -16,7 +8,6 @@
 
 namespace {
 
-// Finestra 480x320 ingrandita 2x sul monitor del PC.
 LGFX lcd(platform::kScreenWidth, platform::kScreenHeight, 2);
 
 struct KeyBinding {
@@ -42,7 +33,7 @@ constexpr KeyBinding kBindings[] = {
 namespace platform {
 
 void init() {
-  // Senza modificatore, LovyanGFX userebbe i tasti L, R e 1..6 per ruotare/zoomare la finestra.
+  // Altrimenti L, R e 1..6 ruotano e zoomano la finestra anche senza Ctrl.
   lgfx::Panel_sdl::setShortcutKeymod(KMOD_LCTRL);
   lcd.init();
   lcd.setRotation(0);
@@ -52,7 +43,6 @@ void init() {
 lgfx::LGFX_Device& display() { return lcd; }
 
 uint8_t buttons() {
-  // Lo stato della tastiera è aggiornato dal thread principale di SDL (Panel_sdl::main).
   const uint8_t* keys = SDL_GetKeyboardState(nullptr);
   uint8_t mask = 0;
   for (const auto& binding : kBindings) {

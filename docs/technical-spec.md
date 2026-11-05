@@ -1,0 +1,316 @@
+# TOMMI.exe — Specifica tecnica (motore e contenuti)
+
+## Stato
+Pronta per l'implementazione. Il comportamento atteso è in [`product-spec.md`](product-spec.md), l'ordine dei lavori in [`roadmap.md`](roadmap.md).
+
+## Situazione attuale (fine di A1)
+- **`platformio.ini`**: ambienti `native` (SDL2) ed `esp32` (espressif32@7.1.3, Arduino 2.0.17); LovyanGFX@1.2.33.
+- **`src/platform/platform.h`**: `init`, `display`, `buttons` (maschera di 7 bit), `millis`, `log`. Implementazioni in `platform/pc` e `platform/esp32`.
+- **`src/engine/renderer`**: disegno a fasce. Lo schermo 480×320 a 16 bit (300 KB) non sta in RAM, quindi si disegnano 10 fasce da 480×32 (30 KB ciascuna), alternando due buffer: mentre una fascia va al display in DMA si disegna la successiva. Ogni funzione di disegno lavora in coordinate dello schermo intero su un `Canvas` che scarta ciò che cade fuori dalla fascia.
+- **`src/engine/input.h`**: antirimbalzo di 5 ms, `poll()` a ogni giro del loop, `update()` a ogni tick, pressioni tenute in memoria fino al tick.
+- **`src/main.cpp`**: logica a 30 Hz e demo del quadrato, che verrà sostituita.
+
+## Struttura
+
+```
+assets/                       sorgenti grafiche e audio (modificate da Bia)
+  palette/                    (facoltativo) palette di riferimento
+  tilesets/*.tsj + *.png      tileset di Tiled (32×32)
+  maps/*.tmj                  stanze di Tiled (15×10)
+  sprites/*.png + sprites.toml  fogli di sprite e animazioni
+  portraits/*.png + portraits.toml  facce 64×64 con espressioni (32×32 provvisorie, disegnate 2×)
+  images/*.png                immagini singole (sigilli, disegno di Zurigo, cuore…)
+  fonts/main.png + main.toml  font pixel a larghezza variabile
+  audio/music/*.mus           musiche in formato a note
+  audio/sfx.toml              effetti e voci dei personaggi
+story/
+  defs.toml                   personaggi, flag, contatori, oggetti
+  *.story                     script (un file per capitolo)
+tools/                        progetto uv (Python ≥3.11, unica dipendenza: Pillow)
+  build_assets.py             entry point: converte tutto in src/generated/
+  storyc.py, maps.py, images.py, font.py, audio.py
+  tests/                      pytest
+scripts/prebuild.py           extra_script di PlatformIO che lancia tools/
+src/
+  platform/                   (esistente) + audio e salvataggio
+  engine/                     generico, non sa nulla di TOMMI
+  game/                       scene speciali (nome, crediti), bind tra story e motore
+  companion/                  Companion Mode
+  generated/                  creato dalla build, in .gitignore
+test/                         test Unity nativi (pio test -e test)
+```
+
+## Componenti
+
+### Piattaforma (estensione di `platform.h`)
+- **`audio_begin(sample_rate, fill_fn)`**: il motore fornisce una funzione che riempie un buffer di campioni `uint8_t` a 11025 Hz.
+  - **PC**: dispositivo audio SDL (`SDL_InitSubSystem(SDL_INIT_AUDIO)`, callback).
+  - **ESP32**: DAC integrato su IO26 attraverso il driver I2S legacy in modalità `I2S_MODE_DAC_BUILT_IN`, con l'amplificatore abilitato su IO4 (attivo basso) solo mentre c'è suono. **Da verificare sulla scheda**: se il driver I2S dà problemi, si ripiega su un timer a 11025 Hz con `dacWrite`.
+- **`save_read(buf, len)` / `save_write(buf, len)`**:
+  - **PC**: file `save.bin` accanto all'eseguibile, scritto su un file temporaneo e poi rinominato (rinomina atomica);
+  - **ESP32**: `Preferences`, una sola chiave binaria. In NVS la scrittura di una chiave è atomica: dopo uno spegnimento resta il valore vecchio o quello nuovo.
+- **`set_led(r, g, b)`** e **`set_backlight(0..255)`**. Sul PC il LED è un quadratino nell'angolo della finestra.
+- **`args()`** (solo PC): argomenti da riga di comando per gli strumenti di sviluppo.
+
+### Motore (`src/engine/`)
+
+#### Game loop
+- Logica a 30 Hz fissi, con al massimo 3 tick di recupero per fotogramma.
+- Un solo disegno dopo i tick di ogni fotogramma.
+- `Input::poll` a ogni giro del loop.
+
+#### Scene
+- Interfaccia `Scene { enter(), update(Input&), draw(Canvas&), exit() }`.
+- `SceneManager` gestisce le transizioni con dissolvenza al nero: la luminosità del canvas viene scalata pixel per pixel, in 8 passi.
+- Scene previste:
+  - `RoomScene`: esplorazione, script, dialoghi, pausa;
+  - `NameEntryScene`: tastiera per il nome;
+  - `CompanionScene`.
+
+#### Immagini
+- Formato unico: 8 bit indicizzato, con palette RGB565 propria di ogni immagine. L'indice 0 è trasparente.
+- Disegno con ritaglio ai bordi e specchiamento orizzontale (così "camminata a destra" si ottiene da "camminata a sinistra").
+- I dati stanno in flash come `const` e non vengono mai copiati in RAM.
+
+#### Font
+- Font bitmap a larghezza variabile, letto da un'immagine PNG: altezza 8 px e interlinea 10.
+- Caratteri: ASCII stampabile più `à è é ì ò ù Ü ♡ …`.
+- Il testo è UTF-8 e viene decodificato solo per questo sottoinsieme: un carattere sconosciuto diventa `?`, e la build lo segnala come avviso.
+
+#### Testo
+- `TextLayout`: a capo per parole, calcolato con le larghezze reali dei caratteri, divisione in pagine da 3 righe, rientro dopo `* `.
+- Comandi dentro il testo: `{p:ms}`, `{s:n}`, `{shake}…{/shake}`, `{CAT_NAME}`.
+- L'impaginazione si fa **in esecuzione**, perché `{CAT_NAME}` cambia la lunghezza delle righe. La build calcola lo stesso a capo nel caso peggiore (nome di 10 caratteri larghi) e avvisa se una battuta va su più di 2 pagine.
+
+#### Box di dialogo (`DialogBox`)
+- **Geometria** (pixel del display, 480×320; testo ingrandito 2×):
+  - box x 12–467, alto 100 px; in basso (y 208), o in alto (y 12) se il giocatore ha y > 192;
+  - bordo bianco di 4 px, ritratto 64×64 a x+16, testo a x+96 con il ritratto e a x+16 senza.
+- **Avanzamento**: alla velocità del personaggio (lettere per tick).
+- **Voce**: a ogni lettera "sonora" (lettere e numeri, ogni `voice_every` lettere) parte `Audio::blip(voice)`.
+- **Tasti**: B mostra subito tutta la pagina; A, a pagina completa, passa alla successiva o chiude.
+- **Indicatore**: un triangolino lampeggiante quando la pagina è completa.
+
+#### Scelte (`ChoiceMenu`)
+- Dentro lo stesso box.
+- 2 opzioni affiancate (sinistra/destra), 3–4 una sotto l'altra (su/giù).
+- Cuore ♡ come cursore; A conferma; suoni di selezione e conferma.
+
+#### Stanze (`Room`)
+- Generate da Tiled. Due livelli di tile: `ground`, e `over`, disegnato sopra i personaggi.
+- Le collisioni vengono dalla proprietà `solid` dei tile e dagli oggetti di tipo `wall`.
+- Gli oggetti sono tipizzati (vedi "Formato delle mappe").
+- Il disegno di 150 tile per livello a ogni fotogramma ha un costo trascurabile: niente buffer di sfondo in RAM.
+
+#### Personaggi in scena (`Actor`)
+- Posizione in pixel e direzione (4 direzioni).
+- Animazione da `sprites.toml` (`idle_down`, `walk_down`…).
+- Collisione con un rettangolo 12×8 ai piedi.
+- Movimento: 1,5 px per tick (45 px/s), con accumulo frazionario.
+- Il gatto segue il giocatore ripercorrendo la sua scia: un buffer circolare di 16 posizioni.
+- Ordine di disegno per y.
+
+#### Interazione
+- Un punto mezzo tile davanti al giocatore: se cade su un `npc` o un `interact`, A avvia il suo script.
+- Le `exit` scattano quando il giocatore ci entra.
+- I `trigger` scattano all'ingresso, una sola volta se hanno `once`.
+
+#### Script (`ScriptVM`)
+- Esegue il bytecode generato da `storyc`.
+- È **uno solo e cooperativo**: esegue istruzioni finché non incontra una che blocca (battuta, scelta, attesa, dissolvenza, movimento, cambio stanza), poi riprende al tick successivo.
+- Mentre uno script è attivo, il giocatore non si muove.
+- Chiede l'esecuzione delle istruzioni attraverso un'interfaccia `ScriptHost`. È questo che rende la VM testabile senza grafica.
+
+#### Stato (`GameState`)
+- Flag booleani e contatori `uint8_t`, con gli id generati da `defs.toml`.
+- `cat_name` (11 byte ASCII, terminato da zero), `checkpoint` (stanza e punto di ingresso), impostazioni (sonoro).
+
+#### Salvataggio (`SaveData`)
+- Contenuto:
+  - `magic`, `format_version`;
+  - `content_hash` (hash dei nomi dei flag, così aggiungere un flag non rovina i salvataggi esistenti);
+  - stato, CRC32.
+- Lettura:
+  - se il CRC è sbagliato, il salvataggio viene ignorato;
+  - se `content_hash` è diverso, i flag si copiano **per nome**: la build genera una tabella nome→id, e i nomi che non esistono più si scartano.
+- `cat_name` e `companion_unlocked` vengono sempre conservati.
+
+#### Audio (`Synth`)
+- 4 voci:
+  - 2 a onda quadra (duty 12/25/50%);
+  - 1 triangolare;
+  - 1 di rumore.
+- Mixer a 8 bit senza segno.
+- **Blip**: brevi inviluppi (20–60 ms) sulla voce dedicata ai dialoghi, con altezza ± una variazione casuale.
+- **Effetti sonori**: sweep di frequenza e inviluppo, definiti in `sfx.toml`.
+- **Musica**: sequenze a note su 3 canali, in loop.
+- **Comunicazione con il motore**: attraverso una coda di comandi lock-free (un produttore, un consumatore). Su PC la callback SDL gira in un altro thread, sull'ESP32 nell'ISR o nel task I2S.
+
+### Gioco (`src/game/`)
+- **Contenuti**: legano lo script ai contenuti generati: tabelle di stanze, personaggi, voci, ritratti.
+- **`NameEntryScene`**:
+  - griglia A–Z, a–z, 0–9, spazio, `⌫`, `DONE`;
+  - validazione secondo FR-10;
+  - alla conferma: una sola `save_write` con `cat_name` e `companion_unlocked`, e verifica rileggendo. Poi ritorna allo script.
+- **Schermate dei crediti**: script con immagini (`show`).
+
+### Companion (`src/companion/`)
+- Macchina a stati degli occhi, guidata da timer e tasti.
+- Occhi disegnati con primitive (ellissi, palpebre come rettangoli neri): nessun asset obbligatorio, che si potrà sostituire con sprite più avanti.
+- Il menu riusa `DialogBox` e `ChoiceMenu`; le battute vengono dallo script (`@companion_talk_*`).
+
+## Formati dei contenuti
+
+### `story/defs.toml`
+```toml
+[speakers.BIA]
+portrait = "bia"          # assets/portraits/bia_*.png
+voice = "bia"             # in assets/audio/sfx.toml [voices.bia]
+speed = 1                 # lettere per tick (30 Hz)
+asterisk = true
+show_name = false
+led = "#a040ff"           # LED quando parla (facoltativo)
+
+[speakers.SYSTEM]
+voice = "system"
+asterisk = false
+
+[flags]
+bool = ["memory_1", "memory_2", "memory_3", "cat_drawing", "saw_heart", "trusted_bia",
+        "kiss_1", "kiss_2", "kiss_3", "companion_unlocked", "story_completed", "replay_active"]
+counter = ["library_errors", "clock_errors", "observer_errors"]
+
+[items]
+cat_drawing = { image = "zurich_drawing", name = "SMALL CAT DRAWING" }
+```
+
+### Linguaggio `.story`
+Una istruzione per riga. `#` inizia un commento. Il rientro conta solo dentro `choice`.
+
+| Sintassi | Effetto |
+|---|---|
+| `@etichetta` | punto di ingresso (globale e unico) |
+| `BIA: testo` / `BIA[smile]: testo` | battuta, con espressione facoltativa |
+| `: testo` | descrizione, senza personaggio (voce neutra) |
+| `choice` + righe `"Testo" -> etichetta [if flag]` | menu di scelta |
+| `set f` / `clear f` / `inc c` / `reset c` | modifica dello stato |
+| `if f -> lbl`, `if not f -> lbl`, `if c >= 2 -> lbl` | salto condizionato |
+| `goto lbl` / `call lbl` / `return` / `end` | flusso |
+| `wait 500` | attesa in ms |
+| `fade out` / `fade in` | dissolvenza |
+| `room HUB spawn_name` | cambio stanza (salva il checkpoint) |
+| `move CAT to spawn_name` / `move BIA 2 0` / `face CAT left` | personaggi |
+| `show actor BIA` / `hide actor BIA` / `show image seal_book 120 40` / `hide image` | visibilità |
+| `music library` / `music stop` / `sfx kiss` | audio |
+| `led #ff0000` / `led off` | LED |
+| `give cat_drawing` | inventario (imposta il flag dell'oggetto) |
+| `checkpoint` | salvataggio immediato |
+| `special name_entry` / `special companion` | passa a una scena C++ |
+
+Il compilatore (`tools/storyc.py`) controlla e si ferma con un errore `file:riga` se trova:
+- etichette mancanti o duplicate;
+- personaggi, espressioni, flag, voci, suoni, immagini o stanze inesistenti;
+- `choice` senza opzioni;
+- codice irraggiungibile dopo `goto` o `end`.
+
+Una battuta che va su più di 2 pagine nel caso peggiore produce solo un avviso.
+
+L'output è `src/generated/story.{h,cpp}`:
+- un array `uint16_t` di bytecode;
+- una tabella di stringhe UTF-8;
+- una tabella etichetta→offset;
+- gli enum dei flag e la tabella nome→id usata dal salvataggio.
+
+### Mappe di Tiled
+- Formato JSON, `.tmj`, con tileset esterni `.tsj`.
+- Dimensioni: 15×10 tile da 32 px. Livelli tile: `ground` e `over` (facoltativo).
+- Livello oggetti `objects`, con il tipo nel campo *Class* di Tiled:
+
+| Classe | Proprietà |
+|---|---|
+| `spawn` | il nome dell'oggetto è il nome del punto di ingresso |
+| `npc` | `actor` (es. BIA), `script`, `facing`, `visible_if` (facoltativa) |
+| `interact` | `script`, `visible_if` (facoltativa) |
+| `exit` | `to_room`, `to_spawn`, `enabled_if` (facoltativa) |
+| `trigger` | `script`, `once` (bool) |
+| `wall` | rettangolo di collisione in più |
+
+`maps.py` controlla che script, flag e spawn esistano. I flag dei tile (H/V) non sono supportati e producono un errore.
+
+### Sprite e ritratti
+- Gli sprite arrivano da PixelLab (128×128) e si importano con `tools/import_pixellab.py`, che li riduce di un fattore intero (1/2 per le persone, 1/3 per gatto e Clockkeeper) tenendo per ogni blocco il colore più frequente e il contorno scuro. Ogni `<nome>.png` (una riga per direzione) ha accanto `<nome>.toml` con fotogramma, punto d'appoggio dei piedi e animazioni.
+- I ritratti si chiamano `bia_neutral.png`, `bia_smile.png`, …, e `portraits.toml` indica l'espressione predefinita.
+- **Controlli sulle immagini**:
+  - dimensioni multiple del fotogramma;
+  - al massimo 255 colori più la trasparenza;
+  - i pixel semitrasparenti vengono rifiutati, così si scopre subito l'arte da AI non ripulita.
+
+### Musica `.mus`
+```
+tempo 120
+ch1 square50: C4 8 E4 8 G4 4 - 4 | ...
+ch2 triangle: C3 2 G2 2 | ...
+ch3 noise:    x 8 - 8 x 8 - 8 | ...
+```
+Durate in frazioni (4 = semiminima). `-` è una pausa, `|` è solo visivo. Il compilatore controlla che ogni battuta abbia la stessa durata su tutti i canali.
+
+## Pipeline di build
+- `scripts/prebuild.py` è un `extra_scripts = pre:` in tutti gli ambienti. Lancia `uv run --project tools python tools/build_assets.py`.
+- Lo script rigenera `src/generated/` solo se una sorgente è più recente dell'output.
+- Un errore di conversione blocca la build, con un messaggio `file:riga`.
+- `uv` è già installato. Pillow viene fissato in `tools/uv.lock`.
+
+## Strumenti di sviluppo (solo `native`)
+Dopo `pio run -e native` si avvia il programma direttamente:
+- `.pio/build/native/program --label library_intro`: avvia lo script da un'etichetta.
+- `--room HUB --set memory_1,kiss_1 --fresh`: avvia in una stanza con dei flag, senza leggere né scrivere `save.bin`.
+- **F1** mostra le collisioni e gli oggetti; **F2** mostra flag e contatori sullo schermo.
+
+## Prestazioni e memoria
+- **RAM**:
+  - due fasce di schermo, 2×30 KB;
+  - stato e VM sotto 2 KB;
+  - stanza: indici dei tile 2×150 byte;
+  - buffer audio 2×256 byte.
+- **Flash**:
+  - nell'ambiente `esp32` si passa a `board_build.partitions = huge_app.csv` (3 MB per l'app) appena le risorse superano 1 MB;
+  - stima totale delle risorse sotto 1 MB: le immagini sono piccole e indicizzate, la musica è fatta di note.
+- **Rischi da misurare in A2 sulla scheda**: il tempo di `present()` (atteso 15–25 fps) e il costo della dissolvenza per pixel. Se la dissolvenza è troppo lenta, si sostituisce con una "tendina" di righe nere.
+
+## Strategia di test
+
+| Cosa | Dove | Cosa deve dimostrare |
+|---|---|---|
+| Compilatore `.story` | pytest (`tools/tests`) | ogni errore della lista dà `file:riga`; bytecode di esempio stabile |
+| Conversione delle mappe e immagini | pytest | proprietà mancanti o sbagliate rifiutate; PNG semitrasparente rifiutato |
+| `TextLayout` | Unity (`pio test -e test`) | a capo, pagine, rientro di `* `, `{CAT_NAME}` lungo, UTF-8 con accenti e ♡ |
+| `ScriptVM` | Unity, `ScriptHost` finto | salti, condizioni, call/return, scelte, contatori |
+| `SaveData` | Unity | andata e ritorno; CRC sbagliato → ignorato; flag rinominati → migrazione per nome; `cat_name` conservato |
+| Validazione del nome | Unity | regole di FR-10 |
+| `Input` | Unity, `buttons()` finto | antirimbalzo, pressioni brevi tenute in memoria |
+| **Playthrough** | Unity: VM + `GameState` reali, host finto | da `@boot` all'epilogo con le risposte di riferimento, comprese quelle sbagliate e i suggerimenti; flag finali come in STORIA §13 (CA-04) |
+| Esperienza (box, voci, ritmo) | manuale nel simulatore | CA-08, CA-07 |
+
+Ambiente `[env:test]`:
+- `platform = native`, `build_src_filter = +<*> -<platform/> -<main.cpp>`, `test_build_src = yes`;
+- una piattaforma finta in `test/support/`.
+
+## Decisioni e alternative
+- **Script in file di testo compilati in bytecode**, scartato C++ diretto:
+  - Bia modifica le battute senza toccare il codice;
+  - la validazione avviene durante la build;
+  - il playthrough si testa senza grafica.
+  - Costo: un compilatore Python di circa 500 righe e una VM di circa 300.
+- **Compilazione in build**, scartato l'interprete di testo sulla scheda: errori prima di caricare il firmware, nessun parser e niente stringhe da analizzare sull'ESP32.
+- **Una sola VM cooperativa**, scartati script paralleli: la storia è lineare e le scene non hanno animazioni simultanee indipendenti.
+- **Stanze da una schermata e tile ridisegnati a ogni fotogramma**, scartati telecamera e cache dello sfondo: `STORIA.md` le prevede così, e si risparmiano RAM e complessità.
+- **Immagini a 8 bit con palette per immagine**, scartate palette globale e 4 bit:
+  - si possono usare subito gli sprite provvisori o da AI senza decidere ora la palette;
+  - la flash basta comunque.
+  - Si potrà passare a 4 bit se lo spazio si stringe.
+- **Sintetizzatore al posto di campioni audio**: occupa pochissima flash, la voce di ogni personaggio è un parametro, e funziona allo stesso modo con il DAC a 8 bit.
+- **TOML per i metadati**: `tomllib` è già nella libreria standard di Python, quindi non servono dipendenze.
+
+## Blocchi tecnici aperti
+- **Uscita audio sull'ESP32 (I2S DAC o timer)**: si verifica solo sulla scheda. Non blocca, perché il simulatore usa SDL.
+- **Licenza del font di partenza**: va verificata quando lo si sceglie. In alternativa ne disegno uno originale 5×7 nel PNG.

@@ -6,9 +6,8 @@
 
 namespace engine {
 
-// poll() va chiamato a ogni giro del loop (circa ogni ms), update() una volta per tick di logica.
-// - Antirimbalzo: un cambiamento conta solo se resta stabile per kDebounceMs.
-// - Le pressioni avvenute tra due tick restano memorizzate, così un tocco breve non si perde.
+// poll() a ogni giro del loop, update() a ogni tick. Le pressioni arrivate tra due tick
+// restano in sospeso fino al tick dopo, altrimenti un tocco breve andrebbe perso.
 class Input {
  public:
   static constexpr uint32_t kDebounceMs = 5;

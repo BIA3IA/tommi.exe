@@ -1,0 +1,8 @@
+# tools/import_pixellab.py art_src/pixellab/librarian.zip librarian --scale 2
+frame = [46, 62]
+anchor = [23, 62]
+directions = ["down", "right", "up", "left"]
+frame_ms = 100
+
+[animations]
+idle = [0]

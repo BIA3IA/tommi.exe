@@ -1,0 +1,8 @@
+# tools/import_pixellab.py art_src/pixellab/observer.zip observer --scale 2
+frame = [48, 58]
+anchor = [24, 58]
+directions = ["down", "right", "up", "left"]
+frame_ms = 100
+
+[animations]
+idle = [0]

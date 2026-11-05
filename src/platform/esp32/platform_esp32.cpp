@@ -1,5 +1,4 @@
-// Scheda ESP32-32E 4.0" (E32R40T): ST7796 480x320 SPI, touch XPT2046, tasti meccanici.
-// Pin dalla tabella "ESP32 Pin Assignment" di lcdwiki.com/4.0inch_ESP32-32E_Display.
+// E32R40T. Pin presi da lcdwiki.com/4.0inch_ESP32-32E_Display
 
 #include <Arduino.h>
 
@@ -9,7 +8,7 @@
 
 namespace {
 
-// LCD e touch condividono lo stesso bus SPI (pin nativi HSPI: 14/13/12).
+// LCD e touch condividono il bus SPI.
 constexpr int kPinSclk = 14;
 constexpr int kPinMosi = 13;
 constexpr int kPinMiso = 12;
@@ -29,7 +28,7 @@ class LGFX_E32R40T : public lgfx::LGFX_Device {
       auto cfg = bus_.config();
       cfg.spi_host = HSPI_HOST;
       cfg.spi_mode = 0;
-      cfg.freq_write = 40000000;  // da alzare in A2 se il display regge
+      cfg.freq_write = 40000000;
       cfg.freq_read = 16000000;
       cfg.spi_3wire = false;
       cfg.use_lock = true;
@@ -44,13 +43,13 @@ class LGFX_E32R40T : public lgfx::LGFX_Device {
     {
       auto cfg = panel_.config();
       cfg.pin_cs = kPinLcdCs;
-      cfg.pin_rst = -1;  // il reset del display è collegato a EN
+      cfg.pin_rst = -1;  // collegato a EN
       cfg.pin_busy = -1;
       cfg.panel_width = 320;
       cfg.panel_height = 480;
       cfg.readable = true;
-      cfg.invert = false;     // A2: se i colori escono "in negativo", mettere true
-      cfg.rgb_order = false;  // A2: se rosso e blu sono scambiati, mettere true
+      cfg.invert = false;
+      cfg.rgb_order = false;
       cfg.bus_shared = true;
       panel_.config(cfg);
     }
@@ -64,7 +63,7 @@ class LGFX_E32R40T : public lgfx::LGFX_Device {
       panel_.setLight(&light_);
     }
     {
-      // Valori grezzi provvisori: la calibrazione vera è la tappa A3.
+      // Da calibrare (A3).
       auto cfg = touch_.config();
       cfg.x_min = 0;
       cfg.x_max = 4095;
@@ -98,8 +97,7 @@ struct ButtonPin {
   uint8_t button;
 };
 
-// Ogni switch va tra il GPIO e GND (premuto = LOW).
-// IO35 non ha pull-up interno: serve la resistenza esterna da 10 kΩ verso 3,3 V.
+// Switch verso GND. IO35 non ha pull-up interno: serve 10 kΩ esterna verso 3,3 V.
 constexpr ButtonPin kButtons[] = {
     {25, platform::BTN_UP},
     {32, platform::BTN_DOWN},
@@ -117,7 +115,7 @@ namespace platform {
 void init() {
   Serial.begin(115200);
 
-  // Amplificatore spento e LED spento finché non servono (evita fruscio e LED accesi a caso).
+  // Ampli e LED spenti finché non servono: l'ampli acceso fruscia.
   pinMode(kPinAudioEnable, OUTPUT);
   digitalWrite(kPinAudioEnable, HIGH);
   for (int pin : kPinLedRgb) {
@@ -130,7 +128,7 @@ void init() {
   }
 
   lcd.init();
-  lcd.setRotation(1);  // orizzontale, 480x320
+  lcd.setRotation(1);
   lcd.setBrightness(255);
   lcd.fillScreen(TFT_BLACK);
 }

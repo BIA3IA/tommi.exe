@@ -1,0 +1,129 @@
+# Generato da tools/make_font.py: per cambiare il font modifica quello script e rilancialo.
+# Ogni carattere è un riquadro largo w e alto cell_height in main.png, con l'angolo in (x, y).
+
+image = "main.png"
+cell_height = 12  # righe di ogni carattere
+line_height = 10  # distanza tra due righe di testo
+baseline = 9  # riga della cella su cui poggiano le lettere
+top = 2  # riga della cella allineata con l'inizio della riga di testo
+fallback = "?"  # usato per i caratteri che il font non ha
+
+glyphs = [
+  { char = " ", x = 0, y = 0, w = 3, advance = 4 },  # U+0020
+  { char = "!", x = 4, y = 0, w = 1, advance = 2 },  # U+0021
+  { char = "\"", x = 6, y = 0, w = 3, advance = 4 },  # U+0022
+  { char = "#", x = 10, y = 0, w = 5, advance = 6 },  # U+0023
+  { char = "$", x = 16, y = 0, w = 5, advance = 6 },  # U+0024
+  { char = "%", x = 22, y = 0, w = 5, advance = 6 },  # U+0025
+  { char = "&", x = 28, y = 0, w = 5, advance = 6 },  # U+0026
+  { char = "'", x = 34, y = 0, w = 1, advance = 2 },  # U+0027
+  { char = "(", x = 36, y = 0, w = 2, advance = 3 },  # U+0028
+  { char = ")", x = 39, y = 0, w = 2, advance = 3 },  # U+0029
+  { char = "*", x = 42, y = 0, w = 5, advance = 6 },  # U+002A
+  { char = "+", x = 48, y = 0, w = 3, advance = 4 },  # U+002B
+  { char = ",", x = 52, y = 0, w = 2, advance = 3 },  # U+002C
+  { char = "-", x = 55, y = 0, w = 3, advance = 4 },  # U+002D
+  { char = ".", x = 59, y = 0, w = 1, advance = 2 },  # U+002E
+  { char = "/", x = 61, y = 0, w = 3, advance = 4 },  # U+002F
+  { char = "0", x = 65, y = 0, w = 4, advance = 5 },  # U+0030
+  { char = "1", x = 70, y = 0, w = 3, advance = 4 },  # U+0031
+  { char = "2", x = 74, y = 0, w = 4, advance = 5 },  # U+0032
+  { char = "3", x = 79, y = 0, w = 4, advance = 5 },  # U+0033
+  { char = "4", x = 84, y = 0, w = 4, advance = 5 },  # U+0034
+  { char = "5", x = 89, y = 0, w = 4, advance = 5 },  # U+0035
+  { char = "6", x = 94, y = 0, w = 4, advance = 5 },  # U+0036
+  { char = "7", x = 99, y = 0, w = 4, advance = 5 },  # U+0037
+  { char = "8", x = 104, y = 0, w = 4, advance = 5 },  # U+0038
+  { char = "9", x = 109, y = 0, w = 4, advance = 5 },  # U+0039
+  { char = ":", x = 114, y = 0, w = 1, advance = 2 },  # U+003A
+  { char = ";", x = 116, y = 0, w = 2, advance = 3 },  # U+003B
+  { char = "<", x = 119, y = 0, w = 3, advance = 4 },  # U+003C
+  { char = "=", x = 123, y = 0, w = 4, advance = 5 },  # U+003D
+  { char = ">", x = 0, y = 13, w = 3, advance = 4 },  # U+003E
+  { char = "?", x = 4, y = 13, w = 4, advance = 5 },  # U+003F
+  { char = "@", x = 9, y = 13, w = 5, advance = 6 },  # U+0040
+  { char = "A", x = 15, y = 13, w = 5, advance = 6 },  # U+0041
+  { char = "B", x = 21, y = 13, w = 5, advance = 6 },  # U+0042
+  { char = "C", x = 27, y = 13, w = 5, advance = 6 },  # U+0043
+  { char = "D", x = 33, y = 13, w = 5, advance = 6 },  # U+0044
+  { char = "E", x = 39, y = 13, w = 4, advance = 5 },  # U+0045
+  { char = "F", x = 44, y = 13, w = 4, advance = 5 },  # U+0046
+  { char = "G", x = 49, y = 13, w = 5, advance = 6 },  # U+0047
+  { char = "H", x = 55, y = 13, w = 5, advance = 6 },  # U+0048
+  { char = "I", x = 61, y = 13, w = 3, advance = 4 },  # U+0049
+  { char = "J", x = 65, y = 13, w = 4, advance = 5 },  # U+004A
+  { char = "K", x = 70, y = 13, w = 4, advance = 5 },  # U+004B
+  { char = "L", x = 75, y = 13, w = 4, advance = 5 },  # U+004C
+  { char = "M", x = 80, y = 13, w = 5, advance = 6 },  # U+004D
+  { char = "N", x = 86, y = 13, w = 5, advance = 6 },  # U+004E
+  { char = "O", x = 92, y = 13, w = 5, advance = 6 },  # U+004F
+  { char = "P", x = 98, y = 13, w = 5, advance = 6 },  # U+0050
+  { char = "Q", x = 104, y = 13, w = 5, advance = 6 },  # U+0051
+  { char = "R", x = 110, y = 13, w = 5, advance = 6 },  # U+0052
+  { char = "S", x = 116, y = 13, w = 5, advance = 6 },  # U+0053
+  { char = "T", x = 122, y = 13, w = 5, advance = 6 },  # U+0054
+  { char = "U", x = 0, y = 26, w = 5, advance = 6 },  # U+0055
+  { char = "V", x = 6, y = 26, w = 5, advance = 6 },  # U+0056
+  { char = "W", x = 12, y = 26, w = 5, advance = 6 },  # U+0057
+  { char = "X", x = 18, y = 26, w = 5, advance = 6 },  # U+0058
+  { char = "Y", x = 24, y = 26, w = 5, advance = 6 },  # U+0059
+  { char = "Z", x = 30, y = 26, w = 5, advance = 6 },  # U+005A
+  { char = "[", x = 36, y = 26, w = 2, advance = 3 },  # U+005B
+  { char = "\\", x = 39, y = 26, w = 3, advance = 4 },  # U+005C
+  { char = "]", x = 43, y = 26, w = 2, advance = 3 },  # U+005D
+  { char = "^", x = 46, y = 26, w = 3, advance = 4 },  # U+005E
+  { char = "_", x = 50, y = 26, w = 4, advance = 5 },  # U+005F
+  { char = "`", x = 55, y = 26, w = 2, advance = 3 },  # U+0060
+  { char = "a", x = 58, y = 26, w = 4, advance = 5 },  # U+0061
+  { char = "b", x = 63, y = 26, w = 4, advance = 5 },  # U+0062
+  { char = "c", x = 68, y = 26, w = 4, advance = 5 },  # U+0063
+  { char = "d", x = 73, y = 26, w = 4, advance = 5 },  # U+0064
+  { char = "e", x = 78, y = 26, w = 4, advance = 5 },  # U+0065
+  { char = "f", x = 83, y = 26, w = 3, advance = 4 },  # U+0066
+  { char = "g", x = 87, y = 26, w = 4, advance = 5 },  # U+0067
+  { char = "h", x = 92, y = 26, w = 4, advance = 5 },  # U+0068
+  { char = "i", x = 97, y = 26, w = 1, advance = 2 },  # U+0069
+  { char = "j", x = 99, y = 26, w = 2, advance = 3 },  # U+006A
+  { char = "k", x = 102, y = 26, w = 4, advance = 5 },  # U+006B
+  { char = "l", x = 107, y = 26, w = 2, advance = 3 },  # U+006C
+  { char = "m", x = 110, y = 26, w = 5, advance = 6 },  # U+006D
+  { char = "n", x = 116, y = 26, w = 4, advance = 5 },  # U+006E
+  { char = "o", x = 121, y = 26, w = 4, advance = 5 },  # U+006F
+  { char = "p", x = 0, y = 39, w = 4, advance = 5 },  # U+0070
+  { char = "q", x = 5, y = 39, w = 4, advance = 5 },  # U+0071
+  { char = "r", x = 10, y = 39, w = 4, advance = 5 },  # U+0072
+  { char = "s", x = 15, y = 39, w = 4, advance = 5 },  # U+0073
+  { char = "t", x = 20, y = 39, w = 3, advance = 4 },  # U+0074
+  { char = "u", x = 24, y = 39, w = 4, advance = 5 },  # U+0075
+  { char = "v", x = 29, y = 39, w = 5, advance = 6 },  # U+0076
+  { char = "w", x = 35, y = 39, w = 5, advance = 6 },  # U+0077
+  { char = "x", x = 41, y = 39, w = 5, advance = 6 },  # U+0078
+  { char = "y", x = 47, y = 39, w = 4, advance = 5 },  # U+0079
+  { char = "z", x = 52, y = 39, w = 4, advance = 5 },  # U+007A
+  { char = "{", x = 57, y = 39, w = 3, advance = 4 },  # U+007B
+  { char = "|", x = 61, y = 39, w = 1, advance = 2 },  # U+007C
+  { char = "}", x = 63, y = 39, w = 3, advance = 4 },  # U+007D
+  { char = "~", x = 67, y = 39, w = 5, advance = 6 },  # U+007E
+  { char = "À", x = 73, y = 39, w = 5, advance = 6 },  # U+00C0
+  { char = "È", x = 79, y = 39, w = 4, advance = 5 },  # U+00C8
+  { char = "É", x = 84, y = 39, w = 4, advance = 5 },  # U+00C9
+  { char = "Ì", x = 89, y = 39, w = 3, advance = 4 },  # U+00CC
+  { char = "Ò", x = 93, y = 39, w = 5, advance = 6 },  # U+00D2
+  { char = "Ù", x = 99, y = 39, w = 5, advance = 6 },  # U+00D9
+  { char = "Ü", x = 105, y = 39, w = 5, advance = 6 },  # U+00DC
+  { char = "à", x = 111, y = 39, w = 4, advance = 5 },  # U+00E0
+  { char = "è", x = 116, y = 39, w = 4, advance = 5 },  # U+00E8
+  { char = "é", x = 121, y = 39, w = 4, advance = 5 },  # U+00E9
+  { char = "ì", x = 126, y = 39, w = 2, advance = 3 },  # U+00EC
+  { char = "ò", x = 0, y = 52, w = 4, advance = 5 },  # U+00F2
+  { char = "ù", x = 5, y = 52, w = 4, advance = 5 },  # U+00F9
+  { char = "ü", x = 10, y = 52, w = 4, advance = 5 },  # U+00FC
+  { char = "–", x = 15, y = 52, w = 4, advance = 5 },  # U+2013
+  { char = "—", x = 20, y = 52, w = 6, advance = 7 },  # U+2014
+  { char = "‘", x = 27, y = 52, w = 2, advance = 3 },  # U+2018
+  { char = "’", x = 30, y = 52, w = 2, advance = 3 },  # U+2019
+  { char = "“", x = 33, y = 52, w = 4, advance = 5 },  # U+201C
+  { char = "”", x = 38, y = 52, w = 4, advance = 5 },  # U+201D
+  { char = "…", x = 43, y = 52, w = 5, advance = 6 },  # U+2026
+  { char = "♡", x = 49, y = 52, w = 7, advance = 8 },  # U+2661
+]

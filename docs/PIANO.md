@@ -22,7 +22,7 @@
 
 | Componente | Dettaglio | Conseguenza |
 |---|---|---|
-| MCU | ESP32-WROOM-32E, 4 MB flash, **niente PSRAM** | Il gioco si disegna a **240×160**, poi si ingrandisce 2× |
+| MCU | ESP32-WROOM-32E, 4 MB flash, **niente PSRAM** | Lo schermo intero non sta in RAM: si disegna **a fasce** di 32 righe, a risoluzione piena 480×320 |
 | Display | ST7796, 480×320, SPI | Da 15 a 25 fps a schermo intero: va bene per un RPG |
 | Touch | Resistivo XPT2046 + pennino | Solo per momenti speciali (es. scrivere sul Death Note) |
 | Audio | DAC su IO26 + amplificatore, enable su IO4 | Basta collegare uno speaker |
@@ -64,6 +64,8 @@ Alternativa, se servirà la SD: un modulo PCF8574 collegato all'I2C (25/32) che 
 | Simulatore PC | LovyanGFX + SDL2: lo stesso codice gira in una finestra, si gioca con la tastiera |
 | Pixel art | Aseprite o Piskel → PNG |
 | Mappe | Tiled → JSON |
+| Storia e dialoghi | File di testo `story/*.story`, compilati in bytecode durante la build |
+| Stile dei dialoghi | Box e voci "alla Undertale/Deltarune" (suoni sintetizzati, originali) |
 | Conversione risorse | Script Python in `tools/` (da PNG/JSON a dati C) |
 | Salvataggi | NVS (`Preferences`) sull'ESP32, file sul PC |
 
@@ -81,8 +83,8 @@ game/
 │   ├── engine/             # motore generico, senza nulla di specifico della storia
 │   │   ├── game_loop       #   ciclo a tempo fisso (30 Hz logica)
 │   │   ├── input           #   antirimbalzo, "appena premuto"/"tenuto"
-│   │   ├── renderer        #   buffer 240×160, ingrandimento 2×
-│   │   ├── tilemap         #   mappe a tile 16×16, collisioni
+│   │   ├── renderer        #   disegno a fasce 480×32, DMA
+│   │   ├── tilemap         #   mappe a tile 32×32, collisioni
 │   │   ├── sprite          #   animazioni a fotogrammi
 │   │   ├── text            #   font pixel con lettere accentate, box dialoghi
 │   │   ├── scene           #   gestione delle scene/stanze e delle transizioni
@@ -124,6 +126,8 @@ La sceneggiatura (v1.1, *The Unwritten Name*) è in [`docs/STORIA.md`](STORIA.md
 ---
 
 ## 6. Tappe, passo per passo
+
+> Il dettaglio di come si costruisce il gioco (fasi B–D) è in [`product-spec.md`](product-spec.md), [`technical-spec.md`](technical-spec.md) e [`roadmap.md`](roadmap.md).
 
 Ogni tappa ha un **"fatto quando"**: non si passa alla successiva finché non è soddisfatto.
 

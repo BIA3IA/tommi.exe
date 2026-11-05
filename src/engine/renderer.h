@@ -1,27 +1,28 @@
 #pragma once
 
-#include <cstdint>
-
 #include <LovyanGFX.hpp>
+
+#include "canvas.h"
 
 namespace engine {
 
-// Il gioco disegna in un buffer 240x160; present() lo copia sul display ingrandito 2x.
+class Drawable {
+ public:
+  virtual ~Drawable() = default;
+  virtual void draw(Canvas& canvas) = 0;
+};
+
+// Disegna lo schermo a fasce: mentre una fascia parte in DMA si disegna la successiva.
 class Renderer {
  public:
-  static constexpr int kWidth = 240;
-  static constexpr int kHeight = 160;
-  static constexpr int kScale = 2;
+  static constexpr int kBandHeight = 32;
 
   bool begin(lgfx::LGFX_Device& display);
-  LGFX_Sprite& canvas() { return canvas_; }
-  void present();
+  void render(Drawable& content);
 
  private:
   lgfx::LGFX_Device* display_ = nullptr;
-  LGFX_Sprite canvas_;
-  // Due righe ingrandite (480 px x 2 righe): una si riempie mentre l'altra parte via DMA.
-  lgfx::swap565_t line_buffers_[2][kWidth * kScale * kScale];
+  LGFX_Sprite bands_[2];
 };
 
 }  // namespace engine

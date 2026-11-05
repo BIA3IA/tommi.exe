@@ -1,5 +1,4 @@
-// Punto di ingresso del simulatore: SDL gira nel thread principale,
-// setup()/loop() di main.cpp girano in un secondo thread, come sulla scheda.
+// SDL vuole il thread principale, quindi setup()/loop() girano in un thread a parte.
 
 #include <LovyanGFX.hpp>
 

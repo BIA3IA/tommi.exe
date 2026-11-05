@@ -4,24 +4,22 @@ namespace engine {
 
 bool Renderer::begin(lgfx::LGFX_Device& display) {
   display_ = &display;
-  canvas_.setColorDepth(16);
-  return canvas_.createSprite(kWidth, kHeight) != nullptr;
+  for (auto& band : bands_) {
+    band.setColorDepth(16);
+    if (!band.createSprite(Canvas::kWidth, kBandHeight)) return false;
+  }
+  return true;
 }
 
-void Renderer::present() {
-  constexpr int out_width = kWidth * kScale;
-  const auto* src = static_cast<const lgfx::swap565_t*>(canvas_.getBuffer());
-
+void Renderer::render(Drawable& content) {
   display_->startWrite();
-  for (int y = 0; y < kHeight; ++y) {
-    auto* out = line_buffers_[y & 1];
-    const auto* row = src + y * kWidth;
-    for (int x = 0; x < kWidth; ++x) {
-      out[x * 2] = row[x];
-      out[x * 2 + 1] = row[x];
-    }
-    for (int i = 0; i < out_width; ++i) out[out_width + i] = out[i];
-    display_->pushImageDMA(0, y * kScale, out_width, kScale, out);
+  for (int top = 0, i = 0; top < Canvas::kHeight; top += kBandHeight, ++i) {
+    // Questo buffer è partito due fasce fa: la fascia di mezzo ha atteso che finisse.
+    LGFX_Sprite& band = bands_[i & 1];
+    Canvas canvas(band, top);
+    content.draw(canvas);
+    display_->pushImageDMA(0, top, Canvas::kWidth, kBandHeight,
+                           static_cast<const lgfx::swap565_t*>(band.getBuffer()));
   }
   display_->waitDMA();
   display_->endWrite();

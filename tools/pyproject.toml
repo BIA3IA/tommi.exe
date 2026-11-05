@@ -1,0 +1,13 @@
+[project]
+name = "tommi-tools"
+version = "0.1.0"
+description = "Conversione delle risorse di TOMMI.exe (PNG, mappe Tiled, story, audio) in sorgenti C++"
+requires-python = ">=3.11"
+dependencies = ["pillow>=11"]
+
+[dependency-groups]
+dev = ["pytest>=8"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

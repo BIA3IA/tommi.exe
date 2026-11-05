@@ -1,90 +1,85 @@
-// Tappa A1: un quadrato che si muove con le frecce, uguale su PC e sulla scheda.
-// Logica a 30 Hz fissi; si ridisegna solo dopo un tick di logica.
+// Demo temporanea: sparisce quando arriva la storia (M4–M6).
 
-#include <algorithm>
 #include <cstdio>
+#include <cstring>
 
-#include "engine/input.h"
-#include "engine/renderer.h"
+#include "engine/font.h"
+#include "engine/game_loop.h"
+#include "engine/room_scene.h"
 #include "platform/platform.h"
 
 namespace {
 
-constexpr uint32_t kTickMs = 1000 / 30;
-constexpr int kSquareSize = 16;
-constexpr int kSpeed = 2;  // pixel per tick, in coordinate 240x160
+using engine::Canvas;
 
-engine::Renderer renderer;
-engine::Input input;
+engine::GameLoop game;
 
-int square_x = (engine::Renderer::kWidth - kSquareSize) / 2;
-int square_y = (engine::Renderer::kHeight - kSquareSize) / 2;
-bool square_alt_color = false;
-
-uint32_t last_tick_ms = 0;
-uint32_t fps_window_start_ms = 0;
-int frames_in_window = 0;
-int fps = 0;
-uint32_t present_ms = 0;
-
-void update() {
-  input.update();
-  if (input.held(platform::BTN_LEFT)) square_x -= kSpeed;
-  if (input.held(platform::BTN_RIGHT)) square_x += kSpeed;
-  if (input.held(platform::BTN_UP)) square_y -= kSpeed;
-  if (input.held(platform::BTN_DOWN)) square_y += kSpeed;
-  if (input.pressed(platform::BTN_A)) square_alt_color = !square_alt_color;
-
-  square_x = std::clamp(square_x, 0, engine::Renderer::kWidth - kSquareSize);
-  square_y = std::clamp(square_y, 0, engine::Renderer::kHeight - kSquareSize);
+void draw_centered(Canvas& c, const char* text, int y, int scale) {
+  const int w = engine::Font::text_width(text) * scale;
+  engine::Font::draw_text(c, (Canvas::kWidth - w) / 2, y, text, TFT_WHITE, scale);
 }
 
-void draw() {
-  auto& c = renderer.canvas();
-  c.fillScreen(TFT_BLACK);
-  c.drawRect(0, 0, c.width(), c.height(), TFT_DARKGREY);
-  c.fillRect(square_x, square_y, kSquareSize, kSquareSize, square_alt_color ? TFT_CYAN : TFT_MAGENTA);
+class TitleScene : public engine::Scene {
+ public:
+  engine::Scene* next = nullptr;
 
-  char info[32];
-  std::snprintf(info, sizeof(info), "%d fps  %lu ms", fps, static_cast<unsigned long>(present_ms));
-  c.setTextColor(TFT_WHITE);
-  c.drawString(info, 4, 4);
-}
+  void enter() override { blink_ = 0; }
+  void update(const engine::Input& input) override {
+    ++blink_;
+    if (input.pressed(platform::BTN_A)) game.scenes().change(next);
+  }
+  void draw(Canvas& c) override {
+    c.fill(TFT_BLACK);
+    draw_centered(c, "TOMMI.exe", 120, 4);
+    if ((blink_ / 15) % 2 == 0) draw_centered(c, "premi A", 190, 2);
+  }
+
+ private:
+  int blink_ = 0;
+};
+
+// Finché non c'è l'interprete degli script, ogni script mostra una battuta di prova.
+class DemoRoom : public engine::RoomScene {
+ public:
+  DemoRoom() : RoomScene(game.scenes(), gen::img::sprites_tommi, &gen::img::sprites_cat) {}
+
+ protected:
+  void on_script(const char* script) override {
+    engine::DialogBox::Line line;
+    if (std::strcmp(script, "bia_hub") == 0) {
+      line.text = "Oh, eccoti. Ciao amore! Vuoi un bacino?";
+      line.portrait = &gen::img::portraits_bia_neutral;
+    } else if (std::strcmp(script, "librarian_intro") == 0) {
+      line.text = "Welcome to the Library of Names. Every name belongs to a book.";
+      line.portrait = &gen::img::portraits_librarian_neutral;
+    } else {
+      std::snprintf(text_, sizeof(text_), "[script: %s]", script);
+      line.text = text_;
+      line.asterisk = false;
+    }
+    say(line);
+  }
+
+ private:
+  char text_[64] = {};
+};
+
+TitleScene title;
+DemoRoom room;
 
 }  // namespace
 
 void setup() {
   platform::init();
-  if (!renderer.begin(platform::display())) {
-    platform::log("ERRORE: memoria insufficiente per il buffer 240x160");
+  if (!game.begin()) {
+    platform::log("ERRORE: memoria insufficiente per le fasce dello schermo");
     while (true) {
     }
   }
-  last_tick_ms = platform::millis();
-  fps_window_start_ms = last_tick_ms;
+  room.start_in("HUB", "start");
+  title.next = &room;
+  game.set_show_stats(true);
+  game.scenes().start(&title);
 }
 
-void loop() {
-  const uint32_t now = platform::millis();
-  input.poll(now);
-  if (now - last_tick_ms < kTickMs) {
-    lgfx::delay(1);
-    return;
-  }
-  // Se il disegno resta indietro non si recuperano tick in blocco: il gioco rallenta invece di scattare.
-  last_tick_ms = (now - last_tick_ms > kTickMs * 4) ? now : last_tick_ms + kTickMs;
-
-  update();
-  draw();
-
-  const uint32_t before = platform::millis();
-  renderer.present();
-  present_ms = platform::millis() - before;
-
-  ++frames_in_window;
-  if (now - fps_window_start_ms >= 1000) {
-    fps = frames_in_window;
-    frames_in_window = 0;
-    fps_window_start_ms = now;
-  }
-}
+void loop() { game.step(); }
