@@ -89,6 +89,8 @@ void StoryRoom::update(const engine::Input& input) {
     pause_.open(state_);
     return;
   }
+  if (visual_room_ == VisualRoom::Station) station_effects_.update();
+  if (visual_room_ == VisualRoom::Observer) observer_effects_.update();
   RoomScene::update(input);
   play_voice();
   play_menu_sounds();
@@ -132,7 +134,13 @@ bool StoryRoom::condition(const char* flag) const {
   return false;
 }
 
+void StoryRoom::draw_background(engine::Canvas& canvas) {
+  if (visual_room_ == VisualRoom::Station) station_effects_.draw_background(canvas);
+  if (visual_room_ == VisualRoom::Observer) observer_effects_.draw_background(canvas);
+}
+
 void StoryRoom::draw_overlay(engine::Canvas& canvas) {
+  if (visual_room_ == VisualRoom::Station) station_effects_.draw_foreground(canvas);
   if (image_) engine::draw_image(canvas, *image_, image_x_, image_y_);
   draw_led_indicator(canvas);
   engine::darken(canvas, fade_level_);
@@ -161,6 +169,7 @@ void StoryRoom::dialogue(const engine::ScriptSpeaker* speaker, const char* expre
     line.speed = speaker->speed;
   }
   say(line);
+  if (image_) dialog().set_on_top(false);
   waiting_ = Waiting::Dialogue;
 }
 
@@ -171,7 +180,7 @@ void StoryRoom::choice(const engine::ScriptChoice* options, uint16_t count) {
     texts[i] = options[i].text;
     choice_index_[i] = options[i].original_index;
   }
-  ask(texts, n);
+  ask(texts, n, image_ != nullptr);
   last_selected_ = 0;
   waiting_ = Waiting::Choice;
 }
@@ -257,6 +266,14 @@ void StoryRoom::give(const char*, const char*, const char*) {}
 void StoryRoom::checkpoint() { save(); }
 
 void StoryRoom::on_room_entered(const char* room, const char* spawn) {
+  visual_room_ = VisualRoom::None;
+  if (std::strcmp(room, "STATION") == 0) {
+    visual_room_ = VisualRoom::Station;
+    station_effects_.reset(condition("memory_2"));
+  } else if (std::strcmp(room, "OBSERVER") == 0) {
+    visual_room_ = VisualRoom::Observer;
+    observer_effects_.reset(condition("memory_3"), condition("seen_observer_exit"));
+  }
   led(0, 0, 0);
   if (std::strcmp(room, "HUB") == 0) music("calm");
   else if (std::strcmp(room, "LIBRARY") == 0 || std::strcmp(room, "STATION") == 0) music("memory");
@@ -278,6 +295,24 @@ void StoryRoom::save() {
 void StoryRoom::special(const char* scene) {
   side_ = nullptr;
   if (handle_special(scene)) return;
+  if (visual_room_ == VisualRoom::Station && std::strcmp(scene, "station_calm") == 0) {
+    station_effects_.solve();
+    return;
+  }
+  if (visual_room_ == VisualRoom::Station && std::strcmp(scene, "station_train") == 0) {
+    station_effects_.start_train();
+    waiting_ = Waiting::StationTrain;
+    return;
+  }
+  if (visual_room_ == VisualRoom::Observer && std::strcmp(scene, "observer_reveal") == 0) {
+    observer_effects_.reveal();
+    return;
+  }
+  if (visual_room_ == VisualRoom::Observer && std::strcmp(scene, "observer_close") == 0) {
+    observer_effects_.close_eye();
+    waiting_ = Waiting::ObserverEye;
+    return;
+  }
   if (std::strcmp(scene, "companion") == 0 && companion_) {
     switch_scene(companion_);
     return;
@@ -298,6 +333,8 @@ bool StoryRoom::action_done() const {
   switch (waiting_) {
     case Waiting::Dialogue: return !dialog().is_open();
     case Waiting::Choice: return !choice_menu().is_open();
+    case Waiting::StationTrain: return station_effects_.train_ready();
+    case Waiting::ObserverEye: return observer_effects_.eye_closed();
     case Waiting::Timer: return timer_ticks_ == 0;
     case Waiting::Fade: return fade_step_ == 0;
     case Waiting::Room: return !changing_room();

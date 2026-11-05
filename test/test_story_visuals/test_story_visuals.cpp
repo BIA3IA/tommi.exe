@@ -1,0 +1,111 @@
+#include <unity.h>
+
+#include <cstring>
+
+#include "../support/story_harness.h"
+
+using namespace harness;
+
+namespace {
+
+void set(engine::GameState& state, const char* name) {
+  for (std::size_t i = 0; i < gen::story::kFlagCount; ++i) {
+    if (std::strcmp(gen::story::kFlagNames[i].name, name) == 0) {
+      state.flags[gen::story::kFlagNames[i].id] = true;
+      return;
+    }
+  }
+  TEST_FAIL_MESSAGE(name);
+}
+
+void image_visible(game::StoryRoom& room, const gen::img::Image& image, int x, int y) {
+  LGFX_Sprite band;
+  band.setColorDepth(16);
+  band.createSprite(engine::Canvas::kWidth, 32);
+  for (int top = 0; top < engine::Canvas::kHeight; top += 32) {
+    engine::Canvas canvas(band, top);
+    room.draw(canvas);
+    for (int py = top; py < top + 32; ++py) {
+      if (py < y || py >= y + image.height) continue;
+      for (int px = 0; px < image.width; ++px) {
+        const uint8_t index = image.pixels[(py - y) * image.width + px];
+        if (index) TEST_ASSERT_EQUAL_HEX16(image.palette[index], canvas.row(py)[x + px]);
+      }
+    }
+  }
+}
+
+}  // namespace
+
+void setUp() { input = engine::Input(); fake::clear_save(); }
+void tearDown() {}
+
+void test_kuromi_stays_visible_above_dialogues_and_choices_at_the_table() {
+  engine::GameState state;
+  set(state, "seen_station_arrival");
+  game::StoryRoom room(scenes, state, synth);
+  room.start_in("STATION", "from_hub");
+  scenes.start(&room);
+  room.player().place(240, 222);
+  TEST_ASSERT_TRUE(room.run("station_kuromi"));
+  tick();
+  TEST_ASSERT_TRUE(room.dialog().is_open());
+  image_visible(room, gen::img::images_pink_kuromi_note, 176, 32);
+  snapshot(room, "kuromi_dialogue");
+  for (int i = 0; i < 600 && !room.choice_menu().is_open(); ++i) {
+    tick(room.dialog().is_open() ? (room.dialog().page_complete() ? platform::BTN_A : platform::BTN_B) : 0);
+  }
+  TEST_ASSERT_TRUE(room.choice_menu().is_open());
+  image_visible(room, gen::img::images_pink_kuromi_note, 176, 32);
+  snapshot(room, "kuromi_pickup");
+}
+
+void test_station_train_blocks_the_exit_and_freezes_during_pause() {
+  engine::GameState state;
+  set(state, "seen_station_arrival");
+  set(state, "memory_2");
+  game::StoryRoom room(scenes, state, synth);
+  room.start_in("STATION", "from_hub");
+  scenes.start(&room);
+  TEST_ASSERT_TRUE(room.run("station_exit"));
+  tick();
+  TEST_ASSERT_TRUE(room.script_running());
+  TEST_ASSERT_FALSE(room.dialog().is_open());
+  tick(platform::BTN_MENU);
+  for (int i = 0; i < 600; ++i) tick();
+  TEST_ASSERT_TRUE(room.paused());
+  TEST_ASSERT_EQUAL_STRING("STATION", room.room()->name);
+  TEST_ASSERT_FALSE(room.dialog().is_open());
+  tick(platform::BTN_MENU);
+  TEST_ASSERT_FALSE(room.paused());
+  TEST_ASSERT_FALSE(room.dialog().is_open());
+  for (int i = 0; i < 300 && !room.dialog().is_open(); ++i) tick();
+  TEST_ASSERT_TRUE(room.dialog().is_open());
+  snapshot(room, "station_train_arrived");
+  TEST_ASSERT_GREATER_OR_EQUAL(0, play(room, nullptr, 0));
+  TEST_ASSERT_EQUAL_STRING("HUB", room.room()->name);
+}
+
+void test_observer_closure_finishes_before_the_farewell() {
+  engine::GameState state;
+  set(state, "memory_3");
+  set(state, "seen_observer_arrival");
+  game::StoryRoom room(scenes, state, synth);
+  room.start_in("OBSERVER", "from_hub");
+  scenes.start(&room);
+  snapshot(room, "observer_solved");
+  TEST_ASSERT_TRUE(room.run("observer_exit"));
+  tick();
+  TEST_ASSERT_FALSE(room.dialog().is_open());
+  TEST_ASSERT_GREATER_OR_EQUAL(0, play(room, nullptr, 0));
+  TEST_ASSERT_EQUAL(1, flag(state, "seen_observer_exit"));
+  snapshot(room, "observer_closed");
+}
+
+int main(int, char**) {
+  UNITY_BEGIN();
+  RUN_TEST(test_kuromi_stays_visible_above_dialogues_and_choices_at_the_table);
+  RUN_TEST(test_station_train_blocks_the_exit_and_freezes_during_pause);
+  RUN_TEST(test_observer_closure_finishes_before_the_farewell);
+  return UNITY_END();
+}

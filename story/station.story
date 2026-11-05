@@ -26,6 +26,7 @@ end
 if not memory_2 -> station_done
 if seen_station_exit -> station_done
 set seen_station_exit
+special station_train
 : Un treno vuoto entra in stazione e apre le porte.
 CLOCKKEEPER: Arrivederci!
 CLOCKKEEPER: Oh. Stavolta è giusto, in effetti.
@@ -160,6 +161,7 @@ end
 
 # C02 risolto e C03, il disegnino
 @station_cards_right
+special station_calm
 : Il temporale si attenua. Un orologio riparte.
 show image pink_cat_notes 128 40
 : Sul tavolino compare un piccolo disegno di gatto.

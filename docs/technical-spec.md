@@ -319,3 +319,14 @@ Ambiente `[env:test]`:
 ## Blocchi tecnici aperti
 - **Uscita audio sull'ESP32 (I2S DAC o timer)**: si verifica solo sulla scheda. Non blocca, perché il simulatore usa SDL.
 - **Licenza del font di partenza**: va verificata quando lo si sceglie. In alternativa ne disegno uno originale 5×7 nel PNG.
+
+## Effetti delle stanze implementati
+
+`RoomScene::draw_background` inserisce i dettagli dell'ambiente dopo i tile di base e prima degli attori. `StationEffects` e `ObserverEffects` disegnano con le primitive del canvas e senza immagini a pieno schermo o nuove allocazioni nel ciclo di gioco. Le collisioni e le posizioni interattive restano quelle delle mappe Tiled.
+
+Lo stato avanza soltanto in `update`, una volta per tick: il disegno delle fasce è privo di effetti sul tempo, e la pausa ferma le animazioni. La pioggia è sopra gli attori ma sotto immagini, dialoghi e scelte. In presenza di un'immagine, dialoghi e scelte usano il riquadro in basso per lasciare visibili i post-it.
+
+- `special station_calm`: attenua la pioggia per 90 tick e avvia l'orologio centrale. Il rientro con `memory_2` ripristina subito il tempo asciutto.
+- `special station_train`: attende l'arrivo del treno (72 tick) e l'apertura delle porte (18 tick) prima della battuta e del ritorno all'HUB.
+- `special observer_reveal`: restringe l'occhio in 24 tick.
+- `special observer_close`: attende 60 tick per chiudere l'occhio prima del saluto. Al rientro, `memory_3` e `seen_observer_exit` ripristinano l'occhio ristretto o chiuso.

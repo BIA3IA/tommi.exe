@@ -25,7 +25,7 @@ class RoomScene : public Scene {
   bool go_to(const char* room, const char* spawn);
 
   void say(const DialogBox::Line& line);
-  void ask(const char* const* options, int count);
+  void ask(const char* const* options, int count, bool force_bottom = false);
   DialogBox& dialog() { return dialog_; }
   const DialogBox& dialog() const { return dialog_; }
   const ChoiceMenu& choice_menu() const { return choice_; }
@@ -52,6 +52,8 @@ class RoomScene : public Scene {
     (void)room;
     (void)spawn;
   }
+  // Dettagli dell’ambiente fra tile di base e personaggi.
+  virtual void draw_background(engine::Canvas& canvas) { (void)canvas; }
   // Disegnato sopra la stanza e sotto dialoghi e scelte.
   virtual void draw_overlay(Canvas& canvas) { (void)canvas; }
 

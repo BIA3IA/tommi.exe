@@ -1,0 +1,153 @@
+#include <unity.h>
+
+#include <cstdio>
+#include <cstdlib>
+#include <vector>
+
+#include "game/station_effects.h"
+
+namespace {
+
+using Frame = std::vector<uint16_t>;
+
+Frame render(const game::StationEffects& effects, int band_height = 32, bool background = true) {
+  Frame frame(engine::Canvas::kWidth * engine::Canvas::kHeight);
+  LGFX_Sprite band;
+  band.setColorDepth(16);
+  band.createSprite(engine::Canvas::kWidth, band_height);
+  for (int top = 0; top < engine::Canvas::kHeight; top += band_height) {
+    engine::Canvas canvas(band, top);
+    canvas.fill(TFT_BLACK);
+    if (background) effects.draw_background(canvas);
+    effects.draw_foreground(canvas);
+    for (int y = top; y < top + band_height; ++y) {
+      for (int x = 0; x < engine::Canvas::kWidth; ++x) frame[y * engine::Canvas::kWidth + x] = canvas.row(y)[x];
+    }
+  }
+  return frame;
+}
+
+void snapshot(const Frame& frame, const char* name) {
+  const char* directory = std::getenv("TOMMI_FRAMES");
+  if (!directory) return;
+  char path[256];
+  std::snprintf(path, sizeof(path), "%s/%s.ppm", directory, name);
+  FILE* file = std::fopen(path, "wb");
+  TEST_ASSERT_NOT_NULL(file);
+  std::fprintf(file, "P6\n480 320\n255\n");
+  for (uint16_t pixel : frame) {
+    const uint16_t value = (pixel >> 8) | (pixel << 8);
+    const unsigned char rgb[] = {static_cast<unsigned char>((value >> 11) << 3),
+                                 static_cast<unsigned char>(((value >> 5) & 63) << 2),
+                                 static_cast<unsigned char>((value & 31) << 3)};
+    std::fwrite(rgb, 1, sizeof(rgb), file);
+  }
+  std::fclose(file);
+}
+
+void update(game::StationEffects& effects, int ticks) {
+  for (int i = 0; i < ticks; ++i) effects.update();
+}
+
+int visible(const Frame& frame) {
+  int count = 0;
+  for (uint16_t pixel : frame) count += pixel != 0;
+  return count;
+}
+
+}  // namespace
+
+void setUp() {}
+void tearDown() {}
+
+void test_rain_moves_and_drawing_does_not_advance_it() {
+  game::StationEffects effects;
+  effects.reset(false);
+  const auto first = render(effects, 32, false);
+  TEST_ASSERT_GREATER_THAN(0, visible(first));
+  TEST_ASSERT_TRUE(first == render(effects, 32, false));
+  effects.update();
+  TEST_ASSERT_TRUE(first != render(effects, 32, false));
+  snapshot(render(effects), "station_effects_rain");
+}
+
+void test_solving_clears_rain_gradually_and_reentry_is_dry() {
+  game::StationEffects effects;
+  effects.reset(false);
+  const int initial = visible(render(effects, 32, false));
+  effects.solve();
+  update(effects, 45);
+  const int clearing = visible(render(effects, 32, false));
+  TEST_ASSERT_GREATER_THAN(0, clearing);
+  TEST_ASSERT_LESS_THAN(initial, clearing);
+  update(effects, 45);
+  TEST_ASSERT_EQUAL(0, visible(render(effects, 32, false)));
+  effects.reset(true);
+  TEST_ASSERT_EQUAL(0, visible(render(effects, 32, false)));
+  snapshot(render(effects), "station_effects_dry");
+}
+
+void test_only_middle_clock_starts_after_solving() {
+  game::StationEffects effects;
+  effects.reset(true);
+  const auto first = render(effects);
+  update(effects, 30);
+  const auto later = render(effects);
+  bool middle_changed = false;
+  for (int y = 64; y < 96; ++y) {
+    for (int x = 96; x < 128; ++x) TEST_ASSERT_EQUAL_HEX16(first[y * 480 + x], later[y * 480 + x]);
+    for (int x = 224; x < 256; ++x) middle_changed |= first[y * 480 + x] != later[y * 480 + x];
+    for (int x = 352; x < 384; ++x) TEST_ASSERT_EQUAL_HEX16(first[y * 480 + x], later[y * 480 + x]);
+  }
+  TEST_ASSERT_TRUE(middle_changed);
+}
+
+void test_train_arrives_opens_and_holds_without_restarting() {
+  game::StationEffects effects;
+  effects.reset(true);
+  const auto empty = render(effects);
+  TEST_ASSERT_FALSE(effects.train_ready());
+  effects.start_train();
+  update(effects, 36);
+  TEST_ASSERT_FALSE(effects.train_ready());
+  TEST_ASSERT_TRUE(empty != render(effects));
+  update(effects, 36);
+  const auto closed = render(effects);
+  TEST_ASSERT_FALSE(effects.train_ready());
+  update(effects, 18);
+  const auto opened = render(effects);
+  TEST_ASSERT_TRUE(effects.train_ready());
+  TEST_ASSERT_NOT_EQUAL(closed[17 * 480 + 239], opened[17 * 480 + 239]);
+  effects.start_train();
+  TEST_ASSERT_TRUE(effects.train_ready());
+  update(effects, 20);
+  // The train stays still; the running clock may continue changing.
+  const auto held = render(effects);
+  for (int i = 0; i < 480 * 32; ++i) TEST_ASSERT_EQUAL_HEX16(opened[i], held[i]);
+  snapshot(opened, "station_effects_train");
+  effects.reset(true);
+  TEST_ASSERT_FALSE(effects.train_ready());
+  const auto reset = render(effects);
+  for (int i = 0; i < 480 * 32; ++i) TEST_ASSERT_EQUAL_HEX16(empty[i], reset[i]);
+}
+
+void test_rendering_is_identical_across_band_sizes() {
+  game::StationEffects effects;
+  effects.reset(false);
+  effects.start_train();
+  update(effects, 38);
+  const auto reference = render(effects, 320);
+  TEST_ASSERT_TRUE(reference == render(effects, 32));
+  TEST_ASSERT_TRUE(reference == render(effects, 64));
+  TEST_ASSERT_TRUE(reference == render(effects, 320));
+}
+
+int main(int, char**) {
+  UNITY_BEGIN();
+  RUN_TEST(test_rain_moves_and_drawing_does_not_advance_it);
+  RUN_TEST(test_solving_clears_rain_gradually_and_reentry_is_dry);
+  RUN_TEST(test_only_middle_clock_starts_after_solving);
+  RUN_TEST(test_train_arrives_opens_and_holds_without_restarting);
+  RUN_TEST(test_rendering_is_identical_across_band_sizes);
+  return UNITY_END();
+}

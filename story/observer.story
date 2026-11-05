@@ -49,6 +49,7 @@ end
 if not memory_3 -> observer_done
 if seen_observer_exit -> observer_done
 set seen_observer_exit
+special observer_close
 : Il grande occhio si chiude, piano. Non dorme. Riposa.
 OBSERVER: UTENTE TOMMI.
 OBSERVER: CI VEDIAMO ALLA PORTA.
@@ -130,6 +131,7 @@ end
 
 @observer_puzzle_right
 led #ff0000
+special observer_reveal
 : Il terzo monitor si illumina.
 : MONITOR 3: IDENTITÀ INCOMPLETA — SOGGETTO: ENTITÀ SENZA NOME.
 SYSTEM: CONTRADDIZIONE RISOLTA.

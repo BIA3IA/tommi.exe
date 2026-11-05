@@ -26,3 +26,9 @@ Le stanze hanno tre brevi musiche originali in loop, modificabili in
 `assets/audio/music/*.mus`. Il finale mantiene il silenzio previsto dalla storia.
 Il LED è viola quando parla Bia e rosso durante la rivelazione dell'Osservatore;
 nel simulatore compare come un quadratino colorato in alto a destra.
+
+Stazione e Osservatore hanno scenografie disegnate con primitive pixel:
+pioggia che si attenua dopo l'enigma, orologio che riparte, treno in arrivo con
+porte animate, grande occhio che si restringe e si chiude, monitor e cavi.
+Le animazioni si fermano durante la pausa. I disegni restano visibili sopra
+l'ambiente, con dialoghi e scelte in basso quando c'è un'immagine da guardare.

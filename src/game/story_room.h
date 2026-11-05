@@ -9,6 +9,8 @@
 #include "../engine/synth.h"
 #include "side_scene.h"
 #include "pause_menu.h"
+#include "station_effects.h"
+#include "observer_effects.h"
 
 namespace game {
 
@@ -39,6 +41,7 @@ class StoryRoom : public engine::RoomScene, private engine::ScriptHost {
   void on_script(const char* script) override { run(script); }
   bool condition(const char* flag) const override;
   bool busy() const override;
+  void draw_background(engine::Canvas& canvas) override;
   void draw_overlay(engine::Canvas& canvas) override;
   void on_room_entered(const char* room, const char* spawn) override;
   // Per i "special" che conosce solo una sottoclasse; true se gestito.
@@ -53,7 +56,7 @@ class StoryRoom : public engine::RoomScene, private engine::ScriptHost {
   void apply_sound_setting();
 
  private:
-  enum class Waiting : uint8_t { Nothing, Dialogue, Choice, Timer, Fade, Room, Side };
+  enum class Waiting : uint8_t { Nothing, Dialogue, Choice, Timer, Fade, Room, Side, StationTrain, ObserverEye };
 
   void dialogue(const engine::ScriptSpeaker* speaker, const char* expression, const char* text) override;
   void choice(const engine::ScriptChoice* options, uint16_t count) override;
@@ -83,6 +86,10 @@ class StoryRoom : public engine::RoomScene, private engine::ScriptHost {
   void play_voice();
   void play_menu_sounds();
 
+  enum class VisualRoom { None, Station, Observer };
+  VisualRoom visual_room_ = VisualRoom::None;
+  StationEffects station_effects_;
+  ObserverEffects observer_effects_;
   const engine::Music* desired_music_ = nullptr;
   bool music_pending_ = false;
   uint32_t led_rgb_ = 0;

@@ -100,7 +100,9 @@ void RoomScene::say(const DialogBox::Line& line) {
   dialog_.open(line);
 }
 
-void RoomScene::ask(const char* const* options, int count) { choice_.open(options, count, player_.y() > 200); }
+void RoomScene::ask(const char* const* options, int count, bool force_bottom) {
+  choice_.open(options, count, !force_bottom && player_.y() > 200);
+}
 
 Actor* RoomScene::find_actor(const char* name) {
   if (!name) return nullptr;
@@ -251,6 +253,7 @@ void RoomScene::draw(Canvas& canvas) {
   canvas.fill(TFT_BLACK);
   if (!room_) return;
   draw_layer(canvas, room_->ground);
+  draw_background(canvas);
 
   const Actor* order[kMaxNpcs + 1];
   int n = 0;
