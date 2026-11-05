@@ -99,6 +99,8 @@ void log(const char* message) { std::printf("%s\n", message); }
 extern int g_argc;
 extern char** g_argv;
 
+void set_backlight(uint8_t) {}
+
 bool has_arg(const char* name) {
   for (int i = 1; i < g_argc; ++i) {
     if (std::strcmp(g_argv[i], name) == 0) return true;

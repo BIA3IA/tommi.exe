@@ -31,6 +31,9 @@ void log(const char* message);
 bool save_read(uint8_t* data, size_t capacity, size_t& size);
 bool save_write(const uint8_t* data, size_t size);
 
+// 0 spento, 255 massimo. Nel simulatore non fa niente.
+void set_backlight(uint8_t level);
+
 // Opzioni da riga di comando (solo nel simulatore; sulla scheda sempre false).
 bool has_arg(const char* name);
 

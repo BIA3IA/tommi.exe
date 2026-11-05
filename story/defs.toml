@@ -53,8 +53,9 @@ bool = [
   "seen_library_arrival", "seen_library_exit", "seen_station_arrival", "seen_station_exit",
   "seen_observer_arrival", "seen_observer_exit",
   "bia_met_library", "bia_met_station", "bia_met_observer", "heard_witness_c",
+  "seen_door_open", "seen_hub_door_bia",
   # ricompense e scelte facoltative
-  "library_bookmark", "station_ticket", "read_access_log", "showed_drawing",
+  "library_bookmark", "station_ticket", "read_access_log", "showed_drawing", "kuromi_kept",
   # seconda lettura degli oggetti
   "ex_hub_bowl", "ex_hub_tally", "ex_hub_cushion", "ex_hub_window", "ex_hub_plant", "ex_hub_terminal",
   "ex_library_shelf_names", "ex_library_catalogue_c", "ex_library_return_slot", "ex_library_bookend",

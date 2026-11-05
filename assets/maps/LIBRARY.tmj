@@ -11,7 +11,7 @@
  "infinite": false,
  "compressionlevel": -1,
  "nextlayerid": 3,
- "nextobjectid": 8,
+ "nextobjectid": 19,
  "layers": [
   {
    "id": 1,
@@ -61,7 +61,7 @@
     2,
     1,
     2,
-    1,
+    5,
     2,
     1,
     2,
@@ -115,7 +115,7 @@
     2,
     1,
     4,
-    1,
+    5,
     2,
     1,
     2,
@@ -143,8 +143,8 @@
     2,
     1,
     2,
+    5,
     4,
-    4,
     1,
     2,
     1,
@@ -158,7 +158,7 @@
     1,
     2,
     1,
-    4,
+    5,
     4,
     4,
     4,
@@ -200,89 +200,6 @@
     },
     {
      "id": 2,
-     "name": "librarian",
-     "type": "npc",
-     "x": 240,
-     "y": 120,
-     "width": 0,
-     "height": 0,
-     "rotation": 0,
-     "visible": true,
-     "point": true,
-     "properties": [
-      {
-       "name": "actor",
-       "type": "string",
-       "value": "librarian"
-      },
-      {
-       "name": "script",
-       "type": "string",
-       "value": "librarian_intro"
-      },
-      {
-       "name": "facing",
-       "type": "string",
-       "value": "down"
-      }
-     ]
-    },
-    {
-     "id": 3,
-     "name": "lectern_a",
-     "type": "interact",
-     "x": 96,
-     "y": 128,
-     "width": 32,
-     "height": 32,
-     "rotation": 0,
-     "visible": true,
-     "properties": [
-      {
-       "name": "script",
-       "type": "string",
-       "value": "witness_a"
-      }
-     ]
-    },
-    {
-     "id": 4,
-     "name": "lectern_b",
-     "type": "interact",
-     "x": 224,
-     "y": 128,
-     "width": 32,
-     "height": 32,
-     "rotation": 0,
-     "visible": true,
-     "properties": [
-      {
-       "name": "script",
-       "type": "string",
-       "value": "witness_b"
-      }
-     ]
-    },
-    {
-     "id": 5,
-     "name": "lectern_c",
-     "type": "interact",
-     "x": 352,
-     "y": 128,
-     "width": 32,
-     "height": 32,
-     "rotation": 0,
-     "visible": true,
-     "properties": [
-      {
-       "name": "script",
-       "type": "string",
-       "value": "witness_c"
-      }
-     ]
-    },
-    {
-     "id": 6,
      "name": "to_hub",
      "type": "exit",
      "x": 464,
@@ -301,6 +218,110 @@
        "name": "to_spawn",
        "type": "string",
        "value": "from_library"
+      }
+     ]
+    },
+    {
+     "id": 3,
+     "name": "library_arrival",
+     "type": "trigger",
+     "x": 400,
+     "y": 160,
+     "width": 48,
+     "height": 64,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "once",
+       "type": "bool",
+       "value": true
+      },
+      {
+       "name": "script",
+       "type": "string",
+       "value": "library_arrival"
+      }
+     ]
+    },
+    {
+     "id": 4,
+     "name": "library_exit",
+     "type": "trigger",
+     "x": 448,
+     "y": 160,
+     "width": 16,
+     "height": 64,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "script",
+       "type": "string",
+       "value": "library_exit"
+      }
+     ]
+    },
+    {
+     "id": 5,
+     "name": "library_librarian",
+     "type": "npc",
+     "x": 280,
+     "y": 94,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "point": true,
+     "properties": [
+      {
+       "name": "actor",
+       "type": "string",
+       "value": "librarian"
+      },
+      {
+       "name": "facing",
+       "type": "string",
+       "value": "down"
+      },
+      {
+       "name": "script",
+       "type": "string",
+       "value": "library_librarian"
+      }
+     ]
+    },
+    {
+     "id": 6,
+     "name": "library_bia",
+     "type": "npc",
+     "x": 432,
+     "y": 62,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "point": true,
+     "properties": [
+      {
+       "name": "actor",
+       "type": "string",
+       "value": "bia"
+      },
+      {
+       "name": "facing",
+       "type": "string",
+       "value": "down"
+      },
+      {
+       "name": "script",
+       "type": "string",
+       "value": "library_bia"
+      },
+      {
+       "name": "visible_if",
+       "type": "string",
+       "value": "seen_library_arrival"
       }
      ]
     },
@@ -324,12 +345,210 @@
       {
        "name": "script",
        "type": "string",
-       "value": "cat_interact"
+       "value": "cat_interact_library"
       },
       {
        "name": "facing",
        "type": "string",
        "value": "left"
+      }
+     ]
+    },
+    {
+     "id": 8,
+     "name": "library_black_ledger",
+     "type": "interact",
+     "x": 224,
+     "y": 64,
+     "width": 32,
+     "height": 32,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "script",
+       "type": "string",
+       "value": "library_black_ledger"
+      }
+     ]
+    },
+    {
+     "id": 9,
+     "name": "library_witness_a",
+     "type": "interact",
+     "x": 96,
+     "y": 128,
+     "width": 32,
+     "height": 32,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "script",
+       "type": "string",
+       "value": "library_witness_a"
+      }
+     ]
+    },
+    {
+     "id": 10,
+     "name": "library_witness_b",
+     "type": "interact",
+     "x": 224,
+     "y": 128,
+     "width": 32,
+     "height": 32,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "script",
+       "type": "string",
+       "value": "library_witness_b"
+      }
+     ]
+    },
+    {
+     "id": 11,
+     "name": "library_witness_c",
+     "type": "interact",
+     "x": 352,
+     "y": 128,
+     "width": 32,
+     "height": 32,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "script",
+       "type": "string",
+       "value": "library_witness_c"
+      }
+     ]
+    },
+    {
+     "id": 12,
+     "name": "library_shelf_names",
+     "type": "interact",
+     "x": 32,
+     "y": 32,
+     "width": 160,
+     "height": 32,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "script",
+       "type": "string",
+       "value": "library_shelf_names"
+      }
+     ]
+    },
+    {
+     "id": 13,
+     "name": "library_bookend",
+     "type": "interact",
+     "x": 352,
+     "y": 32,
+     "width": 32,
+     "height": 32,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "script",
+       "type": "string",
+       "value": "library_bookend"
+      }
+     ]
+    },
+    {
+     "id": 14,
+     "name": "library_log",
+     "type": "interact",
+     "x": 448,
+     "y": 64,
+     "width": 32,
+     "height": 32,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "script",
+       "type": "string",
+       "value": "library_log"
+      }
+     ]
+    },
+    {
+     "id": 15,
+     "name": "library_note",
+     "type": "interact",
+     "x": 448,
+     "y": 96,
+     "width": 32,
+     "height": 32,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "script",
+       "type": "string",
+       "value": "library_note"
+      }
+     ]
+    },
+    {
+     "id": 16,
+     "name": "library_return_slot",
+     "type": "interact",
+     "x": 448,
+     "y": 128,
+     "width": 32,
+     "height": 32,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "script",
+       "type": "string",
+       "value": "library_return_slot"
+      }
+     ]
+    },
+    {
+     "id": 17,
+     "name": "library_catalogue",
+     "type": "interact",
+     "x": 448,
+     "y": 224,
+     "width": 32,
+     "height": 64,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "script",
+       "type": "string",
+       "value": "library_catalogue"
+      }
+     ]
+    },
+    {
+     "id": 18,
+     "name": "library_cart",
+     "type": "interact",
+     "x": 32,
+     "y": 192,
+     "width": 32,
+     "height": 32,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "script",
+       "type": "string",
+       "value": "library_cart"
       }
      ]
     }

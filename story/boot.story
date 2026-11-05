@@ -2,6 +2,7 @@
 
 @boot
 hide actor tommi
+hide actor bia
 wait 1200
 SYSTEM: INIZIALIZZAZIONE...
 SYSTEM: CARICAMENTO MEMORIE...{p:600}

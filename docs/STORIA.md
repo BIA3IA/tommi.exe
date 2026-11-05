@@ -1073,6 +1073,12 @@ BIA: Non lo so. Kind of.
 
 ### Scena C03 — The Little Drawing
 
+**Ricordo reale:** Bia disegnò prima un gatto triste su un post-it rosa, poi disse «no dai, perché triste?» e ne fece un altro felice, sempre su un post-it rosa. Disegnò anche Kuromi: non le piaceva come era venuta e voleva lasciarla lì, ma Tommi tornò indietro a prenderla.
+
+**Immagini del gioco:** `assets/images/pink_cat_notes.png` (224×112) e `assets/images/pink_kuromi_note.png` (128×128), entrambe a 16 colori. Sono interpretazioni immaginate con imagegen su richiesta di Bia. Originali e prompt in `art_src/postits/`. Il dettaglio opzionale del cuore rimane nel testo; le immagini mostrano i foglietti dal davanti.
+
+**Ritorno facoltativo — Kuromi:** dopo il sigillo e la prima uscita dalla Stazione (`seen_station_exit`), tornando e interagendo con `station_table` si trova il foglietto di Kuromi. `PRENDILA` imposta `kuromi_kept` e salva subito; `LASCIALA QUI` consente di ripassare. Dopo la raccolta il tavolino è vuoto. Il finale ricorda il ritorno solo con `kuromi_kept`. I due gattini sui post-it rosa vengono ricordati comunque.
+
 ```text
 SYSTEM: OGGETTO TROVATO: PICCOLO DISEGNO DI UN GATTO.
 CAT: Oh.
@@ -1081,9 +1087,12 @@ CAT: Qualcuno l'ha disegnato per te.
 CAT: È solo un pezzo di carta.
 CAT: Gli umani tengono cose strane.
 
-BIA: Ti piaceva.
-CAT: L'hai fatto tu?
-BIA: Forse.
+BIA: Il primo gatto l'avevo fatto triste.
+BIA: Poi ho detto: no dai, perché triste?
+BIA: E te ne ho fatto un altro felice.
+CAT: Quindi c'è stata una revisione.
+BIA: Sì. Su post-it rosa.
+CAT: Un formato professionale.
 CAT: Perché fate gli strani tutti e due per un foglio?
 ```
 
@@ -1141,7 +1150,7 @@ CAT: Per la scienza.
 
 - **MOSTRALO:**
   ```text
-  [EVENTO] show image zurich_drawing (con il cuoricino se saw_heart=true)
+  [EVENTO] show image pink_cat_notes (i due gattini sui post-it rosa)
   CAT: {p:400}...
   CAT: Le orecchie sono sbagliate.
   CAT: {p:400}...Mi piacciono le orecchie.
@@ -1521,10 +1530,15 @@ BIA: Decidi tu.
 CAT: ...
 ```
 
-**[EVENTO]** il disegno di gattino di Zurigo appare sullo schermo. Se `saw_heart=true`, viene mostrato anche il cuoricino sul retro.
+**[EVENTO]** appaiono i due gattini sui post-it rosa (`pink_cat_notes`). Se `kuromi_kept=true`, durante il ricordo del ritorno viene mostrato anche il foglietto di Kuromi (`pink_kuromi_note`), poi si torna ai gattini.
 
 ```text
 BIA: Ti ricordi i gattini che ti avevo disegnato?
+BIA: Quello triste e poi quello felice. Sui post-it rosa.
+[se kuromi_kept]
+  BIA: E Kuromi. Non mi piaceva, volevo lasciarla lì.
+  BIA: Tu sei tornato indietro a prenderla.
+  CAT: Anche qui.
 BIA: Mi piaceva che li avessi tenuti.
 BIA: Quindi ne ho fatto uno che potesse restare con te.
 
@@ -1663,7 +1677,7 @@ CAT_NAME: Quindi adesso siamo coinquilini. I guess.
 - **Tocco sugli occhi (pennino):** carezza → stato `HAPPY`. Facoltativo.
 - **Inattività:** occhi lenti → sonno → risveglio al pulsante. Durante il sonno si può abbassare la retroilluminazione per non stancare il display.
 - **BIA:** `CHIEDI UN BACINO` → compare un cuore e una mini battuta di Bia. Nessuna connessione al PC necessaria.
-- **MEMORIE:** visualizza il disegno di Zurigo e i tre frammenti raccolti.
+- **MEMORIE:** visualizza i due gattini sui post-it rosa, Kuromi se raccolta e i tre frammenti raccolti.
 - **RIGIOCA:** avvia una nuova partita mantenendo il nome e lo sblocco del companion; conferma esplicita. Il replay non deve cancellare il companion.
 
 **Dialoghi casuali, con cooldown:**

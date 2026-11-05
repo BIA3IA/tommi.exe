@@ -27,6 +27,8 @@ uint8_t buttons() { return fake_buttons; }
 uint32_t millis() { return fake_millis; }
 void log(const char* message) { std::printf("%s\n", message); }
 
+void set_backlight(uint8_t) {}
+
 bool has_arg(const char*) { return false; }
 
 namespace {

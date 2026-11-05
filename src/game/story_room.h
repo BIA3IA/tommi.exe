@@ -7,6 +7,7 @@
 #include "../engine/room_scene.h"
 #include "../engine/script_vm.h"
 #include "../engine/synth.h"
+#include "side_scene.h"
 
 namespace game {
 
@@ -19,6 +20,13 @@ class StoryRoom : public engine::RoomScene, private engine::ScriptHost {
   using RoomScene::room;
 
   bool run(const char* label);
+  // Le scene aperte dagli script con "special name_entry" e "special birthday".
+  void set_side_scenes(SideScene* name_entry, SideScene* birthday) {
+    name_entry_ = name_entry;
+    birthday_ = birthday;
+  }
+  // Dove va "special companion" alla fine della storia.
+  void set_companion(engine::Scene* companion) { companion_ = companion; }
   bool script_running() const { return vm_.running(); }
 
   void update(const engine::Input& input) override;
@@ -29,9 +37,17 @@ class StoryRoom : public engine::RoomScene, private engine::ScriptHost {
   bool busy() const override;
   void draw_overlay(engine::Canvas& canvas) override;
   void on_room_entered(const char* room, const char* spawn) override;
+  // Per i "special" che conosce solo una sottoclasse; true se gestito.
+  virtual bool handle_special(const char* name) {
+    (void)name;
+    return false;
+  }
+  engine::GameState& state() { return state_; }
+  engine::Synth& synth() { return synth_; }
+  void save();
 
  private:
-  enum class Waiting : uint8_t { Nothing, Dialogue, Choice, Timer, Fade, Room };
+  enum class Waiting : uint8_t { Nothing, Dialogue, Choice, Timer, Fade, Room, Side };
 
   void dialogue(const engine::ScriptSpeaker* speaker, const char* expression, const char* text) override;
   void choice(const engine::ScriptChoice* options, uint16_t count) override;
@@ -58,12 +74,14 @@ class StoryRoom : public engine::RoomScene, private engine::ScriptHost {
   void play_voice();
   void play_menu_sounds();
 
-  void save();
-
   engine::GameState& state_;
   engine::SavePoint where_;
   engine::Synth& synth_;
   engine::ScriptVM vm_;
+  SideScene* name_entry_ = nullptr;
+  SideScene* birthday_ = nullptr;
+  SideScene* side_ = nullptr;
+  engine::Scene* companion_ = nullptr;
   const engine::Voice* voice_ = nullptr;
   int letters_ = 0;
   int last_selected_ = 0;

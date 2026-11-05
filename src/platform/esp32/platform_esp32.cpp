@@ -239,6 +239,8 @@ void audio_end() {
 
 void log(const char* message) { Serial.println(message); }
 
+void set_backlight(uint8_t level) { lcd.setBrightness(level); }
+
 bool has_arg(const char*) { return false; }
 
 namespace {

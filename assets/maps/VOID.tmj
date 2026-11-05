@@ -11,7 +11,7 @@
  "infinite": false,
  "compressionlevel": -1,
  "nextlayerid": 3,
- "nextobjectid": 2,
+ "nextobjectid": 3,
  "layers": [
   {
    "id": 1,
@@ -197,6 +197,35 @@
      "rotation": 0,
      "visible": true,
      "point": true
+    },
+    {
+     "id": 2,
+     "name": "finale_bia",
+     "type": "npc",
+     "x": 340,
+     "y": 230,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "point": true,
+     "properties": [
+      {
+       "name": "actor",
+       "type": "string",
+       "value": "bia"
+      },
+      {
+       "name": "script",
+       "type": "string",
+       "value": "finale_bia"
+      },
+      {
+       "name": "facing",
+       "type": "string",
+       "value": "left"
+      }
+     ]
     }
    ]
   }

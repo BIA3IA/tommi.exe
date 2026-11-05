@@ -1,0 +1,628 @@
+{
+ "compressionlevel": -1,
+ "height": 10,
+ "infinite": false,
+ "layers": [
+  {
+   "data": [
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    4,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    4,
+    4,
+    1,
+    2,
+    3,
+    2,
+    1,
+    2,
+    3,
+    2,
+    1,
+    2,
+    3,
+    2,
+    1,
+    4,
+    4,
+    5,
+    1,
+    2,
+    1,
+    2,
+    1,
+    2,
+    1,
+    2,
+    1,
+    2,
+    1,
+    6,
+    4,
+    4,
+    5,
+    2,
+    1,
+    2,
+    1,
+    2,
+    1,
+    2,
+    1,
+    2,
+    1,
+    2,
+    5,
+    4,
+    1,
+    2,
+    1,
+    2,
+    1,
+    2,
+    1,
+    2,
+    1,
+    2,
+    1,
+    2,
+    1,
+    6,
+    4,
+    2,
+    1,
+    2,
+    1,
+    2,
+    1,
+    2,
+    1,
+    2,
+    1,
+    2,
+    1,
+    2,
+    1,
+    4,
+    4,
+    5,
+    1,
+    2,
+    1,
+    2,
+    1,
+    5,
+    1,
+    2,
+    1,
+    5,
+    5,
+    5,
+    4,
+    4,
+    1,
+    7,
+    1,
+    2,
+    1,
+    2,
+    1,
+    2,
+    1,
+    2,
+    5,
+    5,
+    5,
+    4,
+    4,
+    4,
+    4,
+    4,
+    4,
+    4,
+    4,
+    4,
+    4,
+    4,
+    4,
+    4,
+    4,
+    4,
+    4
+   ],
+   "height": 10,
+   "id": 1,
+   "name": "ground",
+   "opacity": 1,
+   "type": "tilelayer",
+   "visible": true,
+   "width": 15,
+   "x": 0,
+   "y": 0
+  },
+  {
+   "draworder": "topdown",
+   "id": 2,
+   "name": "objects",
+   "objects": [
+    {
+     "id": 1,
+     "name": "from_hub",
+     "type": "spawn",
+     "x": 56,
+     "y": 200,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "point": true
+    },
+    {
+     "id": 2,
+     "name": "to_hub",
+     "type": "exit",
+     "x": 0,
+     "y": 160,
+     "width": 16,
+     "height": 64,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "to_room",
+       "type": "string",
+       "value": "HUB"
+      },
+      {
+       "name": "to_spawn",
+       "type": "string",
+       "value": "from_station"
+      }
+     ]
+    },
+    {
+     "id": 3,
+     "name": "station_arrival",
+     "type": "trigger",
+     "x": 32,
+     "y": 160,
+     "width": 48,
+     "height": 64,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "once",
+       "type": "bool",
+       "value": true
+      },
+      {
+       "name": "script",
+       "type": "string",
+       "value": "station_arrival"
+      }
+     ]
+    },
+    {
+     "id": 4,
+     "name": "station_exit",
+     "type": "trigger",
+     "x": 16,
+     "y": 160,
+     "width": 16,
+     "height": 64,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "once",
+       "type": "bool",
+       "value": true
+      },
+      {
+       "name": "script",
+       "type": "string",
+       "value": "station_exit"
+      },
+      {
+       "name": "visible_if",
+       "type": "string",
+       "value": "memory_2"
+      }
+     ]
+    },
+    {
+     "id": 5,
+     "name": "station_clockkeeper",
+     "type": "npc",
+     "x": 240,
+     "y": 160,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "point": true,
+     "properties": [
+      {
+       "name": "actor",
+       "type": "string",
+       "value": "clockkeeper"
+      },
+      {
+       "name": "facing",
+       "type": "string",
+       "value": "down"
+      },
+      {
+       "name": "script",
+       "type": "string",
+       "value": "station_clockkeeper"
+      }
+     ]
+    },
+    {
+     "id": 6,
+     "name": "station_bia",
+     "type": "npc",
+     "x": 400,
+     "y": 262,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "point": true,
+     "properties": [
+      {
+       "name": "actor",
+       "type": "string",
+       "value": "bia"
+      },
+      {
+       "name": "facing",
+       "type": "string",
+       "value": "down"
+      },
+      {
+       "name": "script",
+       "type": "string",
+       "value": "station_bia"
+      },
+      {
+       "name": "visible_if",
+       "type": "string",
+       "value": "seen_station_arrival"
+      }
+     ]
+    },
+    {
+     "id": 7,
+     "name": "cat",
+     "type": "npc",
+     "x": 176,
+     "y": 250,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "point": true,
+     "properties": [
+      {
+       "name": "actor",
+       "type": "string",
+       "value": "cat"
+      },
+      {
+       "name": "script",
+       "type": "string",
+       "value": "cat_interact_station"
+      },
+      {
+       "name": "facing",
+       "type": "string",
+       "value": "right"
+      }
+     ]
+    },
+    {
+     "id": 8,
+     "name": "station_signs_1",
+     "type": "interact",
+     "x": 64,
+     "y": 32,
+     "width": 96,
+     "height": 32,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "script",
+       "type": "string",
+       "value": "station_signs"
+      }
+     ]
+    },
+    {
+     "id": 9,
+     "name": "station_signs_2",
+     "type": "interact",
+     "x": 192,
+     "y": 32,
+     "width": 96,
+     "height": 32,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "script",
+       "type": "string",
+       "value": "station_signs"
+      }
+     ]
+    },
+    {
+     "id": 10,
+     "name": "station_signs_3",
+     "type": "interact",
+     "x": 320,
+     "y": 32,
+     "width": 96,
+     "height": 32,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "script",
+       "type": "string",
+       "value": "station_signs"
+      }
+     ]
+    },
+    {
+     "id": 11,
+     "name": "station_clock_left",
+     "type": "interact",
+     "x": 96,
+     "y": 64,
+     "width": 32,
+     "height": 32,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "script",
+       "type": "string",
+       "value": "station_clock_left"
+      }
+     ]
+    },
+    {
+     "id": 12,
+     "name": "station_clock_middle",
+     "type": "interact",
+     "x": 224,
+     "y": 64,
+     "width": 32,
+     "height": 32,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "script",
+       "type": "string",
+       "value": "station_clock_middle"
+      }
+     ]
+    },
+    {
+     "id": 13,
+     "name": "station_clock_right",
+     "type": "interact",
+     "x": 352,
+     "y": 64,
+     "width": 32,
+     "height": 32,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "script",
+       "type": "string",
+       "value": "station_clock_right"
+      }
+     ]
+    },
+    {
+     "id": 14,
+     "name": "station_bench",
+     "type": "interact",
+     "x": 32,
+     "y": 96,
+     "width": 32,
+     "height": 64,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "script",
+       "type": "string",
+       "value": "station_bench"
+      }
+     ]
+    },
+    {
+     "id": 15,
+     "name": "station_lost_property",
+     "type": "interact",
+     "x": 32,
+     "y": 224,
+     "width": 32,
+     "height": 32,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "script",
+       "type": "string",
+       "value": "station_lost_property"
+      }
+     ]
+    },
+    {
+     "id": 16,
+     "name": "station_puddle",
+     "type": "interact",
+     "x": 64,
+     "y": 256,
+     "width": 32,
+     "height": 32,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "script",
+       "type": "string",
+       "value": "station_puddle"
+      }
+     ]
+    },
+    {
+     "id": 17,
+     "name": "station_table",
+     "type": "interact",
+     "x": 224,
+     "y": 224,
+     "width": 32,
+     "height": 32,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "script",
+       "type": "string",
+       "value": "station_table"
+      }
+     ]
+    },
+    {
+     "id": 18,
+     "name": "station_weather_terminal",
+     "type": "interact",
+     "x": 416,
+     "y": 96,
+     "width": 32,
+     "height": 32,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "script",
+       "type": "string",
+       "value": "station_weather_terminal"
+      }
+     ]
+    },
+    {
+     "id": 19,
+     "name": "station_ticket_machine",
+     "type": "interact",
+     "x": 416,
+     "y": 128,
+     "width": 32,
+     "height": 32,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "script",
+       "type": "string",
+       "value": "station_ticket_machine"
+      }
+     ]
+    },
+    {
+     "id": 20,
+     "name": "station_vending",
+     "type": "interact",
+     "x": 416,
+     "y": 160,
+     "width": 32,
+     "height": 32,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "script",
+       "type": "string",
+       "value": "station_vending"
+      }
+     ]
+    },
+    {
+     "id": 21,
+     "name": "station_shop_window",
+     "type": "interact",
+     "x": 352,
+     "y": 224,
+     "width": 96,
+     "height": 64,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "script",
+       "type": "string",
+       "value": "station_shop_window"
+      }
+     ]
+    }
+   ],
+   "opacity": 1,
+   "type": "objectgroup",
+   "visible": true,
+   "x": 0,
+   "y": 0
+  }
+ ],
+ "nextlayerid": 3,
+ "nextobjectid": 22,
+ "orientation": "orthogonal",
+ "renderorder": "right-down",
+ "tiledversion": "1.12.2",
+ "tileheight": 32,
+ "tilesets": [
+  {
+   "firstgid": 1,
+   "source": "../tilesets/placeholder.tsj"
+  }
+ ],
+ "tilewidth": 32,
+ "type": "map",
+ "version": "1.10",
+ "width": 15
+}

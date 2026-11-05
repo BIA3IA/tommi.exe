@@ -175,18 +175,33 @@ void StoryRoom::give(const char*, const char*, const char*) {}
 void StoryRoom::checkpoint() { save(); }
 
 void StoryRoom::on_room_entered(const char* room, const char* spawn) {
+  // Il buio (prologo, finale) non è un posto da cui ripartire: si tiene l'ultima stanza vera.
+  if (std::strcmp(room, "VOID") == 0) return;
   std::snprintf(where_.room, sizeof(where_.room), "%s", room);
   std::snprintf(where_.spawn, sizeof(where_.spawn), "%s", spawn ? spawn : "");
   save();
 }
 
 void StoryRoom::save() {
-  // Il buio del prologo non è un posto da cui ripartire: se si spegne lì, si ricomincia.
-  if (std::strcmp(where_.room, "VOID") == 0) return;
+  // Prima di essere mai entrati in una stanza vera (prologo) non c'è niente da salvare.
+  if (where_.room[0] == '\0') return;
   if (!engine::save_game(state_, where_)) platform::log("salvataggio non riuscito");
 }
 
 void StoryRoom::special(const char* scene) {
+  side_ = nullptr;
+  if (handle_special(scene)) return;
+  if (std::strcmp(scene, "companion") == 0 && companion_) {
+    switch_scene(companion_);
+    return;
+  }
+  if (std::strcmp(scene, "name_entry") == 0) side_ = name_entry_;
+  if (std::strcmp(scene, "birthday") == 0) side_ = birthday_;
+  if (side_) {
+    side_->open(this);
+    waiting_ = Waiting::Side;
+    return;
+  }
   char message[64];
   std::snprintf(message, sizeof(message), "scena speciale non ancora fatta: %s", scene);
   platform::log(message);
@@ -199,6 +214,7 @@ bool StoryRoom::action_done() const {
     case Waiting::Timer: return timer_ticks_ == 0;
     case Waiting::Fade: return fade_step_ == 0;
     case Waiting::Room: return !changing_room();
+    case Waiting::Side: return side_ && side_->finished() && !changing_room();
     case Waiting::Nothing: return true;
   }
   return true;

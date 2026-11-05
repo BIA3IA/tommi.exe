@@ -1,21 +1,189 @@
-# HUB: STORIA.md §2 (porta, specchio) e §3 (Bia, gatto)
+# HUB, la Stanza di Mezzo: STORIA.md §2 (porta, specchio), §3, interludi H1-H3, §7
+
+@hub_skip
+end
+
+# Arrivo e interludi
+
+@hub_arrival
+if seen_hub_arrival -> hub_skip
+set seen_hub_arrival
+: Una piccola stanza in mezzo ad altre stanze.
+: Qui tutto sembra quasi finito.
+CAT: Benvenuto nella Stanza di Mezzo.
+CAT: Il nome gliel'ho dato io.
+CAT: {p:400}...È l'unica cosa a cui ho dato un nome.
+CAT: Comunque. La porta è di là. È chiusa. Buon divertimento.
+end
+
+@hub_return_1
+if seen_hub_return_1 -> hub_skip
+set seen_hub_return_1
+: Il simbolo del libro sopra la porta si illumina.
+CAT: Una è fatta.
+CAT: Quel libro era stupido.
+CAT: "Certe cose ricevono un nome solo dopo essere state trovate."
+CAT: Stupido.
+CAT: {p:400}...Ehi. Ipoteticamente.
+CAT: Se una cosa non avesse un nome...
+CAT: Te ne accorgeresti lo stesso?
+choice
+  "CERTO" -> hub_return_1_sure
+  "DIPENDE" -> hub_return_1_depends
+  "MI SONO ACCORTO DI TE" -> hub_return_1_you
+  "I GUESS" -> hub_return_1_guess
+
+@hub_return_1_sure
+CAT: Mh.
+CAT: Facile a dirsi.
+goto hub_return_1_end
+
+@hub_return_1_depends
+CAT: Da cosa?
+CAT: No. Non rispondere.
+goto hub_return_1_end
+
+@hub_return_1_you
+CAT: È diverso.
+CAT: Io mi faccio notare.
+CAT: Andiamo avanti. Velocemente.
+goto hub_return_1_end
+
+@hub_return_1_guess
+CAT: "I guess."
+CAT: È quello che dice LEI.
+CAT: Siete contagiosi, voi due.
+
+@hub_return_1_end
+CAT: Comunque. Il terminale sta facendo qualcosa.
+CAT: Vai a vedere. Sarà una scemenza.
+end
+
+@hub_return_2
+if seen_hub_return_2 -> hub_skip
+set seen_hub_return_2
+: Il simbolo dell'orologio si accende accanto a quello del libro.
+CAT: Due.
+CAT: {p:400}...
+CAT: Posso rivedere il disegno?
+CAT: Per la scienza.
+choice
+  "MOSTRALO" -> hub_return_2_show
+  "DOPO" -> hub_return_2_later
+
+@hub_return_2_show
+show image pink_cat_notes 128 40
+set showed_drawing
+CAT: {p:400}...
+CAT: Le orecchie sono sbagliate.
+CAT: {p:400}...Mi piacciono le orecchie.
+hide image
+goto hub_return_2_bia
+
+@hub_return_2_later
+CAT: Va bene.
+CAT: Ci penserò e basta. Normalmente.
+CAT: Come un gatto normale.
+
+@hub_return_2_bia
+BIA: Lo guarda sempre così.
+CAT: NON è vero.
+BIA: Kind of.
+CAT: L'ho detto prima io. Nel prologo.
+BIA: Forse.
+end
+
+@observer_threshold
+if seen_observer_threshold -> hub_skip
+set seen_observer_threshold
+: Dal terzo passaggio arriva uno spiffero freddo.
+CAT: Questo potremmo anche saltarlo.
+choice
+  "PERCHÉ?" -> observer_threshold_why
+  "ANDIAMO" -> observer_threshold_go
+  "I GUESS" -> observer_threshold_guess
+
+@observer_threshold_why
+CAT: Per niente.
+CAT: Lì dentro ci sono un sacco di occhi.
+CAT: Non mi piace essere guardato.
+CAT: {p:400}...Troppo da vicino.
+end
+
+@observer_threshold_go
+CAT: Giusto. Ovviamente.
+CAT: Sono subito dietro di te.
+CAT: Un po' più dietro del solito.
+end
+
+@observer_threshold_guess
+CAT: ...Sembrava quasi un sì.
+CAT: Allettante.
+CAT: Ma no. Andiamo.
+end
+
+# Porta (§3.2 e §7)
 
 @hub_door
+if memory_3 -> hub_door_open
+if memory_2 -> hub_door_2
+if memory_1 -> hub_door_1
 SYSTEM: 0/3 MEMORIE RIPRISTINATE.
 CAT: Non si apre.
 CAT: Ovviamente.
 end
 
-@hub_mirror
-SYSTEM: UTENTE: TOMMI
-SYSTEM: STATO: RICONOSCIUTO
-SYSTEM: SOGGETTO: {shake}[OSCURATO]{/shake}
-CAT: Sarà un bug.
+@hub_door_1
+SYSTEM: 1/3 MEMORIE RIPRISTINATE.
+CAT: Progressi.
+CAT: Che schifo.
 end
 
+@hub_door_2
+SYSTEM: 2/3 MEMORIE RIPRISTINATE.
+CAT: Ne manca una.
+CAT: Poi... be'. Poi vediamo.
+end
+
+@hub_door_open
+if seen_door_open -> hub_door_choice
+set seen_door_open
+SYSTEM: TRE MEMORIE RIPRISTINATE.
+SYSTEM: ACCESSO CONSENTITO.
+CAT: Le hai trovate.
+CAT: Tutte e tre.
+CAT: ...Immagino di doverti una spiegazione.
+
+@hub_door_choice
+choice
+  "APRI LA PORTA" -> hub_door_finale
+  "PARLA CON BIA" -> hub_door_bia
+
+@hub_door_finale
+sfx door
+goto finale
+
+@hub_door_bia
+set seen_hub_door_bia
+BIA: Non posso dirti come finisce.
+BIA: Però sono contenta che sei qui.
+BIA: E comunque... buon quasi-compleanno.
+CAT: Sottile. Leggerissimamente sottile.
+goto bia_hub_kiss
+
+# Bia sulla panchina (§3.1)
+
 @bia_hub
-if kiss_1 -> bia_hub_help
-if bia_met -> bia_hub_kiss_again
+if not bia_met -> bia_hub_first
+# dopo memory_3 niente menu (§7): la prima volta le battute della porta, poi "Vai, dai."
+if memory_3 -> bia_hub_three
+goto bia_hub_menu
+
+@bia_hub_three
+if seen_hub_door_bia -> bia_hub_door
+goto hub_door_bia
+
+@bia_hub_first
 set bia_met
 BIA: Oh, eccoti.
 CAT: Come hai fatto a entrare qui?
@@ -24,39 +192,390 @@ CAT: Non è una risposta.
 BIA: Kind of.
 CAT: ...
 BIA: Ciao amore. Vuoi un bacino?
-goto bia_hub_kiss
-
-@bia_hub_kiss_again
-BIA: Il bacino è ancora qui, eh. Lo vuoi?
-
-@bia_hub_kiss
 choice
-  "SÌ" -> bia_hub_kiss_yes
-  "NON ORA" -> bia_hub_kiss_later
+  "SÌ" -> bia_hub_first_yes
+  "NON ORA" -> bia_hub_first_later
 
-@bia_hub_kiss_yes
+@bia_hub_first_yes
 set kiss_1
+sfx kiss
 BIA: Mwah. Ora vai, detective.
 end
 
-@bia_hub_kiss_later
+@bia_hub_first_later
 BIA: Va bene. Te lo tengo da parte.
 end
 
-@bia_hub_help
-choice
-  "SAI COSA STA SUCCEDENDO?" -> bia_hub_knows
-  "NIENTE." -> bia_hub_nothing
+@bia_hub_door
+BIA: Vai, dai.
+BIA: Io sono qui. Anche dopo.
+CAT: È una cosa dolce o una minaccia?
+BIA: Kind of.
+goto bia_hub_kiss
 
-@bia_hub_knows
+# tmp_a: c'è un bacino rimandato (kiss_1, oppure kiss_2 dopo memory_2)
+@bia_hub_menu
+clear tmp_a
+if not kiss_1 -> bia_hub_menu_kiss
+if not memory_2 -> bia_hub_menu_topics
+if kiss_2 -> bia_hub_menu_topics
+
+@bia_hub_menu_kiss
+set tmp_a
+
+@bia_hub_menu_topics
+if memory_2 -> bia_hub_menu_2
+if memory_1 -> bia_hub_menu_1
+choice
+  "BACINO?" -> bia_hub_kiss [if tmp_a]
+  "COSA SUCCEDE?" -> bia_hub_what
+  "IL GATTO?" -> bia_hub_cat_0
+  "CIAO" -> bia_hub_bye
+
+@bia_hub_menu_1
+choice
+  "BACINO?" -> bia_hub_kiss [if tmp_a]
+  "IL BIBLIOTECARIO?" -> bia_hub_librarian
+  "IL GATTO?" -> bia_hub_cat_1
+  "CIAO" -> bia_hub_bye
+
+@bia_hub_menu_2
+choice
+  "BACINO?" -> bia_hub_kiss [if tmp_a]
+  "IL DISEGNO?" -> bia_hub_drawing
+  "IL GATTO?" -> bia_hub_cat_2
+  "CIAO" -> bia_hub_bye
+
+@bia_hub_what
 BIA: Non lo so.
 CAT: Lo sa.
 BIA: Forse.
+goto bia_hub_menu
+
+@bia_hub_librarian
+BIA: Simpatico, no?
+CAT: È melodrammatico.
+BIA: Detto da te.
+CAT: Io NON sono melodrammatico.
+CAT: {shake}Non sono MAI stato melodrammatico in vita MIA.{/shake}
+BIA: Ok.
+goto bia_hub_menu
+
+@bia_hub_drawing
+BIA: È piccolino, eh?
+BIA: Però tu l'hai tenuto.
+CAT: Lui tiene tutto. Fogli. Segreti. Gatti.
+BIA: Kind of.
+CAT: Non era un complimento.
+BIA: Per me sì.
+goto bia_hub_menu
+
+@bia_hub_cat_0
+BIA: È carino, no?
+CAT: Non sono CARINO.
+BIA: Un po'.
+CAT: Sono MISTERIOSO.
+BIA: Anche.
+goto bia_hub_menu
+
+@bia_hub_cat_1
+BIA: Ti segue sempre.
+CAT: Sto supervisionando.
+BIA: Ok, supervisore.
+CAT: Non darmi titoli. Poi mi affeziono.
+goto bia_hub_menu
+
+@bia_hub_cat_2
+BIA: Hai visto come guardava il disegno?
+CAT: Cercavo errori.
+BIA: Certo.
+CAT: Ce n'erano parecchi. Soprattutto le orecchie.
+goto bia_hub_menu
+
+@bia_hub_bye
+BIA: Vai, vai. Io sto qui.
+BIA: Non mi muovo. Forse.
 end
 
-@bia_hub_nothing
-BIA: Decidi tu.
+# Il primo bacino mancante, nell'ordine kiss_1, kiss_2, kiss_3; se non ne manca nessuno, niente.
+@bia_hub_kiss
+if not kiss_1 -> bia_hub_kiss_1
+if not memory_2 -> hub_skip
+if not kiss_2 -> bia_hub_kiss_2
+if not memory_3 -> hub_skip
+if not kiss_3 -> bia_hub_kiss_3
 end
+
+@bia_hub_kiss_1
+BIA: Quello di prima? Te l'avevo tenuto da parte.
+choice
+  "SÌ" -> bia_hub_kiss_1_yes
+  "NON ORA" -> bia_hub_kiss_later
+
+@bia_hub_kiss_2
+BIA: Quello del disegnino. Non scade.
+choice
+  "SÌ" -> bia_hub_kiss_2_yes
+  "NON ORA" -> bia_hub_kiss_later
+
+@bia_hub_kiss_3
+BIA: Quello dell'ultimo enigma. Era in frigo.
+choice
+  "SÌ" -> bia_hub_kiss_3_yes
+  "NON ORA" -> bia_hub_kiss_later
+
+@bia_hub_kiss_1_yes
+set kiss_1
+goto bia_hub_kiss_yes
+
+@bia_hub_kiss_2_yes
+set kiss_2
+goto bia_hub_kiss_yes
+
+@bia_hub_kiss_3_yes
+set kiss_3
+
+@bia_hub_kiss_yes
+sfx kiss
+BIA: Mwah.
+end
+
+@bia_hub_kiss_later
+BIA: Va bene. Sto qui.
+end
+
+# Oggetti (§3.2)
+
+@hub_mirror
+if memory_3 -> hub_mirror_3
+if memory_2 -> hub_mirror_2
+if memory_1 -> hub_mirror_1
+SYSTEM: UTENTE: TOMMI
+SYSTEM: STATO: RICONOSCIUTO
+SYSTEM: SOGGETTO: {shake}[OSCURATO]{/shake}
+CAT: Sarà un bug.
+end
+
+@hub_mirror_1
+SYSTEM: UTENTE: TOMMI
+SYSTEM: SOGGETTO: [OSCURATO]
+: Per un attimo, il riflesso ha le orecchie a punta.
+CAT: È la luce.
+end
+
+@hub_mirror_2
+SYSTEM: SOGGETTO: [OSCURATO]
+SYSTEM: INDIZIO SUL SOGGETTO: PICCOLO. SCURO. FA IL MUSO.
+CAT: Potrebbe essere chiunque.
+CAT: Potresti essere TU.
+CAT: ...Ok, non tu. Tu sei alto. Là fuori.
+end
+
+@hub_mirror_3
+SYSTEM: SOGGETTO: ENTITÀ SENZA NOME
+CAT: Non farlo.
+CAT: Non ancora. Per favore.
+end
+
+@hub_terminal
+if memory_3 -> hub_terminal_3
+if ex_hub_terminal -> hub_terminal_again
+if memory_1 -> hub_terminal_g5
+SYSTEM: HELP.TXT NON TROVATO.
+SYSTEM: README.TXT NON TROVATO.
+SYSTEM: TROVATO: HOME_PROTOCOL.BAK
+SYSTEM: ACCESSO NEGATO.
+CAT: File noioso. Noiosissimo.
+CAT: Non aprirlo. Ti addormenteresti.
+end
+
+# easter egg G5 (§4): manca l'immagine del Power Mac con la pila di schede video
+@hub_terminal_g5
+set ex_hub_terminal
+SYSTEM: GPU RILEVATE: 1... 2... 3... 4...
+SYSTEM: ANCORA NESSUN SEGNALE VIDEO.
+BIA: Non lo so più.
+CAT: Hai pensato a una quinta GPU?
+BIA: Non provocarmi.
+end
+
+@hub_terminal_again
+SYSTEM: GPU RILEVATE: 5.
+SYSTEM: CORREZIONE. ERA IL GATTO.
+CAT: NON sono una scheda video.
+CAT: Sono a malapena un gatto.
+CAT: ...Fai finta che non l'abbia detto.
+end
+
+@hub_terminal_3
+SYSTEM: HOME_PROTOCOL.BAK — PRONTO.
+SYSTEM: IN ATTESA: PORTA.
+CAT: Oggi è parecchio insistente.
+end
+
+@hub_bowl
+if ex_hub_bowl -> hub_bowl_again
+set ex_hub_bowl
+inc cat_clues
+: Una ciotola vuota.
+: Sul lato c'è un piccolo spazio per un nome. È vuoto.
+CAT: Non è mia.
+CAT: A me non serve una ciotola. Sono fatto di numeri.
+end
+
+@hub_bowl_again
+: Ancora vuoto. Però qualcuno l'ha lucidata. Di recente.
+CAT: Strano.
+CAT: Fantasmi, probabilmente.
+end
+
+@hub_tally
+if memory_3 -> hub_tally_3
+if ex_hub_tally -> hub_tally_again
+set ex_hub_tally
+inc cat_clues
+: Tacche incise nel muro. Tantissime.
+: Alcune sembrano vecchissime. Una sembra recente.
+CAT: Decorazione.
+CAT: Minimalista.
+end
+
+@hub_tally_again
+: Provi a contarle. Perdi il conto.
+CAT: Non contarle.
+CAT: È maleducato contare le decorazioni degli altri.
+end
+
+# la variante dopo memory_3 vince sulla prima lettura, ma l'indizio va contato lo stesso
+@hub_tally_3
+if ex_hub_tally -> hub_tally_3_text
+set ex_hub_tally
+inc cat_clues
+
+@hub_tally_3_text
+: Nessuna tacca nuova.
+CAT: Ho smesso di aggiungerle quando sei arrivato.
+CAT: {p:400}...Così, per dire.
+end
+
+@hub_cushion
+if ex_hub_cushion -> hub_cushion_again
+set ex_hub_cushion
+: Un piccolo cuscino rotondo. È ancora caldo.
+CAT: Non sono stato io.
+CAT: Io non mi siedo sui cuscini. Io incombo.
+end
+
+@hub_cushion_again
+: In mezzo c'è un'impronta. Esattamente della misura di un gatto.
+CAT: Tante cose sono della misura di un gatto.
+CAT: Le scatole. I lavandini. Le scarpe.
+CAT: Smettila di guardarmi.
+end
+
+@hub_window
+if ex_hub_window -> hub_window_again
+set ex_hub_window
+: Fuori dalla finestra: una stanza enorme, tutta sfocata.
+: Qualcosa di gigantesco respira, piano.
+CAT: Quello è il Fuori.
+CAT: Noi nel Fuori non ci andiamo.
+CAT: ...Quello sei tu, comunque. Là fuori sei enorme.
+end
+
+@hub_window_again
+: Una scrivania gigante. In mezzo, un piccolo spazio libero.
+CAT: Mh.
+CAT: Qualcuno ha fatto spazio per qualcosa.
+end
+
+@hub_plant
+if ex_hub_plant -> hub_plant_again
+set ex_hub_plant
+: Una pianta in vaso. L'etichetta dice PLACEHOLDER_PLANT_02.
+CAT: C'era anche una PLACEHOLDER_PLANT_01.
+CAT: Non ne parliamo.
+end
+
+@hub_plant_again
+BIA: Non toccare la pianta. È finita.
+CAT: È un placeholder.
+BIA: Finita come placeholder.
+CAT: Non è una categoria.
+BIA: Adesso sì.
+end
+
+# Passaggi sbloccati dai sigilli, attivati con A come la porta del finale.
+@hub_passage_station
+if memory_1 -> hub_enter_station
+: Il secondo passaggio è chiuso.
+CAT: Una memoria alla volta.
+end
+
+@hub_passage_observer
+if memory_2 -> hub_enter_observer
+: Il terzo passaggio è chiuso.
+CAT: Quello è per dopo.
+end
+
+@hub_enter_station
+room STATION from_hub
+end
+
+@hub_enter_observer
+room OBSERVER from_hub
+end
+
+# Il gatto (§3.3)
 
 @cat_interact
-CAT: Che c'è.
+choice
+  "PARLA" -> cat_talk_hub
+  "ACCAREZZA" -> cat_pet
+
+@cat_talk_hub
+if memory_3 -> cat_talk_hub_3
+if memory_2 -> cat_talk_hub_2
+if memory_1 -> cat_talk_hub_1
+CAT: Vuoi chiacchierare? Adesso?
+CAT: Con una porta chiusa PROPRIO lì?
+CAT: ...Va bene. Qui il silenzio mi piace. Non dirlo a nessuno.
+end
+
+@cat_talk_hub_1
+CAT: Sei bravo in questa cosa.
+CAT: Non è un complimento. È un'osservazione.
+CAT: ...È kind of un complimento.
+end
+
+@cat_talk_hub_2
+CAT: Continuo a pensare a quel disegno.
+CAT: Non in modo strano.
+CAT: In modo normale, scientifico, cartaceo.
+end
+
+@cat_talk_hub_3
+CAT: Non adesso.
+CAT: Solo... apri la porta quando sei pronto.
+end
+
+# Comune a tutte le stanze. Mancano il cuoricino sopra il gatto, il purr e gli occhi chiusi.
+@cat_pet
+inc cat_pets
+if cat_pets >= 10 -> cat_pet_purr
+if cat_pets >= 6 -> cat_pet_fine
+if cat_pets >= 3 -> cat_pet_habit
+CAT: ...Accettabile.
+end
+
+@cat_pet_habit
+CAT: Sta diventando un'abitudine.
+end
+
+@cat_pet_fine
+CAT: Va bene. VA BENE. Puoi continuare.
+end
+
+@cat_pet_purr
+CAT: Sto per fare le fusa e sarà colpa TUA.
+end

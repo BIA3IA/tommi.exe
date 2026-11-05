@@ -47,6 +47,7 @@ class RoomScene : public Scene {
   // Mentre è true il giocatore non si muove (script in corso, menu…).
   virtual bool busy() const { return dialog_.is_open() || choice_.is_open(); }
   bool changing_room() const { return scenes_.transitioning(); }
+  void switch_scene(Scene* scene) { scenes_.change(scene); }
   virtual void on_room_entered(const char* room, const char* spawn) {
     (void)room;
     (void)spawn;
@@ -78,7 +79,7 @@ class RoomScene : public Scene {
   int npc_count_ = 0;
 
   uint32_t triggers_inside_ = 0;  // un bit per oggetto della stanza
-  uint32_t triggers_fired_ = 0;   // per i trigger "once"; diventerà un flag salvato in M5
+  uint32_t triggers_fired_ = 0;   // trigger "once" già scattati in questa visita
   DialogBox dialog_;
   ChoiceMenu choice_;
 };

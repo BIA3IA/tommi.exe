@@ -83,11 +83,14 @@ bool RoomScene::load(const char* room_name, const char* spawn_name) {
     npc.object = &o;
     npc.actor.setup(sheet);
     npc.actor.place(o.x, o.y);
+    npc.actor.visible = true;  // un "hide actor" vale solo nella stanza in cui è stato dato
     Facing facing = Facing::Down;
     parse_facing(o.facing, facing);
     npc.actor.face(facing);
   }
+  // Valgono per questa visita: le scene "una volta per sempre" le decidono i flag seen_* salvati.
   triggers_inside_ = 0;
+  triggers_fired_ = 0;
   on_room_entered(room_->name, spawn_name);
   return true;
 }
