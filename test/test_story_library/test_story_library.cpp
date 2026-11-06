@@ -99,7 +99,7 @@ void hold(uint8_t buttons) {
   scenes.update(input);
 }
 
-// Menu del Bibliotecario: SO CHI MENTE. / I NOMI? / IL GATTO? / ALTRO…
+// Menu del Bibliotecario: SO CHI MENTE. / I NOMI? / ALTRO… / CIAO
 constexpr int kAccuse = 0, kA = 0, kB = 1, kC = 2, kHelp = 3;
 
 }  // namespace
@@ -217,8 +217,8 @@ void test_right_answer_opens_the_ledger_and_gives_the_fragment() {
   TEST_ASSERT_TRUE(solve.said("FRAMMENTO DI MEMORIA: NOME"));
 
   // Dopo la soluzione l'accusa sparisce dal menu e il primo argomento cambia.
-  Reader after(fresh, "library_librarian", {0, 2, 1});
-  TEST_ASSERT_EQUAL_STRING("I NOMI?|IL GATTO?|ALTRO…", after.menus[0].c_str());
+  Reader after(fresh, "library_librarian", {0, 2});
+  TEST_ASSERT_EQUAL_STRING("I NOMI?|ALTRO…|CIAO", after.menus[0].c_str());
   TEST_ASSERT_TRUE(after.said("Ha trovato la contraddizione."));
 }
 

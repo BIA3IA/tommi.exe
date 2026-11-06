@@ -167,7 +167,7 @@ show image pink_cat_notes 128 40
 : Sul tavolino compare un piccolo disegno di gatto.
 : È su un post-it rosa. Sotto ce n'è un altro, dello stesso colore.
 sfx item
-SYSTEM: OGGETTO TROVATO: PICCOLO DISEGNO DI UN GATTO.
+SYSTEM: OGGETTO TROVATO: DUE GATTINI SU POST-IT ROSA.
 CAT: Oh.
 CAT: ...Ne hai tenuto uno?
 CAT: Qualcuno l'ha disegnato per te.
@@ -211,6 +211,7 @@ choice
 @station_kiss_yes
 set kiss_2
 sfx kiss
+special bia_heart
 BIA: Mwah. Bravo, scemo.
 return
 
@@ -308,6 +309,7 @@ end
 
 @station_clock_middle_solved
 : Ha ripreso a ticchettare. Sembra sollevato.
+: Le lancette ricordano ancora le 17:11.
 end
 
 @station_clock_right

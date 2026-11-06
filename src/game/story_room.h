@@ -83,7 +83,8 @@ class StoryRoom : public engine::RoomScene, private engine::ScriptHost {
   void apply_music();
   void set_led_color(uint32_t rgb);
   void draw_led_indicator(engine::Canvas& canvas);
-  void draw_cat_reactions(engine::Canvas& canvas);
+  void draw_heart(engine::Canvas& canvas);
+  void draw_cat_purr(engine::Canvas& canvas);
   void play_voice();
   void play_menu_sounds();
 
@@ -111,7 +112,8 @@ class StoryRoom : public engine::RoomScene, private engine::ScriptHost {
   int last_selected_ = 0;
   Waiting waiting_ = Waiting::Nothing;
   int timer_ticks_ = 0;
-  int cat_heart_ticks_ = 0;
+  int heart_ticks_ = 0;
+  const char* heart_actor_ = nullptr;
   int cat_purr_ticks_ = 0;
   int fade_level_ = 256;  // 0 nero, 256 nessuna dissolvenza
   int fade_step_ = 0;

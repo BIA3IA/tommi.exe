@@ -73,11 +73,12 @@ if not seen_library_arrival -> library_arrival
 choice
   "SO CHI MENTE." -> library_accuse [if not memory_1]
   "I NOMI?" -> librarian_names
-  "IL GATTO?" -> librarian_cat
   "ALTRO…" -> librarian_menu_more
+  "CIAO" -> librarian_bye
 
 @librarian_menu_more
 choice
+  "IL GATTO?" -> librarian_cat
   "IL REGISTRO?" -> librarian_ledger
   "CIAO" -> librarian_bye
 

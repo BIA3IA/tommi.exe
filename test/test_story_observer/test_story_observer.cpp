@@ -330,6 +330,21 @@ void test_access_log_opens_only_after_memory_3() {
   TEST_ASSERT_FALSE(reread.said("I log mentono."));
 }
 
+// §6 O01: la scelta su Bia cambia il tono di una sola battuta nel finale.
+void test_trusting_bia_changes_one_finale_line() {
+  engine::GameState trusted;
+  set(trusted, "trusted_bia");
+  Reader warm(trusted, "finale_worth", {0, 0});
+  TEST_ASSERT_TRUE(warm.said("Grazie per esserti fidato di me, là dentro."));
+  TEST_ASSERT_FALSE(warm.said("hai fatto bene a dubitare"));
+
+  engine::GameState doubted;
+  Reader cool(doubted, "finale_worth", {0, 0});
+  TEST_ASSERT_TRUE(cool.said("E hai fatto bene a dubitare. Un pochino."));
+  TEST_ASSERT_FALSE(cool.said("Grazie per esserti fidato"));
+  TEST_ASSERT_TRUE(cool.said("Tommi, in realtà volevo farti un regalo."));
+}
+
 void test_objects_have_a_second_reading() {
   struct Case {
     const char* label;
@@ -438,6 +453,7 @@ int main(int, char**) {
   RUN_TEST(test_postponed_kiss_comes_back_in_bia_menu);
   RUN_TEST(test_observer_menu_changes_after_memory_3);
   RUN_TEST(test_access_log_opens_only_after_memory_3);
+  RUN_TEST(test_trusting_bia_changes_one_finale_line);
   RUN_TEST(test_objects_have_a_second_reading);
   RUN_TEST(test_cat_talks_and_can_be_petted);
   RUN_TEST(test_exit_scene_plays_once_after_memory_3);

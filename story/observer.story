@@ -183,6 +183,7 @@ choice
 @observer_kiss_yes
 set kiss_3
 sfx kiss
+special bia_heart
 BIA: Mwah.
 CAT: Adesso è una meccanica di gioco?
 BIA: Sì.

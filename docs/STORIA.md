@@ -596,7 +596,7 @@ CAT: Imparo. Da voi due. Purtroppo.
   ```
 - `CIAO` → `BIA: Ciao. Io resto in alto.`
 
-**`[MENU librarian]`** (parlando di nuovo col Bibliotecario dopo L01)
+**`[MENU librarian]`** (parlando di nuovo col Bibliotecario dopo L01). Nel gioco: `SO CHI MENTE.` / `I NOMI?` / `ALTRO…` / `CIAO`, e sotto `ALTRO…` ci sono `IL GATTO?` / `IL REGISTRO?` / `CIAO`, così l'ultima opzione chiude sempre.
 - `I NOMI?`
   ```text
   LIBRARIAN: Ogni nome appartiene a un libro.
@@ -914,7 +914,7 @@ CAT: Esibizionista.
 : Giorno e mese, se strizzi gli occhi.
 CAT: Strizzare gli occhi è barare.
 ```
-Dopo `memory_2`: `: Ha ripreso a ticchettare. Sembra sollevato.`
+Dopo `memory_2`: `: Ha ripreso a ticchettare. Sembra sollevato. / : Le lancette ricordano ancora le 17:11.`
 
 **`station_clock_right` — L'orologio di destra (MILANO)**
 ```text
@@ -1080,7 +1080,7 @@ BIA: Non lo so. Kind of.
 **Ritorno facoltativo — Kuromi:** dopo il sigillo e la prima uscita dalla Stazione (`seen_station_exit`), tornando e interagendo con `station_table` si trova il foglietto di Kuromi. `PRENDILA` imposta `kuromi_kept` e salva subito; `LASCIALA QUI` consente di ripassare. Dopo la raccolta il tavolino è vuoto. Il finale ricorda il ritorno solo con `kuromi_kept`. I due gattini sui post-it rosa vengono ricordati comunque.
 
 ```text
-SYSTEM: OGGETTO TROVATO: PICCOLO DISEGNO DI UN GATTO.
+SYSTEM: OGGETTO TROVATO: DUE GATTINI SU POST-IT ROSA.
 CAT: Oh.
 CAT: ...Ne hai tenuto uno?
 CAT: Qualcuno l'ha disegnato per te.
@@ -1519,6 +1519,9 @@ BIA: Kind of.
 CAT: AVEVI DETTO CHE ANDAVA BENE.
 BIA: I guess.
 CAT: Non posso lavorare in queste condizioni.
+
+[se trusted_bia]      BIA: Grazie per esserti fidato di me, là dentro.
+[se non trusted_bia]  BIA: E hai fatto bene a dubitare. Un pochino.
 
 BIA: Tommi, in realtà volevo farti un regalo.
 BIA: Qualcosa che potessi tenere sulla scrivania.

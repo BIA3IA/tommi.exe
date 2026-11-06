@@ -188,6 +188,22 @@ void test_bia_after_memory_3_offers_the_last_kiss() {
   expect_not(talk(room, "bia_hub"), "frigo");
 }
 
+void test_talking_to_bia_at_the_door_first_plays_the_first_meeting() {
+  engine::GameState state;
+  Transcript room(scenes, state, synth);
+  enter(room, "start");
+  set_all(state, {"memory_1", "memory_2", "memory_3"});
+
+  std::string said = talk(room, "hub_door", {1, 0});  // PARLA CON BIA → SÌ
+  expect(said, "Oh, eccoti.");
+  expect_not(said, "Quello di prima?");
+  TEST_ASSERT_EQUAL(1, flag(state, "bia_met"));
+  TEST_ASSERT_EQUAL(1, flag(state, "kiss_1"));
+
+  said = talk(room, "hub_door", {1});
+  expect(said, "E comunque... buon quasi-compleanno.");
+}
+
 void test_door_text_follows_the_seals() {
   engine::GameState state;
   Transcript room(scenes, state, synth);
@@ -407,6 +423,7 @@ int main(int, char**) {
   RUN_TEST(test_bia_postponed_kiss_is_offered_again_from_the_menu);
   RUN_TEST(test_bia_menu_follows_the_seals);
   RUN_TEST(test_bia_after_memory_3_offers_the_last_kiss);
+  RUN_TEST(test_talking_to_bia_at_the_door_first_plays_the_first_meeting);
   RUN_TEST(test_door_text_follows_the_seals);
   RUN_TEST(test_cat_pets_change_the_reaction);
   RUN_TEST(test_cat_talk_follows_the_seals);

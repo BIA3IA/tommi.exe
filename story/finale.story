@@ -69,6 +69,14 @@ BIA: Kind of.
 EYES: AVEVI DETTO CHE ANDAVA BENE.
 BIA: I guess.
 EYES: Non posso lavorare in queste condizioni.
+if not trusted_bia -> finale_doubted
+BIA: Grazie per esserti fidato di me, là dentro.
+goto finale_gift
+
+@finale_doubted
+BIA: E hai fatto bene a dubitare. Un pochino.
+
+@finale_gift
 BIA: Tommi, in realtà volevo farti un regalo.
 BIA: Qualcosa che potessi tenere sulla scrivania.
 BIA: Una cosa un po' strana.

@@ -204,7 +204,7 @@ void test_right_order_gives_the_drawing_and_the_second_seal() {
   TEST_ASSERT_EQUAL_STRING(kPicks, solve.menus[3].c_str());
   TEST_ASSERT_EQUAL_STRING("TIENILO|GUARDA MEGLIO", solve.menus[4].c_str());
   TEST_ASSERT_EQUAL_STRING("SÌ|NON ORA", solve.menus[5].c_str());
-  TEST_ASSERT_TRUE(solve.said("OGGETTO TROVATO: PICCOLO DISEGNO DI UN GATTO."));
+  TEST_ASSERT_TRUE(solve.said("OGGETTO TROVATO: DUE GATTINI SU POST-IT ROSA."));
   TEST_ASSERT_TRUE(solve.said("Perché fate gli strani tutti e due per un foglio?"));
   TEST_ASSERT_TRUE(solve.said("Mwah. Bravo, scemo."));
   TEST_ASSERT_TRUE(solve.said("FRAMMENTO DI MEMORIA: TEMPO"));
@@ -350,7 +350,8 @@ void test_objects_change_after_the_drawing() {
   set(state, "cat_drawing");
   Reader clock(state, "station_clock_middle");
   TEST_ASSERT_TRUE(clock.said("Ha ripreso a ticchettare."));
-  TEST_ASSERT_FALSE(clock.said("17:11"));
+  // STORIA §5: l'ora del biglietto resta leggibile anche dopo che l'orologio è ripartito.
+  TEST_ASSERT_TRUE(clock.said("17:11"));
   Reader table(state, "station_table");
   TEST_ASSERT_TRUE(table.said("Il tavolino è vuoto."));
   TEST_ASSERT_EQUAL(0, flag(state, "ex_station_table"));

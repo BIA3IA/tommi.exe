@@ -164,6 +164,7 @@ sfx door
 goto finale
 
 @hub_door_bia
+if not bia_met -> bia_hub_first
 set seen_hub_door_bia
 BIA: Non posso dirti come finisce.
 BIA: Però sono contenta che sei qui.
@@ -199,6 +200,7 @@ choice
 @bia_hub_first_yes
 set kiss_1
 sfx kiss
+special bia_heart
 BIA: Mwah. Ora vai, detective.
 end
 
@@ -337,6 +339,7 @@ set kiss_3
 
 @bia_hub_kiss_yes
 sfx kiss
+special bia_heart
 BIA: Mwah.
 end
 
