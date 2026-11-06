@@ -255,7 +255,6 @@ void CompanionRoom::draw_eye(Canvas& c, int cx, int cy, bool left) const {
 }
 
 void CompanionRoom::draw_overlay(Canvas& c) {
-  StoryRoom::draw_overlay(c);
   draw_eye(c, Canvas::kWidth / 2 - kEyeGap / 2, kEyeY, true);
   draw_eye(c, Canvas::kWidth / 2 + kEyeGap / 2, kEyeY, false);
 
@@ -274,6 +273,7 @@ void CompanionRoom::draw_overlay(Canvas& c) {
       c.fill_rect(x, y, 2, 10, kRain);
     }
   }
+  StoryRoom::draw_overlay(c);
 }
 
 }  // namespace game

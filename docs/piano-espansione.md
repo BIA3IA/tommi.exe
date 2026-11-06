@@ -116,8 +116,25 @@ Gli altri Pokémon della creazione restano allusioni: tempo nella Stazione, spaz
 
 La sequenza derivata dagli indizi è `2L → 2R → 4R → 4L → 1L → 1R → 3R → 3L`.
 Le file si contano dalla cattedra; sinistra e destra guardano la cattedra. Ogni coppia
-viene completata prima di cambiare fila, la fila 3 è ultima, la fila 2 precede la 1
-con una fila intermedia, e non si attraversa il corridoio nei cambi di fila.
+viene completata prima di cambiare fila. Le cornici dei PC hanno quattro forme:
+triangolo (fila 1), cerchio (2), rombo (3), quadrato (4). Un secondo contrassegno,
+distinto dalla forma, è un pallino vuoto o pieno. Si parte dal vuoto in ogni coppia:
+1L, 2L, 3R e 4R. I contrassegni restano visibili a PC spenti e sono descritti anche
+interagendo con il banco.
+
+Il proiettore colloca il cerchio prima del triangolo con esattamente una coppia
+intermedia. Il cartello esclude il quadrato dai due estremi; la nota sulla cattedra
+mette il rombo per ultimo e spiega vuoto/pieno. Incrociando gli indizi si ottiene
+un solo percorso. Nessuna fonte elenca l'intero ordine.
+
+Ogni PC si accende con lo stesso feedback neutro. Il controllo avviene dopo tutti
+gli otto PC distinti: una sequenza errata si azzera senza indicare il primo errore.
+Solo il percorso corretto rivela i frammenti. Le riletture non avanzano il percorso.
+I salvataggi intermedi conservano anche l'eventuale errore ancora non rivelato.
 Dopo gli otto PC si torna al banco `3R`, fermandosi accanto: non si usa una posa seduta.
 Il percorso completo nei test gioca anche questa memoria e la griglia del mana.
 Il flag della memoria dell'Aula non viene più inserito artificialmente dal test.
+
+Gli aiuti avanzati di Biblioteca, Aula e orologi richiamano le fonti e il metodo:
+non elencano le posizioni finali, il percorso o i valori numerici da impostare.
+La difficoltà effettiva e la durata richiedono ancora una partita di prova umana.

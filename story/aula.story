@@ -1,6 +1,7 @@
 # Memoria VICINO: le file si contano dalla cattedra; L/R guardando la cattedra.
-# Soluzione univoca: file 2,4,1,3; comincia a sinistra e non attraversare il corridoio
-# cambiando fila. Quindi 2L,2R,4R,4L,1L,1R,3R,3L; poi torna accanto a 3R.
+# Segni sulle coppie: 1 triangolo, 2 cerchio, 3 rombo, 4 quadrato.
+# Cerchio prima del triangolo con una coppia in mezzo; quadrato non agli estremi; rombo ultimo.
+# In ogni coppia, puntino vuoto prima del pieno: 2L,2R,4R,4L,1L,1R,3R,3L; poi torna a 3R.
 
 @aula_arrival
 if seen_aula_arrival -> aula_skip
@@ -23,16 +24,16 @@ end
 @aula_projector
 : LEZIONE 7 — RICOSTRUZIONE DI UN PERCORSO.
 : "Attivare tutti gli otto PC. Una fila alla volta: entrambi i PC prima di cambiare fila."
-: "La terza fila viene dopo tutte le altre."
-: "Tra la seconda fila e la prima passa esattamente un'altra fila. La seconda viene prima."
-CAT: Bene. La prima non viene per prima.
-: Una nota rimanda alla cattedra per la regola del corridoio.
+: "Il percorso viene verificato soltanto a completamento. I frammenti restano nascosti fino ad allora."
+: "Il cerchio precede il triangolo. Tra le loro coppie passa esattamente un'altra coppia."
+: In fondo alla slide: "Altri vincoli sulla cattedra e sul cartello all'ingresso."
+CAT: Nessuna legenda. Toccherà guardare i banchi.
 end
 
 @aula_lectern
 : Una cattedra. Il microfono è spento; il pennarello non ha il tappo.
-: Sul piano c'è una nota: "Inizia dal PC di sinistra della prima fila che hai dedotto."
-: "Tra la fine di una fila e l'inizio della successiva non attraversare il corridoio."
+: Sul piano c'è una nota: "La coppia col rombo viene dopo tutte le altre."
+: "In ogni coppia, prima il PC col puntino vuoto, poi quello col puntino pieno."
 : "Le lettere L e R indicano sinistra e destra GUARDANDO LA CATTEDRA."
 CAT: Non chi fa lezione. Tu che la guardi.
 end
@@ -40,6 +41,7 @@ end
 @aula_sign
 : L'AULA CHIUDE ALLE 20:00.
 : Sotto: "File numerate dalla cattedra verso l'ingresso: 1, 2, 3, 4."
+: A matita, sul bordo: "Il quadrato non apre e non chiude il percorso."
 BIA: Già le otto?
 BIA: In uni passiamo giornate a studiare, a parlare. Poi guardo l'ora ed è sera.
 CAT: Gli orologi della stazione non possono prendersi la colpa anche qui.
@@ -63,6 +65,7 @@ end
 @aula_reset_pcs
 reset aula_step
 clear aula_sequence_done
+clear aula_bad_order
 clear aula_pc_1L
 clear aula_pc_1R
 clear aula_pc_2L
@@ -72,6 +75,10 @@ clear aula_pc_3R
 clear aula_pc_4L
 clear aula_pc_4R
 return
+
+@aula_pc_check
+if aula_step < 8 -> aula_skip
+if aula_bad_order -> aula_sequence_wrong
 
 @aula_sequence_complete
 set aula_sequence_done
@@ -127,10 +134,9 @@ if aula_sequence_done -> aula_bia_place_hint
 if aula_errors >= 4 -> aula_hint_second
 if heard_aula_hint -> aula_hint_second
 set heard_aula_hint
-BIA: Ragiona sulle file prima che sui lati.
-BIA: La terza è l'ultima; tra la seconda e la prima deve starne esattamente un'altra.
-BIA: Poi guarda da che lato hai finito ogni coppia.
-BIA: Non devi attraversare il corridoio per cominciare la successiva.
+BIA: Prima le forme sulle cornici. Ogni forma compare su due PC della stessa fila.
+BIA: Le regole sono sparse: slide, nota sulla cattedra, bordo del cartello.
+BIA: E quei puntini, uno vuoto e uno pieno, non sono due pixel mancanti.
 checkpoint
 end
 
@@ -141,9 +147,9 @@ BIA: A destra guardando la cattedra. Resta in piedi accanto al banco, basta quel
 end
 
 @aula_hint_second
-BIA: Le file sono 2, 4, 1, 3. Parti a sinistra della fila 2.
-BIA: Accendi 2L, 2R, poi 4R, 4L, poi 1L, 1R, infine 3R e 3L.
-BIA: Le L e le R sono guardando la cattedra. Puoi prenderti tutto il tempo che vuoi.
+BIA: Tieni da parte la coppia che deve chiudere. Non può occupare lo spazio tra le altre due.
+BIA: Incrocia quello spazio con la regola scritta sul cartello.
+BIA: Poi trova le forme sui banchi. Per il primo PC di ogni coppia, guarda il puntino. Non il lato.
 end
 
 @aula_bia_memory
@@ -161,11 +167,12 @@ end
 
 @aula_desk_1L
 if not seen_aula_arrival -> aula_arrival
+call aula_mark_1L
 if memory_aula -> aula_completed_1L
 if aula_sequence_done -> aula_completed_1L
 if aula_pc_1L -> aula_word_1L
 if aula_step == 4 -> aula_accept_1L
-goto aula_sequence_wrong
+set aula_bad_order
 
 @aula_accept_1L
 set aula_pc_1L
@@ -174,17 +181,17 @@ sfx select
 checkpoint
 
 @aula_word_1L
-: PC 1L: "PENULTIMA".
-if aula_step >= 8 -> aula_sequence_complete
-end
+: PC 1L: ATTIVO. Frammento in attesa della verifica.
+goto aula_pc_check
 
 @aula_desk_1R
 if not seen_aula_arrival -> aula_arrival
+call aula_mark_1R
 if memory_aula -> aula_completed_1R
 if aula_sequence_done -> aula_completed_1R
 if aula_pc_1R -> aula_word_1R
 if aula_step == 5 -> aula_accept_1R
-goto aula_sequence_wrong
+set aula_bad_order
 
 @aula_accept_1R
 set aula_pc_1R
@@ -193,17 +200,17 @@ sfx select
 checkpoint
 
 @aula_word_1R
-: PC 1R: "FILA".
-if aula_step >= 8 -> aula_sequence_complete
-end
+: PC 1R: ATTIVO. Frammento in attesa della verifica.
+goto aula_pc_check
 
 @aula_desk_2L
 if not seen_aula_arrival -> aula_arrival
+call aula_mark_2L
 if memory_aula -> aula_completed_2L
 if aula_sequence_done -> aula_completed_2L
 if aula_pc_2L -> aula_word_2L
 if aula_step == 0 -> aula_accept_2L
-goto aula_sequence_wrong
+set aula_bad_order
 
 @aula_accept_2L
 set aula_pc_2L
@@ -212,17 +219,17 @@ sfx select
 checkpoint
 
 @aula_word_2L
-: PC 2L: "IL".
-if aula_step >= 8 -> aula_sequence_complete
-end
+: PC 2L: ATTIVO. Frammento in attesa della verifica.
+goto aula_pc_check
 
 @aula_desk_2R
 if not seen_aula_arrival -> aula_arrival
+call aula_mark_2R
 if memory_aula -> aula_completed_2R
 if aula_sequence_done -> aula_completed_2R
 if aula_pc_2R -> aula_word_2R
 if aula_step == 1 -> aula_accept_2R
-goto aula_sequence_wrong
+set aula_bad_order
 
 @aula_accept_2R
 set aula_pc_2R
@@ -231,17 +238,17 @@ sfx select
 checkpoint
 
 @aula_word_2R
-: PC 2R: "POSTO".
-if aula_step >= 8 -> aula_sequence_complete
-end
+: PC 2R: ATTIVO. Frammento in attesa della verifica.
+goto aula_pc_check
 
 @aula_desk_3L
 if not seen_aula_arrival -> aula_arrival
+call aula_mark_3L
 if memory_aula -> aula_completed_3L
 if aula_sequence_done -> aula_completed_3L
 if aula_pc_3L -> aula_word_3L
 if aula_step == 7 -> aula_accept_3L
-goto aula_sequence_wrong
+set aula_bad_order
 
 @aula_accept_3L
 set aula_pc_3L
@@ -250,17 +257,17 @@ sfx select
 checkpoint
 
 @aula_word_3L
-: PC 3L: "DESTRA".
-if aula_step >= 8 -> aula_sequence_complete
-end
+: PC 3L: ATTIVO. Frammento in attesa della verifica.
+goto aula_pc_check
 
 @aula_desk_3R
 if not seen_aula_arrival -> aula_arrival
+call aula_mark_3R
 if memory_aula -> aula_completed_3R
 if aula_sequence_done -> aula_completed_3R
 if aula_pc_3R -> aula_word_3R
 if aula_step == 6 -> aula_accept_3R
-goto aula_sequence_wrong
+set aula_bad_order
 
 @aula_accept_3R
 set aula_pc_3R
@@ -269,17 +276,17 @@ sfx select
 checkpoint
 
 @aula_word_3R
-: PC 3R: "A".
-if aula_step >= 8 -> aula_sequence_complete
-end
+: PC 3R: ATTIVO. Frammento in attesa della verifica.
+goto aula_pc_check
 
 @aula_desk_4L
 if not seen_aula_arrival -> aula_arrival
+call aula_mark_4L
 if memory_aula -> aula_completed_4L
 if aula_sequence_done -> aula_completed_4L
 if aula_pc_4L -> aula_word_4L
 if aula_step == 3 -> aula_accept_4L
-goto aula_sequence_wrong
+set aula_bad_order
 
 @aula_accept_4L
 set aula_pc_4L
@@ -288,17 +295,17 @@ sfx select
 checkpoint
 
 @aula_word_4L
-: PC 4L: "IN".
-if aula_step >= 8 -> aula_sequence_complete
-end
+: PC 4L: ATTIVO. Frammento in attesa della verifica.
+goto aula_pc_check
 
 @aula_desk_4R
 if not seen_aula_arrival -> aula_arrival
+call aula_mark_4R
 if memory_aula -> aula_completed_4R
 if aula_sequence_done -> aula_completed_4R
 if aula_pc_4R -> aula_word_4R
 if aula_step == 2 -> aula_accept_4R
-goto aula_sequence_wrong
+set aula_bad_order
 
 @aula_accept_4R
 set aula_pc_4R
@@ -307,9 +314,8 @@ sfx select
 checkpoint
 
 @aula_word_4R
-: PC 4R: "È".
-if aula_step >= 8 -> aula_sequence_complete
-end
+: PC 4R: ATTIVO. Frammento in attesa della verifica.
+goto aula_pc_check
 
 @aula_completed_1L
 : PC 1L: "PENULTIMA".
@@ -355,3 +361,37 @@ goto aula_wrong_place
 : Il PC conserva il suo frammento. Il percorso è già completo.
 CAT: Nessun esame supplementare. Per oggi.
 end
+
+# Le piccole marcature restano leggibili anche come testo, prima e dopo la verifica.
+
+@aula_mark_1L
+: Sulla cornice del PC: un triangolo. Accanto, un piccolo puntino vuoto.
+return
+
+@aula_mark_1R
+: Sulla cornice del PC: un triangolo. Accanto, un piccolo puntino pieno.
+return
+
+@aula_mark_2L
+: Sulla cornice del PC: un cerchio. Accanto, un piccolo puntino vuoto.
+return
+
+@aula_mark_2R
+: Sulla cornice del PC: un cerchio. Accanto, un piccolo puntino pieno.
+return
+
+@aula_mark_3L
+: Sulla cornice del PC: un rombo. Accanto, un piccolo puntino pieno.
+return
+
+@aula_mark_3R
+: Sulla cornice del PC: un rombo. Accanto, un piccolo puntino vuoto.
+return
+
+@aula_mark_4L
+: Sulla cornice del PC: un quadrato. Accanto, un piccolo puntino pieno.
+return
+
+@aula_mark_4R
+: Sulla cornice del PC: un quadrato. Accanto, un piccolo puntino vuoto.
+return

@@ -45,6 +45,19 @@ void tap(int x, int y) {
   scenes.update(input);
 }
 
+int prologue_eye_pixels(game::StoryRoom& story) {
+  LGFX_Sprite band;
+  band.setColorDepth(16);
+  band.createSprite(engine::Canvas::kWidth, 64);
+  engine::Canvas canvas(band, 96);
+  story.draw(canvas);
+  int count = 0;
+  for (int y = 110; y < 150; ++y) {
+    for (int x = 176; x < 304; ++x) count += canvas.row(y)[x] != 0;
+  }
+  return count;
+}
+
 constexpr int kLeftEyeX = 160;
 constexpr int kEyesY = 110;
 
@@ -130,6 +143,39 @@ void test_replay_keeps_name_and_unlock_and_starts_the_prologue() {
   TEST_ASSERT_EQUAL(1, flag(saved, "replay_active"));
 }
 
+void test_replay_starts_in_the_same_darkness_as_the_first_prologue() {
+  {
+    engine::GameState state;
+    game::StoryRoom first(scenes, state, synth);
+    first.start_in("VOID", "center");
+    scenes.start(&first);
+    TEST_ASSERT_TRUE(first.run("boot"));
+    tick();
+    TEST_ASSERT_EQUAL(0, prologue_eye_pixels(first));
+  }
+
+  World w;
+  set_flag(w.state, "audio_muted");
+  w.story.set_companion(&w.companion);
+  scenes.start(&w.story);
+  TEST_ASSERT_TRUE(w.story.run("finale_credits"));
+  TEST_ASSERT_GREATER_OR_EQUAL(0, play(w.story, nullptr, 0));
+  wait_ticks(30);
+  TEST_ASSERT_EQUAL_PTR(&w.companion, scenes.current());
+  TEST_ASSERT_GREATER_THAN(0, prologue_eye_pixels(w.story));
+
+  TEST_ASSERT_TRUE(w.companion.run("companion_replay"));
+  const int yes = 0;
+  TEST_ASSERT_GREATER_OR_EQUAL(0, play(w.companion, &yes, 1));
+  wait_ticks(30);
+  TEST_ASSERT_EQUAL_PTR(&w.story, scenes.current());
+  TEST_ASSERT_TRUE(w.story.script_running());
+  TEST_ASSERT_EQUAL(0, prologue_eye_pixels(w.story));
+  TEST_ASSERT_EQUAL_STRING("Pixel", w.state.cat_name);
+  TEST_ASSERT_EQUAL(1, flag(w.state, "companion_unlocked"));
+  TEST_ASSERT_EQUAL(1, flag(w.state, "audio_muted"));
+}
+
 void test_audio_setting_is_saved_in_companion_and_preserved_by_replay() {
   World w;
   uint8_t samples[512];
@@ -205,6 +251,7 @@ int main(int, char**) {
   RUN_TEST(test_idp_no_makes_it_rain);
   RUN_TEST(test_talk_says_something);
   RUN_TEST(test_replay_keeps_name_and_unlock_and_starts_the_prologue);
+  RUN_TEST(test_replay_starts_in_the_same_darkness_as_the_first_prologue);
   RUN_TEST(test_audio_setting_is_saved_in_companion_and_preserved_by_replay);
   RUN_TEST(test_petting_the_eyes_makes_it_happy);
   RUN_TEST(test_tap_away_from_the_eyes_does_nothing);

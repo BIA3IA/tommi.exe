@@ -219,6 +219,9 @@ void test_door_text_follows_the_seals() {
   expect(talk(room, "hub_door"), "3/4 MEMORIE RIPRISTINATE.");
   set(state, "memory_3");
   const std::string said = talk(room, "hub_door", {0});  // APRI LA PORTA → special finale
+  expect(said, "4/4 MEMORIE RIPRISTINATE.");
+  expect(said, "Tutte e quattro.");
+  expect_not(said, "TRE MEMORIE RIPRISTINATE.");
   expect(said, "ACCESSO CONSENTITO.");
   expect_not(said, "quasi-compleanno");
 }
@@ -457,7 +460,7 @@ void test_map_objects_answer_where_the_player_faces_them() {
   set_all(state, {"memory_1", "memory_2", "memory_3"});
   TEST_ASSERT_EQUAL_STRING("", press_a(room, 270, 250, Facing::Right).c_str());
   expect(press_a(room, 280, 120, Facing::Up, {0}), "apri la porta quando sei pronto");
-  expect(press_a(room, 240, 80, Facing::Up, {1, 1}), "TRE MEMORIE RIPRISTINATE.");
+  expect(press_a(room, 240, 80, Facing::Up, {1, 1}), "4/4 MEMORIE RIPRISTINATE.");
   snapshot(room, "hub_room_memory_3");
 }
 

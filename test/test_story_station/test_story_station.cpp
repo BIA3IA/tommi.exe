@@ -460,8 +460,11 @@ void test_bia_helps_with_the_clocks_in_two_steps() {
   TEST_ASSERT_EQUAL(1, flag(state, "heard_clock_hint"));
   // Il secondo livello resta anche in una conversazione nuova.
   Reader second(state, "station_bia", {help, bye});
-  TEST_ASSERT_TRUE(second.said("Lo smemorato è indietro di quattro ore"));
-  TEST_ASSERT_TRUE(second.said("Le 25 non esistono, ma il quadrante non lo sa."));
+  TEST_ASSERT_TRUE(second.said("Conta i treni delle schede"));
+  TEST_ASSERT_TRUE(second.said("nel verso opposto, del doppio"));
+  TEST_ASSERT_TRUE(second.said("dopo dodici si ricomincia"));
+  TEST_ASSERT_FALSE(second.said("quattro ore"));
+  TEST_ASSERT_FALSE(second.said("avanti di otto"));
   TEST_ASSERT_FALSE(second.said("Quello di mezzo non mente"));
 }
 

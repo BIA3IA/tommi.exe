@@ -15,6 +15,28 @@ constexpr uint16_t kPaper = 0xDDF3;
 constexpr uint16_t kScreenOff = 0x1083;
 constexpr uint16_t kScreenOn = 0x64F5;
 
+void mark(engine::Canvas& canvas, int x, int y, int shape, uint16_t color) {
+  constexpr int widths[4][9] = {
+      {1, 1, 3, 3, 5, 5, 7, 7, 9},
+      {5, 7, 9, 9, 9, 9, 9, 7, 5},
+      {1, 3, 5, 7, 9, 7, 5, 3, 1},
+      {9, 9, 9, 9, 9, 9, 9, 9, 9},
+  };
+  for (int row = 0; row < 9; ++row) {
+    const int width = widths[shape][row];
+    canvas.fill_rect(x + (9 - width) / 2, y + row, width, 1, color);
+  }
+}
+
+void dot(engine::Canvas& canvas, int x, int y, bool filled, uint16_t ink, uint16_t paper) {
+  mark(canvas, x, y, 1, ink);
+  if (filled) return;
+  constexpr int hole[] = {3, 5, 5, 5, 3};
+  for (int row = 0; row < 5; ++row) {
+    canvas.fill_rect(x + 2 + (5 - hole[row]) / 2, y + 2 + row, hole[row], 1, paper);
+  }
+}
+
 void desk(engine::Canvas& canvas, int row, int side, bool on) {
   const int x = side ? 288 : 64;
   const int y = 96 + row * 48;
@@ -25,6 +47,11 @@ void desk(engine::Canvas& canvas, int row, int side, bool on) {
     canvas.fill_rect(x + 29, y + 5, 17, 1, kPaper);
     canvas.fill_rect(x + 29, y + 8, 34, 1, kPaper);
   }
+  canvas.fill_rect(x + 82, y + 1, 32, 13, kScreenOff);
+  mark(canvas, x + 85, y + 3, row, kPaper);
+  canvas.fill_rect(x + 97, y + 3, 1, 9, kWood);
+  const bool hollow = row < 2 ? side == 0 : side == 1;
+  dot(canvas, x + 101, y + 3, !hollow, kPaper, kScreenOff);
   char number[] = {static_cast<char>('1' + row), side ? 'R' : 'L', '\0'};
   engine::Font::draw_text(canvas, side ? x - 16 : x + 132, y + 17, number, kPaper);
 }
@@ -55,6 +82,13 @@ void draw_aula_background(engine::Canvas& canvas, const AulaState& state) {
   engine::draw_image(canvas, gen::img::images_aula_board, 64, 8);
   engine::draw_image(canvas, gen::img::images_aula_projector, 192, 0);
   if (canvas.touches(9, 8)) engine::Font::draw_text(canvas, 211, 9, "LEZIONE 7", kShade);
+  if (canvas.touches(22, 15)) {
+    canvas.fill_rect(208, 22, 64, 15, kPaper);
+    dot(canvas, 210, 25, false, kShade, kPaper);
+    canvas.fill_rect(229, 29, 13, 1, kShade);
+    canvas.fill_triangle(240, 26, 240, 32, 245, 29, kShade);
+    dot(canvas, 252, 25, true, kShade, kPaper);
+  }
   engine::draw_image(canvas, gen::img::images_aula_clock, 352, 12);
   engine::draw_image(canvas, gen::img::images_aula_lectern, 128, 56);
   engine::draw_image(canvas, gen::img::images_aula_window, 0, 80);

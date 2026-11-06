@@ -157,10 +157,10 @@ end
 @hub_door_open
 if seen_door_open -> hub_door_choice
 set seen_door_open
-SYSTEM: TRE MEMORIE RIPRISTINATE.
+SYSTEM: 4/4 MEMORIE RIPRISTINATE.
 SYSTEM: ACCESSO CONSENTITO.
 CAT: Le hai trovate.
-CAT: Tutte e tre.
+CAT: Tutte e quattro.
 CAT: ...Immagino di doverti una spiegazione.
 
 @hub_door_choice

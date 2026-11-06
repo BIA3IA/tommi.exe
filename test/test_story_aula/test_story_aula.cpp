@@ -138,77 +138,149 @@ void expect_pcs(const engine::GameState& state, bool on) {
 void setUp() { input = engine::Input(); fake::clear_save(); }
 void tearDown() {}
 
-void test_published_row_and_corridor_rules_have_one_solution() {
-  int rows[] = {1, 2, 3, 4};
+void test_distributed_shape_rules_and_dot_order_have_one_physical_route() {
+  enum Shape { Triangle, Circle, Diamond, Square };
+  int shapes[] = {Triangle, Circle, Diamond, Square};
+  const int physical_row[] = {1, 2, 3, 4};
+  const char hollow_side[] = {'L', 'L', 'R', 'R'};
   int solutions = 0;
   do {
-    const auto p1 = std::find(rows, rows + 4, 1) - rows;
-    const auto p2 = std::find(rows, rows + 4, 2) - rows;
-    if (rows[3] != 3 || p1 != p2 + 2) continue;
+    const auto circle = std::find(shapes, shapes + 4, Circle) - shapes;
+    const auto triangle = std::find(shapes, shapes + 4, Triangle) - shapes;
+    if (shapes[3] != Diamond || triangle != circle + 2) continue;
+    if (shapes[0] == Square || shapes[3] == Square) continue;
     ++solutions;
-    int side = 0;
     for (int i = 0; i < 4; ++i) {
-      char first[] = {static_cast<char>('0' + rows[i]), side ? 'R' : 'L', '\0'};
-      side = 1 - side;
-      char second[] = {static_cast<char>('0' + rows[i]), side ? 'R' : 'L', '\0'};
+      const int shape = shapes[i];
+      char first[] = {static_cast<char>('0' + physical_row[shape]), hollow_side[shape], '\0'};
+      char second[] = {first[0], hollow_side[shape] == 'L' ? 'R' : 'L', '\0'};
       TEST_ASSERT_EQUAL_STRING(kOrder[2 * i], first);
       TEST_ASSERT_EQUAL_STRING(kOrder[2 * i + 1], second);
     }
-  } while (std::next_permutation(rows, rows + 4));
+  } while (std::next_permutation(shapes, shapes + 4));
   TEST_ASSERT_EQUAL(1, solutions);
   engine::GameState state;
   Reader slide(state, "aula_projector");
   TEST_ASSERT_TRUE(slide.said("entrambi i PC prima di cambiare fila"));
-  TEST_ASSERT_TRUE(slide.said("La terza fila viene dopo tutte le altre"));
-  TEST_ASSERT_TRUE(slide.said("Tra la seconda fila e la prima passa esattamente un'altra fila"));
+  TEST_ASSERT_TRUE(slide.said("Il cerchio precede il triangolo"));
+  TEST_ASSERT_TRUE(slide.said("esattamente un'altra coppia"));
+  TEST_ASSERT_FALSE(slide.said("rombo"));
+  TEST_ASSERT_FALSE(slide.said("quadrato"));
   Reader note(state, "aula_lectern");
-  TEST_ASSERT_TRUE(note.said("Inizia dal PC di sinistra"));
-  TEST_ASSERT_TRUE(note.said("non attraversare il corridoio"));
+  TEST_ASSERT_TRUE(note.said("La coppia col rombo viene dopo tutte le altre"));
+  TEST_ASSERT_TRUE(note.said("prima il PC col puntino vuoto, poi quello col puntino pieno"));
+  TEST_ASSERT_FALSE(note.said("Inizia dal PC di sinistra"));
   Reader sign(state, "aula_sign");
   TEST_ASSERT_TRUE(sign.said("File numerate dalla cattedra verso l'ingresso"));
+  TEST_ASSERT_TRUE(sign.said("Il quadrato non apre e non chiude il percorso"));
 }
 
-void test_wrong_pc_resets_lights_but_lit_pc_can_be_read_again() {
+void test_each_pc_describes_its_visible_shape_and_hollow_or_solid_dot() {
+  const char* shape[] = {"triangolo", "triangolo", "cerchio", "cerchio", "rombo", "rombo", "quadrato", "quadrato"};
+  const char* dot[] = {"vuoto", "pieno", "vuoto", "pieno", "pieno", "vuoto", "pieno", "vuoto"};
+  for (int i = 0; i < 8; ++i) {
+    engine::GameState state;
+    set(state, "seen_aula_arrival");
+    char label[32];
+    std::snprintf(label, sizeof(label), "aula_desk_%s", kDesks[i]);
+    Reader first(state, label);
+    Reader reread(state, label);
+    const std::string shape_text = std::string("Sulla cornice del PC: un ") + shape[i];
+    const std::string dot_text = std::string("piccolo puntino ") + dot[i];
+    TEST_ASSERT_TRUE(first.said(shape_text.c_str()));
+    TEST_ASSERT_TRUE(first.said(dot_text.c_str()));
+    TEST_ASSERT_TRUE(reread.said(shape_text.c_str()));
+    TEST_ASSERT_TRUE(reread.said(dot_text.c_str()));
+    TEST_ASSERT_EQUAL(1, counter(state, "aula_step"));
+    TEST_ASSERT_EQUAL(0, counter(state, "aula_errors"));
+    TEST_ASSERT_EQUAL(0, flag(state, "aula_sequence_done"));
+  }
+}
+
+void test_wrong_pc_stays_pending_and_lit_pc_rereads_do_not_advance() {
   World w;
   run(w.room, "1R");
-  TEST_ASSERT_EQUAL(1, counter(w.state, "aula_errors"));
-  TEST_ASSERT_EQUAL(0, counter(w.state, "aula_step"));
-  expect_pcs(w.state, false);
-  run(w.room, "2L");
+  TEST_ASSERT_EQUAL(0, counter(w.state, "aula_errors"));
   TEST_ASSERT_EQUAL(1, counter(w.state, "aula_step"));
-  run(w.room, "2L");
+  TEST_ASSERT_EQUAL(1, flag(w.state, "aula_pc_1R"));
+  TEST_ASSERT_EQUAL(0, flag(w.state, "aula_sequence_done"));
+  Reader reread(w.state, "aula_desk_1R");
+  TEST_ASSERT_TRUE(reread.said("ATTIVO. Frammento in attesa della verifica."));
+  TEST_ASSERT_FALSE(reread.said("FILA"));
+  TEST_ASSERT_FALSE(reread.said("PERCORSO INCOERENTE"));
   TEST_ASSERT_EQUAL(1, counter(w.state, "aula_step"));
-  TEST_ASSERT_EQUAL(1, counter(w.state, "aula_errors"));
-  run(w.room, "3R");
-  TEST_ASSERT_EQUAL(2, counter(w.state, "aula_errors"));
-  TEST_ASSERT_EQUAL(0, counter(w.state, "aula_step"));
-  expect_pcs(w.state, false);
-  for (const char* desk : kOrder) run(w.room, desk);
-  TEST_ASSERT_EQUAL(1, flag(w.state, "aula_sequence_done"));
+  TEST_ASSERT_EQUAL(0, counter(w.state, "aula_errors"));
+  run(w.room, "2L");
+  TEST_ASSERT_EQUAL(2, counter(w.state, "aula_step"));
+  TEST_ASSERT_EQUAL(0, counter(w.state, "aula_errors"));
 }
 
-void test_every_unused_wrong_desk_is_rejected_at_every_sequence_step() {
-  for (int step = 0; step < 8; ++step) {
+void test_every_wrong_prefix_is_rejected_only_after_all_eight_distinct_pcs() {
+  for (int step = 0; step < 7; ++step) {
     for (const char* wrong : kDesks) {
       bool already_on = false;
       for (int i = 0; i <= step; ++i) already_on |= std::strcmp(wrong, kOrder[i]) == 0;
       if (already_on) continue;
       engine::GameState state;
       set(state, "seen_aula_arrival");
-      for (int i = 0; i < step; ++i) {
-        char label[32];
-        std::snprintf(label, sizeof(label), "aula_desk_%s", kOrder[i]);
-        Reader accepted(state, label);
+      std::vector<const char*> route(kOrder, kOrder + step);
+      route.push_back(wrong);
+      for (const char* desk : kOrder) {
+        if (std::find_if(route.begin(), route.end(), [desk](const char* used) {
+              return std::strcmp(used, desk) == 0;
+            }) == route.end()) route.push_back(desk);
       }
-      char label[32];
-      std::snprintf(label, sizeof(label), "aula_desk_%s", wrong);
-      Reader rejected(state, label);
-      TEST_ASSERT_TRUE(rejected.said("PERCORSO INCOERENTE"));
-      TEST_ASSERT_EQUAL(1, counter(state, "aula_errors"));
-      TEST_ASSERT_EQUAL(0, counter(state, "aula_step"));
-      expect_pcs(state, false);
+      TEST_ASSERT_EQUAL(8, route.size());
+      for (int i = 0; i < 8; ++i) {
+        char label[32];
+        std::snprintf(label, sizeof(label), "aula_desk_%s", route[i]);
+        Reader attempt(state, label);
+        TEST_ASSERT_EQUAL(0, flag(state, "aula_sequence_done"));
+        TEST_ASSERT_EQUAL(0, flag(state, "memory_aula"));
+        if (i < 7) {
+          TEST_ASSERT_EQUAL(i + 1, counter(state, "aula_step"));
+          TEST_ASSERT_EQUAL(0, counter(state, "aula_errors"));
+          TEST_ASSERT_FALSE(attempt.said("PERCORSO INCOERENTE"));
+          TEST_ASSERT_FALSE(attempt.said("IL POSTO È"));
+          TEST_ASSERT_FALSE(attempt.said("\""));
+        } else {
+          TEST_ASSERT_TRUE(attempt.said("PERCORSO INCOERENTE"));
+          TEST_ASSERT_EQUAL(1, counter(state, "aula_errors"));
+          TEST_ASSERT_EQUAL(0, counter(state, "aula_step"));
+          TEST_ASSERT_EQUAL(0, flag(state, "aula_bad_order"));
+          expect_pcs(state, false);
+        }
+      }
+      for (const char* desk : kOrder) {
+        char label[32];
+        std::snprintf(label, sizeof(label), "aula_desk_%s", desk);
+        Reader retry(state, label);
+      }
+      TEST_ASSERT_EQUAL(1, flag(state, "aula_sequence_done"));
+      TEST_ASSERT_EQUAL(0, flag(state, "memory_aula"));
     }
   }
+}
+
+void test_correct_prefix_also_hides_fragments_and_rereads_do_not_advance() {
+  engine::GameState state;
+  set(state, "seen_aula_arrival");
+  for (int i = 0; i < 7; ++i) {
+    char label[32];
+    std::snprintf(label, sizeof(label), "aula_desk_%s", kOrder[i]);
+    Reader first(state, label);
+    Reader reread(state, label);
+    TEST_ASSERT_TRUE(first.said("ATTIVO. Frammento in attesa della verifica."));
+    TEST_ASSERT_EQUAL(first.lines.size(), reread.lines.size());
+    TEST_ASSERT_EQUAL_STRING(first.lines.back().c_str(), reread.lines.back().c_str());
+    TEST_ASSERT_FALSE(first.said("\""));
+    TEST_ASSERT_EQUAL(i + 1, counter(state, "aula_step"));
+    TEST_ASSERT_EQUAL(0, counter(state, "aula_errors"));
+  }
+  Reader last(state, "aula_desk_3L");
+  TEST_ASSERT_TRUE(last.said("IL POSTO È IN PENULTIMA FILA A DESTRA"));
+  Reader fragment(state, "aula_desk_1L");
+  TEST_ASSERT_TRUE(fragment.said("PENULTIMA"));
 }
 
 void test_actual_desk_interactions_unlock_only_at_the_remembered_place() {
@@ -250,20 +322,46 @@ void test_partial_sequence_survives_checkpoint_and_reload() {
   TEST_ASSERT_EQUAL(1, flag(restored, "memory_aula"));
 }
 
-void test_hints_escalate_on_request_or_four_errors_and_can_restart() {
+void test_incorrect_partial_sequence_survives_checkpoint_and_reload() {
+  World w;
+  const char* route[] = {"2R", "2L", "4R", "4L", "1L", "1R", "3R", "3L"};
+  for (int i = 0; i < 4; ++i) run(w.room, route[i]);
+  engine::GameState restored;
+  engine::SavePoint where;
+  TEST_ASSERT_TRUE(engine::load_game(restored, where));
+  TEST_ASSERT_EQUAL(4, counter(restored, "aula_step"));
+  TEST_ASSERT_EQUAL(0, counter(restored, "aula_errors"));
+  TEST_ASSERT_EQUAL(1, flag(restored, "aula_bad_order"));
+  game::StoryRoom resumed(scenes, restored, w.audio);
+  TEST_ASSERT_TRUE(resumed.start_in(where.room, where.spawn));
+  scenes.start(&resumed);
+  for (int i = 4; i < 8; ++i) run(resumed, route[i]);
+  TEST_ASSERT_EQUAL(0, flag(restored, "aula_sequence_done"));
+  TEST_ASSERT_EQUAL(0, flag(restored, "memory_aula"));
+  TEST_ASSERT_EQUAL(0, flag(restored, "aula_bad_order"));
+  TEST_ASSERT_EQUAL(0, counter(restored, "aula_step"));
+  TEST_ASSERT_EQUAL(1, counter(restored, "aula_errors"));
+  expect_pcs(restored, false);
+}
+
+void test_hints_escalate_without_spelling_the_route_and_restart_clears_pending_order() {
   World w;
   Reader first(w.state, "bia_aula", {0});
-  TEST_ASSERT_TRUE(first.said("Ragiona sulle file prima che sui lati"));
-  TEST_ASSERT_FALSE(first.said("Accendi 2L, 2R"));
+  TEST_ASSERT_TRUE(first.said("Prima le forme sulle cornici"));
   Reader second(w.state, "bia_aula", {0});
-  TEST_ASSERT_TRUE(second.said("Accendi 2L, 2R"));
+  TEST_ASSERT_TRUE(second.said("Tieni da parte la coppia che deve chiudere"));
+  TEST_ASSERT_FALSE(second.said("2, 4, 1, 3"));
+  TEST_ASSERT_FALSE(second.said("2L, 2R"));
   engine::GameState stuck;
   set(stuck, "aula_errors", 4);
   Reader direct(stuck, "bia_aula", {0});
-  TEST_ASSERT_TRUE(direct.said("Accendi 2L, 2R"));
-  run(w.room, "2L");
+  TEST_ASSERT_TRUE(direct.said("guarda il puntino. Non il lato"));
+  TEST_ASSERT_FALSE(direct.said("2L, 2R"));
+  run(w.room, "1L");
+  TEST_ASSERT_EQUAL(1, flag(w.state, "aula_bad_order"));
   Reader restart(w.state, "bia_aula", {2});
   TEST_ASSERT_EQUAL(0, counter(w.state, "aula_step"));
+  TEST_ASSERT_EQUAL(0, flag(w.state, "aula_bad_order"));
   expect_pcs(w.state, false);
 }
 
@@ -284,12 +382,15 @@ void test_arrival_and_memory_keep_the_actual_facts_and_standing_pose() {
 
 int main(int, char**) {
   UNITY_BEGIN();
-  RUN_TEST(test_published_row_and_corridor_rules_have_one_solution);
-  RUN_TEST(test_wrong_pc_resets_lights_but_lit_pc_can_be_read_again);
-  RUN_TEST(test_every_unused_wrong_desk_is_rejected_at_every_sequence_step);
+  RUN_TEST(test_distributed_shape_rules_and_dot_order_have_one_physical_route);
+  RUN_TEST(test_each_pc_describes_its_visible_shape_and_hollow_or_solid_dot);
+  RUN_TEST(test_wrong_pc_stays_pending_and_lit_pc_rereads_do_not_advance);
+  RUN_TEST(test_every_wrong_prefix_is_rejected_only_after_all_eight_distinct_pcs);
+  RUN_TEST(test_correct_prefix_also_hides_fragments_and_rereads_do_not_advance);
   RUN_TEST(test_actual_desk_interactions_unlock_only_at_the_remembered_place);
   RUN_TEST(test_partial_sequence_survives_checkpoint_and_reload);
-  RUN_TEST(test_hints_escalate_on_request_or_four_errors_and_can_restart);
+  RUN_TEST(test_incorrect_partial_sequence_survives_checkpoint_and_reload);
+  RUN_TEST(test_hints_escalate_without_spelling_the_route_and_restart_clears_pending_order);
   RUN_TEST(test_arrival_and_memory_keep_the_actual_facts_and_standing_pose);
   return UNITY_END();
 }

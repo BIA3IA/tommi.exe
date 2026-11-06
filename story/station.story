@@ -338,8 +338,9 @@ BIA: Gli altri due sbagliano sempre di uguale. Conta di quanto, I guess.
 return
 
 @station_clock_hint_second
-BIA: Parti dalle 17:11. Lo smemorato è indietro di quattro ore, una per scheda.
-BIA: L'altro avanti di otto. Le 25 non esistono, ma il quadrante non lo sa.
+BIA: Parti dall'ora a cui si è fermato quello di mezzo. Conta i treni delle schede.
+BIA: Sono le ore perse da quello che dimentica. L'altro sbaglia nel verso opposto, del doppio.
+BIA: Sul quadrante, dopo dodici si ricomincia. I guess.
 return
 
 # Bia accanto al banco del mercatino

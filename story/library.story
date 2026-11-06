@@ -180,7 +180,7 @@ return
 BIA: Se la porta non può aprirsi senza corrente, cosa non torna alle 09:12?
 return
 
-# Aiuto dello scaffale: prima vago, poi l'ordine intero (anche in una conversazione successiva)
+# Aiuto dello scaffale: prima la fonte, poi come incrociare gli indizi; mai l'ordine intero
 @library_shelf_hint
 if heard_shelf_hint -> library_shelf_hint_second
 set heard_shelf_hint
@@ -189,8 +189,9 @@ BIA: Io all'hackathon no. Gabri sì. Kind of per questo siamo andati fuori tracc
 return
 
 @library_shelf_hint_second
-BIA: Il gatto in mezzo. A sinistra NIENTE DA DICHIARARE, poi ALMANACCO DEI RITARDI.
-BIA: Dopo il gatto RESTITUIRE ENTRO MAI. In fondo UNA VITA TRANQUILLA. I guess.
+BIA: Il file fissa un libro. Il fermalibri ne limita un altro ai due estremi.
+BIA: Incrocia quel bordo con la testimonianza su NIENTE DA DICHIARARE.
+BIA: Poi resta il dorso rosso: non può stare ai bordi, e il centro è già occupato. I guess.
 return
 
 @library_black_ledger

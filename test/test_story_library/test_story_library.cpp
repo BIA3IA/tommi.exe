@@ -394,8 +394,10 @@ void test_bia_shelf_hint_has_two_levels_and_remembers() {
 
   Reader second(state, "library_bia", {help, help, bye});
   TEST_ASSERT_FALSE(second.said("il file sul leggio"));
-  TEST_ASSERT_TRUE(second.said("Il gatto in mezzo. A sinistra NIENTE DA DICHIARARE"));
-  TEST_ASSERT_TRUE(second.said("In fondo UNA VITA TRANQUILLA."));
+  TEST_ASSERT_TRUE(second.said("Il file fissa un libro"));
+  TEST_ASSERT_TRUE(second.said("il centro è già occupato"));
+  TEST_ASSERT_FALSE(second.said("A sinistra NIENTE DA DICHIARARE, poi ALMANACCO"));
+  TEST_ASSERT_FALSE(second.said("In fondo UNA VITA TRANQUILLA"));
 }
 
 void test_every_clue_answers_once_the_shelf_is_open() {

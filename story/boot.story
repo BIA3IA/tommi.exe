@@ -1,6 +1,7 @@
 # Prologo: STORIA.md §2
 
 @boot
+hide image
 hide actor tommi
 hide actor bia
 wait 1200

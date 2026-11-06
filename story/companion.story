@@ -45,7 +45,7 @@ show image pink_kuromi_note 176 32
 hide image
 
 @companion_memories_fragments
-: FRAMMENTI DI MEMORIA: NOME, TEMPO, VERITÀ.
+: FRAMMENTI DI MEMORIA: NOME, TEMPO, VICINO, VERITÀ.
 if not library_bookmark -> companion_memories_ticket
 : Un segnalibro con una macchia a forma di zampa.
 
