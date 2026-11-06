@@ -59,6 +59,9 @@ uint8_t buttons() {
   return mask;
 }
 
+// Panel_sdl tratta il tasto sinistro del mouse come il pennino.
+bool touch(int& x, int& y) { return lcd.getTouch(&x, &y) > 0; }
+
 uint32_t millis() { return SDL_GetTicks(); }
 
 bool audio_begin(uint32_t sample_rate, AudioFill fill, void* context) {

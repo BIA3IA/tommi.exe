@@ -24,6 +24,7 @@ void run_ms(uint32_t ms) {
 void setUp() {
   input = engine::Input();
   fake::set_buttons(0);
+  fake::set_touch(false);
   fake::set_millis(1000);
 }
 
@@ -62,10 +63,52 @@ void test_held_button_reports_press_once() {
   TEST_ASSERT_TRUE(input.held(BTN_LEFT));
 }
 
+void test_stylus_tap_reports_point_once() {
+  fake::set_touch(true, 120, 80);
+  run_ms(40);
+  input.update();
+  int x = 0, y = 0;
+  TEST_ASSERT_TRUE(input.tapped(x, y));
+  TEST_ASSERT_EQUAL(120, x);
+  TEST_ASSERT_EQUAL(80, y);
+  run_ms(33);
+  input.update();
+  TEST_ASSERT_FALSE(input.tapped(x, y));
+}
+
+void test_short_tap_between_ticks_is_kept() {
+  fake::set_touch(true, 10, 20);
+  run_ms(15);
+  fake::set_touch(false);
+  run_ms(15);
+  input.update();
+  int x = 0, y = 0;
+  TEST_ASSERT_TRUE(input.tapped(x, y));
+  TEST_ASSERT_EQUAL(10, x);
+}
+
+void test_stylus_bounce_is_one_tap() {
+  fake::set_touch(true, 50, 50);
+  run_ms(10);
+  fake::set_touch(false);
+  run_ms(2);
+  fake::set_touch(true, 50, 50);
+  run_ms(10);
+  input.update();
+  int x = 0, y = 0;
+  TEST_ASSERT_TRUE(input.tapped(x, y));
+  run_ms(33);
+  input.update();
+  TEST_ASSERT_FALSE(input.tapped(x, y));
+}
+
 int main(int, char**) {
   UNITY_BEGIN();
   RUN_TEST(test_short_tap_between_ticks_is_not_lost);
   RUN_TEST(test_bounce_shorter_than_debounce_is_ignored);
   RUN_TEST(test_held_button_reports_press_once);
+  RUN_TEST(test_stylus_tap_reports_point_once);
+  RUN_TEST(test_short_tap_between_ticks_is_kept);
+  RUN_TEST(test_stylus_bounce_is_one_tap);
   return UNITY_END();
 }

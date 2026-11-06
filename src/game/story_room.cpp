@@ -1,5 +1,7 @@
 #include "story_room.h"
 #include "music_tracks.h"
+#include "hub_scenery.h"
+#include "library_scenery.h"
 
 #include <cstdio>
 #include <cstring>
@@ -13,6 +15,8 @@ namespace game {
 namespace {
 
 constexpr int kFadeStep = 32;  // 8 tick, come le dissolvenze tra scene
+constexpr int kCatHeartTicks = 45;
+constexpr int kCatPurrTicks = 30;
 
 const gen::img::Image* portrait(const char* name, const char* expression) {
   if (!name) return nullptr;
@@ -95,6 +99,10 @@ void StoryRoom::update(const engine::Input& input) {
   play_voice();
   play_menu_sounds();
   if (timer_ticks_ > 0) --timer_ticks_;
+  if (cat_heart_ticks_ > 0) --cat_heart_ticks_;
+  // Gli occhi restano chiusi per tutta la battuta, poi ancora un secondo.
+  if (cat_purr_ticks_ > 0 && !dialog().is_open()) --cat_purr_ticks_;
+  if (engine::Actor* cat = find_actor("cat")) cat->still = cat_purr_ticks_ > 0;
   if (fade_step_ != 0) {
     fade_level_ += fade_step_;
     if (fade_level_ <= 0 || fade_level_ >= 256) {
@@ -135,15 +143,45 @@ bool StoryRoom::condition(const char* flag) const {
 }
 
 void StoryRoom::draw_background(engine::Canvas& canvas) {
+  if (visual_room_ == VisualRoom::Hub) {
+    draw_hub_background(canvas, condition("memory_1"), condition("memory_2"), condition("memory_3"));
+  }
+  if (visual_room_ == VisualRoom::Library) draw_library_background(canvas, condition("memory_1"));
   if (visual_room_ == VisualRoom::Station) station_effects_.draw_background(canvas);
   if (visual_room_ == VisualRoom::Observer) observer_effects_.draw_background(canvas);
 }
 
 void StoryRoom::draw_overlay(engine::Canvas& canvas) {
   if (visual_room_ == VisualRoom::Station) station_effects_.draw_foreground(canvas);
+  draw_cat_reactions(canvas);
   if (image_) engine::draw_image(canvas, *image_, image_x_, image_y_);
   draw_led_indicator(canvas);
   engine::darken(canvas, fade_level_);
+}
+
+void StoryRoom::draw_cat_reactions(engine::Canvas& canvas) {
+  const engine::Actor* cat = find_actor("cat");
+  if (!cat || !cat->visible) return;
+  const int x = cat->x(), y = cat->y();
+  // Coordinate degli occhi nel fotogramma frontale di cat.png, rispetto ai piedi.
+  if (cat_purr_ticks_ > 0 && cat->facing() == engine::Facing::Down) {
+    constexpr uint16_t kFur = 0x0008, kLid = 0x52AB;
+    canvas.fill_rect(x - 7, y - 23, 4, 2, kFur);
+    canvas.fill_rect(x + 3, y - 23, 4, 2, kFur);
+    canvas.fill_rect(x - 7, y - 22, 4, 1, kLid);
+    canvas.fill_rect(x + 3, y - 22, 4, 1, kLid);
+  }
+  if (cat_heart_ticks_ > 0) {
+    constexpr uint16_t kHeart = 0xF2B4, kShine = 0xFE79;
+    const int hx = x - 3, hy = y - 46 - (kCatHeartTicks - cat_heart_ticks_) / 6;
+    canvas.fill_rect(hx, hy, 2, 1, kHeart);
+    canvas.fill_rect(hx + 3, hy, 2, 1, kHeart);
+    canvas.fill_rect(hx - 1, hy + 1, 7, 2, kHeart);
+    canvas.fill_rect(hx, hy + 3, 5, 1, kHeart);
+    canvas.fill_rect(hx + 1, hy + 4, 3, 1, kHeart);
+    canvas.fill_rect(hx + 2, hy + 5, 1, 1, kHeart);
+    canvas.fill_rect(hx, hy + 1, 1, 1, kShine);
+  }
 }
 
 void StoryRoom::draw_led_indicator(engine::Canvas& canvas) {
@@ -267,7 +305,13 @@ void StoryRoom::checkpoint() { save(); }
 
 void StoryRoom::on_room_entered(const char* room, const char* spawn) {
   visual_room_ = VisualRoom::None;
-  if (std::strcmp(room, "STATION") == 0) {
+  cat_heart_ticks_ = 0;
+  cat_purr_ticks_ = 0;
+  if (std::strcmp(room, "HUB") == 0) {
+    visual_room_ = VisualRoom::Hub;
+  } else if (std::strcmp(room, "LIBRARY") == 0) {
+    visual_room_ = VisualRoom::Library;
+  } else if (std::strcmp(room, "STATION") == 0) {
     visual_room_ = VisualRoom::Station;
     station_effects_.reset(condition("memory_2"));
   } else if (std::strcmp(room, "OBSERVER") == 0) {
@@ -311,6 +355,15 @@ void StoryRoom::special(const char* scene) {
   if (visual_room_ == VisualRoom::Observer && std::strcmp(scene, "observer_close") == 0) {
     observer_effects_.close_eye();
     waiting_ = Waiting::ObserverEye;
+    return;
+  }
+  if (std::strcmp(scene, "cat_heart") == 0) {
+    cat_heart_ticks_ = kCatHeartTicks;
+    return;
+  }
+  if (std::strcmp(scene, "cat_purr") == 0) {
+    if (engine::Actor* cat = find_actor("cat")) cat->face(engine::Facing::Down);
+    cat_purr_ticks_ = kCatPurrTicks;
     return;
   }
   if (std::strcmp(scene, "companion") == 0 && companion_) {

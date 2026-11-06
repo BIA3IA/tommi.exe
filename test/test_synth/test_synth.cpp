@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <array>
+#include <vector>
 #include <atomic>
 #include <cstdlib>
 #include <thread>
@@ -176,10 +177,12 @@ void test_generated_lookup_and_all_effects_finish() {
     Synth synth;
     TEST_ASSERT_EQUAL_PTR(gen::audio::kSfx[i].sfx, gen::audio::find_sfx(gen::audio::kSfx[i].name));
     TEST_ASSERT_TRUE(synth.play(*gen::audio::kSfx[i].sfx));
-    std::array<uint8_t, 4000> samples{};
+    // Dopo la durata dichiarata dell'effetto deve esserci solo silenzio.
+    const size_t sounding = gen::audio::kSfx[i].sfx->tone.duration_ms * Synth::kSampleRate / 1000;
+    std::vector<uint8_t> samples(sounding + 1000);
     synth.fill(samples.data(), samples.size());
     TEST_ASSERT_FALSE(silent(samples.data(), 200));
-    TEST_ASSERT_TRUE(silent(samples.data() + 3000, 1000));
+    TEST_ASSERT_TRUE(silent(samples.data() + sounding, 1000));
   }
 }
 

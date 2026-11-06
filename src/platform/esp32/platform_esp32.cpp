@@ -202,6 +202,9 @@ uint8_t buttons() {
   return mask;
 }
 
+// Con l'IRQ configurato, a schermo libero è solo una lettura di GPIO: niente SPI.
+bool touch(int& x, int& y) { return lcd.getTouch(&x, &y) > 0; }
+
 uint32_t millis() { return ::millis(); }
 
 bool audio_begin(uint32_t sample_rate, AudioFill fill, void* context) {

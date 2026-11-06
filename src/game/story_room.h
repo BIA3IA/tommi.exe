@@ -83,10 +83,11 @@ class StoryRoom : public engine::RoomScene, private engine::ScriptHost {
   void apply_music();
   void set_led_color(uint32_t rgb);
   void draw_led_indicator(engine::Canvas& canvas);
+  void draw_cat_reactions(engine::Canvas& canvas);
   void play_voice();
   void play_menu_sounds();
 
-  enum class VisualRoom { None, Station, Observer };
+  enum class VisualRoom { None, Hub, Library, Station, Observer };
   VisualRoom visual_room_ = VisualRoom::None;
   StationEffects station_effects_;
   ObserverEffects observer_effects_;
@@ -110,6 +111,8 @@ class StoryRoom : public engine::RoomScene, private engine::ScriptHost {
   int last_selected_ = 0;
   Waiting waiting_ = Waiting::Nothing;
   int timer_ticks_ = 0;
+  int cat_heart_ticks_ = 0;
+  int cat_purr_ticks_ = 0;
   int fade_level_ = 256;  // 0 nero, 256 nessuna dissolvenza
   int fade_step_ = 0;
   uint16_t choice_index_[engine::ChoiceMenu::kMaxOptions] = {};

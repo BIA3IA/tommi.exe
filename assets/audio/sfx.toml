@@ -111,6 +111,16 @@ attack = 4
 release = 220
 volume = 52
 
+# Un ronzio basso e lungo: deve sentirsi sotto la voce del gatto, non coprirla.
+[sfx.purr]
+waveform = "noise"
+frequency = 70
+end_frequency = 55
+duration = 900
+attack = 120
+release = 400
+volume = 30
+
 [sfx.item]
 waveform = "triangle"
 frequency = 660

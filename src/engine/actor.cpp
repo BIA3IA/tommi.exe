@@ -41,7 +41,7 @@ void Actor::draw(Canvas& canvas) const {
   int column = 0;
   const gen::img::Animation* a = walking_ ? animation("walk") : nullptr;
   if (!a) a = animation("idle");
-  if (a && a->count > 0) {
+  if (a && a->count > 0 && !still) {
     const uint32_t ms = ticks_ * GameLoop::kTickMs;
     column = a->first + static_cast<int>((ms / sheet_->frame_ms) % a->count);
   }

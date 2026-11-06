@@ -10,6 +10,7 @@ uint32_t audio_sample_rate();
 uint32_t led_rgb();  // 0xRRGGBB, ultimo colore richiesto
 
 void set_buttons(uint8_t mask);
+void set_touch(bool down, int x = 0, int y = 0);
 void set_millis(uint32_t ms);
 void advance_millis(uint32_t ms);
 

@@ -559,9 +559,10 @@ CAT: Non adesso.
 CAT: Solo... apri la porta quando sei pronto.
 end
 
-# Comune a tutte le stanze. Mancano il cuoricino sopra il gatto, il purr e gli occhi chiusi.
+# Comune a tutte le stanze.
 @cat_pet
 inc cat_pets
+special cat_heart
 if cat_pets >= 10 -> cat_pet_purr
 if cat_pets >= 6 -> cat_pet_fine
 if cat_pets >= 3 -> cat_pet_habit
@@ -577,5 +578,7 @@ CAT: Va bene. VA BENE. Puoi continuare.
 end
 
 @cat_pet_purr
+special cat_purr
+sfx purr
 CAT: Sto per fare le fusa e sarà colpa TUA.
 end

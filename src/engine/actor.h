@@ -31,6 +31,8 @@ class Actor {
   const gen::img::Image* sheet() const { return sheet_; }
 
   bool visible = true;
+  // Fermo sul fotogramma 0 della riga: serve a chi disegna sopra lo sprite in punti fissi.
+  bool still = false;
 
  private:
   const gen::img::Animation* animation(const char* name) const;

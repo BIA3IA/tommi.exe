@@ -17,6 +17,16 @@ constexpr int kEyeW = 18;
 constexpr int kEyeH = 12;
 constexpr int kEyeGap = 160;
 constexpr int kEyeY = 110;
+constexpr int kHappyTicks = 40;
+// Col pennino si sbaglia di qualche pixel: vale anche un tocco appena fuori o tra i due occhi.
+constexpr int kPetMargin = 16;
+
+bool on_eyes(int x, int y) {
+  const int half_w = (kEyeGap + kEyeW * kCell) / 2 + kPetMargin;
+  const int half_h = kEyeH * kCell / 2 + kPetMargin;
+  return x >= Canvas::kWidth / 2 - half_w && x < Canvas::kWidth / 2 + half_w && y >= kEyeY - half_h &&
+         y < kEyeY + half_h;
+}
 
 constexpr uint32_t kSleepyAfter = 30 * 60;   // un minuto senza tasti
 constexpr uint32_t kAsleepAfter = 30 * 120;  // due minuti
@@ -108,6 +118,15 @@ void CompanionRoom::start_chatter() {
 }
 
 void CompanionRoom::react(const engine::Input& input) {
+  int tx = 0, ty = 0;
+  if (input.tapped(tx, ty) && on_eyes(tx, ty)) {
+    // Una carezza sveglia piano: niente spavento come con i tasti.
+    platform::set_backlight(kAwakeLight);
+    idle_ticks_ = 0;
+    set_mood(Mood::Happy, kHappyTicks);
+    return;
+  }
+
   const bool any = input.pressed(platform::BTN_A) || input.pressed(platform::BTN_B) ||
                    input.pressed(platform::BTN_MENU) || input.pressed(platform::BTN_UP) ||
                    input.pressed(platform::BTN_DOWN) || input.pressed(platform::BTN_LEFT) ||
@@ -159,7 +178,7 @@ void CompanionRoom::update(const engine::Input& input) {
 
   if (mood_ticks_ > 0 && --mood_ticks_ == 0) {
     if (mood_ == Mood::Curious) {
-      set_mood(Mood::Happy, 40);
+      set_mood(Mood::Happy, kHappyTicks);
     } else {
       set_mood(Mood::Idle, 0);
     }

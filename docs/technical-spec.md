@@ -330,3 +330,5 @@ Lo stato avanza soltanto in `update`, una volta per tick: il disegno delle fasce
 - `special station_train`: attende l'arrivo del treno (72 tick) e l'apertura delle porte (18 tick) prima della battuta e del ritorno all'HUB.
 - `special observer_reveal`: restringe l'occhio in 24 tick.
 - `special observer_close`: attende 60 tick per chiudere l'occhio prima del saluto. Al rientro, `memory_3` e `seen_observer_exit` ripristinano l'occhio ristretto o chiuso.
+- `special cat_heart`: cuoricino sopra il gatto che sale per 45 tick, a ogni `ACCAREZZA`, in tutte le stanze.
+- `special cat_purr`: dalla decima carezza il gatto si gira verso lo schermo e chiude gli occhi per tutta la battuta e altri 30 tick, accompagnato da `sfx purr`. Le palpebre si disegnano in punti fissi, quindi in quel periodo lo sprite resta fermo sul fotogramma 0 (`Actor::still`).

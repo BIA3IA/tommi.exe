@@ -12,6 +12,9 @@ namespace {
 
 LGFX lcd(platform::kScreenWidth, platform::kScreenHeight);
 uint8_t fake_buttons = 0;
+bool fake_touched = false;
+int fake_touch_x = 0;
+int fake_touch_y = 0;
 uint32_t fake_millis = 0;
 platform::AudioFill audio_fill = nullptr;
 void* audio_context = nullptr;
@@ -25,6 +28,11 @@ namespace platform {
 void init() { fake_led = 0; }
 lgfx::LGFX_Device& display() { return lcd; }
 uint8_t buttons() { return fake_buttons; }
+bool touch(int& x, int& y) {
+  x = fake_touch_x;
+  y = fake_touch_y;
+  return fake_touched;
+}
 uint32_t millis() { return fake_millis; }
 void log(const char* message) { std::printf("%s\n", message); }
 
@@ -85,6 +93,11 @@ void pull_audio(uint8_t* samples, size_t count) {
 uint32_t audio_sample_rate() { return audio_rate; }
 uint32_t led_rgb() { return fake_led; }
 void set_buttons(uint8_t mask) { fake_buttons = mask; }
+void set_touch(bool down, int x, int y) {
+  fake_touched = down;
+  fake_touch_x = x;
+  fake_touch_y = y;
+}
 void set_millis(uint32_t ms) { fake_millis = ms; }
 void advance_millis(uint32_t ms) { fake_millis += ms; }
 }  // namespace fake

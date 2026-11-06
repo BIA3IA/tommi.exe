@@ -24,6 +24,8 @@ constexpr int kScreenHeight = 320;
 void init();
 lgfx::LGFX_Device& display();
 uint8_t buttons();
+// Pennino: true finché lo schermo è premuto; x e y in pixel dello schermo.
+bool touch(int& x, int& y);
 uint32_t millis();
 void log(const char* message);
 

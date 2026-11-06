@@ -35,10 +35,24 @@ void wait_ticks(int n) {
   for (int i = 0; i < n; ++i) tick();
 }
 
+// Come tick(), ma con il pennino appoggiato in (x, y).
+void tap(int x, int y) {
+  fake::set_touch(true, x, y);
+  for (int ms = 0; ms < 33; ++ms) input.poll(++now);
+  fake::set_touch(false);
+  for (int ms = 0; ms < 10; ++ms) input.poll(++now);
+  input.update();
+  scenes.update(input);
+}
+
+constexpr int kLeftEyeX = 160;
+constexpr int kEyesY = 110;
+
 }  // namespace
 
 void setUp() {
   input = engine::Input();
+  fake::set_touch(false);
   fake::clear_save();
 }
 void tearDown() {}
@@ -138,6 +152,51 @@ void test_audio_setting_is_saved_in_companion_and_preserved_by_replay() {
   TEST_ASSERT_EQUAL(0, flag(saved, "memory_1"));
 }
 
+void test_petting_the_eyes_makes_it_happy() {
+  World w;
+  wait_ticks(60);
+  TEST_ASSERT_EQUAL(static_cast<int>(Mood::Idle), static_cast<int>(w.companion.mood()));
+  tap(kLeftEyeX, kEyesY);
+  TEST_ASSERT_EQUAL(static_cast<int>(Mood::Happy), static_cast<int>(w.companion.mood()));
+  wait_ticks(60);
+  TEST_ASSERT_EQUAL(static_cast<int>(Mood::Idle), static_cast<int>(w.companion.mood()));
+  tap(240, 70);  // tra i due occhi, appena sopra
+  TEST_ASSERT_EQUAL(static_cast<int>(Mood::Happy), static_cast<int>(w.companion.mood()));
+}
+
+void test_tap_away_from_the_eyes_does_nothing() {
+  World w;
+  wait_ticks(60);
+  tap(20, 300);
+  tap(240, 220);
+  TEST_ASSERT_EQUAL(static_cast<int>(Mood::Idle), static_cast<int>(w.companion.mood()));
+}
+
+void test_petting_wakes_it_up_happy() {
+  World w;
+  wait_ticks(30 * 130);
+  TEST_ASSERT_EQUAL(static_cast<int>(Mood::Asleep), static_cast<int>(w.companion.mood()));
+  tap(320, 120);
+  TEST_ASSERT_EQUAL(static_cast<int>(Mood::Happy), static_cast<int>(w.companion.mood()));
+  wait_ticks(60);
+  TEST_ASSERT_EQUAL(static_cast<int>(Mood::Idle), static_cast<int>(w.companion.mood()));
+}
+
+void test_tap_on_the_eyes_is_ignored_while_the_menu_is_open() {
+  World w;
+  wait_ticks(60);
+  tick(platform::BTN_MENU);
+  tick();
+  TEST_ASSERT_TRUE(w.companion.dialog().is_open());
+  tap(kLeftEyeX, kEyesY);
+  TEST_ASSERT_NOT_EQUAL(static_cast<int>(Mood::Happy), static_cast<int>(w.companion.mood()));
+  for (int i = 0; i < 30 && !w.companion.choice_menu().is_open(); ++i) tick(i % 2 ? 0 : platform::BTN_A);
+  TEST_ASSERT_TRUE(w.companion.choice_menu().is_open());
+  tap(kLeftEyeX, kEyesY);
+  TEST_ASSERT_TRUE(w.companion.choice_menu().is_open());
+  TEST_ASSERT_NOT_EQUAL(static_cast<int>(Mood::Happy), static_cast<int>(w.companion.mood()));
+}
+
 int main(int, char**) {
   UNITY_BEGIN();
   RUN_TEST(test_starts_happy_then_idles);
@@ -147,5 +206,9 @@ int main(int, char**) {
   RUN_TEST(test_talk_says_something);
   RUN_TEST(test_replay_keeps_name_and_unlock_and_starts_the_prologue);
   RUN_TEST(test_audio_setting_is_saved_in_companion_and_preserved_by_replay);
+  RUN_TEST(test_petting_the_eyes_makes_it_happy);
+  RUN_TEST(test_tap_away_from_the_eyes_does_nothing);
+  RUN_TEST(test_petting_wakes_it_up_happy);
+  RUN_TEST(test_tap_on_the_eyes_is_ignored_while_the_menu_is_open);
   return UNITY_END();
 }

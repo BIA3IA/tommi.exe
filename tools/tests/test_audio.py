@@ -54,7 +54,8 @@ def test_repository_starting_set(tmp_path):
     audio.build(ROOT, tmp_path / "generated")
     cpp = (tmp_path / "generated/audio.cpp").read_text()
     assert "kVoiceCount = 7" in cpp
-    assert "kSfxCount = 6" in cpp
+    assert "kSfxCount = 7" in cpp
+    assert '{"purr", &sfx_purr}' in cpp
     for name in ("bia", "cat", "system", "observer", "librarian", "clockkeeper", "narrator"):
         assert f'{{"{name}", &voice_{name}}}' in cpp
     compile_generated(tmp_path / "generated")

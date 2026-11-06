@@ -21,16 +21,41 @@ class Input {
       pending_presses_ |= raw & ~stable_;
       stable_ = raw;
     }
+
+    // Il touch resistivo rimbalza come un tasto; il punto è quello letto a contatto stabile.
+    int x = 0, y = 0;
+    const bool down = platform::touch(x, y);
+    if (down != touch_candidate_) {
+      touch_candidate_ = down;
+      touch_since_ms_ = now_ms;
+    } else if (down != touch_stable_ && now_ms - touch_since_ms_ >= kDebounceMs) {
+      if (down) {
+        pending_tap_ = true;
+        pending_tap_x_ = x;
+        pending_tap_y_ = y;
+      }
+      touch_stable_ = down;
+    }
   }
 
   void update() {
     held_ = stable_;
     presses_ = pending_presses_;
     pending_presses_ = 0;
+    tapped_ = pending_tap_;
+    tap_x_ = pending_tap_x_;
+    tap_y_ = pending_tap_y_;
+    pending_tap_ = false;
   }
 
   bool held(platform::Button b) const { return held_ & b; }
   bool pressed(platform::Button b) const { return presses_ & b; }
+  // Un tocco del pennino in questo tick, come pressed(): uno per appoggio.
+  bool tapped(int& x, int& y) const {
+    x = tap_x_;
+    y = tap_y_;
+    return tapped_;
+  }
 
  private:
   uint8_t candidate_ = 0;
@@ -39,6 +64,15 @@ class Input {
   uint8_t pending_presses_ = 0;
   uint8_t held_ = 0;
   uint8_t presses_ = 0;
+  bool touch_candidate_ = false;
+  uint32_t touch_since_ms_ = 0;
+  bool touch_stable_ = false;
+  bool pending_tap_ = false;
+  int pending_tap_x_ = 0;
+  int pending_tap_y_ = 0;
+  bool tapped_ = false;
+  int tap_x_ = 0;
+  int tap_y_ = 0;
 };
 
 }  // namespace engine
