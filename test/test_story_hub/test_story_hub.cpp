@@ -117,7 +117,8 @@ void test_bia_first_kiss_accepted() {
 
   const std::string said = talk(room, "bia_hub", {0});
   expect(said, "Ciao amore. Vuoi un bacino?");
-  expect(said, "Mwah. Ora vai, detective.");
+  expect(said, "Mwah.");
+  expect_not(said, "detective");
   TEST_ASSERT_EQUAL(1, flag(state, "bia_met"));
   TEST_ASSERT_EQUAL(1, flag(state, "kiss_1"));
 }
@@ -220,18 +221,57 @@ void test_door_text_follows_the_seals() {
   expect_not(said, "quasi-compleanno");
 }
 
-void test_cat_pets_change_the_reaction() {
+// Prima riga di ogni battuta cat_pet_line_N di hub.story.
+const char* const kPetLines[] = {
+    "...Accettabile.", "Sta diventando un'abitudine.", "Va bene. VA BENE. Puoi continuare.",
+    "Dietro le orecchie.", "È il frigorifero.", "Hai le mani fredde.", "non cambia niente fra di noi",
+    "Ancora una. Poi mi offendo.", "nego tutto", "Come carezza è", "Chiudo gli occhi per concentrarmi.",
+    "Bia lo fa meglio.", "Ho un'immagine da mantenere", "Lato sinistro.", "altri cinque secondi",
+    "abuso di potere"};
+constexpr int kPetLineCount = sizeof(kPetLines) / sizeof(kPetLines[0]);
+
+int pet_line(const std::string& said) {
+  int found = -1;
+  for (int i = 0; i < kPetLineCount; ++i) {
+    if (said.find(kPetLines[i]) != std::string::npos) {
+      TEST_ASSERT_EQUAL_MESSAGE(-1, found, said.c_str());
+      found = i;
+    }
+  }
+  if (said.find("fusa e sarà colpa TUA") != std::string::npos) {
+    TEST_ASSERT_EQUAL_MESSAGE(-1, found, said.c_str());
+    found = kPetLineCount;
+  }
+  TEST_ASSERT_NOT_EQUAL_MESSAGE(-1, found, said.c_str());
+  return found;
+}
+
+void test_cat_pets_say_varied_lines_and_purr_from_the_tenth() {
   engine::GameState state;
   Transcript room(scenes, state, synth);
   enter(room, "start");
 
-  const char* expected[] = {"Accettabile",  "Accettabile",  "abitudine",    "abitudine",    "abitudine",
-                            "VA BENE",      "VA BENE",      "VA BENE",      "VA BENE",      "fusa",
-                            "fusa"};
-  for (int pet = 1; pet <= 11; ++pet) {
-    expect(talk(room, "cat_interact", {1}), expected[pet - 1]);
+  bool seen[kPetLineCount + 1] = {};
+  int last = -1;
+  for (int pet = 1; pet <= 9; ++pet) {
+    const int line = pet_line(talk(room, "cat_interact", {1}));
+    TEST_ASSERT_LESS_THAN(kPetLineCount, line);
+    TEST_ASSERT_FALSE_MESSAGE(seen[line], kPetLines[line]);  // nessuna ripetizione nel mazzo
+    seen[line] = true;
+    last = line;
     TEST_ASSERT_EQUAL(pet, counter(state, "cat_pets"));
   }
+  last = pet_line(talk(room, "cat_interact", {1}));
+  TEST_ASSERT_EQUAL(kPetLineCount, last);  // la decima sono sempre le fusa
+
+  for (int pet = 11; pet <= 40; ++pet) {
+    const int line = pet_line(talk(room, "cat_interact", {1}));
+    TEST_ASSERT_NOT_EQUAL(last, line);
+    seen[line] = true;
+    last = line;
+  }
+  for (int i = 0; i <= kPetLineCount; ++i) TEST_ASSERT_TRUE_MESSAGE(seen[i], i < kPetLineCount ? kPetLines[i] : "fusa");
+  TEST_ASSERT_EQUAL(40, counter(state, "cat_pets"));
 }
 
 void test_cat_talk_follows_the_seals() {
@@ -399,7 +439,9 @@ void test_map_objects_answer_where_the_player_faces_them() {
   expect(press_a(room, 240, 80, Facing::Up), "0/3 MEMORIE");
   expect(press_a(room, 400, 80, Facing::Up), "STATO: RICONOSCIUTO");
   expect(press_a(room, 336, 80, Facing::Up), "README.TXT");
-  expect(press_a(room, 64, 108, Facing::Up, {1}), "Oh, eccoti.");
+  const auto* bia = room.find_actor("bia");
+  TEST_ASSERT_NOT_NULL(bia);
+  expect(press_a(room, bia->x(), bia->y() + 24, Facing::Up, {1}), "Oh, eccoti.");
   expect(press_a(room, 112, 110, Facing::Up), "cuscino rotondo");
   expect(press_a(room, 144, 110, Facing::Up), "Una ciotola vuota.");
   expect(press_a(room, 44, 150, Facing::Left), "Tacche incise nel muro.");
@@ -425,7 +467,7 @@ int main(int, char**) {
   RUN_TEST(test_bia_after_memory_3_offers_the_last_kiss);
   RUN_TEST(test_talking_to_bia_at_the_door_first_plays_the_first_meeting);
   RUN_TEST(test_door_text_follows_the_seals);
-  RUN_TEST(test_cat_pets_change_the_reaction);
+  RUN_TEST(test_cat_pets_say_varied_lines_and_purr_from_the_tenth);
   RUN_TEST(test_cat_talk_follows_the_seals);
   RUN_TEST(test_objects_have_a_second_reading);
   RUN_TEST(test_cat_clues_count_once_per_object);

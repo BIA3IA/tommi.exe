@@ -1,5 +1,10 @@
 # G5 / GPU
 
+L'immagine pop-up è stata sostituita dai prop sempre visibili nella Stanza di Mezzo:
+tower senza marchi, monitor del terminale, quattro GPU e accessori. Sorgenti,
+prompt e conversione attuali sono in `art_src/hub/`. Questo originale resta
+come archivio; `assets/images/g5_gpus.png` non fa più parte del build.
+
 Originale generato con la skill imagegen (tool integrato).
 Asset: 224×176, posizione (128, 24), opaco, palette di 32 colori
 (17 colori RGB565 distinti dopo la conversione).

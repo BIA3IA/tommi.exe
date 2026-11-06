@@ -239,7 +239,7 @@ BIA: Ciao amore. Vuoi un bacino?
 
 **[SCELTA H01]** `SÌ` / `NON ORA`
 
-- **SÌ:** `[EVENTO] cuore pixel + suono leggero` / `BIA: Mwah. Ora vai, detective.`
+- **SÌ:** `[EVENTO] cuore pixel + suono leggero` / `BIA: Mwah.`
 - **NON ORA:** `BIA: Va bene. Te lo tengo da parte.`; il giocatore può tornare a richiederlo in qualunque momento. **Nessun bacino forzato.**
 
 **[FLAG]** `kiss_1=true` soltanto quando accetta. I bacini sono collezionabili facoltativi, non necessari per il finale.
@@ -464,14 +464,12 @@ In ogni stanza, premendo A verso il gatto compare **[SCELTA]** `PARLA` / `ACCARE
 
 > Nota per l'implementazione: il gatto è un attore che segue Tommi. Se il motore non permette di interagire con un attore che si muove, la stessa scelta si aggancia a un oggetto vicino (`hub_cushion` nell'HUB) e, nelle memorie, alla prima battuta del gatto dopo l'arrivo.
 
-**ACCAREZZA** incrementa `cat_pets` e mostra un cuoricino piccolo sopra il gatto. Reazione secondo il contatore (dopo l'incremento):
+**ACCAREZZA** incrementa `cat_pets` e mostra un cuoricino piccolo sopra il gatto. La battuta è pescata a caso da un mazzo di 16 (`cat_pet_line_1..16` in `hub.story`), senza ripetizioni finché non sono uscite tutte e mai due volte di fila. Alla **decima** carezza c'è sempre la reazione speciale; dopo, entra nel mazzo anche lei:
 ```text
-[1–2]  CAT: ...Accettabile.
-[3–5]  CAT: Sta diventando un'abitudine.
-[6–9]  CAT: Va bene. VA BENE. Puoi continuare.
-[10+]  CAT: Sto per fare le fusa e sarà colpa TUA.
-       [EVENTO] sfx purr (facoltativo), occhi chiusi per un secondo.
+CAT: Sto per fare le fusa e sarà colpa TUA.
+[EVENTO] sfx purr, occhi chiusi per tutta la battuta e un secondo dopo.
 ```
+Alcune battute del mazzo: `...Accettabile.` / `Dietro le orecchie. No, l'altro dietro.` / `Non sto facendo le fusa. È il frigorifero.` / `Se lo racconti a qualcuno, nego tutto.` / `Bia lo fa meglio. ...Non dirglielo.`
 
 **PARLA** dà una battuta legata al posto (i testi delle memorie sono nei rispettivi capitoli). Nell'HUB:
 ```text
@@ -640,7 +638,7 @@ CAT: Ermenegildo ha avuto una vita tranquilla.
 : Uno schedario. Cassettini dalla A alla Z.
 ```
 **[SCELTA]** `T` / `B` / `G` / `CHIUDI`
-- **T:** `: TOMMI. Vedi: UTENTE. Vedi anche: DETECTIVE (NON PAGATO).`
+- **T:** `: TOMMI. Vedi: UTENTE. Vedi anche: BIA.`
 - **B:** `: BIA. La scheda non c'è. Al suo posto, un biglietto: / : "Torno subito. Forse."`
 - **G** (indizio, `cat_clues +1` la prima volta, flag `ex_library_catalogue_c`):
   ```text
@@ -1830,7 +1828,7 @@ Tutti persistenti. Aggiungerli non rovina i salvataggi esistenti, perché i flag
 | Contatore | Scopo |
 |---|---|
 | `cat_clues` | Indizi del segreto del gatto letti (0–6): `hub_bowl`, `hub_tally`, `library_catalogue` (G), `library_return_slot`, `station_puddle`, `station_lost_property`. Finale: ≥3 e ≥6 |
-| `cat_pets` | Carezze al gatto (`ACCAREZZA`). Cambia la reazione (1/3/6/10) e dà una battuta nel finale (≥5). Si ferma a 255 |
+| `cat_pets` | Carezze al gatto (`ACCAREZZA`). Dalla decima entrano le fusa; dà una battuta nel finale (≥5). Si ferma a 255 |
 
 ### ID degli interagibili aggiunti in v1.2
 

@@ -1,21 +1,21 @@
 #include "hub_scenery.h"
 
 #include "../engine/font.h"
+#include "../engine/image.h"
 
 namespace game {
 namespace {
 
-constexpr uint16_t kFloor = 0x3189;
-constexpr uint16_t kFloorSeam = 0x2947;
-constexpr uint16_t kWall = 0x39CA;
-constexpr uint16_t kWallShade = 0x2106;
-constexpr uint16_t kTrim = 0x62D0;
+constexpr uint16_t kFloor = 0x3105;
+constexpr uint16_t kFloorSeam = 0x20C4;
+constexpr uint16_t kFloorGrain = 0x3945;
+constexpr uint16_t kWall = 0x3147;
+constexpr uint16_t kWallShade = 0x18C4;
+constexpr uint16_t kTrim = 0x6248;
 constexpr uint16_t kWood = 0x6A8C;
 constexpr uint16_t kWoodLight = 0x9BD1;
 constexpr uint16_t kPaper = 0xDE58;
 constexpr uint16_t kInk = 0x18C4;
-constexpr uint16_t kRug = 0x514D;
-constexpr uint16_t kRugEdge = 0x8AF5;
 constexpr uint16_t kBrass = 0xC44D;
 constexpr uint16_t kBookLit = 0xF5CA;
 constexpr uint16_t kClockLit = 0x6E57;
@@ -64,6 +64,11 @@ void draw_hub_background(engine::Canvas& canvas, bool memory_1, bool memory_2, b
     if (!canvas.touches(y, 32)) continue;
     canvas.fill_rect(32, y, 416, 1, kFloorSeam);
     const int offset = (y / 32 % 2) * 64;
+    for (int x = 32; x < 448; x += 32) {
+      const int grain_y = y + 7 + (x / 32 % 3) * 6;
+      canvas.fill_rect(x + 6, grain_y, 17, 1, kFloorGrain);
+      canvas.fill_rect(x + 12, grain_y + 3, 9, 1, kFloorGrain);
+    }
     for (int x = 64 + offset; x < 448; x += 128) canvas.fill_rect(x, y, 1, 32, kFloorSeam);
   }
 
@@ -77,21 +82,25 @@ void draw_hub_background(engine::Canvas& canvas, bool memory_1, bool memory_2, b
   canvas.fill_rect(32, 288, 192, 4, kWood);
   canvas.fill_rect(256, 288, 192, 4, kWood);
 
-  // The western gap is walkable; the other doors remain solid A interactions.
-  canvas.fill_rect(0, 160, 32, 64, kInk);
-  canvas.fill_rect(24, 160, 8, 4, kWoodLight);
-  canvas.fill_rect(24, 220, 8, 4, kWoodLight);
-  canvas.fill_rect(28, 164, 4, 56, kRugEdge);
+  canvas.fill_rect(32, 5, 416, 2, kTrim);
+  canvas.fill_rect(32, 55, 416, 2, kWallShade);
+  canvas.fill_rect(26, 64, 3, 96, kTrim);
+  canvas.fill_rect(26, 224, 3, 64, kTrim);
+  canvas.fill_rect(451, 64, 3, 224, kTrim);
+  canvas.fill_rect(32, 294, 192, 2, kTrim);
+  canvas.fill_rect(256, 294, 192, 2, kTrim);
+
+  // Il varco ovest è calpestabile: niente anta né soglia che sembri chiuderlo.
+  canvas.fill_rect(0, 160, 32, 64, kFloor);
+  canvas.fill_rect(0, 169, 24, 1, kFloorSeam);
+  canvas.fill_rect(0, 192, 32, 1, kFloorSeam);
+  canvas.fill_rect(0, 210, 24, 1, kFloorSeam);
+  canvas.fill_rect(25, 160, 7, 4, kWoodLight);
+  canvas.fill_rect(25, 220, 7, 4, kWoodLight);
   door(canvas, 448, 160, 32, 64, memory_1, kClockLit);
   door(canvas, 224, 288, 32, 32, memory_2, kEyeLit);
 
-  canvas.fill_rect(160, 128, 160, 96, kRug);
-  canvas.draw_rect(163, 131, 154, 90, kRugEdge);
-  canvas.draw_rect(168, 136, 144, 80, 0x69D1);
-  for (int x = 172; x < 316; x += 12) {
-    canvas.fill_rect(x, 129, 4, 1, kBrass);
-    canvas.fill_rect(x, 222, 4, 1, kBrass);
-  }
+  engine::draw_image(canvas, gen::img::images_hub_rug, 160, 128);
 
   const bool ready = memory_1 && memory_2 && memory_3;
   door(canvas, 224, 32, 32, 32, ready, kEyeLit);
@@ -102,59 +111,27 @@ void draw_hub_background(engine::Canvas& canvas, bool memory_1, bool memory_2, b
   seal(canvas, 230, 1, memory_2);
   seal(canvas, 258, 2, memory_3);
 
-  // Bia's bench occupies the two solid tiles directly below her spawn.
-  canvas.fill_rect(32, 64, 64, 32, kWood);
-  canvas.fill_rect(34, 65, 60, 4, kWoodLight);
-  canvas.fill_rect(36, 72, 56, 3, kWallShade);
-  canvas.fill_rect(36, 80, 56, 3, kWallShade);
-  canvas.fill_rect(34, 88, 60, 5, 0x8AF5);
-  canvas.fill_rect(32, 66, 4, 30, kWoodLight);
-  canvas.fill_rect(92, 66, 4, 30, kWoodLight);
+  engine::draw_image(canvas, gen::img::images_hub_shelf, 64, 16);
+  engine::draw_image(canvas, gen::img::images_hub_lamp, 160, 24);
+  engine::draw_image(canvas, gen::img::images_hub_lamp, 416, 24);
+  engine::draw_image(canvas, gen::img::images_hub_bench, 32, 64);
+  engine::draw_image(canvas, gen::img::images_hub_cushion, 96, 64);
+  engine::draw_image(canvas, gen::img::images_hub_empty_bowl, 128, 64);
+  engine::draw_image(canvas, gen::img::images_hub_mirror, 384, 32);
+  engine::draw_image(canvas, gen::img::images_hub_terminal, 320, 32);
+  engine::draw_image(canvas, gen::img::images_hub_window, 448, 96);
+  engine::draw_image(canvas, gen::img::images_hub_tally, 0, 128);
+  engine::draw_image(canvas, gen::img::images_hub_plant, 416, 256);
 
-  // Soft cushion and polished bowl, both on their existing floor tiles.
-  canvas.fill_rect(102, 72, 20, 16, kRugEdge);
-  canvas.fill_rect(98, 76, 28, 8, kRugEdge);
-  canvas.fill_rect(105, 72, 14, 2, 0xB39F);
-  canvas.fill_rect(107, 78, 10, 5, kRug);
-  canvas.fill_rect(133, 77, 22, 10, 0xA554);
-  canvas.fill_rect(136, 74, 16, 3, kPaper);
-  canvas.fill_rect(136, 77, 16, 5, kInk);
-  canvas.fill_rect(139, 84, 10, 2, kPaper);
-
-  // Mirror, terminal and window retain their original interaction rectangles.
-  canvas.fill_rect(384, 32, 32, 32, kBrass);
-  canvas.fill_rect(387, 35, 26, 26, 0x4B56);
-  canvas.fill_rect(390, 37, 3, 18, 0x8D7C);
-  canvas.fill_rect(394, 37, 14, 2, 0x8D7C);
-  canvas.fill_rect(320, 32, 32, 32, kWood);
-  canvas.fill_rect(323, 34, 26, 21, kInk);
-  canvas.fill_rect(327, 38, 17, 2, memory_3 ? kEyeLit : kClockLit);
-  canvas.fill_rect(327, 43, 12, 1, kTrim);
-  canvas.fill_rect(327, 47, 15, 1, kTrim);
-  canvas.fill_rect(324, 57, 24, 3, kWoodLight);
-  canvas.fill_rect(448, 96, 32, 32, kWoodLight);
-  canvas.fill_rect(451, 99, 29, 24, 0x4ACF);
-  canvas.fill_rect(453, 111, 27, 4, 0x6BB1);
-  canvas.fill_rect(456, 105, 12, 6, 0x630E);
-  canvas.fill_rect(462, 102, 6, 9, 0x7B90);
-  canvas.fill_rect(451, 99, 2, 24, 0xA554);
-  canvas.fill_rect(464, 99, 2, 24, kWood);
-  canvas.fill_rect(450, 124, 30, 4, kWoodLight);
-
-  for (int group = 0; group < 2; ++group) {
-    const int x = 5 + group * 12;
-    for (int i = 0; i < 4; ++i) canvas.fill_rect(x + i * 3, 136, 1, 13, kTrim);
-    canvas.fill_triangle(x, 146, x + 1, 148, x + 10, 135, kTrim);
-  }
-
-  canvas.fill_rect(424, 275, 18, 12, 0x9A8E);
-  canvas.fill_rect(422, 272, 22, 4, kWoodLight);
-  canvas.fill_rect(432, 260, 2, 13, 0x5BAA);
-  canvas.fill_rect(423, 261, 10, 6, 0x5BAA);
-  canvas.fill_rect(434, 257, 9, 6, 0x6C4D);
-  canvas.fill_rect(426, 267, 8, 4, 0x6C4D);
-  canvas.fill_rect(436, 264, 7, 5, 0x5BAA);
-  canvas.fill_rect(427, 277, 12, 3, kPaper);
+  // I cavi restano contro la parete; l'accesso frontale al terminale è libero.
+  canvas.fill_rect(348, 64, 2, 9, kInk);
+  canvas.fill_rect(348, 71, 89, 2, kInk);
+  canvas.fill_rect(435, 71, 2, 62, kInk);
+  canvas.fill_rect(408, 131, 29, 2, kInk);
+  canvas.fill_rect(32, 282, 88, 2, kInk);
+  engine::draw_image(canvas, gen::img::images_hub_tower, 352, 64);
+  engine::draw_image(canvas, gen::img::images_hub_gpus, 352, 112);
+  engine::draw_image(canvas, gen::img::images_hub_clutter, 48, 256);
 }
 
 }  // namespace game

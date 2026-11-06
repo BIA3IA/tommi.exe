@@ -72,8 +72,8 @@ Stazione a destra, Osservatorio in basso.
       cuscino, finestra, pianta (la seconda volta parla Bia), specchio, terminale.
 - [ ] Indizi del gatto qui: **ciotola** e **tacche** (2 di 6).
 
-**Carezze (vale in tutte le stanze, il contatore è unico):** 1–2 "Accettabile",
-3–5 "abitudine", 6–9 "VA BENE", dalla **10ª** il gatto si gira verso di te, chiude
+**Carezze (vale in tutte le stanze, il contatore è unico):** a ogni carezza una battuta a caso fra 16, senza ripetizioni;
+alla **10ª** (e poi ogni tanto) il gatto si gira verso di te, chiude
 gli occhi e fa le fusa (suono). Con 5 o più carezze c'è una riga in più nel finale.
 
 ### Memoria I — Biblioteca dei Nomi

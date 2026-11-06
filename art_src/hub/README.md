@@ -1,0 +1,149 @@
+# HUB / la Stanza di Mezzo
+
+Grafica originale generata con la skill imagegen e il tool integrato, senza API
+o dipendenze aggiuntive. I prompt esatti sono in `prompts.json`; gli originali
+sono in `originals/`. La panca è vuota: Bia usa il proprio sprite in piedi,
+con i piedi spostati da (64, 92) a (64, 160). La sua testa parte a y=97,
+appena sotto il riquadro della panca. Il nome dell'oggetto NPC `hub_bench`
+resta quello esistente, con lo script `bia_hub`.
+
+L'impronta della panca viene dai due tile solidi (1, 2) e (2, 2) della mappa;
+gli altri oggetti interattivi mantengono le coordinate di `assets/maps/HUB.tmj`.
+L'unica variazione della mappa è la y del punto NPC di Bia: ground, collisioni,
+spawn, trigger, uscite e tutti gli altri oggetti sono identici.
+
+| Asset in `assets/images/` | Posizione x,y | Dimensioni | Contenuto |
+| --- | --- | --- | --- |
+| `hub_bench.png` | 32,64 | 64×32 | Panca in legno ambrato, schienale a doghe, braccioli, due piedi e seduta lavanda |
+| `hub_cushion.png` | 96,64 | 32×32 | Cuscino tondo viola, bordo imbottito e cuciture |
+| `hub_empty_bowl.png` | 128,64 | 32×32 | Ciotola vuota argento/verde acqua, coerente con le battute |
+| `hub_mirror.png` | 384,32 | 32×32 | Specchio ovale in ottone con riflessi freddi |
+| `hub_terminal.png` | 320,32 | 32×32 | Monitor CRT beige acceso e tastiera integrata |
+| `hub_window.png` | 448,96 | 32×32 | Finestra in legno, cielo notturno, luna e luci della città |
+| `hub_plant.png` | 416,256 | 32×32 | Foglie verdi e vaso in terracotta |
+| `hub_tally.png` | 0,128 | 32×32 | Due gruppi di cinque tacche |
+| `hub_shelf.png` | 64,16 | 96×32 | Mensola con libri, pergamena e piccolo minerale |
+| `hub_lamp.png` | 160,24 e 416,24 | 32×32 | Due applique ambrate, stesso asset riutilizzato |
+| `hub_rug.png` | 160,128 | 160×96 | Tappeto melanzana con bordo rame/oro e motivi attenuati |
+| `hub_tower.png` | 352,64 | 32×48 | Tower generico in alluminio, griglia e maniglie, nessun logo |
+| `hub_gpus.png` | 352,112 | 64×32 | Quattro schede video distinguibili, due sparse e due sovrapposte |
+| `hub_clutter.png` | 48,256 | 64×24 | Tastiera di ricambio, cavo arrotolato e ciabatta con tre prese |
+
+Pavimento, venature discrete, battiscopa e cavi lungo i bordi sono primitive
+economiche in `src/game/hub_scenery.cpp`. Le decorazioni non hanno collisioni.
+Il terminale rimane raggiungibile frontalmente; il passaggio ovest ha pavimento
+continuo e stipiti corti, senza una linea verticale che sembri chiuderlo.
+Il centro della stanza è libero e il fondale scuro lascia risaltare i personaggi.
+
+`engine::draw_image` salta l'indice di palette 0, quindi supporta la trasparenza
+piena già usata dagli sprite. I prop separati evitano un fondale da 153.600 byte
+e permettono di mantenere i controlli dinamici nel codice. Il renderer limita
+le righe alla fascia corrente prima di leggere i pixel; le venature usano
+`Canvas::touches`. Nessuna nuova allocazione, cache o framebuffer: circa 34.816
+pixel indicizzati visitati per fotogramma per tutti i prop, incluse le due lampade.
+
+Sigilli, contatore 0/3–3/3 e luci delle tre porte dipendono ancora dai flag
+`memory_1..3`, valutati a ogni disegno. L'angolo G5 è sempre presente.
+In `@hub_terminal_g5` sono state eliminate soltanto `show image g5_gpus 128 24`
+e `hide image`: le cinque battute sono invariate. Il vecchio PNG è escluso dal
+build; `art_src/g5/` conserva l'originale storico.
+
+Rigenerazione dalla radice del repository:
+
+```sh
+uv run --project tools python art_src/hub/process.py
+uv run --project tools python tools/build_assets.py
+```
+
+La conversione rende binario l'alpha (soglia 128), ritaglia il bounding box,
+ridimensiona con nearest-neighbor, quantizza senza dithering a 24 colori e
+incolla su un canvas trasparente dell'esatta dimensione prevista. Gli asset
+finali hanno 13–24 colori RGB565, sotto il limite di 255 di `tools/images.py`.
+La conversione standard ha validato tutte le immagini: nessun alpha intermedio.
+Pixel e palette dei 14 PNG occupano 34.302 byte prima dei metadati C++.
+
+`originals/bowl.png` è una prima proposta con crocchette, scartata perché la
+ciotola nella storia è vuota; il build usa `empty_bowl.png`. Il primo tappeto
+`originals/rug.png` aveva frange troppo chiare: il build usa `rug_v2.png`,
+con motivi centrali più scuri e senza frange bianche. Il prompt della panca
+precede la richiesta di spostare Bia, ma il disegno è comunque privo di persone.
+
+Gli snapshot PNG 480×320 sono stati ottenuti con `TOMMI_FRAMES`, tramite lo
+stesso disegno a fasce delle scene, poi convertiti dai PPM con Pillow. I quattro
+stati prima/dopo sono in `before/` e `after/`:
+
+- `hub_new_initial.png`: 0/3, Bia, Tommi e gatto.
+- `hub_new_three_memories.png`: 3/3, gatto presso la porta e luci accese.
+- `hub_dialogue_initial.png`: 0/3 con dialogo aperto in basso.
+- `hub_dialogue_three_memories.png`: 3/3 con dialogo aperto in basso.
+
+In `after/` ci sono anche `hub_g5_dialogue.png` e `hub_g5_room_props.png`:
+le battute del G5 non coprono più l'angolo computer con un'immagine.
+Tutti e sei gli snapshot finali sono stati ispezionati: panca vuota e leggibile,
+Bia in piedi separata dalla seduta, quattro GPU, personaggi riconoscibili,
+passaggio libero e sigilli visibili. Dopo il primo controllo sono stati
+semplificati i riquadri delle pareti e attenuato il tappeto.
+
+Per riprodurre gli snapshot finali senza aprire una finestra:
+
+```sh
+mkdir -p /tmp/tommi-hub-frames
+TOMMI_FRAMES=/tmp/tommi-hub-frames pio test -e test \
+  -f test_hub_library_visuals -f test_story_visuals
+uv run --project tools python - <<'PY'
+from pathlib import Path
+from PIL import Image
+for path in Path('/tmp/tommi-hub-frames').glob('hub_*.ppm'):
+    Image.open(path).save(path.with_suffix('.png'))
+PY
+```
+
+Verifica eseguita il 6 novembre 2026:
+
+- `pio test -e test`: 216/216 test passati, 27 suite, 72,984 s.
+- `uv run --project tools pytest -q tools/tests`: 200 passati, 1,74 s.
+- `pio run -e native`: riuscito, ultima esecuzione 1,826 s.
+- `pio run -e esp32`: riuscito, ultima esecuzione 5,974 s.
+- `git diff --check`: riuscito.
+- Confronto strutturale di HUB.tmj con HEAD: soltanto la y di Bia è cambiata.
+
+I test coprono flag aggiornati dal vivo, pausa, cambio stanza, disegno identico
+con fasce da 32/64/320 pixel, panca visibile durante il dialogo, posizione di Bia
+fuori dalla panca, percorso effettivo di Tommi verso di lei e interazione con A,
+uscita ovest, reazioni e cuoricino sopra Bia. Il test G5 verifica i pixel di tower
+e GPU a 0/3 e 3/3, il completamento delle battute e l'assenza del vecchio overlay
+in tutti i tick dello script. `test_cat_reactions` usa già la posizione dell'attore
+e passa senza modifiche.
+
+Il repository è condiviso con altro lavoro in corso. Misura iniziale ESP32:
+Flash 913.013/3.145.728 byte (29,0%), RAM 54.448/327.680 byte (16,6%).
+Prima dell'aggiornamento concorrente del Clockkeeper, dopo il HUB:
+Flash 909.997 byte (28,9%), RAM 54.528 byte (16,6%).
+Build finale, comprendente anche il nuovo Clockkeeper:
+Flash 915.357/3.145.728 byte (29,1%), RAM 54.528/327.680 byte (16,6%).
+Delta complessivo della working tree: +2.344 byte Flash e +80 byte RAM;
+include le modifiche concorrenti, quindi non è attribuibile al solo HUB.
+Il modulo immagini del solo HUB risparmia 4.407 byte rispetto al pop-up
+(427.122 → 422.715 byte nell'object file prima del nuovo Clockkeeper);
+il codice di hub_scenery passa da 2.944 a 2.728 byte (-216).
+
+La prima build native ha segnalato un possibile troncamento di `snprintf` in
+`StoryRoom::pick_cat_pet_line`, codice modificato in parallelo e fuori da questo
+task; la build è riuscita. Nessun test o avviso relativo al HUB resta irrisolto.
+Non è stata fatta una prova sul display ESP32 fisico né una misura FPS hardware.
+
+Revisione locale avversariale: letti completamente hub_scenery, HUB.tmj,
+process.py, prompts.json e le suite visuali modificate; controllate le modifiche
+puntuali a story/hub.story, test_story_hub e al README G5, oltre ai PNG finali.
+Nessun problema significativo rilevato. Input esterni, database, autenticazione,
+autorizzazione, CSRF, crittografia e chiamate di rete non sono coinvolti. Verificati
+limiti dei pixel, trasparenza, immutabilità dei flag durante il disegno e costo
+limitato per fascia. I file concorrenti non sono stati ripuliti o sovrascritti.
+
+File del task: `src/game/hub_scenery.cpp`, `assets/maps/HUB.tmj`, i 14 nuovi PNG
+`assets/images/hub_*.png`, rimozione di `assets/images/g5_gpus.png`, le sole due
+istruzioni immagine di `story/hub.story`, `art_src/g5/README.md`, questa cartella,
+`test/test_hub_scenery/test_hub_scenery.cpp`,
+`test/test_hub_library_visuals/test_hub_library_visuals.cpp`,
+`test/test_story_visuals/test_story_visuals.cpp` e le tre righe per ricavare la
+posizione di Bia in `test/test_story_hub/test_story_hub.cpp`.

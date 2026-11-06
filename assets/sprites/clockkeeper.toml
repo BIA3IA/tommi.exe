@@ -1,6 +1,6 @@
-# tools/import_pixellab.py art_src/pixellab/clockkeeper.zip clockkeeper --scale 3
-frame = [27, 41]
-anchor = [13, 41]
+# tools/import_pixellab.py art_src/pixellab/clockkeeper.zip clockkeeper --scale 2
+frame = [40, 61]
+anchor = [20, 61]
 directions = ["down", "right", "up", "left"]
 frame_ms = 100
 

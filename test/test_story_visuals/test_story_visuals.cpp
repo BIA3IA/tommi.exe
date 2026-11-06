@@ -119,30 +119,44 @@ void test_observer_closure_finishes_before_the_farewell() {
   snapshot(room, "observer_closed");
 }
 
-void test_g5_image_is_shown_with_dialogue_and_hidden_afterwards() {
+void test_g5_props_are_always_in_the_room_and_terminal_dialogue_has_no_popup() {
   engine::GameState state;
   set(state, "seen_hub_arrival");
-  set(state, "memory_1");
   game::StoryRoom room(scenes, state, synth);
   TEST_ASSERT_TRUE(room.start_in("HUB", "start"));
   scenes.start(&room);
+  room.player().place(240, 184);
+  TEST_ASSERT_NULL(gen::img::find("images/g5_gpus"));
+  image_visible(room, gen::img::images_hub_tower, 352, 64);
+  image_visible(room, gen::img::images_hub_gpus, 352, 112);
+  set(state, "memory_1");
   const auto before = g5_area(room);
   TEST_ASSERT_TRUE(room.run("hub_terminal"));
   tick();
   TEST_ASSERT_TRUE(room.dialog().is_open());
-  image_visible(room, gen::img::images_g5_gpus, 128, 24);
   tick(platform::BTN_B);
   snapshot(room, "hub_g5_dialogue");
-  TEST_ASSERT_GREATER_OR_EQUAL(0, play(room, nullptr, 0));
+  for (int t = 0; t < 900 && room.script_running(); ++t) {
+    const auto during = g5_area(room);
+    TEST_ASSERT_EQUAL_UINT16_ARRAY(before.data(), during.data(), before.size());
+    image_visible(room, gen::img::images_hub_tower, 352, 64);
+    image_visible(room, gen::img::images_hub_gpus, 352, 112);
+    tick(room.dialog().is_open() ? (room.dialog().page_complete() ? platform::BTN_A : platform::BTN_B) : 0);
+  }
+  TEST_ASSERT_FALSE(room.script_running());
   TEST_ASSERT_EQUAL(1, flag(state, "ex_hub_terminal"));
   const auto after = g5_area(room);
   TEST_ASSERT_EQUAL_UINT16_ARRAY(before.data(), after.data(), before.size());
-  snapshot(room, "hub_g5_hidden");
+  snapshot(room, "hub_g5_room_props");
+  set(state, "memory_2");
+  set(state, "memory_3");
+  image_visible(room, gen::img::images_hub_tower, 352, 64);
+  image_visible(room, gen::img::images_hub_gpus, 352, 112);
 }
 
 int main(int, char**) {
   UNITY_BEGIN();
-  RUN_TEST(test_g5_image_is_shown_with_dialogue_and_hidden_afterwards);
+  RUN_TEST(test_g5_props_are_always_in_the_room_and_terminal_dialogue_has_no_popup);
   RUN_TEST(test_kuromi_stays_visible_above_dialogues_and_choices_at_the_table);
   RUN_TEST(test_station_train_blocks_the_exit_and_freezes_during_pause);
   RUN_TEST(test_observer_closure_finishes_before_the_farewell);

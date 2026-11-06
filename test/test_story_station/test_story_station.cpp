@@ -547,6 +547,35 @@ void test_the_room_is_walkable_from_the_entrance() {
   TEST_ASSERT_LESS_THAN(120, room.player().y());
 }
 
+void test_station_scenery_with_dialogue_and_kuromi() {
+  engine::GameState state;
+  set(state, "seen_station_arrival");
+  game::StoryRoom room(scenes, state, synth);
+  enter(room);
+  for (int t = 0; t < 40; ++t) tick();
+  snapshot(room, "station_rain_room");
+  room.run("station_clock_middle");
+  for (int t = 0; t < 40; ++t) tick();
+  snapshot(room, "station_clock_dialogue");
+  TEST_ASSERT_GREATER_OR_EQUAL(0, play(room, nullptr, 0));
+
+  set(state, "memory_2");
+  set(state, "cat_drawing");
+  set(state, "seen_station_exit");
+  enter(room);
+  room.player().place(240, 222);
+  room.player().face(engine::Facing::Down);
+  for (int t = 0; t < 40; ++t) tick();
+  snapshot(room, "station_return_table");
+  tick(platform::BTN_A);
+  for (int t = 0; t < 40; ++t) tick();
+  snapshot(room, "station_kuromi_dialogue");
+  const int leave = 1;
+  TEST_ASSERT_GREATER_OR_EQUAL(0, play(room, &leave, 1));
+  TEST_ASSERT_EQUAL(0, flag(state, "kuromi_kept"));
+  snapshot(room, "station_kuromi_left");
+}
+
 int main(int, char**) {
   UNITY_BEGIN();
   RUN_TEST(test_arrival_plays_when_entering_and_only_once);
@@ -568,5 +597,6 @@ int main(int, char**) {
   RUN_TEST(test_cat_in_the_station);
   RUN_TEST(test_every_object_answers_from_where_you_stand);
   RUN_TEST(test_the_room_is_walkable_from_the_entrance);
+  RUN_TEST(test_station_scenery_with_dialogue_and_kuromi);
   return UNITY_END();
 }

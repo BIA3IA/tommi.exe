@@ -3,6 +3,7 @@
 #include "hub_scenery.h"
 #include "library_scenery.h"
 
+#include <algorithm>
 #include <cstdio>
 #include <cstring>
 
@@ -33,7 +34,11 @@ StoryRoom::StoryRoom(engine::SceneManager& scenes, engine::GameState& state, eng
     : RoomScene(scenes, gen::img::sprites_tommi),
       state_(state),
       synth_(synth),
-      vm_(engine::ScriptProgram::generated(), state, *this) {}
+      vm_(engine::ScriptProgram::generated(), state, *this) {
+  for (std::size_t i = 0; i < gen::story::kLabelCount; ++i) {
+    if (std::strncmp(gen::story::kLabels[i].name, "cat_pet_line_", 13) == 0) ++cat_pet_lines_;
+  }
+}
 
 bool StoryRoom::run(const char* label) {
   led(0, 0, 0);
@@ -111,7 +116,36 @@ void StoryRoom::update(const engine::Input& input) {
     }
   }
   vm_.tick();
+  // Uno special non può saltare a un'etichetta scelta a runtime: la si avvia a script finito.
+  if (!vm_.running() && pending_label_[0]) {
+    run(pending_label_);
+    pending_label_[0] = '\0';
+  }
   if (!vm_.running() && !led_override_) set_led_color(0);
+}
+
+void StoryRoom::pick_cat_pet_line(bool with_purr) {
+  const int count = std::min(cat_pet_lines_ + (with_purr ? 1 : 0), 32);
+  if (count == 0) return;
+  int free[32];
+  int n = 0;
+  for (int pass = 0; pass < 2 && n == 0; ++pass) {
+    // Finito il mazzo si ricomincia, ma mai con la stessa battuta appena detta.
+    if (pass == 1) cat_pet_used_ = 0;
+    for (int i = 0; i < count; ++i) {
+      if (!(cat_pet_used_ & (1u << i)) && (i != cat_pet_last_ || count == 1)) free[n++] = i;
+    }
+  }
+  if (random_ == 0) random_ = platform::millis() | 1;
+  random_ = random_ * 1664525u + 1013904223u;
+  const int pick = free[(random_ >> 8) % n];
+  cat_pet_used_ |= 1u << pick;
+  cat_pet_last_ = pick;
+  if (pick == cat_pet_lines_) {
+    std::snprintf(pending_label_, sizeof(pending_label_), "cat_pet_purr");
+  } else {
+    std::snprintf(pending_label_, sizeof(pending_label_), "cat_pet_line_%d", pick + 1);
+  }
 }
 
 void StoryRoom::play_voice() {
@@ -147,7 +181,10 @@ void StoryRoom::draw_background(engine::Canvas& canvas) {
     draw_hub_background(canvas, condition("memory_1"), condition("memory_2"), condition("memory_3"));
   }
   if (visual_room_ == VisualRoom::Library) draw_library_background(canvas, condition("memory_1"));
-  if (visual_room_ == VisualRoom::Station) station_effects_.draw_background(canvas);
+  if (visual_room_ == VisualRoom::Station) {
+    station_effects_.set_kuromi_waiting(condition("seen_station_exit") && !condition("kuromi_kept"));
+    station_effects_.draw_background(canvas);
+  }
   if (visual_room_ == VisualRoom::Observer) observer_effects_.draw_background(canvas);
 }
 
@@ -364,6 +401,10 @@ void StoryRoom::special(const char* scene) {
   if (std::strcmp(scene, "cat_heart") == 0 || std::strcmp(scene, "bia_heart") == 0) {
     heart_actor_ = std::strcmp(scene, "cat_heart") == 0 ? "cat" : "bia";
     heart_ticks_ = kHeartTicks;
+    return;
+  }
+  if (std::strcmp(scene, "cat_pet_line") == 0 || std::strcmp(scene, "cat_pet_line_purr") == 0) {
+    pick_cat_pet_line(std::strcmp(scene, "cat_pet_line_purr") == 0);
     return;
   }
   if (std::strcmp(scene, "cat_purr") == 0) {

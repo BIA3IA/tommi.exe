@@ -359,3 +359,31 @@ end
 
 @observer_done
 end
+
+# Mele rosse: omaggio a Ryuk di Death Note. L'oggetto è aggiunto alla mappa con la scenografia.
+@observer_apples
+if ex_observer_apples -> observer_apples_again
+set ex_observer_apples
+: Un cestino di mele rosse. Lucidissime, quasi troppo.
+CAT: Non toccarle. Qui c'è qualcuno che le conta.
+BIA: Sono buonissime, comunque.
+BIA: Ne vuoi una?
+choice
+  "SÌ" -> observer_apples_yes
+  "EVER SO SLIGHTLY" -> observer_apples_slightly
+
+@observer_apples_yes
+: Croccante. Dolcissima.
+CAT: Adesso da qualche parte un dio della morte è molto offeso.
+end
+
+@observer_apples_slightly
+BIA: "Ever so slightly." Lo dici sempre.
+CAT: Vuol dire sì. Quando lo dice, vuol dire sì.
+: Croccante. Dolcissima.
+end
+
+@observer_apples_again
+: Le mele sono ancora tutte lì. Anche quella che hai mangiato.
+CAT: Non fare domande. Gli shinigami hanno i loro metodi.
+end

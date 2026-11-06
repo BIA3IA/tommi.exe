@@ -111,8 +111,10 @@ void test_train_arrives_opens_and_holds_without_restarting() {
   update(effects, 36);
   TEST_ASSERT_FALSE(effects.train_ready());
   TEST_ASSERT_TRUE(empty != render(effects));
+  snapshot(render(effects), "station_effects_train_arriving");
   update(effects, 36);
   const auto closed = render(effects);
+  snapshot(closed, "station_effects_train_closed");
   TEST_ASSERT_FALSE(effects.train_ready());
   update(effects, 18);
   const auto opened = render(effects);
@@ -129,6 +131,27 @@ void test_train_arrives_opens_and_holds_without_restarting() {
   TEST_ASSERT_FALSE(effects.train_ready());
   const auto reset = render(effects);
   for (int i = 0; i < 480 * 32; ++i) TEST_ASSERT_EQUAL_HEX16(empty[i], reset[i]);
+}
+
+void test_kuromi_waits_on_the_table_only_while_flagged() {
+  game::StationEffects effects;
+  effects.reset(true);
+  const auto empty = render(effects);
+  effects.set_kuromi_waiting(true);
+  const auto waiting = render(effects);
+  int changed = 0;
+  for (int y = 0; y < 320; ++y) {
+    for (int x = 0; x < 480; ++x) {
+      if (empty[y * 480 + x] == waiting[y * 480 + x]) continue;
+      ++changed;
+      // Solo sul piano del tavolino: niente sbavature sul resto della scena.
+      TEST_ASSERT_TRUE(x >= 224 && x < 256 && y >= 224 && y < 256);
+    }
+  }
+  TEST_ASSERT_GREATER_THAN(40, changed);
+  snapshot(waiting, "station_kuromi_waiting");
+  effects.set_kuromi_waiting(false);
+  TEST_ASSERT_TRUE(empty == render(effects));
 }
 
 void test_rendering_is_identical_across_band_sizes() {
@@ -148,6 +171,7 @@ int main(int, char**) {
   RUN_TEST(test_solving_clears_rain_gradually_and_reentry_is_dry);
   RUN_TEST(test_only_middle_clock_starts_after_solving);
   RUN_TEST(test_train_arrives_opens_and_holds_without_restarting);
+  RUN_TEST(test_kuromi_waits_on_the_table_only_while_flagged);
   RUN_TEST(test_rendering_is_identical_across_band_sizes);
   return UNITY_END();
 }

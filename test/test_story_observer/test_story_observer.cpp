@@ -428,7 +428,7 @@ void test_every_object_answers_from_where_you_stand() {
       {"observer_static", 80, 88, Facing::Up},        {"observer_static_east", 368, 88, Facing::Up},
       {"observer_cables", 48, 170, Facing::Left},     {"observer_log_terminal", 430, 182, Facing::Right},
       {"observer_npc", 336, 150, Facing::Up},         {"observer_bia", 240, 212, Facing::Up},
-      {"cat", 436, 130, Facing::Up},
+      {"cat", 436, 130, Facing::Up},                  {"observer_apples", 80, 244, Facing::Down},
   };
   for (const Spot& s : spots) {
     engine::GameState state;
@@ -440,6 +440,56 @@ void test_every_object_answers_from_where_you_stand() {
     tick(platform::BTN_A);
     TEST_ASSERT_TRUE_MESSAGE(room.script_running(), s.what);
   }
+}
+
+void test_observer_room_snapshots() {
+  engine::GameState state;
+  set(state, "seen_observer_arrival");
+  game::StoryRoom room(scenes, state, synth);
+  enter(room);
+  snapshot(room, "observer_open");
+  TEST_ASSERT_TRUE(room.run("observer_eye"));
+  tick();
+  tick(platform::BTN_B);
+  TEST_ASSERT_TRUE(room.dialog().is_open());
+  snapshot(room, "observer_dialogue");
+  TEST_ASSERT_GREATER_OR_EQUAL(0, play(room, nullptr, 0));
+  room.player().place(80, 244);
+  room.player().face(engine::Facing::Down);
+  snapshot(room, "observer_apples");
+  set(state, "memory_3");
+  TEST_ASSERT_TRUE(room.start_in("OBSERVER", "from_hub"));
+  snapshot(room, "observer_narrowed");
+  set(state, "seen_observer_exit");
+  TEST_ASSERT_TRUE(room.start_in("OBSERVER", "from_hub"));
+  snapshot(room, "observer_closed");
+}
+
+void test_apples_are_reachable_and_run_their_script() {
+  engine::GameState state;
+  set(state, "seen_observer_arrival");
+  game::StoryRoom room(scenes, state, synth);
+  enter(room);
+  for (int i = 0; i < 100 && room.player().y() < 244; ++i) hold(platform::BTN_DOWN);
+  for (int i = 0; i < 180 && room.player().x() > 80; ++i) hold(platform::BTN_LEFT);
+  hold(0);
+  TEST_ASSERT_EQUAL(79, room.player().x());
+  TEST_ASSERT_EQUAL(246, room.player().y());
+  room.player().face(engine::Facing::Down);
+  tick(platform::BTN_A);
+  TEST_ASSERT_TRUE(room.script_running());
+  tick();
+  TEST_ASSERT_TRUE(room.dialog().is_open());
+  TEST_ASSERT_EQUAL(1, flag(state, "ex_observer_apples"));
+  tick(platform::BTN_B);
+  snapshot(room, "observer_apples_dialogue");
+  const int yes = 0;
+  TEST_ASSERT_GREATER_OR_EQUAL(0, play(room, &yes, 1));
+  engine::GameState fresh;
+  Reader first(fresh, "observer_apples", {0});
+  TEST_ASSERT_EQUAL_STRING("Un cestino di mele rosse. Lucidissime, quasi troppo.", first.lines[0].c_str());
+  Reader again(fresh, "observer_apples");
+  TEST_ASSERT_TRUE(again.said("Anche quella che hai mangiato."));
 }
 
 int main(int, char**) {
@@ -458,5 +508,7 @@ int main(int, char**) {
   RUN_TEST(test_cat_talks_and_can_be_petted);
   RUN_TEST(test_exit_scene_plays_once_after_memory_3);
   RUN_TEST(test_every_object_answers_from_where_you_stand);
+  RUN_TEST(test_observer_room_snapshots);
+  RUN_TEST(test_apples_are_reachable_and_run_their_script);
   return UNITY_END();
 }

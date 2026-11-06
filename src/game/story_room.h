@@ -114,6 +114,13 @@ class StoryRoom : public engine::RoomScene, private engine::ScriptHost {
   int timer_ticks_ = 0;
   int heart_ticks_ = 0;
   const char* heart_actor_ = nullptr;
+  // Battute delle carezze: si pescano senza ripetizioni finché non sono uscite tutte.
+  void pick_cat_pet_line(bool with_purr);
+  int cat_pet_lines_ = 0;
+  uint32_t cat_pet_used_ = 0;
+  int cat_pet_last_ = -1;
+  uint32_t random_ = 0;
+  char pending_label_[32] = {};
   int cat_purr_ticks_ = 0;
   int fade_level_ = 256;  // 0 nero, 256 nessuna dissolvenza
   int fade_step_ = 0;

@@ -126,21 +126,28 @@ end
 
 @hub_door
 if memory_3 -> hub_door_open
+if memory_aula -> hub_door_3
 if memory_2 -> hub_door_2
 if memory_1 -> hub_door_1
-SYSTEM: 0/3 MEMORIE RIPRISTINATE.
+SYSTEM: 0/4 MEMORIE RIPRISTINATE.
 CAT: Non si apre.
 CAT: Ovviamente.
 end
 
 @hub_door_1
-SYSTEM: 1/3 MEMORIE RIPRISTINATE.
+SYSTEM: 1/4 MEMORIE RIPRISTINATE.
 CAT: Progressi.
 CAT: Che schifo.
 end
 
 @hub_door_2
-SYSTEM: 2/3 MEMORIE RIPRISTINATE.
+SYSTEM: 2/4 MEMORIE RIPRISTINATE.
+CAT: A metà strada.
+CAT: Non abituarti.
+end
+
+@hub_door_3
+SYSTEM: 3/4 MEMORIE RIPRISTINATE.
 CAT: Ne manca una.
 CAT: Poi... be'. Poi vediamo.
 end
@@ -201,7 +208,7 @@ choice
 set kiss_1
 sfx kiss
 special bia_heart
-BIA: Mwah. Ora vai, detective.
+BIA: Mwah.
 end
 
 @bia_hub_first_later
@@ -394,13 +401,11 @@ end
 
 @hub_terminal_g5
 set ex_hub_terminal
-show image g5_gpus 128 24
 SYSTEM: GPU RILEVATE: 1... 2... 3... 4...
 SYSTEM: ANCORA NESSUN SEGNALE VIDEO.
 BIA: Non lo so più.
 CAT: Hai pensato a una quinta GPU?
 BIA: Non provocarmi.
-hide image
 end
 
 @hub_terminal_again
@@ -517,8 +522,8 @@ CAT: Una memoria alla volta.
 end
 
 @hub_passage_observer
-if memory_2 -> hub_enter_observer
-: Il terzo passaggio è chiuso.
+if memory_aula -> hub_enter_observer
+: Il passaggio in basso è chiuso.
 CAT: Quello è per dopo.
 end
 
@@ -528,6 +533,17 @@ end
 
 @hub_enter_observer
 room OBSERVER from_hub
+end
+
+# Porta dell'aula (memoria nuova, dopo la Stazione).
+@hub_passage_aula
+if memory_2 -> hub_enter_aula
+: Una porta con una targhetta: AULA. È chiusa.
+CAT: Questa la conosco. Non ancora.
+end
+
+@hub_enter_aula
+room AULA from_hub
 end
 
 # Il gatto (§3.3)
@@ -563,22 +579,83 @@ CAT: Non adesso.
 CAT: Solo... apri la porta quando sei pronto.
 end
 
-# Comune a tutte le stanze.
+# Comune a tutte le stanze. La battuta la sceglie StoryRoom fra le cat_pet_line_N
+# (N da 1 in su, senza buchi), senza ripetizioni; dalla decima carezza anche le fusa.
 @cat_pet
 inc cat_pets
 special cat_heart
+if cat_pets >= 11 -> cat_pet_any
 if cat_pets >= 10 -> cat_pet_purr
-if cat_pets >= 6 -> cat_pet_fine
-if cat_pets >= 3 -> cat_pet_habit
+special cat_pet_line
+end
+
+@cat_pet_any
+special cat_pet_line_purr
+end
+
+@cat_pet_line_1
 CAT: ...Accettabile.
 end
 
-@cat_pet_habit
+@cat_pet_line_2
 CAT: Sta diventando un'abitudine.
 end
 
-@cat_pet_fine
+@cat_pet_line_3
 CAT: Va bene. VA BENE. Puoi continuare.
+end
+
+@cat_pet_line_4
+CAT: Dietro le orecchie. No, l'altro dietro.
+end
+
+@cat_pet_line_5
+CAT: Non sto facendo le fusa. È il frigorifero.
+end
+
+@cat_pet_line_6
+CAT: Hai le mani fredde. Continua comunque.
+end
+
+@cat_pet_line_7
+CAT: Questo non cambia niente fra di noi.
+end
+
+@cat_pet_line_8
+CAT: Ancora una. Poi mi offendo.
+end
+
+@cat_pet_line_9
+CAT: Se lo racconti a qualcuno, nego tutto.
+end
+
+@cat_pet_line_10
+CAT: Mh. Come carezza è... discreta.
+end
+
+@cat_pet_line_11
+CAT: Chiudo gli occhi per concentrarmi. Non per altro.
+end
+
+@cat_pet_line_12
+CAT: Bia lo fa meglio.
+CAT: ...Non dirglielo.
+end
+
+@cat_pet_line_13
+CAT: Ho un'immagine da mantenere, sai.
+end
+
+@cat_pet_line_14
+CAT: Lato sinistro. Sì. Lì. No, troppo. Ecco.
+end
+
+@cat_pet_line_15
+CAT: Ti concedo altri cinque secondi.
+end
+
+@cat_pet_line_16
+CAT: Questo è un abuso di potere. Continua.
 end
 
 @cat_pet_purr

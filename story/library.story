@@ -261,7 +261,7 @@ choice
   "CHIUDI" -> library_done
 
 @library_catalogue_t
-: TOMMI. Vedi: UTENTE. Vedi anche: DETECTIVE (NON PAGATO).
+: TOMMI. Vedi: UTENTE. Vedi anche: BIA.
 goto library_catalogue_drawers
 
 @library_catalogue_b

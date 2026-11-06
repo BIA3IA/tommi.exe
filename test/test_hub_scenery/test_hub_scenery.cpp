@@ -99,8 +99,7 @@ void test_memory_changes_leave_the_rest_of_the_room_untouched() {
     for (int y = 0; y < 320; ++y) {
       for (int x = 0; x < 480; ++x) {
         if (inside(x, y, 202, 7, 76, 22) || inside(x, y, 224, 32, 32, 32) ||
-            inside(x, y, 448, 160, 32, 64) || inside(x, y, 224, 288, 32, 32) ||
-            inside(x, y, 327, 38, 17, 2)) continue;
+            inside(x, y, 448, 160, 32, 64) || inside(x, y, 224, 288, 32, 32)) continue;
         TEST_ASSERT_EQUAL_HEX16(initial[y * 480 + x], later[y * 480 + x]);
       }
     }

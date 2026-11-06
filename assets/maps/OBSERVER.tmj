@@ -456,6 +456,24 @@
        "value": "observer_log_terminal"
       }
      ]
+    },
+    {
+     "id": 14,
+     "name": "observer_apples",
+     "type": "interact",
+     "x": 64,
+     "y": 256,
+     "width": 32,
+     "height": 32,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "script",
+       "type": "string",
+       "value": "observer_apples"
+      }
+     ]
     }
    ],
    "opacity": 1,
@@ -466,7 +484,7 @@
   }
  ],
  "nextlayerid": 3,
- "nextobjectid": 14,
+ "nextobjectid": 15,
  "orientation": "orthogonal",
  "renderorder": "right-down",
  "tiledversion": "1.12.2",

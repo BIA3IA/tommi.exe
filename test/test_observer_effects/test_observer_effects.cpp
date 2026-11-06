@@ -33,7 +33,7 @@ int eye_pixels(const Pixels& pixels) {
   for (int y = 26; y < 74; ++y) {
     for (int x = 164; x < 316; ++x) {
       const uint16_t p = pixels[y * engine::Canvas::kWidth + x];
-      count += p == swapped(0xC6E8) || p == swapped(0x73E3) || p == swapped(0xFFFC);
+      count += p == swapped(0xB6F1) || p == swapped(0x73E3) || p == swapped(0xFFFC);
     }
   }
   return count;
@@ -128,12 +128,42 @@ void test_static_moves_but_repeated_draw_does_not_advance_animation() {
 void test_all_states_render_identically_in_full_frame_and_bands() {
   game::ObserverEffects effects;
   for (int state = 0; state < 3; ++state) {
-    effects.reset(state > 0, state == 2);
-    for (int i = 0; i < 151; ++i) effects.update();
-    const Pixels bands = render(effects);
-    const Pixels full = render(effects, 320);
-    TEST_ASSERT_EQUAL_UINT16_ARRAY(full.data(), bands.data(), full.size());
+    for (int tick : {0, 24, 151, 153, 158}) {
+      effects.reset(state > 0, state == 2);
+      for (int i = 0; i < tick; ++i) effects.update();
+      const Pixels full = render(effects, 320);
+      for (int band_height : {32, 64}) {
+        const Pixels bands = render(effects, band_height);
+        TEST_ASSERT_EQUAL_UINT16_ARRAY(full.data(), bands.data(), full.size());
+      }
+    }
   }
+}
+
+void test_eye_has_balanced_proportions_and_a_complete_blink() {
+  game::ObserverEffects effects;
+  effects.reset(false, false);
+  const Pixels open = render(effects);
+  int min_x = 480, min_y = 320, max_x = 0, max_y = 0;
+  for (int y = 16; y < 80; ++y) {
+    for (int x = 164; x < 316; ++x) {
+      const uint16_t pixel = open[y * 480 + x];
+      if (pixel != swapped(0xB6F1) && pixel != swapped(0x73E3) && pixel != swapped(0xFFFC)) continue;
+      if (x < min_x) min_x = x;
+      if (x > max_x) max_x = x;
+      if (y < min_y) min_y = y;
+      if (y > max_y) max_y = y;
+    }
+  }
+  TEST_ASSERT_GREATER_THAN(30, max_y - min_y + 1);
+  TEST_ASSERT_LESS_OR_EQUAL((max_y - min_y + 1) * 5 / 2, max_x - min_x + 1);
+  for (int i = 0; i < 80; ++i) effects.update();
+  const Pixels looking = render(effects);
+  for (int i = 80; i < 153; ++i) effects.update();
+  TEST_ASSERT_LESS_THAN(eye_pixels(open), eye_pixels(render(effects)));
+  TEST_ASSERT_FALSE(effects.eye_closed());
+  for (int i = 153; i < 158; ++i) effects.update();
+  TEST_ASSERT_EQUAL(eye_pixels(looking), eye_pixels(render(effects)));
 }
 
 int main(int, char**) {
@@ -142,5 +172,6 @@ int main(int, char**) {
   RUN_TEST(test_eye_closes_over_time_and_stays_closed_after_reentry);
   RUN_TEST(test_static_moves_but_repeated_draw_does_not_advance_animation);
   RUN_TEST(test_all_states_render_identically_in_full_frame_and_bands);
+  RUN_TEST(test_eye_has_balanced_proportions_and_a_complete_blink);
   return UNITY_END();
 }
