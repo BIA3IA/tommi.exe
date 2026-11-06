@@ -427,20 +427,22 @@ set ex_observer_apples
 : Un cestino di mele rosse. Lucidissime, quasi troppo.
 CAT: Non toccarle. Qui c'è qualcuno che le conta.
 BIA: Sono buonissime, comunque.
-BIA: Ne vuoi una?
+BIA: Hai fame?
 choice
   "SÌ" -> observer_apples_yes
   "EVER SO SLIGHTLY" -> observer_apples_slightly
 
 @observer_apples_yes
+BIA: Tieni.
 : Croccante. Dolcissima.
 CAT: Adesso da qualche parte un dio della morte è molto offeso.
 end
 
 @observer_apples_slightly
-BIA: "Ever so slightly." Lo dici sempre.
-CAT: Vuol dire sì. Quando lo dice, vuol dire sì.
+BIA: Un pochino, quindi. Allora mezza.
+: Bia la spezza in due. Una metà a te, una a lei.
 : Croccante. Dolcissima.
+CAT: Mezzo dio della morte offeso. Un compromesso.
 end
 
 @observer_apples_again
