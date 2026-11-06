@@ -15,7 +15,7 @@ CAT: Però vi ricordate benissimo dove eravate.
 BIA: Più o meno. Quel giorno lui non dormiva da più di ventiquattr'ore.
 CAT: Ottimo. Un testimone lucidissimo.
 if not bia_following -> aula_arrival_slide
-BIA: Ti aspetto in fondo.
+BIA: Ti aspetto lì.
 special bia_to_spot
 
 @aula_arrival_slide

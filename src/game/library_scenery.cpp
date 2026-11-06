@@ -177,7 +177,9 @@ void draw_library_background(engine::Canvas& canvas, bool memory_1, const Librar
   engine::draw_image(canvas, gen::img::images_library_note, 448, 96);
   engine::draw_image(canvas, gen::img::images_library_return_slot, 448, 128);
   doormat(canvas);
-  engine::draw_image(canvas, gen::img::images_library_catalogue, 416, 224);
+  // Lo schedario sta in piedi in mezzo alla sala: l'ombra lo appoggia sul pavimento.
+  if (canvas.touches(254, 4)) canvas.fill_rect(350, 254, 36, 4, kSeam);
+  engine::draw_image(canvas, gen::img::images_library_catalogue, 352, 192);
   engine::draw_image(canvas, gen::img::images_library_cart, 32, 192);
   lectern(canvas);
 

@@ -1451,7 +1451,7 @@ serve più.
 
 **Disposizione:** cattedra e proiettore davanti; quattro file, tre postazioni per lato del corridoio. Sulla parete di fondo, da sinistra: finestra sul tramonto, lavagna, proiettore, poster di PoliNetwork leggibile ("ENTRA NEL TEAM IT DI POLINETWORK / LINK IN BIO!" con un piccolo QR), orologio. Ai lati della stanza c'è solo buio: niente è disegnato fuori dalle pareti. Il gatto sta sotto l'orologio.
 
-**Arrivo (`aula_arrival`):** se Bia lo segue, chiude con «Ti aspetto in fondo.» e va al suo posto nel corridoio in fondo.
+**Arrivo (`aula_arrival`):** se Bia lo segue, chiude con «Ti aspetto lì.» e va al suo posto: penultima fila, davanti al banco centrale a destra del corridoio.
 
 **Il posto (`aula_memory`, dopo il percorso completo, accanto al banco 3R):**
 

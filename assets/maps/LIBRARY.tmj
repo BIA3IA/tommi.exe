@@ -11,7 +11,7 @@
  "infinite": false,
  "compressionlevel": -1,
  "nextlayerid": 3,
- "nextobjectid": 25,
+ "nextobjectid": 26,
  "layers": [
   {
    "id": 1,
@@ -142,7 +142,7 @@
     1,
     2,
     1,
-    4,
+    2,
     5,
     4,
     1,
@@ -157,7 +157,7 @@
     2,
     1,
     2,
-    4,
+    1,
     5,
     4,
     4,
@@ -329,8 +329,8 @@
      "id": 7,
      "name": "cat",
      "type": "npc",
-     "x": 380,
-     "y": 250,
+     "x": 304,
+     "y": 276,
      "width": 0,
      "height": 0,
      "rotation": 0,
@@ -538,8 +538,8 @@
      "id": 17,
      "name": "library_catalogue",
      "type": "interact",
-     "x": 416,
-     "y": 224,
+     "x": 352,
+     "y": 192,
      "width": 32,
      "height": 64,
      "rotation": 0,
@@ -605,6 +605,17 @@
        "value": "library_instructions"
       }
      ]
+    },
+    {
+     "height": 64,
+     "id": 25,
+     "name": "library_catalogue_collision",
+     "rotation": 0,
+     "type": "wall",
+     "visible": true,
+     "width": 32,
+     "x": 352,
+     "y": 192
     }
    ]
   }

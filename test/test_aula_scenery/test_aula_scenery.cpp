@@ -195,7 +195,7 @@ void test_three_separate_workstations_per_bank_keep_only_the_marked_pc_powered()
   TEST_ASSERT_EQUAL(8, lit);
 }
 
-void test_bia_stands_in_the_rear_aisle_and_all_eight_controls_are_reachable_on_foot() {
+void test_bia_stands_at_the_second_to_last_row_and_all_eight_controls_are_reachable_on_foot() {
   using namespace harness;
   engine::GameState state;
   state.flags[static_cast<std::size_t>(gen::story::Flag::F_seen_aula_arrival)] = true;
@@ -204,8 +204,8 @@ void test_bia_stands_in_the_rear_aisle_and_all_eight_controls_are_reachable_on_f
   scenes.start(&room);
   const auto* bia = room.find_actor("bia");
   TEST_ASSERT_NOT_NULL(bia);
-  TEST_ASSERT_EQUAL(264, bia->x());
-  TEST_ASSERT_EQUAL(280, bia->y());
+  TEST_ASSERT_EQUAL(352, bia->x());
+  TEST_ASSERT_EQUAL(240, bia->y());
   LGFX_Sprite band;
   band.setColorDepth(16);
   band.createSprite(480, 32);
@@ -218,8 +218,8 @@ void test_bia_stands_in_the_rear_aisle_and_all_eight_controls_are_reachable_on_f
       for (int x = 0; x < 480; ++x) {
         if (canvas.row(y)[x] == 0) continue;
         ++visible;
-        TEST_ASSERT_TRUE(x >= 192 && x < 288);
-        TEST_ASSERT_TRUE(y >= 56 && y < 288);
+        TEST_ASSERT_TRUE(x >= 280 && x < 376);
+        TEST_ASSERT_TRUE(y >= 16 && y < 248);
       }
     }
   }
@@ -261,14 +261,19 @@ void test_unplugged_pcs_are_reachable_but_do_not_activate_an_adjacent_marked_pc(
     for (int side = 0; side < 2; ++side) {
       for (int place = 0; place < 3; ++place) {
         if (place == (side ? 0 : 2)) continue;
-        walk_to(room, (side ? 288 : 64) + place * 44 + 20, y);
-        room.player().face(row == 3 ? engine::Facing::Down : engine::Facing::Up);
+        // Bia occupa il passaggio tra terza e quarta fila, a destra: quei banchi si leggono dall'altro lato.
+        const bool behind_bia = row >= 2 && side == 1 && place >= 1;
+        const int from = behind_bia ? (row == 2 ? 190 : 286) : y;
+        if (behind_bia) walk_to(room, 240, from);
+        walk_to(room, (side ? 288 : 64) + place * 44 + 20, from);
+        room.player().face((row == 3) != behind_bia ? engine::Facing::Down : engine::Facing::Up);
         tick(platform::BTN_A);
         TEST_ASSERT_TRUE(room.script_running());
         TEST_ASSERT_GREATER_OR_EQUAL(0, play(room, nullptr, 0));
         TEST_ASSERT_EQUAL(0, counter(state, "aula_step"));
         TEST_ASSERT_EQUAL(0, counter(state, "aula_errors"));
         TEST_ASSERT_EQUAL(0, flag(state, "memory_aula"));
+        walk_to(room, 240, from);
         walk_to(room, 240, y);
       }
     }
@@ -340,7 +345,7 @@ int main(int, char**) {
   RUN_TEST(test_row_marks_match_across_the_aisle_and_have_distinct_silhouettes);
   RUN_TEST(test_hollow_and_filled_dots_remain_legible_with_all_monitors_on_or_off);
   RUN_TEST(test_three_separate_workstations_per_bank_keep_only_the_marked_pc_powered);
-  RUN_TEST(test_bia_stands_in_the_rear_aisle_and_all_eight_controls_are_reachable_on_foot);
+  RUN_TEST(test_bia_stands_at_the_second_to_last_row_and_all_eight_controls_are_reachable_on_foot);
   RUN_TEST(test_unplugged_pcs_are_reachable_but_do_not_activate_an_adjacent_marked_pc);
   RUN_TEST(test_nothing_is_drawn_outside_the_room_walls);
   RUN_TEST(test_window_and_poster_hang_inside_the_back_wall);

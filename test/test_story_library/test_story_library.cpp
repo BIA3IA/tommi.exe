@@ -692,7 +692,7 @@ void test_every_object_answers_from_where_you_stand() {
       {"library_witness_b", 240, 180, Facing::Up},    {"library_witness_c", 368, 180, Facing::Up},
       {"library_shelf_names", 100, 80, Facing::Up},   {"library_bookend", 368, 80, Facing::Up},
       {"library_log", 430, 84, Facing::Right},        {"library_note", 430, 118, Facing::Right},
-      {"library_return_slot", 430, 150, Facing::Right}, {"library_catalogue", 432, 216, Facing::Down},
+      {"library_return_slot", 430, 150, Facing::Right}, {"library_catalogue", 368, 186, Facing::Down},
       {"library_cart", 80, 215, Facing::Left},        {"library_librarian", 280, 115, Facing::Up},
       {"library_bia", 192, 264, Facing::Up},            {"library_name_shelf", 330, 80, Facing::Up},
       {"library_name_shelf", 208, 80, Facing::Up},    {"library_instructions", 78, 118, Facing::Left},

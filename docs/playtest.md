@@ -175,7 +175,7 @@ gli occhi e fa le fusa (suono). Con 5 o più carezze c'è una riga in più nel f
 
 ### Memoria — L'Aula (porta in alto a sinistra dell'HUB, dopo la Stazione)
 
-- [ ] Arrivo: Bia dice «Ti aspetto in fondo.» e va nel corridoio in fondo (non dice più
+- [ ] Arrivo: Bia dice «Ti aspetto lì.» e va in penultima fila, davanti al banco centrale a destra (non dice più
       «Io mi metto di lato. Come quel giorno, kind of.»).
 - [ ] Parete di fondo: finestra al tramonto nell'angolo sinistro, poster di PoliNetwork
       leggibile a destra del proiettore. Ai lati della stanza solo buio: niente sporge.

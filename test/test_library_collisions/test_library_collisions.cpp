@@ -37,7 +37,7 @@ void test_every_drawn_prop_has_a_solid_footprint() {
   const Prop props[] = {
       {32, 0, 416, 64, "scaffali"},     {224, 64, 32, 32, "registro"},  {96, 128, 32, 32, "leggio A"},
       {224, 128, 32, 32, "leggio B"},   {352, 128, 32, 32, "leggio C"}, {32, 96, 32, 32, "leggio istruzioni"},
-      {32, 192, 32, 32, "carrello"},    {416, 224, 32, 64, "schedario"}, {448, 64, 32, 96, "parete est"},
+      {32, 192, 32, 32, "carrello"},    {352, 192, 32, 64, "schedario"}, {448, 64, 32, 96, "parete est"},
       {448, 224, 32, 96, "parete est sud"}, {0, 0, 32, 320, "parete ovest"}, {0, 288, 480, 32, "parete sud"},
   };
   for (const auto& prop : props) {
@@ -57,7 +57,7 @@ void test_every_drawn_prop_has_a_solid_footprint() {
 
 // Lungo il muro sud non c'è più niente: si cammina fino al bordo e lì ci si ferma.
 void test_south_edge_is_free_up_to_the_wall() {
-  for (int x : {64, 96, 160, 300, 352}) {
+  for (int x : {64, 96, 160, 240, 400}) {
     engine::GameState state;
     set(state, "seen_library_arrival");
     game::StoryRoom room(scenes, state, synth);
@@ -71,15 +71,19 @@ void test_south_edge_is_free_up_to_the_wall() {
   }
 }
 
-void test_catalogue_stops_the_player_against_the_east_wall() {
+// Lo schedario è in mezzo alla sala: lo si aggira, e nell'angolo sud-est c'è solo il muro.
+void test_catalogue_stands_free_of_the_east_wall() {
   engine::GameState state;
   set(state, "seen_library_arrival");
   game::StoryRoom room(scenes, state, synth);
   room.start_in("LIBRARY", "from_hub");
   scenes.start(&room);
+  room.player().place(320, 236);
+  for (int i = 0; i < 15; ++i) hold(platform::BTN_RIGHT);
+  TEST_ASSERT_EQUAL(341, room.player().x());
   room.player().place(400, 280);
   for (int i = 0; i < 15; ++i) hold(platform::BTN_RIGHT);
-  TEST_ASSERT_EQUAL(406, room.player().x());
+  TEST_ASSERT_EQUAL(436, room.player().x());
 }
 
 void test_exit_farewell_fires_before_the_visible_threshold() {
@@ -106,7 +110,7 @@ int main(int,char**) {
   UNITY_BEGIN();
   RUN_TEST(test_every_drawn_prop_has_a_solid_footprint);
   RUN_TEST(test_south_edge_is_free_up_to_the_wall);
-  RUN_TEST(test_catalogue_stops_the_player_against_the_east_wall);
+  RUN_TEST(test_catalogue_stands_free_of_the_east_wall);
   RUN_TEST(test_exit_farewell_fires_before_the_visible_threshold);
   return UNITY_END();
 }

@@ -372,7 +372,7 @@ void test_arrival_and_memory_keep_the_actual_facts_and_standing_pose() {
   set(state, "bia_following");
   Reader arrival(state, "aula_arrival");
   TEST_ASSERT_TRUE(arrival.said("non dormiva da più di ventiquattr'ore"));
-  TEST_ASSERT_TRUE(arrival.said("Ti aspetto in fondo."));
+  TEST_ASSERT_TRUE(arrival.said("Ti aspetto lì."));
   TEST_ASSERT_FALSE(arrival.said("Come quel giorno"));
   TEST_ASSERT_EQUAL(0, Reader(state, "aula_arrival").lines.size());
   set(state, "aula_sequence_done");
