@@ -1,8 +1,12 @@
 # tools/import_pixellab.py art_src/pixellab/clockkeeper.zip clockkeeper --scale 2
-frame = [40, 61]
-anchor = [20, 61]
+frame = [72, 82]
+anchor = [36, 82]
 directions = ["down", "right", "up", "left"]
 frame_ms = 100
 
 [animations]
 idle = [0]
+idle_down = [1, 2, 3, 4, 5, 6, 7, 8]
+idle_right = [1, 2, 3, 4, 5, 6, 7, 8]
+idle_up = [1, 2, 3, 4, 5, 6, 7, 8]
+idle_left = [1, 2, 3, 4, 5, 6, 7, 8]

@@ -335,7 +335,7 @@ CAT: Non guardare me. Io non ho tasche.
 @library_return_slot_shelf
 if not library_shelf_open -> library_done
 : In fondo alla fessura c'è una ricevuta nuova.
-: "RESTITUIRE ENTRO MAI: va rimesso a destra di IL GATTO NON ESISTE."
+: "RESTITUIRE ENTRO MAI: va rimesso a destra di YOGA PER GATTI INESISTENTI."
 : "Non per forza accanto. Basta a destra."
 end
 
@@ -414,7 +414,7 @@ end
 end
 
 # Scaffale dei nomi (STORIA.md §4, espansione v2). Si apre dopo il "chi mente";
-# memory_1 arriva solo con i cinque libri in ordine: N, A, I, R, U.
+# memory_1 arriva solo con i cinque libri in ordine: N, A, Y, R, U.
 @library_name_shelf
 if memory_1 -> library_name_shelf_done
 if library_shelf_open -> library_name_shelf_open
@@ -423,7 +423,7 @@ CAT: Non toccare. Qui pure la polvere ha un numero di catalogo.
 end
 
 @library_name_shelf_done
-: NIENTE, ALMANACCO, IL GATTO, RESTITUIRE, UNA VITA. N, A, I, R, U.
+: NIENTE, ALMANACCO, YOGA, RESTITUIRE, UNA VITA. N, A, Y, R, U.
 CAT: Il tuo server, in biblioteca. Ever so slightly inquietante.
 end
 
@@ -516,8 +516,8 @@ if shelf_5 != 5 -> library_name_shelf_open
 
 @library_shelf_solved
 : L'ultimo libro scivola al suo posto. Clic.
-: Sui dorsi, da sinistra: N, A, I, R, U.
-CAT: NAIRU. Come il tuo server.
+: Sui dorsi, da sinistra: N, A, Y, R, U.
+CAT: NAYRU. Come il tuo server.
 CAT: Hai messo in ordine una biblioteca per scrivere il nome di un computer. Tipico.
 LIBRARIAN: Ordine ripristinato. Shhh.
 : Il registro nero si apre. Le pagine sono vuote, tranne una frase.
@@ -549,7 +549,7 @@ choice
 CAT: Hm.
 : 5.1 Le pagine bianche non si leggono ad alta voce.
 : 6.1 Lo scaffale dei nomi non va mai riordinato in ordine alfabetico.
-: 6.2 IL GATTO NON ESISTE va al centro esatto dello scaffale.
+: 6.2 YOGA PER GATTI INESISTENTI va al centro esatto dello scaffale.
 : 6.3 Come ogni gatto, del resto: si mette sempre in mezzo.
 : 7.1 Gli orologi della biblioteca sono decorativi. Anche quelli che funzionano.
 : 8.1 Le istruzioni vanno lette per intero prima di ogni attività.
@@ -980,7 +980,7 @@ return
 return
 
 @shelf_say_title_3
-: IL GATTO NON ESISTE. Dorso nero.
+: YOGA PER GATTI INESISTENTI. Dorso nero.
 return
 
 @shelf_say_title_4
@@ -1007,7 +1007,7 @@ return
 return
 
 @shelf_say_took_3
-: Sfili IL GATTO NON ESISTE. Con quale lo scambi?
+: Sfili YOGA PER GATTI INESISTENTI. Con quale lo scambi?
 return
 
 @shelf_say_took_4
@@ -1034,7 +1034,7 @@ return
 return
 
 @shelf_say_swap_3
-: Lo scambi con IL GATTO NON ESISTE.
+: Lo scambi con YOGA PER GATTI INESISTENTI.
 return
 
 @shelf_say_swap_4

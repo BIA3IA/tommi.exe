@@ -62,7 +62,7 @@ bool = [
   "station_cards_done", "heard_clock_hint", "ex_station_clock_middle",
   "tmp_card_badge", "tmp_card_quest", "tmp_card_drawing", "tmp_card_rain", "tmp_cards_slip",
   # osservatore: la griglia del mana
-  "observer_mana", "heard_observer_pipes_hint", "ex_observer_pipes", "ex_observer_nairu", "ex_observer_pirate",
+  "observer_mana", "heard_observer_pipes_hint", "ex_observer_pipes", "ex_observer_nayru", "ex_observer_pirate",
   "seen_door_open", "seen_hub_door_bia",
   # aula: PC accesi, sequenza ricostruita e aiuto gia ricevuto
   "aula_sequence_done", "heard_aula_hint",
@@ -86,7 +86,7 @@ bool = [
 counter = ["aula_step", "aula_errors", "library_errors", "clock_errors", "observer_errors", "cat_clues", "cat_pets",
   # orologi della stazione: passi in avanti dalla posizione iniziale (0..11); station_card_slot è di lavoro
   "clock_left", "clock_middle", "clock_right", "station_card_slot",
-  # scaffale dei nomi: shelf_N è il libro al posto N (1..5 = N, A, I, R, U); gli altri sono di lavoro
+  # scaffale dei nomi: shelf_N è il libro al posto N (1..5 = N, A, Y, R, U); gli altri sono di lavoro
   "shelf_1", "shelf_2", "shelf_3", "shelf_4", "shelf_5", "shelf_hand", "shelf_dest", "shelf_tmp", "shelf_tmp2",
   # griglia del mana dell'osservatore: rotazioni orarie dalla partenza (pipe_R_C, riga e colonna)
   "pipe_0_1", "pipe_0_2", "pipe_0_3", "pipe_1_0", "pipe_1_1", "pipe_1_2", "pipe_1_3",

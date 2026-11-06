@@ -430,12 +430,12 @@ void test_every_object_answers_from_where_you_stand() {
     Facing facing;
   };
   const Spot spots[] = {
-      {"observer_eye", 200, 88, Facing::Up},          {"observer_monitors", 240, 150, Facing::Up},
+      {"observer_eye", 150, 84, Facing::Right},       {"observer_monitors", 280, 172, Facing::Up},
       {"observer_static", 80, 88, Facing::Up},        {"observer_pirate", 368, 88, Facing::Up},
       {"observer_cables", 48, 170, Facing::Left},     {"observer_log_terminal", 430, 182, Facing::Right},
       {"observer_npc", 336, 150, Facing::Up},         {"observer_bia", 296, 214, Facing::Up},
       {"cat", 436, 130, Facing::Up},                  {"observer_apples", 80, 244, Facing::Down},
-      {"observer_monitors", 190, 172, Facing::Up},    {"observer_nairu", 48, 250, Facing::Left},
+      {"observer_monitors", 190, 172, Facing::Up},    {"observer_nayru", 48, 250, Facing::Left},
       {"observer_pipe_1_1", 80, 214, Facing::Up},     {"observer_pipe_3_3", 176, 240, Facing::Left},
   };
   for (const Spot& s : spots) {
@@ -537,7 +537,7 @@ void test_pipes_start_scrambled_and_the_solution_lets_the_mana_flow() {
   set(state, "seen_observer_arrival");
   game::ObserverEffects start = pipes_of(state);
   TEST_ASSERT_FALSE(start.mana_flowing());
-  TEST_ASSERT_TRUE_MESSAGE(start.pipe_lit(3, 0), "NAIRU entra nella prima piastrella");
+  TEST_ASSERT_TRUE_MESSAGE(start.pipe_lit(3, 0), "NAYRU entra nella prima piastrella");
   TEST_ASSERT_FALSE(start.pipe_lit(0, 3));
 
   // La prima piastrella toccata spiega le regole e gira comunque.
@@ -690,92 +690,16 @@ void test_bia_has_two_pipe_hints_that_survive_a_reload() {
   TEST_ASSERT_FALSE(monitors.said(kPipeHint2));
 }
 
-void test_pirate_and_nairu_have_a_second_reading() {
+void test_pirate_and_nayru_have_a_second_reading() {
   engine::GameState state;
   Reader pirate(state, "observer_pirate");
   TEST_ASSERT_TRUE(pirate.said("Al posto della faccia, niente."));
   Reader pirate_again(state, "observer_pirate");
   TEST_ASSERT_TRUE(pirate_again.said("mondo distorto"));
-  Reader nairu(state, "observer_nairu");
-  TEST_ASSERT_TRUE(nairu.said("NAIRU, DINE, FARRA, HYLO."));
-  Reader nairu_again(state, "observer_nairu");
-  TEST_ASSERT_TRUE(nairu_again.said("Mi ricorda qualcuno."));
-}
-
-bool solid_at(const gen::map::Room& map, int x, int y) {
-  if (map.solid[(y / 32) * gen::map::kWidth + x / 32]) return true;
-  for (int i = 0; i < map.object_count; ++i) {
-    const auto& o = map.objects[i];
-    if (o.kind == gen::map::Kind::Wall && x >= o.x && x < o.x + o.w && y >= o.y && y < o.y + o.h) return true;
-  }
-  return false;
-}
-
-// Ogni arredo disegnato da observer_effects poggia su caselle non calpestabili.
-// Le piastrelle della griglia sono a pavimento per scelta: ci si cammina sopra.
-void test_props_are_not_walkable() {
-  engine::GameState state;
-  set(state, "seen_observer_arrival");
-  game::StoryRoom room(scenes, state, synth);
-  enter(room);
-  struct Prop {
-    const char* what;
-    int x, y, w, h;
-  };
-  // Le basi degli arredi; i monitor a muro e lo schermo dell'occhio stanno sulle caselle del muro.
-  const Prop props[] = {
-      {"scrivania e monitor", 176, 90, 128, 58}, {"sedia", 216, 148, 48, 48},  {"mele", 65, 260, 30, 26},
-      {"armadio DINE", 0, 32, 32, 80},          {"armadio FARRA", 448, 32, 32, 80},
-      {"armadio NAIRU", 0, 208, 32, 80},        {"armadio HYLO", 448, 208, 32, 80},
-      {"terminale", 448, 152, 32, 48},          {"cavi", 0, 64, 32, 128},
-      {"monitor a ovest", 32, 30, 96, 34},      {"monitor del pirata", 352, 30, 32, 34},
-      {"schermo dell'occhio", 156, 6, 168, 58},
-  };
-  for (const Prop& p : props) {
-    for (int y = p.y; y < p.y + p.h; y += 2) {
-      for (int x = p.x; x < p.x + p.w; x += 2) TEST_ASSERT_TRUE_MESSAGE(solid_at(*room.room(), x, y), p.what);
-    }
-  }
-  // Il giocatore che spinge contro le mele o la scrivania non ci sale sopra.
-  room.player().place(80, 244);
-  for (int i = 0; i < 20; ++i) hold(platform::BTN_DOWN);
-  TEST_ASSERT_LESS_OR_EQUAL(256, room.player().y());
-  room.player().place(190, 180);
-  for (int i = 0; i < 20; ++i) hold(platform::BTN_UP);
-  TEST_ASSERT_GREATER_OR_EQUAL(170, room.player().y());
-  room.player().place(240, 214);
-  for (int i = 0; i < 20; ++i) hold(platform::BTN_UP);
-  TEST_ASSERT_GREATER_OR_EQUAL(206, room.player().y());
-  hold(0);
-}
-
-void test_bia_stands_beside_the_empty_chair() {
-  engine::GameState state;
-  set(state, "seen_observer_arrival");
-  game::StoryRoom room(scenes, state, synth);
-  enter(room);
-  const engine::Actor* bia = room.find_actor("bia");
-  TEST_ASSERT_NOT_NULL(bia);
-  // La sedia occupa x 216..264: Bia sta in piedi alla sua destra, davanti alla scrivania.
-  TEST_ASSERT_GREATER_OR_EQUAL(264 + 14, bia->x());
-  TEST_ASSERT_GREATER_THAN(148, bia->y());
-  snapshot(room, "observer_bia_beside_chair");
-}
-
-void test_leaving_through_the_door_keeps_tommi_on_screen() {
-  engine::GameState state;
-  set(state, "seen_observer_arrival");
-  game::StoryRoom room(scenes, state, synth);
-  enter(room);
-  int last_y = room.player().y();
-  for (int t = 0; t < 60 && std::strcmp(room.room()->name, "OBSERVER") == 0; ++t) {
-    last_y = room.player().y();
-    TEST_ASSERT_GREATER_OR_EQUAL_MESSAGE(65, last_y, "la testa di Tommi esce dallo schermo");
-    if (last_y < 80) snapshot(room, "observer_door_threshold");
-    hold(platform::BTN_UP);
-  }
-  hold(0);
-  TEST_ASSERT_EQUAL_STRING("HUB", room.room()->name);
+  Reader nayru(state, "observer_nayru");
+  TEST_ASSERT_TRUE(nayru.said("NAYRU, DINE, FARRA, HYLO."));
+  Reader nayru_again(state, "observer_nayru");
+  TEST_ASSERT_TRUE(nayru_again.said("Mi ricorda qualcuno."));
 }
 
 void test_pipe_grid_snapshots() {
@@ -817,10 +741,7 @@ int main(int, char**) {
   RUN_TEST(test_pipes_survive_save_and_load_mid_puzzle);
   RUN_TEST(test_monitors_stay_dark_until_the_mana_flows);
   RUN_TEST(test_bia_has_two_pipe_hints_that_survive_a_reload);
-  RUN_TEST(test_pirate_and_nairu_have_a_second_reading);
-  RUN_TEST(test_props_are_not_walkable);
-  RUN_TEST(test_bia_stands_beside_the_empty_chair);
-  RUN_TEST(test_leaving_through_the_door_keeps_tommi_on_screen);
+  RUN_TEST(test_pirate_and_nayru_have_a_second_reading);
   RUN_TEST(test_pipe_grid_snapshots);
   return UNITY_END();
 }

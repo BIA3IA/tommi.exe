@@ -1,6 +1,7 @@
 #include <unity.h>
 
 #include "../support/story_harness.h"
+#include "game/music_tracks.h"
 
 using namespace harness;
 
@@ -37,6 +38,21 @@ void test_room_music_starts_and_finale_stops_it() {
   tick();
   w.audio.fill(samples, sizeof(samples));
   TEST_ASSERT_FALSE(audible(samples + 1024, 1024));
+}
+
+void test_each_room_plays_its_own_theme() {
+  const char* rooms[][3] = {{"HUB", "start", "calm"},           {"LIBRARY", "from_hub", "library"},
+                            {"STATION", "from_hub", "station"}, {"AULA", "from_hub", "aula"},
+                            {"OBSERVER", "from_hub", "observer"}};
+  for (const auto& room : rooms) {
+    World w(room[0], room[1]);
+    engine::Synth reference;
+    TEST_ASSERT_TRUE(reference.play_music(game::find_music(room[2])));
+    uint8_t samples[2048], expected[2048];
+    w.audio.fill(samples, sizeof(samples));
+    reference.fill(expected, sizeof(expected));
+    TEST_ASSERT_EQUAL_UINT8_ARRAY_MESSAGE(expected, samples, sizeof(samples), room[0]);
+  }
 }
 
 void test_bia_lights_purple_and_the_led_clears_after_dialogue() {
@@ -85,6 +101,7 @@ void test_reveal_stays_red_through_bias_lines_then_releases_the_override() {
 int main(int, char**) {
   UNITY_BEGIN();
   RUN_TEST(test_room_music_starts_and_finale_stops_it);
+  RUN_TEST(test_each_room_plays_its_own_theme);
   RUN_TEST(test_bia_lights_purple_and_the_led_clears_after_dialogue);
   RUN_TEST(test_reveal_stays_red_through_bias_lines_then_releases_the_override);
   return UNITY_END();

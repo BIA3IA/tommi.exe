@@ -11,6 +11,8 @@ constexpr int kScale = DialogBox::kTextScale;
 constexpr int kBorder = 4;
 constexpr int kHeart = 0x2661;  // ♡
 constexpr uint16_t kHeartColor = 0xF800;
+constexpr int kTextX = 48;
+constexpr int kColumnWidth = DialogBox::kWidth / 2 - kTextX - kBorder;
 
 }  // namespace
 
@@ -20,12 +22,15 @@ void ChoiceMenu::open(const char* const* texts, int count, bool on_top) {
   selected_ = 0;
   on_top_ = on_top;
   open_ = count_ > 0;
+  // Un'etichetta tagliata dal bordo non si legge: meglio impilarle.
+  horizontal_ = count_ == 2;
+  for (int i = 0; i < count_ && horizontal_; ++i) horizontal_ = Font::text_width(texts_[i]) * kScale <= kColumnWidth;
 }
 
 void ChoiceMenu::update(const Input& input) {
   if (!open_) return;
-  const auto back = horizontal() ? platform::BTN_LEFT : platform::BTN_UP;
-  const auto next = horizontal() ? platform::BTN_RIGHT : platform::BTN_DOWN;
+  const auto back = horizontal_ ? platform::BTN_LEFT : platform::BTN_UP;
+  const auto next = horizontal_ ? platform::BTN_RIGHT : platform::BTN_DOWN;
   if (input.pressed(back) && selected_ > 0) --selected_;
   if (input.pressed(next) && selected_ < count_ - 1) ++selected_;
   if (input.pressed(platform::BTN_A)) open_ = false;
@@ -47,12 +52,12 @@ void ChoiceMenu::draw(Canvas& canvas) const {
   for (int i = 0; i < count_; ++i) {
     int tx;
     int ty;
-    if (horizontal()) {
-      tx = x + 48 + i * (w / 2);
+    if (horizontal_) {
+      tx = x + kTextX + i * (w / 2);
       ty = y + (h - line) / 2;
     } else {
       // Centrate in verticale: con meno opzioni il blocco scende di mezza riga per ognuna in meno.
-      tx = x + 48;
+      tx = x + kTextX;
       ty = y + 8 + ((kMaxOptions - count_) / 2.0f + i) * (line + 2);
     }
     if (i == selected_) Font::draw_glyph(canvas, tx - heart_w, ty, kHeart, kHeartColor, kScale);

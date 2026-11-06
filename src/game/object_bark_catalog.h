@@ -29,7 +29,7 @@ inline constexpr ObjectBarkGroup kObjectBarkGroups[] = {
     {"observer_static", "ex_observer_static", "repeat_observer_static", 4},
     {"observer_cables", "ex_observer_cables", "repeat_observer_cables", 4},
     {"observer_apples", "ex_observer_apples", "repeat_observer_apples", 4},
-    {"observer_nairu", "ex_observer_nairu", "repeat_observer_nairu", 4},
+    {"observer_nayru", "ex_observer_nayru", "repeat_observer_nayru", 4},
     {"observer_pirate", "ex_observer_pirate", "repeat_observer_pirate", 4},
 };
 inline constexpr std::size_t kObjectBarkGroupCount = sizeof(kObjectBarkGroups) / sizeof(kObjectBarkGroups[0]);

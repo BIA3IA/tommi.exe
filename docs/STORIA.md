@@ -835,7 +835,7 @@ dorsi colorati con l'iniziale; prima di aprirsi dice solo «IN RIORDINO».
 |---|---|
 | `NIENTE DA DICHIARARE` | blu, sottilissimo |
 | `ALMANACCO DEI RITARDI` | rosso. «È arrivato tardi anche qui.» |
-| `IL GATTO NON ESISTE` | nero |
+| `YOGA PER GATTI INESISTENTI` | nero |
 | `RESTITUIRE ENTRO MAI` | verde. «Mai restituito, infatti.» |
 | `UNA VITA TRANQUILLA` | giallo. La biografia di Ermenegildo |
 
@@ -856,13 +856,13 @@ dorsi colorati con l'iniziale; prima di aprirsi dice solo «IN RIORDINO».
     all'altro capo dello scaffale.»
   - **ISTRUZIONI_BIBLIOTECA.txt** (`library_instructions`, leggio nuovo a sinistra): 41 pagine.
     `LEGGI TUTTO` / `SALTA ALLA FINE` / `LASCIA STARE`. Diciotto righe noiose; a metà, la 6.2:
-    «IL GATTO NON ESISTE va al centro esatto dello scaffale.» (e la 6.3: «Come ogni gatto, del
+    «YOGA PER GATTI INESISTENTI va al centro esatto dello scaffale.» (e la 6.3: «Come ogni gatto, del
     resto: si mette sempre in mezzo.»). Chi salta legge solo la fine, e il gatto: «Gabri l'avrebbe
     letto. / Tutto. Con l'evidenziatore.» Chi legge tutto: «Gabri sarebbe fiero. Io sono solo
     stanco.» (il file che al GDG AI Hack leggeva solo Gabri).
   - Testimone C, il Bibliotecario, non dà indizi: «Lo scaffale l'ho riordinato io. In ordine
     alfabetico. Non me ne pento.»
-- **Soluzione unica:** `NIENTE · ALMANACCO · IL GATTO · RESTITUIRE · UNA VITA`, iniziali **NAIRU**,
+- **Soluzione unica:** `NIENTE · ALMANACCO · YOGA · RESTITUIRE · UNA VITA`, iniziali **NAYRU**,
   il server di Tommi. Il gatto è terzo; Restituire è quarto o quinto; la Vita tranquilla sta a un
   capo, ma non al primo perché Niente le sta a sinistra: quindi quinta, e Restituire quarto. Restano
   i posti 1 e 2, e l'Almanacco non può essere primo. Nessun indizio basta da solo: togliendone uno
@@ -874,8 +874,8 @@ dorsi colorati con l'iniziale; prima di aprirsi dice solo «IN RIORDINO».
 - **Successo:**
   ```text
   : L'ultimo libro scivola al suo posto. Clic.
-  : Sui dorsi, da sinistra: N, A, I, R, U.
-  CAT: NAIRU. Come il tuo server.
+  : Sui dorsi, da sinistra: N, A, Y, R, U.
+  CAT: NAYRU. Come il tuo server.
   CAT: Hai messo in ordine una biblioteca per scrivere il nome di un computer. Tipico.
   LIBRARIAN: Ordine ripristinato. Shhh.
   : Il registro nero si apre. Le pagine sono vuote, tranne una frase.
@@ -884,7 +884,7 @@ dorsi colorati con l'iniziale; prima di aprirsi dice solo «IN RIORDINO».
   scaffale da allora dice solo: «Il tuo server, in biblioteca. Ever so slightly inquietante.»
 
 **Stato nuovo:** flag `library_shelf_open`, `heard_shelf_hint`; contatori `shelf_1`…`shelf_5` (il
-libro a ogni posto, 1–5 = N, A, I, R, U), `shelf_hand` (il posto sfilato, la stanza lo disegna
+libro a ogni posto, 1–5 = N, A, Y, R, U), `shelf_hand` (il posto sfilato, la stanza lo disegna
 alzato) e quelli di lavoro `shelf_dest`, `shelf_tmp`, `shelf_tmp2`. I salvataggi vecchi con
 `memory_1` aprono lo scaffale già in ordine.
 

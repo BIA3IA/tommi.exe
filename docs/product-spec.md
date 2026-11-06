@@ -114,7 +114,7 @@ Ispirazione: i box di dialogo di Undertale e Deltarune. È solo un riferimento d
   - battute casuali con un tempo minimo tra l'una e l'altra;
   - quando nessuno lo usa, il gatto si addormenta e la retroilluminazione si abbassa.
 - **FR-12 Pausa** (MENU durante la storia): `CONTINUA / OGGETTI / AUDIO SÌ-NO`. `OGGETTI` mostra il disegno dopo che è stato raccolto.
-- **FR-13 Audio**: una voce di testo per ogni personaggio (vedi "Stile dei dialoghi"); suoni per selezione, conferma, errore, bacino e porta; 3 musiche in loop (stanze calme, biblioteca e stazione, Observer); un silenzio voluto nel finale. L'opzione sonoro acceso/spento viene salvata.
+- **FR-13 Audio**: una voce di testo per ogni personaggio (vedi "Stile dei dialoghi"); suoni per selezione, conferma, errore, bacino e porta; 5 musiche in loop, una per stanza (HUB, Biblioteca, Stazione, aula, Osservatore); un silenzio voluto nel finale. L'opzione sonoro acceso/spento viene salvata.
 - **FR-14 LED**: viola durante le battute di Bia, rosso per tutta la rivelazione dell’Osservatore anche quando parla Bia, spento negli altri dialoghi e al termine della scena. Il simulatore lo mostra con un piccolo indicatore.
 - **FR-15 Strumenti di sviluppo** (solo nel simulatore): avvio diretto da una stanza o un'etichetta dello script, impostazione di flag, partita da zero. Nel firmware non sono inclusi.
 

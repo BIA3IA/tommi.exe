@@ -409,8 +409,9 @@ void StoryRoom::on_room_entered(const char* room, const char* spawn) {
   }
   led(0, 0, 0);
   if (std::strcmp(room, "HUB") == 0) music("calm");
-  else if (std::strcmp(room, "LIBRARY") == 0 || std::strcmp(room, "STATION") == 0 ||
-           std::strcmp(room, "AULA") == 0) music("memory");
+  else if (std::strcmp(room, "LIBRARY") == 0) music("library");
+  else if (std::strcmp(room, "STATION") == 0) music("station");
+  else if (std::strcmp(room, "AULA") == 0) music("aula");
   else if (std::strcmp(room, "OBSERVER") == 0) music("observer");
   else music(nullptr);
   // Il buio (prologo, finale) non è un posto da cui ripartire: si tiene l'ultima stanza vera.

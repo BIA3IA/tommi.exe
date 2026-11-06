@@ -14,11 +14,11 @@ Gli oggetti coperti sono:
 - HUB: ciotola, tacche, cuscino, finestra e pianta.
 - Biblioteca: scaffali dei nomi decorativi.
 - Stazione: terminale meteo, cartelli, panchina, pozzanghera, oggetti smarriti e distributore.
-- Osservatore: occhio, monitor con disturbi, cavi, mele, NAIRU e monitor del pirata.
+- Osservatore: occhio, monitor con disturbi, cavi, mele, NAYRU e monitor del pirata.
 
 Le letture dell'occhio distinguono lo stato aperto da quello già chiuso. La panchina e il
 terminale meteo distinguono prima e dopo la cessazione della pioggia. Tutte le varianti di
-NAIRU ricordano che il canale di mana parte da lui. I cartelli mantengono i nomi delle città
+NAYRU ricordano che il canale di mana parte da lui. I cartelli mantengono i nomi delle città
 o il gattino di ZÜRICH. Dopo `memory_3`, le tacche ricordano che il gatto ha smesso di aggiungerle:
 le varianti conservano il ricordo, con commenti diversi.
 

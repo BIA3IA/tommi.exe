@@ -139,7 +139,7 @@ engine::GameState shelf_open() {
 }
 
 const std::vector<int> kAlphabetical = {2, 3, 1, 4, 5};
-const std::vector<int> kNairu = {1, 2, 3, 4, 5};
+const std::vector<int> kNayru = {1, 2, 3, 4, 5};
 
 }  // namespace
 
@@ -281,7 +281,7 @@ void test_reading_the_spines_lists_the_books_from_left_to_right() {
   engine::GameState state = shelf_open();
   Reader read(state, "library_name_shelf", {kRead, kClose});
   TEST_ASSERT_EQUAL_STRING("SCAMBIA DUE LIBRI|LEGGI I DORSI|CHIUDI", read.menus[0].c_str());
-  const char* expected[] = {"ALMANACCO DEI RITARDI", "IL GATTO NON ESISTE", "NIENTE DA DICHIARARE",
+  const char* expected[] = {"ALMANACCO DEI RITARDI", "YOGA PER GATTI INESISTENTI", "NIENTE DA DICHIARARE",
                             "RESTITUIRE ENTRO MAI", "UNA VITA TRANQUILLA"};
   TEST_ASSERT_EQUAL(6, read.lines.size());
   for (int i = 0; i < 5; ++i) TEST_ASSERT_TRUE_MESSAGE(read.lines[i + 1].find(expected[i]) == 0, expected[i]);
@@ -315,10 +315,10 @@ void test_swaps_move_books_and_a_wrong_order_does_not_solve() {
   Reader almost(state, "library_name_shelf", answers);
   TEST_ASSERT_TRUE(std::vector<int>({1, 2, 5, 4, 3}) == order(state));
   TEST_ASSERT_EQUAL(0, flag(state, "memory_1"));
-  TEST_ASSERT_FALSE(almost.said("NAIRU"));
+  TEST_ASSERT_FALSE(almost.said("NAYRU"));
 }
 
-void test_the_right_order_spells_nairu_and_opens_the_ledger() {
+void test_the_right_order_spells_nayru_and_opens_the_ledger() {
   engine::GameState state = shelf_open();
   game::StoryRoom room(scenes, state, synth);
   enter(room);
@@ -329,13 +329,13 @@ void test_the_right_order_spells_nairu_and_opens_the_ledger() {
   swap(answers, 2, 3);
   room.run("library_name_shelf");
   TEST_ASSERT_GREATER_OR_EQUAL(0, play(room, answers.data(), static_cast<int>(answers.size())));
-  TEST_ASSERT_TRUE(kNairu == order(state));
+  TEST_ASSERT_TRUE(kNayru == order(state));
   TEST_ASSERT_EQUAL(1, flag(state, "memory_1"));
   snapshot(room, "library_shelf_after");
 
   engine::GameState fresh = shelf_open();
   Reader solve(fresh, "library_name_shelf", answers);
-  TEST_ASSERT_TRUE(solve.said("NAIRU. Come il tuo server."));
+  TEST_ASSERT_TRUE(solve.said("NAYRU. Come il tuo server."));
   TEST_ASSERT_TRUE(solve.said("Certe cose ricevono un nome solo dopo essere state trovate."));
   TEST_ASSERT_TRUE(solve.said("FRAMMENTO DI MEMORIA: NOME"));
   TEST_ASSERT_TRUE(Reader(fresh, "library_black_ledger").said("Un nome non basta"));
@@ -343,7 +343,7 @@ void test_the_right_order_spells_nairu_and_opens_the_ledger() {
   // Risolto, lo scaffale non si tocca più.
   Reader done(fresh, "library_name_shelf");
   TEST_ASSERT_EQUAL(0, done.menus.size());
-  TEST_ASSERT_TRUE(done.said("N, A, I, R, U."));
+  TEST_ASSERT_TRUE(done.said("N, A, Y, R, U."));
   Reader after(fresh, "library_librarian", {0, 2});
   TEST_ASSERT_TRUE(after.said("Ha trovato la contraddizione."));
 }
@@ -410,9 +410,9 @@ void test_every_clue_answers_once_the_shelf_is_open() {
       {"library_witness_a", {}, "Il dorso rosso non era né il primo né l'ultimo."},
       {"library_witness_b", {}, "NIENTE DA DICHIARARE stava a sinistra di UNA VITA TRANQUILLA."},
       {"library_witness_c", {}, "In ordine alfabetico."},
-      {"library_return_slot", {}, "va rimesso a destra di IL GATTO NON ESISTE."},
+      {"library_return_slot", {}, "va rimesso a destra di YOGA PER GATTI INESISTENTI."},
       {"library_bookend", {}, "UNA VITA TRANQUILLA si appoggia a un fermalibri."},
-      {"library_instructions", {0}, "IL GATTO NON ESISTE va al centro esatto dello scaffale."},
+      {"library_instructions", {0}, "YOGA PER GATTI INESISTENTI va al centro esatto dello scaffale."},
   };
   for (const Clue& c : clues) {
     engine::GameState closed;
@@ -620,7 +620,7 @@ int main(int, char**) {
   RUN_TEST(test_shelf_stays_shut_until_the_liar_is_found);
   RUN_TEST(test_reading_the_spines_lists_the_books_from_left_to_right);
   RUN_TEST(test_swaps_move_books_and_a_wrong_order_does_not_solve);
-  RUN_TEST(test_the_right_order_spells_nairu_and_opens_the_ledger);
+  RUN_TEST(test_the_right_order_spells_nayru_and_opens_the_ledger);
   RUN_TEST(test_shelf_order_survives_saving_halfway);
   RUN_TEST(test_bia_shelf_hint_has_two_levels_and_remembers);
   RUN_TEST(test_every_clue_answers_once_the_shelf_is_open);

@@ -35,7 +35,7 @@ dopo la Stazione. L'Osservatore si sblocca dopo l'aula.
 - L'enigma del "chi mente" resta, ma diventa solo il primo passo: apre lo scaffale.
 - Cinque libri su uno scaffale, in ordine sbagliato. Si prende un libro e lo si scambia con un altro.
 - L'ordine giusto si deduce da indizi sparsi nella stanza: frasi dei testimoni, schede del
-  catalogo, il foglietto nella fessura dei resi. Le iniziali dei titoli in ordine formano **NAIRU**,
+  catalogo, il foglietto nella fessura dei resi. Le iniziali dei titoli in ordine formano **NAYRU**,
   il nome del server di Tommi.
 - Gag del GDG AI Hack: nella stanza c'è un **file di istruzioni lungo**, che nessuno ha voglia di
   leggere. Contiene davvero l'indizio decisivo. Il gatto: «Gabri l'avrebbe letto.»
@@ -62,7 +62,7 @@ dopo la Stazione. L'Osservatore si sblocca dopo l'aula.
 
 ### Osservatore: il mana wireless (ruotare)
 - Prima dell'enigma attuale, una griglia di tubi o cavi da ruotare uno per uno per collegare il
-  server NAIRU all'occhio. È l'automazione di Minecraft: «Anche il mana, wireless. Ovviamente.»
+  server NAYRU all'occhio. È l'automazione di Minecraft: «Anche il mana, wireless. Ovviamente.»
 - L'enigma logico attuale resta come secondo passo.
 - Un monitor mostra un capitano pirata senza volto (Gaster pirata), che parla per simboli.
 
@@ -84,7 +84,7 @@ Gli altri Pokémon della creazione restano allusioni: tempo nella Stazione, spaz
 - **Luci di Natale volumetriche:** nell'HUB, sull'albero (decorazione e battuta).
 - **Halloween:** seconda lettura dello specchio dopo una memoria: il riflesso di Tommi con il trucco
   da scheletro che gli ha disegnato Bia.
-- **Server di Zelda:** gli armadi dell'Osservatore hanno nomi stile Zelda; uno è NAIRU.
+- **Server di Zelda:** gli armadi dell'Osservatore hanno nomi stile Zelda; uno è NAYRU.
 
 ## Lavoro tecnico necessario
 1. **Bia che segue e si muove:** un secondo personaggio che segue Tommi, con cui si può parlare

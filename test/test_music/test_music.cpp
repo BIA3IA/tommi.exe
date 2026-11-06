@@ -2,6 +2,9 @@
 
 #include <algorithm>
 #include <array>
+#include <cstdio>
+#include <cstdlib>
+#include <vector>
 
 #include "engine/synth.h"
 #include "game/music_tracks.h"
@@ -112,7 +115,7 @@ void test_rest_notes_stop_only_the_melody() {
 }
 
 void test_generated_music_registry_and_invalid_scores() {
-  for (const char* name : {"calm", "memory", "observer"}) {
+  for (const char* name : {"calm", "library", "station", "aula", "observer"}) {
     const auto* track = game::find_music(name);
     TEST_ASSERT_NOT_NULL(track);
     Synth synth;
@@ -131,6 +134,33 @@ void test_generated_music_registry_and_invalid_scores() {
   TEST_ASSERT_FALSE(synth.play_music(&empty));
 }
 
+// Con TOMMI_FRAMES=<cartella> scrive un WAV per brano: due giri, per sentire anche la ripresa del loop.
+void test_dump_music_samples() {
+  const char* dir = std::getenv("TOMMI_FRAMES");
+  if (!dir) TEST_IGNORE_MESSAGE("TOMMI_FRAMES non impostata");
+  for (std::size_t t = 0; t < gen::audio::kMusicCount; ++t) {
+    const Music& track = *gen::audio::kMusic[t].music;
+    uint32_t loop_ms = 0;
+    for (std::size_t i = 0; i < track.count; ++i) loop_ms += track.notes[i].duration_ms;
+    std::vector<uint8_t> audio(static_cast<std::size_t>(loop_ms) * 2 * Synth::kSampleRate / 1000);
+    Synth synth;
+    TEST_ASSERT_TRUE(synth.play_music(&track));
+    synth.fill(audio.data(), audio.size());
+    char path[256];
+    std::snprintf(path, sizeof(path), "%s/musica_%s.wav", dir, gen::audio::kMusic[t].name);
+    FILE* f = std::fopen(path, "wb");
+    if (!f) continue;
+    const uint32_t rate = Synth::kSampleRate, data = audio.size(), riff = 36 + data, fmt_size = 16;
+    const uint16_t pcm = 1, channels = 1, block = 1, bits = 8;
+    std::fwrite("RIFF", 1, 4, f); std::fwrite(&riff, 4, 1, f); std::fwrite("WAVEfmt ", 1, 8, f);
+    std::fwrite(&fmt_size, 4, 1, f); std::fwrite(&pcm, 2, 1, f); std::fwrite(&channels, 2, 1, f);
+    std::fwrite(&rate, 4, 1, f); std::fwrite(&rate, 4, 1, f); std::fwrite(&block, 2, 1, f);
+    std::fwrite(&bits, 2, 1, f); std::fwrite("data", 1, 4, f); std::fwrite(&data, 4, 1, f);
+    std::fwrite(audio.data(), 1, audio.size(), f);
+    std::fclose(f);
+  }
+}
+
 int main(int, char**) {
   UNITY_BEGIN();
   RUN_TEST(test_music_loops_at_note_boundaries);
@@ -140,5 +170,6 @@ int main(int, char**) {
   RUN_TEST(test_triangle_effect_temporarily_ducks_music_without_restarting_it);
   RUN_TEST(test_rest_notes_stop_only_the_melody);
   RUN_TEST(test_generated_music_registry_and_invalid_scores);
+  RUN_TEST(test_dump_music_samples);
   return UNITY_END();
 }

@@ -257,7 +257,7 @@ notes = [[262, 480], [330, 240], [0, 240]]
 
 Ogni coppia indica frequenza in Hz e durata in millisecondi. Frequenza `0` significa pausa; le note usano 20–5000 Hz, durate 1–5000 ms, volume 0–127 e da 1 a 256 note. `tools/audio.py` genera le sequenze e la ricerca per nome; `storyc.py` verifica l'esistenza del brano usato da `music`.
 
-`calm` accompagna l'HUB, `memory` Biblioteca e Stazione, `observer` l'Osservatore. Il finale e il companion restano in silenzio salvo voci ed effetti. Una richiesta dello stesso brano non lo fa ripartire. Cambio e arresto usano una breve dissolvenza di circa 10 ms. L'audio disattivato mantiene il tempo musicale.
+Ogni stanza ha il suo brano: `calm` l'HUB, `library` la Biblioteca, `station` la Stazione, `aula` l'aula, `observer` l'Osservatore. Il finale e il companion restano in silenzio salvo voci ed effetti. Una richiesta dello stesso brano non lo fa ripartire. Cambio e arresto usano una breve dissolvenza di circa 10 ms. L'audio disattivato mantiene il tempo musicale.
 
 Il mixer resta a quattro voci: la musica occupa il canale triangolare quando non è usato da un effetto; un effetto triangolare ha precedenza, mentre il tempo del brano continua. La notazione multicanale con tempo e battute resta un'eventuale estensione futura.
 

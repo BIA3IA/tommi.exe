@@ -1,9 +1,12 @@
 # tools/import_pixellab.py art_src/pixellab/cat.zip cat --scale 3
-frame = [35, 40]
-anchor = [18, 40]
+frame = [35, 41]
+anchor = [18, 41]
 directions = ["down", "right", "up", "left"]
 frame_ms = 100
 
 [animations]
 idle = [0]
 idle_down = [1, 2, 3, 4, 5, 6, 7, 8]
+idle_right = [1, 2, 3, 4, 5, 6, 7, 8]
+idle_up = [1, 2, 3, 4, 5, 6, 7, 8]
+idle_left = [1, 2, 3, 4, 5, 6, 7, 8]

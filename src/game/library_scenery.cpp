@@ -45,7 +45,7 @@ struct Spine {
   const char* letter;
 };
 constexpr Spine kSpines[5] = {
-    {0x3AD5, kPaper, "N"}, {0xA945, kPaper, "A"}, {0x20E4, kPaper, "I"}, {0x33C8, kPaper, "R"}, {0xD547, kInk, "U"},
+    {0x3AD5, kPaper, "N"}, {0xA945, kPaper, "A"}, {0x20E4, kPaper, "Y"}, {0x33C8, kPaper, "R"}, {0xD547, kInk, "U"},
 };
 
 // I cinque libri coprono il ripiano alto del secondo scaffale (quello basso è dietro il Bibliotecario);

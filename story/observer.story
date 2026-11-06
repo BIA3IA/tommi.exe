@@ -406,7 +406,7 @@ end
 if ex_observer_pipes -> observer_pipes_intro_done
 set ex_observer_pipes
 : Le piastrelle del pavimento girano. Sotto ognuna corre un canale.
-CAT: Il mana parte da NAIRU, laggiù in basso, e deve arrivare all'occhio.
+CAT: Il mana parte da NAYRU, laggiù in basso, e deve arrivare all'occhio.
 CAT: Senza perdite. Ogni tubo aperto deve finire in un altro tubo.
 BIA: Nel tuo Minecraft il mana va wireless.
 CAT: Anche il mana, wireless. Ovviamente.
@@ -579,7 +579,7 @@ if pipe_3_3 != 3 -> observer_done
 set observer_mana
 checkpoint
 wait 600
-: Il mana corre da NAIRU, piastrella dopo piastrella, fino all'occhio.
+: Il mana corre da NAYRU, piastrella dopo piastrella, fino all'occhio.
 : Sulla scrivania, i tre monitor si accendono.
 OBSERVER: ALIMENTAZIONE: STABILE.
 CAT: Zero perdite. Ha automatizzato pure questo.
@@ -602,17 +602,17 @@ BIA: Quella T non guarda l'occhio: tiene i rami in alto, a destra e a sinistra.
 BIA: E la T in alto a destra butta un ramo giù, nell'altro tappo. I guess.
 return
 
-@observer_nairu
-if ex_observer_nairu -> observer_nairu_again
-set ex_observer_nairu
-: Quattro armadi server. Targhette: NAIRU, DINE, FARRA, HYLO.
-: Solo NAIRU ronza. Da lui parte un canale di mana.
+@observer_nayru
+if ex_observer_nayru -> observer_nayru_again
+set ex_observer_nayru
+: Quattro armadi server. Targhette: NAYRU, DINE, FARRA, HYLO.
+: Solo NAYRU ronza. Da lui parte un canale di mana.
 CAT: Gli altri tre sono in ferie. Sono dee, si danno delle arie.
 BIA: Nomi alla Zelda. Ovviamente.
 end
 
-@observer_nairu_again
-: NAIRU ronza. Ha l'aria di uno che fa tutto da solo.
+@observer_nayru_again
+: NAYRU ronza. Ha l'aria di uno che fa tutto da solo.
 CAT: Mi ricorda qualcuno.
 end
 

@@ -22,10 +22,12 @@ constexpr uint16_t kPlate = 0x1905;
 constexpr int kRevealTicks = 24;
 constexpr int kCloseTicks = 60;
 constexpr int kFlowTicks = 16;
+// I monitor a muro finiscono sulla linea del muro (y 64): sotto c'è pavimento calpestabile.
+constexpr int kWallMonitorY = 26;
 
 constexpr uint8_t kNorth = 1, kEast = 2, kSouth = 4, kWest = 8;
 constexpr int kPipeCount = ObserverEffects::kPipeRows * ObserverEffects::kPipeCols;
-constexpr int kSource = 12;  // in basso a sinistra, il mana entra da ovest (NAIRU)
+constexpr int kSource = 12;  // in basso a sinistra, il mana entra da ovest (NAYRU)
 constexpr int kSink = 3;     // in alto a destra, esce a est verso l'occhio
 // Partenza mescolata (contatori a zero), riga per riga; 0 è la piastrella bruciata.
 // Unicità della soluzione verificata a forza bruta su tutti i 2^28 stati (vedi STORIA §6).
@@ -65,41 +67,44 @@ void monitor(engine::Canvas& canvas, int x, int y) {
 }
 
 void static_monitor(engine::Canvas& canvas, int x, uint32_t tick, int seed) {
-  monitor(canvas, x, 30);
+  monitor(canvas, x, kWallMonitorY);
   const int phase = static_cast<int>((tick / 8) % 8);
   // Pochi frammenti deboli: il rumore non deve far lampeggiare lo schermo.
   for (int i = 0; i < 5; ++i) {
     const int sx = x + 6 + (seed * 3 + i * 7 + phase * 3) % 14;
-    const int sy = 37 + (seed + i * 5 + phase) % 16;
+    const int sy = kWallMonitorY + 7 + (seed + i * 5 + phase) % 16;
     canvas.fill_rect(sx, sy, 5, 1, i & 1 ? kEdge : kSignal);
   }
 }
 
 void pirate_monitor(engine::Canvas& canvas, uint32_t tick) {
-  monitor(canvas, 352, 30);
-  canvas.fill_rect(357, 35, 22, 21, 0x0000);
+  constexpr int y = kWallMonitorY;
+  monitor(canvas, 352, y);
+  canvas.fill_rect(357, y + 5, 22, 21, 0x0000);
   // Sagoma originale: tricorno, viso vuoto, cappotto. Nessun lineamento, per scelta.
   constexpr uint16_t kHat = 0x8C51, kFace = 0xD69A, kCoat = 0x9124;
-  canvas.fill_rect(362, 37, 12, 3, kHat);
-  canvas.fill_rect(359, 40, 18, 2, kHat);
-  canvas.fill_rect(358, 39, 2, 2, kHat);
-  canvas.fill_rect(376, 39, 2, 2, kHat);
-  canvas.fill_rect(364, 42, 8, 7, kFace);
-  canvas.fill_rect(365, 49, 6, 1, kFace);
-  canvas.fill_rect(361, 51, 14, 5, kCoat);
-  canvas.fill_rect(366, 51, 4, 2, kFace);
+  canvas.fill_rect(362, y + 7, 12, 3, kHat);
+  canvas.fill_rect(359, y + 10, 18, 2, kHat);
+  canvas.fill_rect(358, y + 9, 2, 2, kHat);
+  canvas.fill_rect(376, y + 9, 2, 2, kHat);
+  canvas.fill_rect(364, y + 12, 8, 7, kFace);
+  canvas.fill_rect(365, y + 19, 6, 1, kFace);
+  canvas.fill_rect(361, y + 21, 14, 5, kCoat);
+  canvas.fill_rect(366, y + 21, 4, 2, kFace);
   // Parla per simboli: un segno che compare e sparisce accanto al viso.
   if ((tick / 24) % 2 == 0) {
-    canvas.fill_rect(374, 44, 1, 1, kMana);
-    canvas.fill_rect(376, 44, 1, 1, kMana);
-    canvas.fill_rect(374, 45, 3, 1, kMana);
-    canvas.fill_rect(375, 46, 1, 1, kMana);
+    canvas.fill_rect(374, y + 14, 1, 1, kMana);
+    canvas.fill_rect(376, y + 14, 1, 1, kMana);
+    canvas.fill_rect(374, y + 15, 3, 1, kMana);
+    canvas.fill_rect(375, y + 16, 1, 1, kMana);
   }
 }
 
 void rack_plate(engine::Canvas& canvas, int x, int y, const char* name, bool humming) {
   canvas.fill_rect(x + 1, y + 1, 30, 9, 0x0841);
-  engine::Font::draw_text(canvas, x + 3, y - 1, name, humming ? kMana : kEdge);
+  // Centrato sulla targhetta: con cinque lettere (NAYRU, FARRA) a x + 3 l'ultima colonna usciva dal rack.
+  const int ink = engine::Font::text_width(name) - 1;
+  engine::Font::draw_text(canvas, x + 1 + (30 - ink) / 2, y - 1, name, humming ? kMana : kEdge);
 }
 
 void cable(engine::Canvas& canvas, int x, int y, int length, uint16_t color) {
@@ -127,7 +132,7 @@ void ObserverEffects::set_pipes(const engine::GameState& state) {
     pipes_[i] = rotate(kPipeStart[i], turns);
     lit_[i] = false;
   }
-  // Il mana scorre solo dove due aperture si guardano: da NAIRU in avanti, a macchia.
+  // Il mana scorre solo dove due aperture si guardano: da NAYRU in avanti, a macchia.
   int queue[kPipeCount];
   int head = 0, tail = 0;
   if (pipes_[kSource] & kWest) {
@@ -268,7 +273,7 @@ void ObserverEffects::draw_pipes(engine::Canvas& canvas) const {
     if (stub) canvas.fill_rect(x + 14, y + 14, 4, 4, lit_[i] ? kShine : kChannel);
     if (lit_[i]) canvas.fill_rect(x + 15, y + 15, 2, 2, kShine);
   }
-  // NAIRU spinge sempre il mana nella griglia; verso l'occhio arriva solo a griglia chiusa.
+  // NAYRU spinge sempre il mana nella griglia; verso l'occhio arriva solo a griglia chiusa.
   if (canvas.touches(236, 8)) {
     canvas.fill_rect(26, 236, 8, 8, kChannel);
     canvas.fill_rect(26, 238, 8, 4, kMana);
@@ -325,9 +330,9 @@ void ObserverEffects::draw_background(engine::Canvas& canvas) const {
   canvas.fill_rect(390, 40, 20, 1, kSeam);
 
   if (canvas.touches(6, 78)) {
-    canvas.fill_rect(156, 6, 168, 78, 0x0842);
-    canvas.draw_rect(156, 6, 168, 78, kEdge);
-    canvas.draw_rect(159, 9, 162, 72, kCase);
+    canvas.fill_rect(160, 6, 160, 78, 0x0842);
+    canvas.draw_rect(160, 6, 160, 78, kEdge);
+    canvas.draw_rect(162, 9, 156, 72, kCase);
     canvas.fill_rect(164, 12, 152, 62, 0x0000);
     for (int y = 16; y < 74; y += 4) canvas.fill_rect(166, y, 148, 1, 0x0841);
     draw_eye(canvas);
@@ -389,7 +394,7 @@ void ObserverEffects::draw_background(engine::Canvas& canvas) const {
   engine::draw_image(canvas, gen::img::images_observer_rack, 448, 208);
   rack_plate(canvas, 0, 32, "DINE", false);
   rack_plate(canvas, 448, 32, "FARRA", false);
-  rack_plate(canvas, 0, 208, "NAIRU", true);
+  rack_plate(canvas, 0, 208, "NAYRU", true);
   rack_plate(canvas, 448, 208, "HYLO", false);
   canvas.fill_rect(32, 280, 96, 2, 0x0842);
   canvas.fill_rect(32, 283, 96, 1, kPurple);

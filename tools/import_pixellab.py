@@ -30,7 +30,7 @@ def load_frames(zip_path: Path) -> dict[str, dict[str, list[Image.Image]]]:
         meta_name = next(n for n in archive.namelist() if n.endswith("metadata.json"))
         prefix = meta_name[: -len("metadata.json")]
         frames = json.loads(archive.read(meta_name))["states"][0]["frames"]
-        # PixelLab non è coerente: a volte "Walking", a volte "walking".
+        # PixelLab non è coerente: a volte "Walking", a volte "walking"; l'idle può chiamarsi "idle_breathing".
         animations = {name.lower(): dirs for name, dirs in frames.get("animations", {}).items()}
 
         def read(rel: str) -> Image.Image:
@@ -40,7 +40,7 @@ def load_frames(zip_path: Path) -> dict[str, dict[str, list[Image.Image]]]:
             ours: {
                 "still": [read(frames["rotations"][theirs])],
                 "walk": [read(rel) for rel in animations.get("walking", {}).get(theirs, [])],
-                "idle": [read(rel) for rel in animations.get("idle", {}).get(theirs, [])],
+                "idle": [read(rel) for rel in (animations.get("idle") or animations.get("idle_breathing", {})).get(theirs, [])],
             }
             for ours, theirs in DIRECTIONS
         }

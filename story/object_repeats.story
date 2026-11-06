@@ -396,24 +396,24 @@ end
 CAT: Nessuna ricevuta, nessun reclamo.
 end
 
-@repeat_observer_nairu_1
-: NAIRU ronza. Da lui parte il canale di mana.
+@repeat_observer_nayru_1
+: NAYRU ronza. Da lui parte il canale di mana.
 CAT: Sentito? Quel rumore significa che qualcun altro sta lavorando.
 end
 
-@repeat_observer_nairu_2
-: Il canale di mana parte sempre da NAIRU.
+@repeat_observer_nayru_2
+: Il canale di mana parte sempre da NAYRU.
 CAT: Abbiamo un nome, un ronzio e una responsabilità. Molto più di parecchi uffici.
 end
 
-@repeat_observer_nairu_3
-: NAIRU è acceso. Gli altri armadi restano in silenzio.
-: Da NAIRU parte il canale di mana.
+@repeat_observer_nayru_3
+: NAYRU è acceso. Gli altri armadi restano in silenzio.
+: Da NAYRU parte il canale di mana.
 CAT: È il prezzo di essere affidabili.
 end
 
-@repeat_observer_nairu_4
-: La targhetta dice NAIRU. Il canale di mana comincia qui.
+@repeat_observer_nayru_4
+: La targhetta dice NAYRU. Il canale di mana comincia qui.
 CAT: Sì, hai letto bene. Puoi controllare anche dove va.
 end
 
