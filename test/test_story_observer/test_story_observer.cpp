@@ -101,11 +101,21 @@ void hold(uint8_t buttons) {
   scenes.update(input);
 }
 
-// O-PUZZLE: le tre frasi, poi CHIEDI AIUTO A BIA dopo 2 errori
-constexpr int kRecognized = 0, kTommiIncomplete = 1, kSomeoneIncomplete = 2, kHelp = 3;
-constexpr const char* kPuzzle = "Tommi è stato riconosciuto all'avvio.|L'identità di Tommi è incompleta.|Un'identità è incompleta.";
-constexpr const char* kHint1 = "Ma ha mai detto di CHI è l'identità incompleta?";
-constexpr const char* kHint2 = "Quale frase ci mette il tuo nome lo stesso?";
+// O02, il registro: RICOSTRUISCI, poi un soggetto per monitor; CHIEDI AIUTO A BIA da 2 errori.
+constexpr int kRebuild = 0, kTommi = 0, kBia = 1, kNayru = 2, kCat = 3;
+constexpr const char* kMenu = "RICOSTRUISCI|LASCIA STARE";
+constexpr const char* kMenuHelp = "RICOSTRUISCI|CHIEDI AIUTO A BIA|LASCIA STARE";
+constexpr const char* kNames = "TOMMI|BIA|NAYRU|IL GATTO";
+const std::vector<int> kRight = {kRebuild, kTommi, kNayru, kCat};
+// La trappola dell'arrivo ("UTENTE TOMMI: VERIFICATO. IDENTITÀ: INCOMPLETA."): Tommi anche al monitor 3.
+const std::vector<int> kTrap = {kRebuild, kTommi, kNayru, kTommi};
+constexpr const char* kHint1 = "Le frasi le hai lette. Le parti nere, le hai guardate?";
+constexpr const char* kHint2 = "Ogni quadratino nero è una lettera. Contali, monitor per monitor.";
+
+std::vector<int> with(std::vector<int> answers, const std::vector<int>& more) {
+  answers.insert(answers.end(), more.begin(), more.end());
+  return answers;
+}
 
 }  // namespace
 
@@ -174,34 +184,81 @@ void test_wrong_answers_count_and_help_appears_after_two() {
   set(state, "seen_observer_arrival");
   set(state, "observer_mana");
 
-  Reader first(state, "observer_monitors", {kRecognized});
-  TEST_ASSERT_EQUAL_STRING(kPuzzle, first.menus[0].c_str());
-  TEST_ASSERT_TRUE(first.said("SOGGETTO: [NASCOSTO]."));
-  TEST_ASSERT_TRUE(first.said("Quale affermazione non è mai stata fatta davvero?"));
-  TEST_ASSERT_TRUE(first.said("NON DIMOSTRATO."));
+  Reader first(state, "observer_monitors", kTrap);
+  TEST_ASSERT_EQUAL_STRING(kMenu, first.menus[0].c_str());
+  for (int m = 1; m <= 3; ++m) TEST_ASSERT_EQUAL_STRING(kNames, first.menus[m].c_str());
+  TEST_ASSERT_TRUE(first.said("UTENTE [█████] — VERIFICATO ALL'AVVIO."));
+  TEST_ASSERT_TRUE(first.said("SOGGETTO: []."));
+  TEST_ASSERT_TRUE(first.said("REGISTRO INCOERENTE."));
   TEST_ASSERT_EQUAL(1, counter(state, "observer_errors"));
+  TEST_ASSERT_EQUAL(0, flag(state, "observer_bad_registry"));
 
-  Reader second(state, "observer_monitors", {kSomeoneIncomplete});
-  TEST_ASSERT_EQUAL_STRING(kPuzzle, second.menus[0].c_str());
+  Reader second(state, "observer_monitors", {kRebuild, kBia, kNayru, kCat});
+  TEST_ASSERT_EQUAL_STRING(kMenu, second.menus[0].c_str());
   TEST_ASSERT_EQUAL(2, counter(state, "observer_errors"));
   TEST_ASSERT_EQUAL(0, flag(state, "memory_3"));
 
-  Reader third(state, "observer_monitors", {kHelp, kHelp, kRecognized});
-  TEST_ASSERT_EQUAL_STRING((std::string(kPuzzle) + "|CHIEDI AIUTO A BIA").c_str(), third.menus[0].c_str());
+  const int help = 1;
+  Reader third(state, "observer_monitors", with({help, help}, {kRebuild, kTommi, kTommi, kCat}));
+  TEST_ASSERT_EQUAL_STRING(kMenuHelp, third.menus[0].c_str());
   TEST_ASSERT_TRUE(third.said(kHint1));
   TEST_ASSERT_TRUE(third.said(kHint2));
   TEST_ASSERT_EQUAL(3, counter(state, "observer_errors"));
 
-  Reader fourth(state, "observer_monitors", {kHelp, kSomeoneIncomplete});
+  Reader fourth(state, "observer_monitors", with({help}, kTrap));
   TEST_ASSERT_TRUE(fourth.said(kHint1));
   TEST_ASSERT_FALSE(fourth.said(kHint2));
   TEST_ASSERT_EQUAL(4, counter(state, "observer_errors"));
 
-  // Da 4 errori il primo aiuto è già quello esplicito.
-  Reader fifth(state, "observer_monitors", {kHelp, kRecognized});
+  // Da 4 errori il primo aiuto è già quello sul metodo.
+  Reader fifth(state, "observer_monitors", {help, 2});
   TEST_ASSERT_FALSE(fifth.said(kHint1));
   TEST_ASSERT_TRUE(fifth.said(kHint2));
+  TEST_ASSERT_EQUAL(4, counter(state, "observer_errors"));
   TEST_ASSERT_EQUAL(0, flag(state, "memory_3"));
+}
+
+// 4 × 4 × 4 risposte, una sola giusta; le sbagliate finiscono tutte con le stesse battute.
+void test_only_one_registry_out_of_64_and_no_hint_which_monitor_failed() {
+  std::vector<std::string> wrong_lines;
+  int right = 0;
+  for (int a = 0; a < 4; ++a) {
+    for (int b = 0; b < 4; ++b) {
+      for (int c = 0; c < 4; ++c) {
+        engine::GameState state;
+        set(state, "seen_observer_arrival");
+        set(state, "observer_mana");
+        const bool solves = a == kTommi && b == kNayru && c == kCat;
+        Reader r(state, "observer_monitors", solves ? with({kRebuild, a, b, c}, {1}) : std::vector<int>{kRebuild, a, b, c});
+        TEST_ASSERT_EQUAL(solves, flag(state, "memory_3"));
+        if (solves) {
+          ++right;
+          continue;
+        }
+        TEST_ASSERT_EQUAL(1, counter(state, "observer_errors"));
+        if (wrong_lines.empty()) wrong_lines = r.lines;
+        TEST_ASSERT_EQUAL(wrong_lines.size(), r.lines.size());
+        for (std::size_t i = 0; i < r.lines.size(); ++i) TEST_ASSERT_EQUAL_STRING(wrong_lines[i].c_str(), r.lines[i].c_str());
+      }
+    }
+  }
+  TEST_ASSERT_EQUAL(1, right);
+}
+
+void test_registry_hints_point_to_the_method_never_to_a_name() {
+  engine::GameState state;
+  set(state, "seen_observer_arrival");
+  set(state, "observer_mana");
+  set(state, "bia_met_observer");
+  const int help = 0, bye = 2;
+  Reader hints(state, "observer_bia", {help, help, bye});
+  TEST_ASSERT_TRUE(hints.said(kHint1));
+  TEST_ASSERT_TRUE(hints.said(kHint2));
+  for (const auto& line : hints.lines) {
+    for (const char* answer : {"TOMMI", "Tommi", "NAYRU", "GATTO", "gatto", "SENZA NOME"}) {
+      TEST_ASSERT_TRUE_MESSAGE(line.find(answer) == std::string::npos, line.c_str());
+    }
+  }
 }
 
 void test_bia_help_follows_the_errors() {
@@ -238,9 +295,9 @@ void test_right_answer_reveals_the_subject_and_gives_the_fragment() {
   game::StoryRoom room(scenes, state, synth);
   enter(room);
 
-  const int answers[] = {kTommiIncomplete, 0};
+  const std::vector<int> answers = with(kRight, {0});
   room.run("observer_monitors");
-  TEST_ASSERT_GREATER_OR_EQUAL(0, play(room, answers, 2, "observer_puzzle"));
+  TEST_ASSERT_GREATER_OR_EQUAL(0, play(room, answers.data(), static_cast<int>(answers.size()), "observer_puzzle"));
   TEST_ASSERT_EQUAL(1, flag(state, "memory_3"));
   TEST_ASSERT_EQUAL(1, flag(state, "kiss_3"));
   TEST_ASSERT_EQUAL(0, counter(state, "observer_errors"));
@@ -249,13 +306,13 @@ void test_right_answer_reveals_the_subject_and_gives_the_fragment() {
   set(fresh, "seen_observer_arrival");
   set(fresh, "observer_mana");
   const int not_now = 1;
-  Reader solve(fresh, "observer_monitors", {kTommiIncomplete, not_now});
+  Reader solve(fresh, "observer_monitors", with(kRight, {not_now}));
   TEST_ASSERT_TRUE(solve.said("SOGGETTO: ENTITÀ SENZA NOME."));
-  TEST_ASSERT_TRUE(solve.said("CONTRADDIZIONE RISOLTA."));
+  TEST_ASSERT_TRUE(solve.said("REGISTRO RICOSTRUITO. CONTRADDIZIONE RISOLTA."));
   TEST_ASSERT_TRUE(solve.said("Non dovevi accorgertene."));
   TEST_ASSERT_TRUE(solve.said("funny how that works huh."));
   TEST_ASSERT_TRUE(solve.said("FRAMMENTO DI MEMORIA: VERITÀ"));
-  TEST_ASSERT_EQUAL_STRING("SÌ|NON ORA", solve.menus[1].c_str());
+  TEST_ASSERT_EQUAL_STRING("SÌ|NON ORA", solve.menus[4].c_str());
   TEST_ASSERT_EQUAL(1, flag(fresh, "memory_3"));
   TEST_ASSERT_EQUAL(0, flag(fresh, "kiss_3"));
   // Rosso alla rivelazione, spento dopo.
@@ -360,7 +417,7 @@ void test_objects_have_a_second_reading() {
   };
   const Case cases[] = {
       {"observer_eye", "ex_observer_eye", "L'occhio ti segue.", "fessura sottile e verticale"},
-      {"observer_static", "ex_observer_static", "NON ████.", "KIND ████."},
+      {"observer_static", "ex_observer_static", "NON ██████.", "KIND ██."},
       {"observer_cables", "ex_observer_cables", "PROTOCOLLO_HOME_v3_FINALE_DEFINITIVO", "STA FACENDO IL PISOLINO."},
   };
   for (const Case& c : cases) {
@@ -500,29 +557,29 @@ void test_apples_are_reachable_and_run_their_script() {
   TEST_ASSERT_TRUE(again.said("Anche quella che hai mangiato."));
 }
 
-// La griglia del mana: quarti di giro dalla partenza per arrivare alla soluzione (unica, vedi STORIA §6).
+// La griglia del mana: quarti di giro dalla partenza per le otto piastrelle bagnate della soluzione.
+// L'unicità è provata a forza bruta fuori dai test (STORIA §6): qui si controllano i casi chiave.
 struct PipeTurns {
   const char* name;
   int turns;
-  int period;
 };
 constexpr PipeTurns kPipeSolution[] = {
-    {"0_1", 2, 4}, {"0_2", 1, 2}, {"0_3", 1, 4}, {"1_0", 3, 4}, {"1_1", 2, 4},
-    {"1_2", 2, 4}, {"1_3", 1, 4}, {"2_0", 3, 4}, {"2_1", 3, 4}, {"2_2", 3, 4},
-    {"2_3", 1, 4}, {"3_0", 1, 4}, {"3_1", 2, 4}, {"3_2", 1, 2}, {"3_3", 3, 4},
+    {"0_2", 2}, {"0_3", 2}, {"1_1", 2}, {"1_2", 3}, {"1_3", 2}, {"2_0", 2}, {"2_1", 3}, {"3_1", 2},
 };
-constexpr const char* kPipeHint1 = "Un tubo che guarda il muro perde. Spesso resta un solo verso possibile.";
-constexpr const char* kPipeHint2 = "Quella T non guarda l'occhio: tiene i rami in alto, a destra e a sinistra.";
+// Le piastrelle asciutte: girarle non cambia niente, né in meglio né in peggio.
+constexpr const char* kDryPipes[] = {"0_1", "1_0", "2_2", "2_3", "3_2", "3_3"};
+constexpr const char* kPipeHint1 = "Boh. Prima di girare a caso, guarda gli armadi. Leggi gli adesivi di NAYRU.";
+constexpr const char* kPipeHint2 = "Segui il mana a mente, da NAYRU. Ogni T apre un ramo: deve finire in un tappo.";
 
-std::string pipe_label(const PipeTurns& p) { return std::string("observer_pipe_") + p.name; }
-std::string pipe_counter(const PipeTurns& p) { return std::string("pipe_") + p.name; }
+std::string pipe_label(const char* name) { return std::string("observer_pipe_") + name; }
+std::string pipe_counter(const char* name) { return std::string("pipe_") + name; }
 
-void turn(engine::GameState& state, const PipeTurns& p, int times) {
-  for (int i = 0; i < times; ++i) Reader(state, pipe_label(p).c_str());
+void turn(engine::GameState& state, const char* name, int times) {
+  for (int i = 0; i < times; ++i) Reader(state, pipe_label(name).c_str());
 }
 
 void solve_pipes(engine::GameState& state) {
-  for (const PipeTurns& p : kPipeSolution) turn(state, p, p.turns);
+  for (const PipeTurns& p : kPipeSolution) turn(state, p.name, p.turns);
 }
 
 game::ObserverEffects pipes_of(const engine::GameState& state) {
@@ -532,65 +589,130 @@ game::ObserverEffects pipes_of(const engine::GameState& state) {
   return effects;
 }
 
+bool any_lit(const game::ObserverEffects& e) {
+  for (int r = 0; r < 4; ++r) {
+    for (int c = 0; c < 4; ++c) if (e.pipe_lit(r, c)) return true;
+  }
+  return false;
+}
+
 void test_pipes_start_scrambled_and_the_solution_lets_the_mana_flow() {
   engine::GameState state;
   set(state, "seen_observer_arrival");
   game::ObserverEffects start = pipes_of(state);
   TEST_ASSERT_FALSE(start.mana_flowing());
-  TEST_ASSERT_TRUE_MESSAGE(start.pipe_lit(3, 0), "NAYRU entra nella prima piastrella");
-  TEST_ASSERT_FALSE(start.pipe_lit(0, 3));
+  TEST_ASSERT_FALSE_MESSAGE(any_lit(start), "nessuna spia prima della soluzione");
 
   // La prima piastrella toccata spiega le regole e gira comunque.
-  Reader first(state, "observer_pipe_0_1");
+  Reader first(state, "observer_pipe_0_2");
   TEST_ASSERT_TRUE(first.said("Anche il mana, wireless. Ovviamente."));
-  TEST_ASSERT_TRUE(first.said("Senza perdite. Ogni tubo aperto deve finire in un altro tubo."));
-  TEST_ASSERT_EQUAL(1, counter(state, "pipe_0_1"));
-  Reader second(state, "observer_pipe_0_1");
+  TEST_ASSERT_TRUE(first.said("Dove passa, niente perdite: ogni tubo bagnato deve finire in un altro tubo."));
+  TEST_ASSERT_TRUE(first.said("Le piastrelle asciutte non contano. Possono guardare dove vogliono."));
+  TEST_ASSERT_EQUAL(1, counter(state, "pipe_0_2"));
+  Reader second(state, "observer_pipe_0_2");
   TEST_ASSERT_EQUAL(0, second.lines.size());
-  TEST_ASSERT_EQUAL(2, counter(state, "pipe_0_1"));
+  TEST_ASSERT_EQUAL(2, counter(state, "pipe_0_2"));
 
   for (const PipeTurns& p : kPipeSolution) {
-    if (std::strcmp(p.name, "0_1") != 0) turn(state, p, p.turns);
+    if (std::strcmp(p.name, "0_2") != 0) turn(state, p.name, p.turns);
   }
   TEST_ASSERT_EQUAL(1, flag(state, "observer_mana"));
   TEST_ASSERT_EQUAL_MESSAGE(0, flag(state, "memory_3"), "la griglia da sola non basta");
   game::ObserverEffects solved = pipes_of(state);
   TEST_ASSERT_TRUE(solved.mana_flowing());
+  // Nove piastrelle bagnate, quante i lampi; il bollino rosso (2,3) resta asciutto.
+  int wet = 0;
   for (int r = 0; r < 4; ++r) {
-    for (int c = 0; c < 4; ++c) TEST_ASSERT_EQUAL(r != 0 || c != 0, solved.pipe_lit(r, c));
+    for (int c = 0; c < 4; ++c) wet += solved.pipe_lit(r, c);
   }
+  TEST_ASSERT_EQUAL(game::ObserverEffects::kReach, wet);
+  TEST_ASSERT_FALSE(solved.pipe_lit(2, 3));
+  TEST_ASSERT_TRUE(solved.pipe_lit(3, 0));
 
   // A griglia chiusa le piastrelle non girano più.
   Reader locked(state, "observer_pipe_2_2");
   TEST_ASSERT_TRUE(locked.said("Le piastrelle non girano più."));
-  TEST_ASSERT_EQUAL(3, counter(state, "pipe_2_2"));
+  TEST_ASSERT_EQUAL(0, counter(state, "pipe_2_2"));
+}
+
+void test_the_bolted_tile_never_turns_and_explains_the_marks() {
+  engine::GameState state;
+  set(state, "ex_observer_pipes");
+  for (int i = 0; i < 3; ++i) {
+    Reader bolted(state, "observer_pipe_3_0");
+    TEST_ASSERT_TRUE(bolted.said("bollino blu, come la targhetta di NAYRU."));
+  }
+  TEST_ASSERT_EQUAL(0, counter(state, "pipe_3_0"));
+  // Anche un contatore sporco (salvataggi vecchi) non la gira.
+  engine::GameState dirty;
+  set(dirty, "pipe_3_0", 2);
+  TEST_ASSERT_EQUAL(pipes_of(engine::GameState()).pipe_openings(3, 0), pipes_of(dirty).pipe_openings(3, 0));
 }
 
 void test_the_last_turn_plays_the_mana_scene_once() {
   engine::GameState state;
   set(state, "seen_observer_arrival");
   set(state, "ex_observer_pipes");
-  for (const PipeTurns& p : kPipeSolution) turn(state, p, p.turns - (std::strcmp(p.name, "3_3") == 0));
+  for (const PipeTurns& p : kPipeSolution) turn(state, p.name, p.turns - (std::strcmp(p.name, "3_1") == 0));
   TEST_ASSERT_EQUAL(0, flag(state, "observer_mana"));
-  Reader last(state, "observer_pipe_3_3");
+  Reader last(state, "observer_pipe_3_1");
   TEST_ASSERT_TRUE(last.said("ALIMENTAZIONE: STABILE."));
   TEST_ASSERT_EQUAL(1, flag(state, "observer_mana"));
 }
 
-// Ogni piastrella ha un solo stato giusto: un quarto di giro in più su una qualsiasi rompe tutto.
-// L'unicità sull'intero spazio degli stati è verificata a forza bruta fuori dai test.
-void test_every_single_turn_away_from_the_solution_leaks() {
+// Un quarto di giro in più su una qualsiasi piastrella bagnata rompe tutto, e senza spie.
+void test_every_single_turn_away_from_the_solution_leaks_without_feedback() {
   engine::GameState solved;
-  for (const PipeTurns& p : kPipeSolution) set(solved, pipe_counter(p).c_str(), p.turns);
+  for (const PipeTurns& p : kPipeSolution) set(solved, pipe_counter(p.name).c_str(), p.turns);
   TEST_ASSERT_TRUE(pipes_of(solved).mana_flowing());
-  engine::GameState start;
-  TEST_ASSERT_FALSE(pipes_of(start).mana_flowing());
   for (const PipeTurns& p : kPipeSolution) {
-    for (int extra = 1; extra < p.period; ++extra) {
+    for (int extra = 1; extra < 4; ++extra) {
       engine::GameState state = solved;
-      set(state, pipe_counter(p).c_str(), (p.turns + extra) % p.period);
-      TEST_ASSERT_FALSE_MESSAGE(pipes_of(state).mana_flowing(), p.name);
+      set(state, pipe_counter(p.name).c_str(), (p.turns + extra) % 4);
+      const game::ObserverEffects e = pipes_of(state);
+      TEST_ASSERT_FALSE_MESSAGE(e.mana_flowing(), p.name);
+      TEST_ASSERT_FALSE_MESSAGE(any_lit(e), p.name);
+      // Anche la storia è d'accordo: il giro che porta qui non accende niente.
+      engine::GameState story = state;
+      set(story, "ex_observer_pipes");
+      set(story, pipe_counter(p.name).c_str(), (p.turns + extra + 3) % 4);
+      turn(story, p.name, 1);
+      TEST_ASSERT_EQUAL_MESSAGE(0, flag(story, "observer_mana"), p.name);
     }
+  }
+}
+
+// Le asciutte non contano: con la rete giusta il mana scorre comunque siano girate.
+void test_dry_tiles_can_point_anywhere() {
+  for (const char* dry : kDryPipes) {
+    for (int turns = 0; turns < 4; ++turns) {
+      engine::GameState state;
+      for (const PipeTurns& p : kPipeSolution) set(state, pipe_counter(p.name).c_str(), p.turns);
+      set(state, pipe_counter(dry).c_str(), turns);
+      TEST_ASSERT_TRUE_MESSAGE(pipes_of(state).mana_flowing(), dry);
+    }
+  }
+}
+
+// Due reti esca della prova (STORIA §6): senza perdite, ma una passa da DINE e l'altra è troppo lunga.
+void test_leak_free_decoys_are_rejected_by_the_mark_and_by_the_blinks() {
+  struct Decoy {
+    const char* why;
+    std::vector<std::pair<const char*, int>> turns;
+  };
+  const Decoy decoys[] = {
+      {"nove piastrelle, ma bagna il bollino rosso",
+       {{"0_3", 2}, {"1_1", 2}, {"1_2", 1}, {"1_3", 2}, {"2_0", 2}, {"2_1", 0}, {"2_2", 2}, {"2_3", 0}}},
+      {"lontana da DINE, ma dieci piastrelle",
+       {{"0_3", 2}, {"1_1", 2}, {"1_2", 1}, {"1_3", 2}, {"2_0", 2}, {"2_1", 0}, {"2_2", 1}, {"3_1", 3}, {"3_2", 3}}},
+  };
+  for (const Decoy& d : decoys) {
+    engine::GameState state;
+    set(state, "ex_observer_pipes");
+    for (const auto& [name, turns] : d.turns) turn(state, name, turns);
+    TEST_ASSERT_FALSE_MESSAGE(pipes_of(state).mana_flowing(), d.why);
+    TEST_ASSERT_FALSE_MESSAGE(any_lit(pipes_of(state)), d.why);
+    TEST_ASSERT_EQUAL_MESSAGE(0, flag(state, "observer_mana"), d.why);
   }
 }
 
@@ -599,11 +721,8 @@ void test_pipe_turns_wrap_around() {
   set(state, "ex_observer_pipes");
   for (int i = 0; i < 4; ++i) Reader(state, "observer_pipe_1_1");
   TEST_ASSERT_EQUAL(0, counter(state, "pipe_1_1"));
-  // Un dritto è uguale dopo mezzo giro: torna a zero dopo due.
-  for (int i = 0; i < 2; ++i) Reader(state, "observer_pipe_0_2");
-  TEST_ASSERT_EQUAL(0, counter(state, "pipe_0_2"));
-  Reader(state, "observer_pipe_0_2");
-  TEST_ASSERT_EQUAL(1, counter(state, "pipe_0_2"));
+  Reader(state, "observer_pipe_1_1");
+  TEST_ASSERT_EQUAL(1, counter(state, "pipe_1_1"));
 }
 
 void test_pipes_survive_save_and_load_mid_puzzle() {
@@ -612,35 +731,32 @@ void test_pipes_survive_save_and_load_mid_puzzle() {
   set(state, "seen_observer_arrival");
   game::StoryRoom room(scenes, state, synth);
   enter(room);
-  turn(state, kPipeSolution[0], 2);
-  turn(state, kPipeSolution[4], 1);
-  turn(state, kPipeSolution[14], 3);
+  turn(state, "0_2", 2);
+  turn(state, "1_1", 1);
+  turn(state, "2_3", 3);
   // Ogni giro salva da solo: si chiude il gioco subito dopo.
-  TEST_ASSERT_TRUE(room.run("observer_pipe_3_2"));
+  TEST_ASSERT_TRUE(room.run("observer_pipe_3_1"));
   TEST_ASSERT_GREATER_OR_EQUAL(0, play(room, nullptr, 0));
 
   engine::GameState restored;
   engine::SavePoint where;
   TEST_ASSERT_TRUE(engine::load_game(restored, where));
   TEST_ASSERT_EQUAL_STRING("OBSERVER", where.room);
-  for (const char* name : {"pipe_0_1", "pipe_1_1", "pipe_3_3", "pipe_3_2"}) {
+  for (const char* name : {"pipe_0_2", "pipe_1_1", "pipe_2_3", "pipe_3_1"}) {
     TEST_ASSERT_EQUAL_MESSAGE(counter(state, name), counter(restored, name), name);
   }
-  TEST_ASSERT_EQUAL(2, counter(restored, "pipe_0_1"));
-  TEST_ASSERT_EQUAL(1, counter(restored, "pipe_3_2"));
+  TEST_ASSERT_EQUAL(2, counter(restored, "pipe_0_2"));
+  TEST_ASSERT_EQUAL(1, counter(restored, "pipe_3_1"));
   TEST_ASSERT_EQUAL(1, flag(restored, "ex_observer_pipes"));
   game::ObserverEffects before = pipes_of(state), after = pipes_of(restored);
   for (int r = 0; r < 4; ++r) {
-    for (int c = 0; c < 4; ++c) {
-      TEST_ASSERT_EQUAL(before.pipe_openings(r, c), after.pipe_openings(r, c));
-      TEST_ASSERT_EQUAL(before.pipe_lit(r, c), after.pipe_lit(r, c));
-    }
+    for (int c = 0; c < 4; ++c) TEST_ASSERT_EQUAL(before.pipe_openings(r, c), after.pipe_openings(r, c));
   }
 
   // Si riprende e si finisce dal punto salvato.
   for (const PipeTurns& p : kPipeSolution) {
-    const int done = counter(restored, pipe_counter(p).c_str());
-    turn(restored, p, (p.turns - done + p.period) % p.period);
+    const int done = counter(restored, pipe_counter(p.name).c_str());
+    turn(restored, p.name, (p.turns - done + 4) % 4);
   }
   TEST_ASSERT_EQUAL(1, flag(restored, "observer_mana"));
 }
@@ -655,8 +771,8 @@ void test_monitors_stay_dark_until_the_mana_flows() {
 
   solve_pipes(state);
   TEST_ASSERT_EQUAL(0, flag(state, "memory_3"));
-  Reader lit(state, "observer_monitors", {kTommiIncomplete, 1});
-  TEST_ASSERT_EQUAL_STRING(kPuzzle, lit.menus[0].c_str());
+  Reader lit(state, "observer_monitors", with(kRight, {1}));
+  TEST_ASSERT_EQUAL_STRING(kMenu, lit.menus[0].c_str());
   TEST_ASSERT_TRUE(lit.said("CONTRADDIZIONE RISOLTA."));
   TEST_ASSERT_EQUAL(1, flag(state, "memory_3"));
 }
@@ -683,6 +799,16 @@ void test_bia_has_two_pipe_hints_that_survive_a_reload() {
   TEST_ASSERT_FALSE(second.said(kPipeHint1));
   TEST_ASSERT_TRUE(second.said(kPipeHint2));
 
+  // Gli aiuti dicono dove guardare e come ragionare, mai quali piastrelle né come girarle.
+  for (const Reader* r : {&first, &second}) {
+    for (const auto& line : r->lines) {
+      for (const char* spoiler : {"destra", "sinistra", "alto", "basso", "giù", "riga", "colonna", "nove", "9",
+                                  "DINE", "rosso"}) {
+        TEST_ASSERT_TRUE_MESSAGE(line.find(spoiler) == std::string::npos, line.c_str());
+      }
+    }
+  }
+
   // Con il mana acceso l'aiuto torna a essere quello dei monitor.
   set(restored, "observer_mana");
   Reader monitors(restored, "observer_bia", {help, bye});
@@ -698,8 +824,16 @@ void test_pirate_and_nayru_have_a_second_reading() {
   TEST_ASSERT_TRUE(pirate_again.said("mondo distorto"));
   Reader nayru(state, "observer_nayru");
   TEST_ASSERT_TRUE(nayru.said("NAYRU, DINE, FARRA, HYLO."));
+  // Gli adesivi danno le regole, mai i dati: quanti lampi e quale bollino si scoprono guardando.
+  TEST_ASSERT_TRUE(nayru.said("UN LAMPO PER OGNI PIASTRELLA BAGNATA. LA PRIMA CONTA."));
+  TEST_ASSERT_TRUE(nayru.said("OGNI DEA HA I SUOI TUBI."));
   Reader nayru_again(state, "observer_nayru");
   TEST_ASSERT_TRUE(nayru_again.said("Mi ricorda qualcuno."));
+  TEST_ASSERT_TRUE(nayru_again.said("OGNI DEA HA I SUOI TUBI."));
+  for (int k = 1; k <= 4; ++k) {
+    const std::string label = "repeat_observer_nayru_" + std::to_string(k);
+    TEST_ASSERT_TRUE_MESSAGE(Reader(state, label.c_str()).said("UN LAMPO PER OGNI PIASTRELLA BAGNATA."), label.c_str());
+  }
 }
 
 void test_pipe_grid_snapshots() {
@@ -722,6 +856,8 @@ int main(int, char**) {
   RUN_TEST(test_accusation_trust_and_doubt);
   RUN_TEST(test_characters_before_the_arrival_play_it_first);
   RUN_TEST(test_wrong_answers_count_and_help_appears_after_two);
+  RUN_TEST(test_only_one_registry_out_of_64_and_no_hint_which_monitor_failed);
+  RUN_TEST(test_registry_hints_point_to_the_method_never_to_a_name);
   RUN_TEST(test_bia_help_follows_the_errors);
   RUN_TEST(test_right_answer_reveals_the_subject_and_gives_the_fragment);
   RUN_TEST(test_postponed_kiss_comes_back_in_bia_menu);
@@ -735,8 +871,11 @@ int main(int, char**) {
   RUN_TEST(test_observer_room_snapshots);
   RUN_TEST(test_apples_are_reachable_and_run_their_script);
   RUN_TEST(test_pipes_start_scrambled_and_the_solution_lets_the_mana_flow);
+  RUN_TEST(test_the_bolted_tile_never_turns_and_explains_the_marks);
   RUN_TEST(test_the_last_turn_plays_the_mana_scene_once);
-  RUN_TEST(test_every_single_turn_away_from_the_solution_leaks);
+  RUN_TEST(test_every_single_turn_away_from_the_solution_leaks_without_feedback);
+  RUN_TEST(test_dry_tiles_can_point_anywhere);
+  RUN_TEST(test_leak_free_decoys_are_rejected_by_the_mark_and_by_the_blinks);
   RUN_TEST(test_pipe_turns_wrap_around);
   RUN_TEST(test_pipes_survive_save_and_load_mid_puzzle);
   RUN_TEST(test_monitors_stay_dark_until_the_mana_flows);

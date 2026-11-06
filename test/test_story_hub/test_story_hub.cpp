@@ -308,9 +308,6 @@ void test_objects_have_a_second_reading() {
   expect(talk(room, "hub_plant"), "Finita come placeholder.");
   TEST_ASSERT_EQUAL(1, flag(state, "ex_hub_plant"));
 
-  expect(talk(room, "hub_window"), "respira, piano");
-  expect(talk(room, "hub_window"), "Qualcuno ha fatto spazio per qualcosa.");
-  TEST_ASSERT_EQUAL(1, flag(state, "ex_hub_window"));
 }
 
 void test_cat_clues_count_once_per_object() {
@@ -328,7 +325,6 @@ void test_cat_clues_count_once_per_object() {
   TEST_ASSERT_EQUAL(2, counter(state, "cat_clues"));
 
   talk(room, "hub_cushion");
-  talk(room, "hub_window");
   TEST_ASSERT_EQUAL(2, counter(state, "cat_clues"));
 
   set(state, "memory_3");
@@ -456,7 +452,7 @@ void test_map_objects_answer_where_the_player_faces_them() {
   expect(press_a(room, 112, 110, Facing::Up), "cuscino rotondo");
   expect(press_a(room, 144, 110, Facing::Up), "Una ciotola vuota.");
   expect(press_a(room, 44, 150, Facing::Left), "Tacche incise nel muro.");
-  expect(press_a(room, 436, 115, Facing::Right), "Fuori dalla finestra");
+  TEST_ASSERT_EQUAL_STRING("", press_a(room, 436, 115, Facing::Right).c_str());
   expect(press_a(room, 400, 275, Facing::Right), "Una pianta in vaso.");
   expect(press_a(room, 436, 200, Facing::Right), "Il secondo passaggio è chiuso.");
   expect(press_a(room, 270, 250, Facing::Right, {0}), "Qui il silenzio mi piace.");

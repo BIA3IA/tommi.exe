@@ -5,6 +5,7 @@
 #include <vector>
 
 #include "game/hub_scenery.h"
+#include "engine/image.h"
 
 namespace {
 
@@ -160,6 +161,35 @@ void test_drawing_is_pure_and_identical_across_band_sizes() {
   }
 }
 
+
+void test_east_wall_is_continuous_where_the_window_was_removed() {
+  const auto frame = render(false, false, false, false);
+  for (int y = 96; y < 128; ++y) {
+    for (int x = 448; x < 480; ++x) {
+      TEST_ASSERT_EQUAL_HEX16(frame[80 * 480 + x], frame[y * 480 + x]);
+    }
+  }
+}
+
+void test_four_gpu_cards_are_separately_visible_near_the_computer() {
+  const auto frame = render(false, false, false, false);
+  const auto& image = gen::img::images_hub_gpus;
+  struct Card { int x, y, sx, sy; };
+  for (const auto& card : {Card{384, 104, 0, 0}, {412, 116, 32, 0},
+                            {372, 138, 0, 16}, {412, 144, 32, 16}}) {
+    int visible = 0;
+    for (int y = 0; y < 16; ++y) {
+      for (int x = 0; x < 32; ++x) {
+        const auto index = image.pixels[(card.sy + y) * image.width + card.sx + x];
+        if (!index) continue;
+        ++visible;
+        TEST_ASSERT_EQUAL_HEX16(image.palette[index], frame[(card.y + y) * 480 + card.x + x]);
+      }
+    }
+    TEST_ASSERT_GREATER_THAN(100, visible);
+  }
+}
+
 int main(int, char**) {
   UNITY_BEGIN();
   RUN_TEST(test_each_seal_reflects_its_own_flag);
@@ -169,5 +199,7 @@ int main(int, char**) {
   RUN_TEST(test_memory_changes_leave_the_rest_of_the_room_untouched);
   RUN_TEST(test_counter_counts_all_four_flags_and_final_threshold_requires_every_seal);
   RUN_TEST(test_drawing_is_pure_and_identical_across_band_sizes);
+  RUN_TEST(test_east_wall_is_continuous_where_the_window_was_removed);
+  RUN_TEST(test_four_gpu_cards_are_separately_visible_near_the_computer);
   return UNITY_END();
 }

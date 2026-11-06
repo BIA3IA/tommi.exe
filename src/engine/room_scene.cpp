@@ -157,10 +157,17 @@ void RoomScene::place_behind_player(Actor& actor) {
     case Facing::Left: x += d; break;
     case Facing::Right: x -= d; break;
   }
-  // Dietro di lui c'è un muro (o il bordo da cui è entrato): esce da Tommi stesso.
-  if (blocked(x, y)) {
+  // Dietro può esserci un mobile: prova di fianco prima di sovrapporla a Tommi.
+  if (!walk_clear(actor, x, y, x, y)) {
     x = player_.x();
     y = player_.y();
+    static constexpr int kDx[] = {1, -1, 0, 0}, kDy[] = {0, 0, 1, -1};
+    for (int i = 0; i < 4; ++i) {
+      const int nx = x + kDx[i] * d, ny = y + kDy[i] * d;
+      if (!walk_clear(actor, nx, ny, x, y)) continue;
+      actor.place(nx, ny);
+      return;
+    }
   }
   actor.place(x, y);
 }
@@ -231,66 +238,86 @@ bool RoomScene::walk(const char* name, int x, int y) {
   const Actor* actor = find_actor(name);
   *walker = {Walk::Script, static_cast<int16_t>(x), static_cast<int16_t>(y), 0, 0};
   next_leg(*walker, *actor);
-  return true;
+  return walker->mode != Walk::None;
 }
 
-// Una casella è di passaggio solo se nessun muro la tocca: così fra due centri liberi i piedi
-// restano sempre dentro le due caselle.
-bool RoomScene::tile_free(int cx, int cy) const {
-  if (cx < 0 || cy < 0 || cx >= gen::map::kWidth || cy >= gen::map::kHeight) return false;
-  if (room_->solid[cy * gen::map::kWidth + cx]) return false;
-  const int x0 = cx * kTile, y0 = cy * kTile;
+bool RoomScene::map_free(int x0, int y0, int x1, int y1) const {
+  if (!room_ || x0 < 0 || y0 < 0 || x1 > gen::map::kWidth * kTile || y1 > gen::map::kHeight * kTile) return false;
+  for (int cy = y0 / kTile; cy <= (y1 - 1) / kTile; ++cy) {
+    for (int cx = x0 / kTile; cx <= (x1 - 1) / kTile; ++cx) {
+      if (room_->solid[cy * gen::map::kWidth + cx]) return false;
+    }
+  }
   for (int i = 0; i < room_->object_count; ++i) {
     const auto& o = room_->objects[i];
-    if (o.kind == Kind::Wall && overlaps(x0, y0, x0 + kTile, y0 + kTile, o.x, o.y, o.x + o.w, o.y + o.h)) return false;
+    if (o.kind == Kind::Wall && overlaps(x0, y0, x1, y1, o.x, o.y, o.x + o.w, o.y + o.h)) return false;
   }
   return true;
 }
 
-// Prossima tappa: il centro della casella vicina più corta verso l'arrivo (ricerca in ampiezza
-// a partire dall'arrivo), poi l'arrivo stesso dentro la sua casella.
+bool RoomScene::walk_clear(const Actor& actor, int x, int y, int tx, int ty) const {
+  const int half_w = &actor == &player_ ? kFeetHalfW : kNpcHalfW;
+  const int height = &actor == &player_ ? kFeetH : kNpcH;
+  const int left = x < tx ? x : tx, right = x > tx ? x : tx;
+  const int top = y < ty ? y : ty, bottom = y > ty ? y : ty;
+  // step(..., true) completa prima l'orizzontale, poi la verticale.
+  return map_free(left - half_w, y - height, right + half_w, y) &&
+         map_free(tx - half_w, top - height, tx + half_w, bottom);
+}
+
+// Mezzi tile: i corridoi da 24 px fra i banchi non contengono un tile intero da 32.
+// Ogni arco controlla tutto l'ingombro dei piedi, anche tra i due punti della griglia.
 void RoomScene::next_leg(Walker& walker, const Actor& actor) const {
-  constexpr int kW = gen::map::kWidth, kH = gen::map::kHeight;
-  const int tx = walker.x / kTile, ty = (walker.y - 1) / kTile;
-  const int cx = actor.x() / kTile, cy = (actor.y() - 1) / kTile;
+  constexpr int kGrid = kTile / 2;
+  constexpr int kW = gen::map::kWidth * 2, kH = gen::map::kHeight * 2;
   walker.leg_x = walker.x;
   walker.leg_y = walker.y;
-  if (!room_ || (tx == cx && ty == cy) || !tile_free(tx, ty)) return;
-  // Il centro dei piedi: il riquadro dei piedi (largo 20, alto 10) sta tutto nella casella.
-  const auto center_x = [](int c) { return static_cast<int16_t>(c * kTile + kTile / 2); };
-  const auto center_y = [](int c) { return static_cast<int16_t>(c * kTile + kTile * 3 / 4); };
-  if (actor.x() != center_x(cx) || actor.y() != center_y(cy)) {
-    walker.leg_x = center_x(cx);
-    walker.leg_y = center_y(cy);
-    return;
-  }
-  uint8_t dist[kW * kH];
+  if (walk_clear(actor, actor.x(), actor.y(), walker.x, walker.y)) return;
+  uint16_t dist[kW * kH];
   std::memset(dist, 0xFF, sizeof(dist));
-  uint8_t queue[kW * kH];
+  uint16_t queue[kW * kH];
   int head = 0, tail = 0;
-  dist[ty * kW + tx] = 0;
-  queue[tail++] = static_cast<uint8_t>(ty * kW + tx);
+  const int tx = walker.x / kGrid, ty = walker.y / kGrid;
+  for (int cy = ty - 1; cy <= ty + 1; ++cy) {
+    for (int cx = tx - 1; cx <= tx + 1; ++cx) {
+      if (cx < 0 || cy < 0 || cx >= kW || cy >= kH ||
+          !walk_clear(actor, cx * kGrid, cy * kGrid, walker.x, walker.y)) continue;
+      dist[cy * kW + cx] = 0;
+      queue[tail++] = static_cast<uint16_t>(cy * kW + cx);
+    }
+  }
   static constexpr int kDx[] = {1, -1, 0, 0}, kDy[] = {0, 0, 1, -1};
   while (head < tail) {
     const int at = queue[head++], ax = at % kW, ay = at / kW;
     for (int d = 0; d < 4; ++d) {
       const int nx = ax + kDx[d], ny = ay + kDy[d];
-      if (nx < 0 || ny < 0 || nx >= kW || ny >= kH || dist[ny * kW + nx] != 0xFF) continue;
-      // La casella di partenza può essere occupata (è lì che si trova): ci si esce lo stesso.
-      if (!tile_free(nx, ny) && !(nx == cx && ny == cy)) continue;
-      dist[ny * kW + nx] = static_cast<uint8_t>(dist[at] + 1);
-      queue[tail++] = static_cast<uint8_t>(ny * kW + nx);
+      if (nx < 0 || ny < 0 || nx >= kW || ny >= kH || dist[ny * kW + nx] != 0xFFFF ||
+          !walk_clear(actor, nx * kGrid, ny * kGrid, ax * kGrid, ay * kGrid)) continue;
+      dist[ny * kW + nx] = static_cast<uint16_t>(dist[at] + 1);
+      queue[tail++] = static_cast<uint16_t>(ny * kW + nx);
     }
   }
-  const uint8_t here = dist[cy * kW + cx];
-  if (here == 0xFF) return;  // nessuna strada: dritto come prima
-  for (int d = 0; d < 4; ++d) {
-    const int nx = cx + kDx[d], ny = cy + kDy[d];
-    if (nx < 0 || ny < 0 || nx >= kW || ny >= kH || dist[ny * kW + nx] != here - 1) continue;
-    // Anche nella casella d'arrivo si passa dal centro, poi dritti al punto esatto.
-    walker.leg_x = center_x(nx);
-    walker.leg_y = center_y(ny);
-    return;
+  const int cx = actor.x() / kGrid, cy = actor.y() / kGrid;
+  int best = 0x7FFFFFFF;
+  for (int ny = cy - 1; ny <= cy + 1; ++ny) {
+    for (int nx = cx - 1; nx <= cx + 1; ++nx) {
+      if (nx < 0 || ny < 0 || nx >= kW || ny >= kH || dist[ny * kW + nx] == 0xFFFF) continue;
+      const int x = nx * kGrid, y = ny * kGrid;
+      if ((x == actor.x() && y == actor.y()) || !walk_clear(actor, actor.x(), actor.y(), x, y)) continue;
+      const int dx = x > actor.x() ? x - actor.x() : actor.x() - x;
+      const int dy = y > actor.y() ? y - actor.y() : actor.y() - y;
+      const int score = dist[ny * kW + nx] * kGrid + dx + dy;
+      if (score >= best) continue;
+      best = score;
+      walker.leg_x = static_cast<int16_t>(x);
+      walker.leg_y = static_cast<int16_t>(y);
+    }
+  }
+  if (best == 0x7FFFFFFF) {
+    walker.mode = Walk::None;
+    walker.leg_x = static_cast<int16_t>(actor.x());
+    walker.leg_y = static_cast<int16_t>(actor.y());
+    platform::log("camminata senza percorso libero");
   }
 }
 
@@ -474,7 +501,7 @@ void RoomScene::advance_walks(bool frozen) {
     if (player_.x() == player_walk_.leg_x && player_.y() == player_walk_.leg_y) next_leg(player_walk_, player_);
     const bool there = player_.x() == player_walk_.x && player_.y() == player_walk_.y;
     if (there) player_walk_.mode = Walk::None;
-    player_.set_walking(!there);
+    player_.set_walking(player_walk_.mode != Walk::None);
   }
   const int px = player_.x(), py = player_.y();
   for (int i = 0; i < npc_count_; ++i) {

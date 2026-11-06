@@ -7,7 +7,8 @@
 if seen_aula_arrival -> aula_skip
 set seen_aula_arrival
 : Aula 21.0.1. La cattedra è davanti, l'ingresso alle tue spalle.
-: Ogni banco ha un monitor. Il proiettore è già acceso.
+: Ogni fila ha due gruppi di tre postazioni. Il proiettore è già acceso.
+: Solo gli otto PC accanto al corridoio centrale sono collegati. Hanno una forma e un puntino.
 CAT: Questa non è nemmeno la vostra lezione.
 BIA: No. Electric systems for transportation.
 CAT: Però vi ricordate benissimo dove eravate.
@@ -27,6 +28,10 @@ end
 @aula_skip
 end
 
+@aula_unplugged_pc
+: Il cavo di alimentazione è staccato dalla presa. Questo PC non si accende.
+end
+
 # Rientrando prima del sigillo torna al suo banco; la prima volta ci pensa l'arrivo.
 @bia_enter_aula
 if memory_aula -> aula_skip
@@ -37,7 +42,8 @@ end
 @aula_projector
 : LEZIONE 7 — ELECTRIC SYSTEMS FOR TRANSPORTATION.
 : Sotto, a pennarello: RICOSTRUZIONE DI UN PERCORSO.
-: "Attivare tutti gli otto PC. Una fila alla volta: entrambi i PC prima di cambiare fila."
+: "Attivare tutti gli otto PC contrassegnati, accanto al corridoio centrale. Gli altri sono scollegati."
+: "Una fila alla volta: entrambi i PC contrassegnati prima di cambiare fila."
 : "Il percorso viene verificato soltanto a completamento. I frammenti restano nascosti fino ad allora."
 : "Il cerchio precede il triangolo. Tra le loro coppie passa esattamente un'altra coppia."
 : In fondo alla slide: "Altri vincoli sulla cattedra e sul cartello all'ingresso."

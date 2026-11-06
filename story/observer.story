@@ -98,37 +98,75 @@ goto observer_menu
 OBSERVER: L'OSSERVAZIONE CONTINUA.
 end
 
-# O02, Contradiction Protocol
+# O02, il registro: i soggetti sono anneriti, un quadratino per lettera (STORIA §6, Espansione v2)
 
 @observer_monitors
 if not seen_observer_arrival -> observer_arrival
 if memory_3 -> observer_monitors_solved
 if not observer_mana -> observer_monitors_dark
 clear tmp_b
-: MONITOR 1: UTENTE TOMMI — VERIFICATO ALL'AVVIO.
-: MONITOR 2: PER COMPLETARE L'IDENTITÀ SERVE RECUPERARE LE MEMORIE.
-: MONITOR 3: IDENTITÀ INCOMPLETA — SOGGETTO: [NASCOSTO].
-: Quale affermazione non è mai stata fatta davvero?
+: MONITOR 1: UTENTE [█████] — VERIFICATO ALL'AVVIO.
+: MONITOR 2: [█████] — ALIMENTA L'OCCHIO. GLI ALTRI TRE DORMONO.
+: MONITOR 3: IDENTITÀ INCOMPLETA — SOGGETTO: [].
+OBSERVER: REGISTRO DANNEGGIATO. RICOSTRUIRE I SOGGETTI.
 # tmp_a: "almeno 2 errori", per far comparire l'aiuto (STORIA §12)
 clear tmp_a
-if observer_errors < 2 -> observer_puzzle_choice
+if observer_errors < 2 -> observer_registry_menu
 set tmp_a
 
-# Le opzioni sono frasi da valutare: restano in minuscolo (STORIA §0)
-@observer_puzzle_choice
+@observer_registry_menu
 choice
-  "Tommi è stato riconosciuto all'avvio." -> observer_puzzle_wrong
-  "L'identità di Tommi è incompleta." -> observer_puzzle_right
-  "Un'identità è incompleta." -> observer_puzzle_wrong
+  "RICOSTRUISCI" -> observer_registry_1
   "CHIEDI AIUTO A BIA" -> observer_puzzle_help [if tmp_a]
+  "LASCIA STARE" -> observer_done
 
 @observer_puzzle_help
 call observer_hint
-goto observer_puzzle_choice
+goto observer_registry_menu
+
+# Il controllo arriva solo alla fine: un errore non dice quale monitor era sbagliato.
+@observer_registry_1
+clear observer_bad_registry
+: MONITOR 1: UTENTE [█████].
+choice
+  "TOMMI" -> observer_registry_2
+  "BIA" -> observer_registry_1_bad
+  "NAYRU" -> observer_registry_1_bad
+  "IL GATTO" -> observer_registry_1_bad
+
+@observer_registry_1_bad
+set observer_bad_registry
+
+@observer_registry_2
+: MONITOR 2: [█████] — ALIMENTA L'OCCHIO.
+choice
+  "TOMMI" -> observer_registry_2_bad
+  "BIA" -> observer_registry_2_bad
+  "NAYRU" -> observer_registry_3
+  "IL GATTO" -> observer_registry_2_bad
+
+@observer_registry_2_bad
+set observer_bad_registry
+
+@observer_registry_3
+: MONITOR 3: SOGGETTO [].
+choice
+  "TOMMI" -> observer_registry_3_bad
+  "BIA" -> observer_registry_3_bad
+  "NAYRU" -> observer_registry_3_bad
+  "IL GATTO" -> observer_registry_check
+
+@observer_registry_3_bad
+set observer_bad_registry
+
+@observer_registry_check
+if observer_bad_registry -> observer_puzzle_wrong
+goto observer_puzzle_right
 
 @observer_puzzle_wrong
+clear observer_bad_registry
 inc observer_errors
-OBSERVER: NON DIMOSTRATO.
+OBSERVER: REGISTRO INCOERENTE.
 CAT: Leggi cosa c'è scritto.
 CAT: Non cosa pensi che voglia dire.
 end
@@ -138,7 +176,7 @@ led #ff0000
 special observer_reveal
 : Il terzo monitor si illumina.
 : MONITOR 3: IDENTITÀ INCOMPLETA — SOGGETTO: ENTITÀ SENZA NOME.
-SYSTEM: CONTRADDIZIONE RISOLTA.
+SYSTEM: REGISTRO RICOSTRUITO. CONTRADDIZIONE RISOLTA.
 SYSTEM: UTENTE TOMMI — VERIFICATO.
 SYSTEM: SOGGETTO — ENTITÀ SENZA NOME.
 show image cat_eyes 176 110
@@ -169,20 +207,20 @@ CAT: Niente mana, niente monitor.
 CAT: Prima l'impianto. Poi le domande.
 end
 
-# Aiuto di Bia a due livelli, come in biblioteca: il secondo dopo il primo (tmp_b)
-# oppure subito dopo 4 errori
+# Aiuto di Bia a due livelli: il primo dice dove guardare, il secondo il metodo. Mai la risposta.
+# Il secondo arriva dopo il primo nella stessa conversazione (tmp_b) oppure subito dopo 4 errori.
 @observer_hint
 if not observer_mana -> observer_pipes_hint
 if observer_errors >= 4 -> observer_hint_second
 if tmp_b -> observer_hint_second
 set tmp_b
-BIA: Il sistema ti ha riconosciuto subito.
-BIA: Ma ha mai detto di CHI è l'identità incompleta?
+BIA: Le frasi le hai lette. Le parti nere, le hai guardate?
+BIA: Non sono tutte lunghe uguali. I guess.
 return
 
 @observer_hint_second
-BIA: Il monitor 3 nasconde il soggetto.
-BIA: Quale frase ci mette il tuo nome lo stesso?
+BIA: Ogni quadratino nero è una lettera. Contali, monitor per monitor.
+BIA: Poi pensa a chi ha un nome lungo così. Anche zero è un numero.
 return
 
 @observer_kiss
@@ -291,14 +329,14 @@ end
 if ex_observer_static -> observer_static_again
 set ex_observer_static
 : Piccoli monitor ripetono vecchie frasi, con una parola annerita.
-: "NON DOVRESTI ESSERE QUI. NON ████."
-: "È TUTTO QUELLO CHE ████."
+: "NON DOVRESTI ESSERE QUI. NON ██████."
+: "È TUTTO QUELLO CHE █████."
 CAT: Repliche.
 CAT: Programma orribile.
 end
 
 @observer_static_again
-: "KIND ████."
+: "KIND ██."
 CAT: Questa è la sua frase.
 BIA: È anche tua.
 CAT: {p:400}...Zitta.
@@ -411,24 +449,34 @@ CAT: Non fare domande. Gli shinigami hanno i loro metodi.
 end
 
 # Il mana wireless (piano-espansione): la griglia di piastrelle sul pavimento, prima di O02.
-# Ogni contatore pipe_R_C conta i quarti di giro orari dalla partenza; i dritti tornano uguali
-# dopo mezzo giro, così ogni piastrella ha un solo stato giusto e la soluzione è unica.
-# La geometria (e il disegno del mana) sta in src/game/observer_effects.cpp.
+# Ogni contatore pipe_R_C conta i quarti di giro orari dalla partenza. Contano solo le piastrelle
+# bagnate: delle 12 reti senza perdite una sola evita il bollino di DINE e sta nei 9 lampi di NAYRU.
+# Nessuna spia prima della soluzione. Geometria e disegno in src/game/observer_effects.cpp.
 
 @observer_pipes_intro
 if ex_observer_pipes -> observer_pipes_intro_done
 set ex_observer_pipes
 : Le piastrelle del pavimento girano. Sotto ognuna corre un canale.
 CAT: Il mana parte da NAYRU, laggiù in basso, e deve arrivare all'occhio.
-CAT: Senza perdite. Ogni tubo aperto deve finire in un altro tubo.
+CAT: Dove passa, niente perdite: ogni tubo bagnato deve finire in un altro tubo.
+CAT: Le piastrelle asciutte non contano. Possono guardare dove vogliono.
 BIA: Nel tuo Minecraft il mana va wireless.
 CAT: Anche il mana, wireless. Ovviamente.
 CAT: Qui invece tubi. Il budget era questo.
 BIA: Io il mana lo uso per gli incantesimi. Col mio libro Art Nouveau.
 CAT: Uno automatizza, l'altra fa magie. Siete una mod intera.
+CAT: E niente spie. Il mana si vede solo quando arriva.
 
 @observer_pipes_intro_done
 return
+
+# La prima piastrella è avvitata: insegna che i bollini sono delle dee.
+@observer_pipe_3_0
+if observer_mana -> observer_pipes_locked
+call observer_pipes_intro
+: Questa è avvitata al pavimento. Ha un bollino blu, come la targhetta di NAYRU.
+CAT: È sua. Le dee i tubi li marcano.
+end
 
 @observer_pipe_0_1
 if observer_mana -> observer_pipes_locked
@@ -444,7 +492,7 @@ if observer_mana -> observer_pipes_locked
 if memory_3 -> observer_pipes_locked
 call observer_pipes_intro
 inc pipe_0_2
-if pipe_0_2 < 2 -> observer_pipes_turned
+if pipe_0_2 < 4 -> observer_pipes_turned
 reset pipe_0_2
 goto observer_pipes_turned
 
@@ -529,15 +577,6 @@ if pipe_2_3 < 4 -> observer_pipes_turned
 reset pipe_2_3
 goto observer_pipes_turned
 
-@observer_pipe_3_0
-if observer_mana -> observer_pipes_locked
-if memory_3 -> observer_pipes_locked
-call observer_pipes_intro
-inc pipe_3_0
-if pipe_3_0 < 4 -> observer_pipes_turned
-reset pipe_3_0
-goto observer_pipes_turned
-
 @observer_pipe_3_1
 if observer_mana -> observer_pipes_locked
 if memory_3 -> observer_pipes_locked
@@ -552,7 +591,7 @@ if observer_mana -> observer_pipes_locked
 if memory_3 -> observer_pipes_locked
 call observer_pipes_intro
 inc pipe_3_2
-if pipe_3_2 < 2 -> observer_pipes_turned
+if pipe_3_2 < 4 -> observer_pipes_turned
 reset pipe_3_2
 goto observer_pipes_turned
 
@@ -569,65 +608,66 @@ goto observer_pipes_turned
 : Il mana scorre. Le piastrelle non girano più.
 end
 
+# Si controllano solo le otto piastrelle bagnate della soluzione (più quella avvitata).
 @observer_pipes_turned
 sfx select
 checkpoint
-if pipe_0_1 != 2 -> observer_done
-if pipe_0_2 != 1 -> observer_done
-if pipe_0_3 != 1 -> observer_done
-if pipe_1_0 != 3 -> observer_done
+if pipe_0_2 != 2 -> observer_done
+if pipe_0_3 != 2 -> observer_done
 if pipe_1_1 != 2 -> observer_done
-if pipe_1_2 != 2 -> observer_done
-if pipe_1_3 != 1 -> observer_done
-if pipe_2_0 != 3 -> observer_done
+if pipe_1_2 != 3 -> observer_done
+if pipe_1_3 != 2 -> observer_done
+if pipe_2_0 != 2 -> observer_done
 if pipe_2_1 != 3 -> observer_done
-if pipe_2_2 != 3 -> observer_done
-if pipe_2_3 != 1 -> observer_done
-if pipe_3_0 != 1 -> observer_done
 if pipe_3_1 != 2 -> observer_done
-if pipe_3_2 != 1 -> observer_done
-if pipe_3_3 != 3 -> observer_done
 
 @observer_mana_flows
 set observer_mana
 checkpoint
 wait 600
 : Il mana corre da NAYRU, piastrella dopo piastrella, fino all'occhio.
+: Il bollino rosso resta asciutto. Il led di NAYRU smette di contare.
 : Sulla scrivania, i tre monitor si accendono.
 OBSERVER: ALIMENTAZIONE: STABILE.
 CAT: Zero perdite. Ha automatizzato pure questo.
 BIA: Tommi nota le cose. Anche i tubi.
 end
 
-# Aiuto di Bia sulla griglia, come in biblioteca: il secondo livello dopo il primo, anche dopo un salvataggio
+# Aiuto di Bia sulla griglia: il secondo livello dopo il primo, anche dopo un salvataggio.
+# Primo: dove guardare. Secondo: il metodo. Nessuno dei due dice quali piastrelle o come girarle.
 @observer_pipes_hint
 if heard_observer_pipes_hint -> observer_pipes_hint_second
 set heard_observer_pipes_hint
-BIA: Boh. Io partirei dai bordi.
-BIA: Un tubo che guarda il muro perde. Spesso resta un solo verso possibile.
-BIA: La piastrella bruciata non prende niente. Kind of un muro anche lei.
+BIA: Boh. Prima di girare a caso, guarda gli armadi. Leggi gli adesivi di NAYRU.
+BIA: E guarda bene le piastrelle. Non sono tutte uguali.
 return
 
 @observer_pipes_hint_second
-BIA: I due tappi sono vicoli ciechi: a ognuno deve arrivare una T.
-BIA: Il tappo sotto la piastrella bruciata guarda a destra, verso la sua T.
-BIA: Quella T non guarda l'occhio: tiene i rami in alto, a destra e a sinistra.
-BIA: E la T in alto a destra butta un ramo giù, nell'altro tappo. I guess.
+BIA: Segui il mana a mente, da NAYRU. Ogni T apre un ramo: deve finire in un tappo.
+BIA: Conta i lampi e conta le bagnate, la prima compresa. E guarda di chi è ogni bollino.
 return
 
 @observer_nayru
 if ex_observer_nayru -> observer_nayru_again
 set ex_observer_nayru
-: Quattro armadi server. Targhette: NAYRU, DINE, FARRA, HYLO.
-: Solo NAYRU ronza. Da lui parte un canale di mana.
+: Quattro armadi server. Targhette: NAYRU, DINE, FARRA, HYLO. Ognuna col suo colore.
+: Solo NAYRU ronza. Da lui parte un canale di mana. Il suo led lampeggia, poi si ferma.
+call observer_nayru_stickers
+CAT: Come la redstone. Dopo un po' si spegne.
 CAT: Gli altri tre sono in ferie. Sono dee, si danno delle arie.
 BIA: Nomi alla Zelda. Ovviamente.
 end
 
 @observer_nayru_again
 : NAYRU ronza. Ha l'aria di uno che fa tutto da solo.
+call observer_nayru_stickers
 CAT: Mi ricorda qualcuno.
 end
+
+@observer_nayru_stickers
+: Adesivo: "UN LAMPO PER OGNI PIASTRELLA BAGNATA. LA PRIMA CONTA. OLTRE, NIENTE."
+: Adesivo: "OGNI DEA HA I SUOI TUBI. NON SI PRESTANO."
+return
 
 # Un capitano pirata senza volto che parla per simboli: omaggio al trend "Pirate Gaster" (ricordi.md)
 @observer_pirate

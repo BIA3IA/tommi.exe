@@ -11,7 +11,7 @@
  "infinite": false,
  "compressionlevel": -1,
  "nextlayerid": 3,
- "nextobjectid": 24,
+ "nextobjectid": 25,
  "layers": [
   {
    "id": 1,
@@ -459,6 +459,24 @@
        "name": "script",
        "type": "string",
        "value": "library_bookend"
+      }
+     ]
+    },
+    {
+     "id": 24,
+     "name": "library_clock",
+     "type": "interact",
+     "x": 416,
+     "y": 32,
+     "width": 32,
+     "height": 32,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "script",
+       "type": "string",
+       "value": "library_clock"
       }
      ]
     },

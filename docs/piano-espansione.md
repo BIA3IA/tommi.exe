@@ -23,8 +23,8 @@ Durata obiettivo: **da ~30 a ~60 minuti**.
 3. **Memoria I — Biblioteca dei Nomi** → sigillo NOME.
 4. **Memoria II — Stazione** → sigillo TEMPO.
 5. **Memoria III — L'aula** (nuova) → sigillo VICINO.
-6. **Memoria IV — Osservatore** (era la III) → sigillo OCCHIO, la rivelazione.
-7. **Apparizione** nell'HUB, poi porta, finale, nome, epilogo, companion.
+6. **Memoria IV — Osservatore** (era la III) → sigillo VERITÀ, la rivelazione.
+7. Porta, finale, nome, epilogo, companion. L'apparizione resta da implementare.
 
 La nuova aula si apre da una **quarta porta nell'HUB**, sul muro in alto a sinistra, che si sblocca
 dopo la Stazione. L'Osservatore si sblocca dopo l'aula.
@@ -49,13 +49,14 @@ dopo la Stazione. L'Osservatore si sblocca dopo l'aula.
   diamante blu.
 
 ### Aula: il posto giusto (in ordine, e un tranello)
-- Aula con cattedra e proiettore davanti, due file di banchi con un PC ciascuno, corridoio
+- Aula con cattedra e proiettore davanti, quattro file, tre postazioni per lato del corridoio
   centrale, porta in fondo. Si entra dalla porta in fondo.
-- Il proiettore mostra slide di una lezione "che non è la vostra". Le slide danno una sequenza: i
-  PC vanno accesi in un ordine preciso e ognuno mostra un pezzo di frase.
-- Il ricordo si sblocca sedendosi al posto giusto: **penultima fila, a destra del corridoio
-  guardando la cattedra**. Il tranello è che entrando dal fondo la destra e la sinistra sono
-  invertite.
+- Il proiettore mostra la lezione "Electric systems for transportation". Solo gli otto PC
+  contrassegnati accanto al corridoio sono collegati. L'ordine si deduce incrociando piccoli segni
+  sui banchi con gli indizi di proiettore, cattedra e cartello. I frammenti compaiono solo dopo
+  una sequenza interamente corretta.
+- Il ricordo si sblocca tornando al banco giusto: **penultima fila, a destra del corridoio
+  guardando la cattedra**. L'orientamento è dichiarato negli indizi; non si usa una posa seduta.
 - Tommi non dorme da 24 ore: ogni tanto lo schermo si sfoca un attimo e il gatto lo prende in giro.
 - In fondo, un cartello: "L'aula chiude alle 20:00". Bia: «Già le otto?» (le giornate in uni).
 - Battuta tenera sull'ADHD: «Mi hai fatto capire un sacco di cose su di me. Kind of tutto.»
@@ -66,10 +67,11 @@ dopo la Stazione. L'Osservatore si sblocca dopo l'aula.
 - L'enigma logico attuale resta come secondo passo.
 - Un monitor mostra un capitano pirata senza volto (Gaster pirata), che parla per simboli.
 
-## L'apparizione
-Dopo il quarto sigillo, tornando nell'HUB, la stanza si oscura. Nella finestra appare per un attimo
+## L'apparizione (prevista, non ancora implementata)
+Dopo il quarto sigillo, tornando nell'HUB, la stanza si oscura. Nello specchio appare per un attimo
 un **grande anello dorato** di luce (Arceus, disegno originale). Il gatto: «...Non hai visto niente.
-Questo non era nel copione.» Più tardi, riguardando la finestra, si trova una battuta in più.
+Questo non era nel copione.» Più tardi, riguardando lo specchio, si trova una battuta in più.
+La finestra del HUB è stata eliminata su richiesta di Bia.
 Gli altri Pokémon della creazione restano allusioni: tempo nella Stazione, spazio nell'aula
 (il corridoio che "si allunga"), il mondo distorto nell'Osservatore.
 

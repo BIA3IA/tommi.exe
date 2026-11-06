@@ -89,14 +89,14 @@ void test_library_ledger_opens_after_solving_and_restores_from_the_checkpoint() 
   const uint32_t closed = render_hash(room, 224, 64, 32, 32);
   snapshot(room, "library_new_before");
   TEST_ASSERT_TRUE(room.run("library_accuse"));
-  const int correct = 1;
-  TEST_ASSERT_GREATER_OR_EQUAL(0, play(room, &correct, 1));
+  const int correct[] = {1, 1};
+  TEST_ASSERT_GREATER_OR_EQUAL(0, play(room, correct, 2));
   TEST_ASSERT_EQUAL(0, flag(state, "memory_1"));
   TEST_ASSERT_EQUAL_HEX32(closed, render_hash(room, 224, 64, 32, 32));
-  // Il registro si apre solo con lo scaffale dei nomi in ordine: scambi 1-3 e 2-3.
+  // Il registro si apre solo con lo scaffale dei nomi in ordine: scambi 1-2, 3-5 e 4-5.
   TEST_ASSERT_TRUE(room.run("library_name_shelf"));
-  const int shelf[] = {0, 0, 2, 0, 1, 2};
-  TEST_ASSERT_GREATER_OR_EQUAL(0, play(room, shelf, 6));
+  const int shelf[] = {0, 0, 1, 0, 2, 3, 1, 0, 3, 0, 3, 1};
+  TEST_ASSERT_GREATER_OR_EQUAL(0, play(room, shelf, 12));
   TEST_ASSERT_EQUAL(1, flag(state, "memory_1"));
   const uint32_t opened = render_hash(room, 224, 64, 32, 32);
   TEST_ASSERT_NOT_EQUAL(closed, opened);
@@ -194,11 +194,11 @@ void test_aula_monitor_lights_after_the_actual_first_pc_and_after_reload() {
   game::StoryRoom room(scenes, state, synth);
   TEST_ASSERT_TRUE(room.start_in("AULA", "from_hub"));
   scenes.start(&room);
-  const uint32_t off = render_hash(room, 89, 147, 52, 9);
+  const uint32_t off = render_hash(room, 158, 146, 28, 5);
   TEST_ASSERT_TRUE(room.run("aula_desk_2L"));
   TEST_ASSERT_GREATER_OR_EQUAL(0, play(room, nullptr, 0));
   TEST_ASSERT_EQUAL(1, flag(state, "aula_pc_2L"));
-  const uint32_t on = render_hash(room, 89, 147, 52, 9);
+  const uint32_t on = render_hash(room, 158, 146, 28, 5);
   TEST_ASSERT_NOT_EQUAL(off, on);
   engine::GameState loaded;
   engine::SavePoint where;
@@ -206,7 +206,7 @@ void test_aula_monitor_lights_after_the_actual_first_pc_and_after_reload() {
   game::StoryRoom restarted(scenes, loaded, synth);
   TEST_ASSERT_TRUE(restarted.start_in(where.room, where.spawn));
   scenes.start(&restarted);
-  TEST_ASSERT_EQUAL_HEX32(on, render_hash(restarted, 89, 147, 52, 9));
+  TEST_ASSERT_EQUAL_HEX32(on, render_hash(restarted, 158, 146, 28, 5));
 }
 
 int main(int, char**) {

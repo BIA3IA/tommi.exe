@@ -28,7 +28,7 @@ La v1.1 si giocava in 15–20 minuti. La v1.2 aggiunge profondità facoltativa s
 - **Prologo:** una battuta meta sul tasto A, la scelta `P01` diventa `NO` / `NO` e c'è una scelta in più (`P02`).
 - **HUB:** scena d'arrivo; 7 oggetti esaminabili con seconda lettura e varianti a ogni sigillo; menu di dialogo con Bia che cambia con l'avanzamento; il gatto si può interrogare o accarezzare (`TALK / PET`).
 - **Indizi del segreto del gatto:** sei "spazi vuoti" sparsi nelle stanze (ciotola, tacche sul muro, nome restituito, scheda del catalogo, pozzanghera, medaglietta). Contano in `cat_clues` e vengono ripagati da una battuta nel finale.
-- **Memory I (Biblioteca):** arrivo, Bia in cima allo scaffale, 7 nuovi oggetti, dialoghi extra col Librarian, un mini-enigma facoltativo (il carrello dei libri), scena d'uscita.
+- **Memory I (Biblioteca):** arrivo, Bia che legge sul tappeto, 7 nuovi oggetti, dialoghi extra col Librarian, un mini-enigma facoltativo (il carrello dei libri), scena d'uscita.
 - **Interludio H1:** ritorno all'HUB con la domanda del gatto ("would you still notice it?").
 - **Memory II (Stazione):** arrivo del Clockkeeper "dalla fine", Bia accanto al banco del mercatino, 9 nuovi oggetti, un mini-enigma facoltativo (la biglietteria, 17:11), scena d'uscita col treno.
 - **Interludio H2:** il gatto chiede di rivedere il disegno.
@@ -119,7 +119,7 @@ Sprite riconoscibile, palette viola. Appare in ogni capitolo in luoghi in cui no
 
 **Segreto:** ha costruito il dispositivo e affidato al gatto una parte della sorpresa. È presente come NPC perché voleva accompagnare Tommi anche dentro il gioco. La sua presenza non deve far sembrare che Tommi sia sotto esame sentimentale.
 
-**Posti impossibili (v1.2):** una gag che si ripete. Nell'HUB è su una panchina in una stanza dove prima non c'era nessuno; nella biblioteca è seduta in cima allo scaffale più alto, senza scala; nella stazione è in piedi accanto al banco del mercatino, tra i computer vecchi; nella stanza dell'Observer è in piedi accanto alla sedia girevole davanti ai monitor. Il gatto chiede ogni volta come ci sia arrivata; lei risponde ogni volta in modo diverso, e mai davvero.
+**Posti impossibili (v1.2):** una gag che si ripete. Nell'HUB è su una panchina in una stanza dove prima non c'era nessuno; nella biblioteca legge seduta per terra, sul tappeto; nella stazione è in piedi accanto al banco del mercatino, tra i computer vecchi; nella stanza dell'Observer è in piedi accanto alla sedia girevole davanti ai monitor. Il gatto chiede ogni volta come ci sia arrivata; lei risponde ogni volta in modo diverso, e mai davvero.
 
 ### SYSTEM — The Archive
 
@@ -261,7 +261,7 @@ BIA: Forse.
 
 ### 3.1 Parlare con Bia nell'HUB — `[MENU bia_hub]`
 
-Dopo il primo incontro, parlare con Bia sulla panchina apre questo menu. Il primo argomento cambia con l'avanzamento; dopo `memory_3` il menu lascia il posto alla scena H02 (§7).
+Dopo il primo incontro Bia segue Tommi (vedi «Bia si muove» in `docs/piano-espansione.md`): parlarle apre questo menu ovunque si trovi. Il primo argomento cambia con l'avanzamento; dopo `memory_3` il menu lascia il posto alla scena H02 (§7).
 
 - **Argomento 1** (uno solo visibile, secondo i sigilli accesi):
   - `COSA SUCCEDE?` [nessun sigillo] → il dialogo di aiuto generico qui sopra.
@@ -508,7 +508,7 @@ CAT: Solo... apri la porta quando sei pronto.
 
 **Ambiente:** biblioteca scura, scaffali, tre leggii, un libro nero sigillato. Su uno scaffale un vecchio componente elettronico come fermalibri. Musica lenta.
 
-**Disposizione (v1.2, una schermata):** scaffali lungo la parete nord; il registro nero su un piedistallo al centro-nord; i tre leggii dei testimoni al centro; registro degli accessi e nota tecnica sulla parete est; schedario a cassetti a est; carrello dei libri a ovest; fessura delle restituzioni accanto all'ingresso (sud). Bia è seduta in cima allo scaffale più alto, in alto a destra.
+**Disposizione (v1.2, una schermata):** scaffali lungo la parete nord; il registro nero su un piedistallo al centro-nord; i tre leggii dei testimoni al centro; registro degli accessi e nota tecnica sulla parete est; schedario a cassetti a est; carrello dei libri a ovest; fessura delle restituzioni accanto all'ingresso (sud). Bia legge sul tappeto della zona di lettura, al centro-sud.
 
 ### Scena L00 — Arrivo (`library_arrival`, una volta sola)
 
@@ -549,7 +549,7 @@ LIBRARIAN: Chieda a ME.
 CAT: Non è così che funzionano i testimoni.
 ```
 
-**Enigma L-PUZZLE:** scegliere quale affermazione è impossibile *secondo i dati disponibili*. Soluzione: **B**, perché alle 09:12 mancava corrente e la porta non poteva aprirsi. Le altre due non contraddicono il registro. Il gioco deve consentire di rileggere gli indizi.
+**Enigma L-PUZZLE:** (in v2 registro senza l'ora del blackout, orologio a palette fermo e accusa con motivo: vedi "Espansione v2") scegliere quale affermazione è impossibile *secondo i dati disponibili*. Soluzione: **B**, perché alle 09:12 mancava corrente e la porta non poteva aprirsi. Le altre due non contraddicono il registro. Il gioco deve consentire di rileggere gli indizi.
 
 **[SCELTA]** `A / B / C`
 
@@ -571,12 +571,10 @@ BIA: Se la porta non può aprirsi senza corrente, cosa non torna alle 09:12?
 
 ### Esplorazione della biblioteca (v1.2, facoltativa)
 
-**Bia in cima allo scaffale — primo incontro** (`bia_met_library`):
+**Bia sul tappeto — primo incontro** (`bia_met_library`):
 ```text
-CAT: Come hai fatto ad arrivare LASSÙ?
-BIA: Boh.
-CAT: Non c'è una scala.
-BIA: Lo so. Era più comodo così.
+CAT: Leggi per terra?
+BIA: Boh. Il tappeto è comodo.
 CAT: Non è così che funziona "comodo".
 BIA: Fai il vocabolario, adesso?
 CAT: Imparo. Da voi due. Purtroppo.
@@ -591,15 +589,15 @@ CAT: Imparo. Da voi due. Purtroppo.
   CAT: È bianco. Lo vedo da qui.
   BIA: Sì. Finale aperto.
   ```
-- `SCENDI?`
+- `COME VA?`
   ```text
-  BIA: No.
+  BIA: Bene.
   BIA: Da qui vedo tutto.
   BIA: Anche te che leggi ogni cosa due volte.
   CAT: È scrupoloso.
   BIA: Lo so. Mi piace.
   ```
-- `CIAO` → `BIA: Ciao. Io resto in alto.`
+- `CIAO` → `BIA: Ciao. Io resto a leggere.`
 
 **`[MENU librarian]`** (parlando di nuovo col Bibliotecario dopo L01). Nel gioco: `SO CHI MENTE.` / `I NOMI?` / `ALTRO…` / `CIAO`, e sotto `ALTRO…` ci sono `IL GATTO?` / `IL REGISTRO?` / `CIAO`, così l'ultima opzione chiude sempre.
 - `I NOMI?`
@@ -815,78 +813,124 @@ Segue `piano-espansione.md`, "Biblioteca: lo scaffale dei nomi". Il "chi mente" 
 primo passo ma non dà più `memory_1`: apre lo scaffale. Il registro nero si apre, e la scena L02
 parte, solo con i cinque libri in ordine. Il testo vero è in `story/library.story`.
 
-**Passo 1 — Chi mente** (invariato fino alla risposta giusta). Dopo «Leggerissimamente sospetto.»:
+**Principio (revisione difficoltà):** leggere tutti i dialoghi non basta, bisogna **guardare**.
+Ogni passo ha un indizio che esiste solo nel disegno, gli indizi di testo sono relazioni (mai
+"il libro X va al posto N"), le mosse sbagliate non danno nessun riscontro parziale e gli aiuti
+dicono dove guardare e come ragionare, mai la soluzione.
+
+**Passo 1 — Chi mente** (accusa con prova). Cambia rispetto a L01:
+
+- Il registro degli accessi ha l'ora del blackout cancellata: `09:10 — ARCHIVIO APERTO /
+  09:?? — INTERRUZIONE DI CORRENTE / L'ora è una macchia d'inchiostro. / 09:15 — ARCHIVIO CHIUSO
+  A CHIAVE`.
+- **Indizio visivo:** sul ripiano alto del terzo scaffale c'è un orologio a palette elettrico (filo
+  fino alla presa), fermo. Le palette mostrano `09:12`, ma **solo nel disegno**: esaminandolo
+  (`library_clock`) si legge «Un orologio a palette, elettrico. Il filo scende fino alla presa. /
+  Le palette non girano. Non ticchetta niente.» Le istruzioni (7.1–7.2) confermano che gli
+  orologi vanno a corrente e, se salta, si fermano.
+- L'accusa ha due scelte: il testimone (`A` / `B` / `C`, più `CHIEDI AIUTO A BIA` da 2 errori) e
+  poi «Perché è impossibile?»: `ERA GIÀ CHIUSO A CHIAVE` / `MANCAVA LA CORRENTE` /
+  `NON C'ERA NESSUNO` / `LA SERRATURA ERA ROTTA`. Solo **B + MANCAVA LA CORRENTE** è giusta
+  (1 su 12). Qualsiasi errore, anche il testimone giusto con il motivo sbagliato, dà la stessa
+  risposta: «CAT: Plausibile. Ma non dimostrato.» e un errore in più.
+- Aiuto di Bia: «Boh... nel registro un orario non si legge. / Qualcosa qui dentro se lo
+  ricorda, I guess.» → «Quando salta la corrente, le cose elettriche si fermano. E restano lì. /
+  Guarda a che ora. Poi chiediti chi poteva sentire una porta aprirsi.»
+- Dopo la risposta giusta:
 
 ```text
+LIBRARIAN: Esatto. Alle 09:12 la corrente non c'era.
+LIBRARIAN: Un suono si può ricordare male.
+LIBRARIAN: Una contraddizione è più difficile da nascondere.
+CAT: Leggerissimamente sospetto.
 CAT: Allora? Il registro?
 LIBRARIAN: Ho detto che è vostro. Non ho detto quando.
 LIBRARIAN: Qualcuno ha riordinato lo scaffale dei nomi. In ordine ALFABETICO.
 CAT: Mostri.
-LIBRARIAN: Rimettete i cinque libri al loro posto. Chiedete ai testimoni.
-LIBRARIAN: E leggete. Tutto. Shhh.
+LIBRARIAN: Rimettete i cinque libri al loro posto. I titoli? Consumati.
+LIBRARIAN: Chiedete ai testimoni. E leggete. Tutto. Shhh.
 ```
 
 `library_shelf_open=true`, scaffale in ordine alfabetico, checkpoint. L'accusa sparisce dal menu.
 
-**Passo 2 — Lo scaffale** (`library_name_shelf`, il ripiano alto dello scaffale centrale). Cinque
-dorsi colorati con l'iniziale; prima di aprirsi dice solo «IN RIORDINO».
+**Passo 2 — Lo scaffale** (`library_name_shelf`, il ripiano alto dello scaffale centrale).
+Prima di aprirsi dice solo «IN RIORDINO». I titoli sono **consumati**: finché lo scaffale non è
+in ordine si conoscono solo colore e altezza, e sui dorsi non ci sono iniziali (con i titoli in
+vista l'anagramma di NAYRU, il server di Tommi, risolverebbe tutto senza indizi).
 
-| Libro | Dorso |
-|---|---|
-| `NIENTE DA DICHIARARE` | blu, sottilissimo |
-| `ALMANACCO DEI RITARDI` | rosso. «È arrivato tardi anche qui.» |
-| `YOGA PER GATTI INESISTENTI` | nero |
-| `RESTITUIRE ENTRO MAI` | verde. «Mai restituito, infatti.» |
-| `UNA VITA TRANQUILLA` | giallo. La biografia di Ermenegildo |
+| Id | Titolo (si legge solo alla fine) | Dorso |
+|---|---|---|
+| 1 | `NIENTE DA DICHIARARE` | blu, basso e sottilissimo |
+| 2 | `ALMANACCO DEI RITARDI` | rosso, alto, macchia di caffè |
+| 3 | `YOGA PER GATTI INESISTENTI` | nero, alto, graffiato |
+| 4 | `RESTITUIRE ENTRO MAI` | verde, basso |
+| 5 | `UNA VITA TRANQUILLA` | giallo, alto |
 
 - Menu: `SCAMBIA DUE LIBRI` / `LEGGI I DORSI` / `CHIUDI`. Si sceglie un posto (1–5 da sinistra, su
   due pagine: `1 (A SINISTRA)`, `2`, `3`, `4, 5…` e `4`, `5 (A DESTRA)`, `1, 2, 3…`, `LASCIA STARE`),
-  il libro si sfila («Sfili ALMANACCO DEI RITARDI. Con quale lo scambi?») e si alza un po' sullo
-  scaffale; poi un secondo posto, e i due si scambiano («Lo scambi con …»). Lo stesso posto due
-  volte: «Lo rimetti dov'era.» `LEGGI I DORSI` li elenca da sinistra.
-- Partenza: ordine alfabetico, `A I N R U`. Ogni scambio salva un checkpoint.
-- **Indizi** (compaiono quando lo scaffale è aperto, e restano alle letture successive):
-  - Testimone A, il Custode: «Lo scaffale dei nomi l'ho spolverato io. / Il dorso rosso non era né
-    il primo né l'ultimo.»
-  - Testimone B, l'Orologiaia: «NIENTE DA DICHIARARE stava a sinistra di UNA VITA TRANQUILLA. /
-    Vicini? Non saprei. Le distanze, come gli orari, sono un'opinione.»
-  - Fessura dei resi, ricevuta nuova: «RESTITUIRE ENTRO MAI: va rimesso a destra di IL GATTO NON
-    ESISTE. / Non per forza accanto. Basta a destra.»
-  - Fermalibri: «UNA VITA TRANQUILLA si appoggia a un fermalibri. / Uno dei due. Ce n'è un altro
-    all'altro capo dello scaffale.»
-  - **ISTRUZIONI_BIBLIOTECA.txt** (`library_instructions`, leggio nuovo a sinistra): 41 pagine.
-    `LEGGI TUTTO` / `SALTA ALLA FINE` / `LASCIA STARE`. Diciotto righe noiose; a metà, la 6.2:
-    «YOGA PER GATTI INESISTENTI va al centro esatto dello scaffale.» (e la 6.3: «Come ogni gatto, del
-    resto: si mette sempre in mezzo.»). Chi salta legge solo la fine, e il gatto: «Gabri l'avrebbe
-    letto. / Tutto. Con l'evidenziatore.» Chi legge tutto: «Gabri sarebbe fiero. Io sono solo
-    stanco.» (il file che al GDG AI Hack leggeva solo Gabri).
-  - Testimone C, il Bibliotecario, non dà indizi: «Lo scaffale l'ho riordinato io. In ordine
-    alfabetico. Non me ne pento.»
-- **Soluzione unica:** `NIENTE · ALMANACCO · YOGA · RESTITUIRE · UNA VITA`, iniziali **NAYRU**,
-  il server di Tommi. Il gatto è terzo; Restituire è quarto o quinto; la Vita tranquilla sta a un
-  capo, ma non al primo perché Niente le sta a sinistra: quindi quinta, e Restituire quarto. Restano
-  i posti 1 e 2, e l'Almanacco non può essere primo. Nessun indizio basta da solo: togliendone uno
-  le soluzioni diventano da 2 a 9 (verificato a forza bruta su tutte le 120 file).
-- **Aiuto di Bia** dal suo menu (`AIUTO`), persistente con `heard_shelf_hint`: «Boh... il file sul
-  leggio l'hai letto? Tutto tutto? / Io all'hackathon no. Gabri sì. Kind of per questo siamo andati
-  fuori traccia.» → «Il gatto in mezzo. A sinistra NIENTE DA DICHIARARE, poi ALMANACCO DEI RITARDI.
-  / Dopo il gatto RESTITUIRE ENTRO MAI. In fondo UNA VITA TRANQUILLA. I guess.»
+  il libro si sfila («Sfili il libro rosso. Con quale lo scambi?») e **lascia il posto vuoto**;
+  poi un secondo posto, e i due si scambiano («Lo scambi con il libro nero.»). Lo stesso posto
+  due volte: «Lo rimetti dov'era.» `LEGGI I DORSI` li descrive da sinistra («Dorso rosso, alto. Il
+  titolo è sotto una macchia di caffè.»).
+- Partenza: ordine alfabetico dei titoli, `A N R U Y` (id `2 1 4 5 3`). Ogni scambio salva un
+  checkpoint. Uno scambio non dice mai se ci si è avvicinati: solo le due righe «Sfili…» /
+  «Lo scambi…», e il controllo scatta solo con tutti e cinque i libri giusti.
+- **Indizio visivo — le sagome:** il fondo dello scaffale è scolorito dagli anni, tranne dove sono
+  stati i libri: lì il legno è rimasto scuro, con l'altezza del libro originale (alto o basso). La
+  sagoma si vede sopra un libro più basso e, intera, nel posto del libro sfilato. Alla partenza
+  spunta sopra il blu e il verde (posti 2 e 3). Nessun testo la descrive; il biglietto sotto il
+  fermalibri la indica soltanto: «I libri se ne vanno. Il legno se li ricorda.»
+- **Indizi di testo** (compaiono a scaffale aperto e restano alle letture successive):
+  - **ISTRUZIONI_BIBLIOTECA.txt** (`library_instructions`, il leggio a sinistra): 41 pagine,
+    `LEGGI TUTTO` / `SALTA ALLA FINE` / `LASCIA STARE`. A metà, la 6.2: «Il dorso nero sta fra il
+    blu e il verde. Non per forza accanto.» (e la 6.3: «Come ogni gatto, del resto: si mette
+    sempre in mezzo.»). Chi salta legge solo la fine: «Gabri l'avrebbe letto. / Tutto. Con
+    l'evidenziatore.» (il file che al GDG AI Hack leggeva solo Gabri).
+  - Fessura dei resi, ricevuta nuova: «RESO: un libro verde. Non rimetterlo accanto al rosso. /
+    Rosso e verde vicini sembrano Natale. Qui il Natale è vietato.» (CAT: «Qualcuno ci tiene,
+    alle luci di Natale. Non faccio nomi.»)
+  - Testimone A, il Custode: «Lo scaffale dei nomi l'ho spolverato io, per anni. / Il nero e il
+    giallo non stavano mai vicini. Due colpi di piumino diversi.»
+  - Testimone C, il Bibliotecario: «Lo scaffale l'ho riordinato io. In ordine alfabetico. Non me
+    ne pento. / Prima il blu stava a sinistra del rosso. Disordine puro.»
+  - Testimone B, l'Orologiaia, screditata dal passo 1, non dà indizi: «Sui libri non dico niente.
+    Sugli orari ho già dato.»
+- **Soluzione unica:** blu · rosso · nero · verde · giallo, cioè **N A Y R U**. Le sagome dicono
+  basso-alto-alto-basso-alto: blu e verde (bassi) nei posti 1 e 4, gli altri nei 2, 3, 5. Il
+  nero sta fra blu e verde, quindi al 2 o al 3. Nero e giallo non vicini: il giallo va al 5. Rosso e
+  verde non vicini: se il nero fosse al 2 il rosso sarebbe al 3, il verde al 1 e il blu al 4,
+  contro il Bibliotecario (blu a sinistra del rosso); quindi nero 3, rosso 2, verde 4, blu 1.
+  Verificato a forza bruta su tutte le 120 file: una sola soluzione; senza le sagome restano 8
+  file, senza un qualsiasi indizio di testo da 2 a 3 (test
+  `test_shelf_clues_have_exactly_one_solution_and_none_is_redundant`).
+- **Aiuto di Bia** dal suo menu (`AIUTO`), persistente con `heard_shelf_hint`. Primo livello, dove
+  guardare: «Boh... il file sul leggio l'hai letto? Tutto tutto? / Io all'hackathon no. Gabri sì.
+  Kind of per questo siamo andati fuori traccia. / E quando sfili un libro, guarda dietro. Il
+  legno, dico.» Secondo livello, il metodo: «Dove un libro è stato per anni, il legno è rimasto
+  più scuro. Alto o basso. / Prima metti alti e bassi dove c'erano. Restano poche file. / Le frasi
+  dei testimoni e dei fogli scartano le altre. Una alla volta. Kind of.» Nessun colore, titolo o
+  posto.
 - **Successo:**
   ```text
   : L'ultimo libro scivola al suo posto. Clic.
-  : Sui dorsi, da sinistra: N, A, Y, R, U.
+  : La polvere cade dai dorsi. I titoli si leggono di nuovo.
+  : NIENTE DA DICHIARARE. ALMANACCO DEI RITARDI. YOGA PER GATTI INESISTENTI.
+  : RESTITUIRE ENTRO MAI. UNA VITA TRANQUILLA.
+  : Le iniziali, da sinistra: N, A, Y, R, U.
   CAT: NAYRU. Come il tuo server.
   CAT: Hai messo in ordine una biblioteca per scrivere il nome di un computer. Tipico.
   LIBRARIAN: Ordine ripristinato. Shhh.
   : Il registro nero si apre. Le pagine sono vuote, tranne una frase.
   ```
-  Poi le due frasi del registro (L02), `memory_1`, «FRAMMENTO DI MEMORIA: NOME», checkpoint. Lo
-  scaffale da allora dice solo: «Il tuo server, in biblioteca. Ever so slightly inquietante.»
+  Poi le due frasi del registro (L02), `memory_1`, «FRAMMENTO DI MEMORIA: NOME», checkpoint. Da
+  qui le iniziali sono disegnate sui dorsi, e lo scaffale dice solo: «Il tuo server, in
+  biblioteca. Ever so slightly inquietante.»
 
 **Stato nuovo:** flag `library_shelf_open`, `heard_shelf_hint`; contatori `shelf_1`…`shelf_5` (il
 libro a ogni posto, 1–5 = N, A, Y, R, U), `shelf_hand` (il posto sfilato, la stanza lo disegna
-alzato) e quelli di lavoro `shelf_dest`, `shelf_tmp`, `shelf_tmp2`. I salvataggi vecchi con
-`memory_1` aprono lo scaffale già in ordine.
+vuoto) e quelli di lavoro `shelf_dest`, `shelf_tmp`, `shelf_tmp2`. Interagibile nuovo
+`library_clock` (terzo scaffale, ripiano alto). I salvataggi vecchi con `memory_1` aprono lo
+scaffale già in ordine.
 
 ---
 
@@ -1508,14 +1552,14 @@ CAT: I salvadanai. Le cassette delle lettere. Non farti film.
 **`observer_static` — I monitor piccoli**
 ```text
 : Piccoli monitor ripetono vecchie frasi, con una parola annerita.
-: "NON DOVRESTI ESSERE QUI. NON ████."
-: "È TUTTO QUELLO CHE ████."
+: "NON DOVRESTI ESSERE QUI. NON ██████."
+: "È TUTTO QUELLO CHE █████."
 CAT: Repliche.
 CAT: Programma orribile.
 ```
 Di nuovo:
 ```text
-: "KIND ████."
+: "KIND ██."
 CAT: Questa è la sua frase.
 BIA: È anche tua.
 CAT: {p:400}...Zitta.
@@ -1542,42 +1586,56 @@ CAT: Stammi vicino.
 CAT: Per la TUA sicurezza. Non per la mia. Io sto bene. Benissimo.
 ```
 
-### Scena O02 — Contradiction Protocol
+### Scena O02 — Il registro (Contradiction Protocol, v2)
 
-Tre monitor mostrano dichiarazioni verificabili:
+I monitor si accendono solo dopo la griglia del mana (Espansione v2, sotto). Il testo vero è in
+`story/observer.story`. Il registro ha i soggetti anneriti; ogni parte nera ha **un quadratino per
+lettera**, sia nella battuta sia disegnato sullo schermo del monitor:
 
 ```text
-MONITOR 1: UTENTE TOMMI — VERIFICATO ALL'AVVIO.
-MONITOR 2: PER COMPLETARE L'IDENTITÀ SERVE RECUPERARE LE MEMORIE.
-MONITOR 3: IDENTITÀ INCOMPLETA — SOGGETTO: [NASCOSTO].
+MONITOR 1: UTENTE [█████] — VERIFICATO ALL'AVVIO.
+MONITOR 2: [█████] — ALIMENTA L'OCCHIO. GLI ALTRI TRE DORMONO.
+MONITOR 3: IDENTITÀ INCOMPLETA — SOGGETTO: [].
+OBSERVER: REGISTRO DANNEGGIATO. RICOSTRUIRE I SOGGETTI.
 ```
 
-**Domanda:** `Quale affermazione non è mai stata fatta davvero?`
+**[SCELTA]** `RICOSTRUISCI` / `CHIEDI AIUTO A BIA` (da 2 errori) / `LASCIA STARE`. Poi un soggetto per
+monitor, sempre fra `TOMMI` / `BIA` / `NAYRU` / `IL GATTO`. Il controllo arriva dopo il terzo:
+una risposta sbagliata dà sempre le stesse battute, senza dire quale monitor era sbagliato.
 
-**[SCELTA O-PUZZLE]** (le opzioni sono frasi da valutare, quindi restano in minuscolo)
-1. `Tommi è stato riconosciuto all'avvio.`
-2. `L'identità di Tommi è incompleta.`
-3. `Un'identità è incompleta.`
+**Soluzione unica: `TOMMI` · `NAYRU` · `IL GATTO`.** Il monitor 1 tara la regola: «UTENTE TOMMI» l'ha
+già detto l'arrivo, e TOMMI ha cinque lettere. Il monitor 2 ha cinque quadratini (TOMMI o NAYRU) e
+parla dell'armadio che ronza mentre «gli altri tre dormono»: NAYRU. Il monitor 3 non ha nessun
+quadratino: il soggetto non ha un nome. L'unico senza nome è il gatto (l'Observer: «ALCUNI DI NOI CE
+L'HANNO»). La trappola è l'arrivo, che mette di fila «UTENTE TOMMI: VERIFICATO» e «IDENTITÀ:
+INCOMPLETA». Anche i monitor piccoli tarano la regola: «KIND ██.» è "kind of".
 
-**Soluzione: 2.** Il sistema ha detto che *un'identità* è incompleta, non che sia quella di Tommi. Le opzioni 1 e 3 sono esplicitamente supportate dai monitor: il monitor 1 dice che Tommi è stato verificato all'avvio, il monitor 3 che c'è un'identità incompleta ma ne nasconde il soggetto. Nessun monitor, e nessuna riga di SYSTEM o OBSERVER, attacca "incompleta" a Tommi.
+Verificato a forza bruta sulle 64 risposte: ne resta una. Senza i quadratini ne restano 8; senza il
+testo del monitor 1 ne restano 2 (TOMMI o NAYRU); senza quello del monitor 2, 2. Il test prova tutte le
+64 combinazioni nel gioco.
 
-**Errore:**
+**Errore** (`observer_errors` +1):
 ```text
-OBSERVER: NON DIMOSTRATO.
+OBSERVER: REGISTRO INCOERENTE.
 CAT: Leggi cosa c'è scritto.
 CAT: Non cosa pensi che voglia dire.
 ```
 
-**Suggerimento Bia:**
+**Aiuto di Bia** (dal menu dei monitor da 2 errori, o da `AIUTO`; il secondo nella stessa
+conversazione o da 4 errori). Dove guardare, poi il metodo; mai un nome:
 ```text
-BIA: Il sistema ti ha riconosciuto subito.
-BIA: Ma ha mai detto di CHI è l'identità incompleta?
+BIA: Le frasi le hai lette. Le parti nere, le hai guardate?
+BIA: Non sono tutte lunghe uguali. I guess.
+---
+BIA: Ogni quadratino nero è una lettera. Contali, monitor per monitor.
+BIA: Poi pensa a chi ha un nome lungo così. Anche zero è un numero.
 ```
 
-**Successo:** il terzo monitor si illumina, compare `SOGGETTO: ENTITÀ SENZA NOME`. L'occhio centrale si restringe: è identico a quello del gatto.
+**Successo:** il terzo monitor si illumina, compare `SOGGETTO: ENTITÀ SENZA NOME`. L'occhio centrale si
+restringe: è identico a quello del gatto.
 
 ```text
-SYSTEM: CONTRADDIZIONE RISOLTA.
+SYSTEM: REGISTRO RICOSTRUITO. CONTRADDIZIONE RISOLTA.
 SYSTEM: UTENTE TOMMI — VERIFICATO.
 SYSTEM: SOGGETTO — ENTITÀ SENZA NOME.
 
@@ -1599,6 +1657,64 @@ BIA: Mwah.
 CAT: Adesso è una meccanica di gioco?
 BIA: Sì.
 ```
+
+### Espansione v2 — il mana di NAYRU (prima di O02)
+
+Segue `piano-espansione.md`, "Osservatore: il mana wireless". Finché il mana non arriva all'occhio i
+tre monitor sono spenti. Il testo vero è in `story/observer.story`, il disegno e la regola in
+`src/game/observer_effects.cpp`.
+
+**La griglia.** 4×4 piastrelle sul pavimento a ovest della scrivania. Ognuna si gira di un quarto
+(oraria) toccandola. (0,0) è bruciata. (3,0), accanto a NAYRU, è avvitata e ha un bollino blu: «È
+sua. Le dee i tubi li marcano.» (2,3) ha un bollino rosso. Ogni armadio ha una striscia del suo
+colore sotto la targhetta: DINE rosso, FARRA verde, HYLO oro, NAYRU blu.
+
+**Le regole** (gatto alla prima piastrella e adesivi su NAYRU):
+- il mana entra da NAYRU (ovest di (3,0)) e deve uscire verso l'occhio (est di (0,3));
+- dove passa, niente perdite: ogni tubo bagnato finisce in un altro tubo; le asciutte non contano;
+- «OGNI DEA HA I SUOI TUBI. NON SI PRESTANO.»: il bollino rosso di DINE resta asciutto;
+- «UN LAMPO PER OGNI PIASTRELLA BAGNATA. LA PRIMA CONTA. OLTRE, NIENTE.»: il led di NAYRU lampeggia
+  9 volte e poi fa una pausa lunga (gli altri tre armadi hanno il led spento). «Come la redstone.»
+
+Le regole sono scritte; i dati (il colore del bollino, quanti lampi) si trovano solo guardando.
+**Nessuna spia:** prima della soluzione nessuna piastrella si illumina e non c'è nessuno schizzo. Si
+vede solo il mana di NAYRU fermo sul bordo. Anche una griglia a un giro dalla soluzione è tutta
+asciutta.
+
+**Soluzione unica** (quarti di giro dalla partenza): `0_2:2 0_3:2 1_1:2 1_2:3 1_3:2 2_0:2 2_1:3
+3_1:2`, più (3,0) avvitata. Le piastrelle bagnate sono nove: (3,0) → (2,0) → T in (2,1), con un tappo
+giù in (3,1) → (1,1) → T in (1,2), con un tappo su in (0,2) → (1,3) → (0,3) → occhio. Le sei asciutte
+((0,1), (1,0), (2,2), (2,3), (3,2), (3,3)) possono guardare dove vogliono. Servono 18 giri.
+
+**Prova** (forza bruta, `prove.py` + `brute.c` nella cartella di lavoro, su tutti i 4^14 stati):
+- le reti senza perdite sono **12** (da 9 a 14 piastrelle);
+- con bollino e lampi ne resta **1** (4096 stati vincenti = 4^6 orientamenti delle asciutte);
+- senza il bollino ne restano **2**: un'altra rete da nove passa dal tappo rosso;
+- senza i lampi ne restano **3**: la più insidiosa evita DINE ma bagna dieci piastrelle;
+- con "esattamente 9" invece di "al massimo 9" non cambia niente; l'avvitatura di (3,0) non toglie
+  soluzioni (i muri la forzano già), toglie solo giri inutili.
+
+La storia controlla solo le otto piastrelle girevoli della rete. Basta per la regola: le aperture
+bagnate guardano solo altre bagnate, quindi un'asciutta non può bagnarsi. I test provano anche le reti
+esca, ogni giro sbagliato e le asciutte in tutte le posizioni.
+
+**Aiuto di Bia** (`AIUTO` nel suo menu; il secondo livello resta dopo un salvataggio con
+`heard_observer_pipes_hint`):
+```text
+BIA: Boh. Prima di girare a caso, guarda gli armadi. Leggi gli adesivi di NAYRU.
+BIA: E guarda bene le piastrelle. Non sono tutte uguali.
+---
+BIA: Segui il mana a mente, da NAYRU. Ogni T apre un ramo: deve finire in un tappo.
+BIA: Conta i lampi e conta le bagnate, la prima compresa. E guarda di chi è ogni bollino.
+```
+
+**Successo:** `observer_mana=true`, checkpoint. Il mana avanza una piastrella alla volta e sale nel
+condotto dell'occhio. Poi «Il bollino rosso resta asciutto. Il led di NAYRU smette di contare.»,
+`OBSERVER: ALIMENTAZIONE: STABILE.` e i monitor si accendono. Da qui le piastrelle non girano più.
+
+**Stato:** flag `observer_mana`, `heard_observer_pipes_hint`, `ex_observer_pipes`, `ex_observer_nayru`,
+`observer_bad_registry` (di lavoro, una risposta sbagliata nel registro); contatori `pipe_R_C`
+(quarti di giro, 0–3; `pipe_3_0` non si usa più).
 
 ### Mini-interazione facoltativa O-OPT — Il registro degli accessi (`observer_log_terminal`)
 
@@ -1646,10 +1762,10 @@ BIA: I guess.
 
 ## 7. RITORNO ALL'HUB — THE DOOR
 
-I tre sigilli si illuminano. Il gatto è insolitamente silenzioso. Bia è sulla panchina iniziale; non entra subito nella porta.
+I quattro sigilli si illuminano. Il gatto è insolitamente silenzioso. Bia è accanto a Tommi; non entra subito nella porta.
 
 ```text
-SYSTEM: TRE MEMORIE RIPRISTINATE.
+SYSTEM: 4/4 MEMORIE RIPRISTINATE.
 SYSTEM: ACCESSO CONSENTITO.
 CAT: Le hai trovate.
 CAT: Tutte e tre.
@@ -1935,7 +2051,8 @@ Facoltativo: `MEMORIE` può mostrare anche il segnalibro e il biglietto, se racc
 |---|---|---|---|---|
 | L-PUZZLE | Individuare dichiarazione impossibile | Testimone B: porta alle 09:12 | `memory_1` | Nota tecnica + interruzione di corrente |
 | C-PUZZLE | Ordinare tre simboli | Badge → Disegno del gatto → Pioggia | `memory_2` | Disegno in mezzo |
-| O-PUZZLE | Trovare affermazione mai dimostrata | “L'identità di Tommi è incompleta.” | `memory_3` | Utente verificato ≠ soggetto incompleto |
+| O-MANA | Portare il mana da NAYRU all'occhio | Rete da 9 piastrelle che evita il bollino rosso (§6) | `observer_mana` | Adesivi di NAYRU, poi il metodo |
+| O-PUZZLE | Ricostruire i soggetti del registro | `TOMMI` · `NAYRU` · `IL GATTO` | `memory_3` | Le parti nere, poi un quadratino per lettera |
 | F-NAME | Dare un nome al gatto | Qualsiasi nome valido confermato | `cat_name`, `companion_unlocked` | Tastiera D-pad |
 | L-OPT *(facoltativo)* | Trovare il libro fuori posto sul carrello | “BREVE STORIA DEGLI OROLOGI” | `library_bookmark` | Va “dove c'è il tempo” |
 | C-OPT *(facoltativo)* | Inserire l'ora in cui il tempo si è fermato | `17:11` (orologio di mezzo) | `station_ticket` | Guardare l'orologio fermo |

@@ -78,21 +78,36 @@ gli occhi e fa le fusa (suono). Con 5 o più carezze c'è una riga in più nel f
 
 ### Memoria I — Biblioteca dei Nomi
 
-- [ ] Scena d'arrivo col Bibliotecario (`SHHHH`), poi Bia compare in cima allo scaffale.
-- [ ] Leggi registro accessi, nota tecnica e i tre testimoni (A, B, C a metà stanza;
-      il C fa parlare il Bibliotecario la prima volta).
-- [ ] Bibliotecario: `SO CHI MENTE.`, `I NOMI?`, `ALTRO…` → `IL GATTO?`, `IL REGISTRO?`.
-- [ ] Sbaglia apposta due volte: deve comparire `CHIEDI AIUTO A BIA` (due livelli di aiuto).
-- [ ] Bia: `AIUTO`, `COSA LEGGI?`, `SCENDI?`. Nessun bacino in biblioteca (è giusto così).
+- [ ] Scena d'arrivo col Bibliotecario (`SHHHH`), poi Bia va a leggere sul tappeto.
+- [ ] Leggi registro accessi (un orario è una macchia), nota tecnica, i tre testimoni (A, B, C a
+      metà stanza; il C fa parlare il Bibliotecario la prima volta) e l'orologio a palette sul
+      terzo scaffale. L'ora si legge **solo guardando** l'orologio.
+- [ ] Bibliotecario: `SO CHI MENTE.` (testimone, poi «Perché è impossibile?» con 4 motivi),
+      `I NOMI?`, `ALTRO…` → `IL GATTO?`, `IL REGISTRO?`.
+- [ ] Sbaglia apposta due volte (anche testimone giusto con motivo sbagliato): la risposta è
+      sempre la stessa e compare `CHIEDI AIUTO A BIA` (due livelli, nessuno dice chi mente).
+- [ ] Scaffale dei nomi: titoli consumati, solo colori e altezze. Sfilando un libro il posto
+      resta vuoto: guarda il legno scuro dietro. Si vede anche sopra un libro basso.
+- [ ] Uno scambio sbagliato non dice niente; il clic arriva solo con tutti e cinque giusti.
+- [ ] Istruzioni sul leggio: `SALTA ALLA FINE` perde l'indizio, `LEGGI TUTTO` no.
+- [ ] Bia: `AIUTO` (prima dove guardare, poi il metodo), `COSA LEGGI?`, `COME VA?`.
+      Nessun bacino in biblioteca (è giusto così).
+- [ ] Salva e riapri a metà scaffale: l'ordine resta.
 - [ ] Oggetti con seconda lettura: scaffale dei nomi, fermalibri, registro nero.
 - [ ] Schedario: cassetti `T`, `B`, `G`.
 - [ ] Indizi: **schedario `G`** e **fessura dei nomi restituiti** (4 di 6).
 - [ ] Facoltativo: carrello dei libri → **segnalibro**.
 - [ ] Dopo il sigillo: scena d'uscita del Bibliotecario quando esci a destra.
+- [ ] Annota quanto tempo ci hai messo e dove ti sei bloccata: è l'enigma da tarare.
 
 <details><summary>Soluzione</summary>
 
-- Enigma: **`B: L'OROLOGIAIA`** (alle 09:12 manca la corrente, la porta non può aprirsi).
+- Chi mente: **`B: L'OROLOGIAIA`** → **`MANCAVA LA CORRENTE`**. L'orologio a palette è fermo
+  alle 09:12, ora del blackout; senza corrente la porta non si apre.
+- Scaffale (da sinistra): **blu, rosso, nero, verde, giallo** = N A Y R U. Dalla partenza
+  (rosso, blu, verde, giallo, nero) bastano tre scambi: posti 1-2, 3-5, 4-5.
+  Sagome: basso-alto-alto-basso-alto. Nero fra blu e verde; nero e giallo non vicini; rosso e
+  verde non vicini; blu a sinistra del rosso.
 - Carrello: **`BREVE STORIA DEGLI OROLOGI`** → segnalibro.
 
 </details>
@@ -163,18 +178,34 @@ gli occhi e fa le fusa (suono). Con 5 o più carezze c'è una riga in più nel f
 - [ ] Arrivo: la musica si ferma e riparte due volte (voluto), poi l'occhio parla.
 - [ ] **Scelta `FIDATI DI BIA` / `DUBITA DI BIA`**: annota quale scegli, cambia una
       riga di Bia nel finale ("Grazie per esserti fidato" / "hai fatto bene a dubitare").
-- [ ] Observer: `CHI SEI?`, `PERCHÉ ACCUSI BIA?`. Bia sulla sedia che gira: `AIUTO`,
+- [ ] Observer: `CHI SEI?`, `PERCHÉ ACCUSI BIA?`. Bia accanto alla sedia: `AIUTO`,
       `SEI UN'INTRUSA?`.
-- [ ] Oggetti con seconda lettura: occhio, monitor piccoli (due punti), cavi.
-- [ ] Monitor centrali: sbaglia due volte → aiuto; soluzione → **LED rosso**, occhio
-      che si restringe, **bacino 3**.
+- [ ] Oggetti con seconda lettura: occhio, monitor piccoli (due punti), cavi, armadio
+      NAYRU (adesivi), pirata, mele.
+- [ ] **Griglia del mana** (pavimento a sinistra): prova a risolverla senza aiuti. Nessuna
+      piastrella si illumina finché non è tutto giusto: è voluto. Annota quanto ci metti, se
+      hai notato da sola il led di NAYRU e il bollino rosso, e quanti giri hai fatto.
+- [ ] La piastrella accanto a NAYRU è avvitata e non gira.
+- [ ] Aiuti di Bia sulla griglia: il primo dice dove guardare, il secondo il metodo.
+      Controlla che nessuno dei due ti dia la soluzione.
+- [ ] Monitor della scrivania: guarda gli schermi da vicino (quadratini). `RICOSTRUISCI`:
+      sbaglia due volte apposta → compare `CHIEDI AIUTO A BIA`; l'errore non dice quale
+      monitor era sbagliato. Soluzione → **LED rosso**, occhio che si restringe, **bacino 3**.
+- [ ] Salva e chiudi a metà griglia: riaprendo le piastrelle sono come le avevi lasciate.
 - [ ] Facoltativo, solo dopo l'enigma: terminale a destra (registro accessi).
 - [ ] Uscendo dall'alto: l'occhio si chiude piano, battuta "Ci vediamo alla porta".
 
 <details><summary>Soluzione</summary>
 
-- Monitor: **"L'identità di Tommi è incompleta."** (non è mai stato scritto).
-- Registro: **`VIOLA`** (prova anche le altre, hanno battute).
+- Griglia: regole negli adesivi di NAYRU. Il led lampeggia **9** volte: al massimo 9
+  piastrelle bagnate, la prima compresa. Il bollino **rosso** (DINE) resta asciutto.
+  Rete: NAYRU → (3,0) avvitata → su in (2,0) → a destra nella T di (2,1), che apre un tappo
+  in giù (3,1) e sale in (1,1) → a destra nella T di (1,2), che apre un tappo in su (0,2) →
+  (1,3) → su in (0,3) → occhio. Le altre sei piastrelle non contano.
+  Quarti di giro dalla partenza: `0_2:2 0_3:2 1_1:2 1_2:3 1_3:2 2_0:2 2_1:3 3_1:2`.
+- Registro: **TOMMI**, **NAYRU**, **IL GATTO** (cinque quadratini, cinque quadratini,
+  nessuno: chi non ha un nome).
+- Registro accessi: **`VIOLA`** (prova anche le altre, hanno battute).
 
 </details>
 

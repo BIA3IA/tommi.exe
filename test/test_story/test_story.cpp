@@ -99,19 +99,19 @@ void test_chapter_one_from_boot_to_the_first_interlude() {
   play(room, nullptr, 0);
   TEST_ASSERT_EQUAL(1, flag(state, "seen_library_arrival"));
 
-  const int wrong = 0;
+  const int wrong[] = {0, 1};  // il Custode, "mancava la corrente"
   room.run("library_accuse");
-  play(room, &wrong, 1);
+  play(room, wrong, 2);
   room.run("library_accuse");
-  play(room, &wrong, 1);
+  play(room, wrong, 2);
   TEST_ASSERT_EQUAL(2, counter(state, "library_errors"));
-  const int help_then_b[] = {3, 1};  // dopo 2 errori compare l'aiuto di Bia
+  const int help_then_b[] = {3, 1, 1};  // dopo 2 errori l'aiuto di Bia, poi l'Orologiaia e il motivo
   room.run("library_accuse");
-  play(room, help_then_b, 2, "library_accuse");
+  play(room, help_then_b, 3, "library_accuse");
   TEST_ASSERT_EQUAL(0, flag(state, "memory_1"));
-  const int shelf[] = {0, 0, 2, 0, 1, 2};  // scaffale dei nomi: scambi 1-3 e 2-3
+  const int shelf[] = {0, 0, 1, 0, 2, 3, 1, 0, 3, 0, 3, 1};  // scambi 1-2, 3-5 e 4-5
   room.run("library_name_shelf");
-  play(room, shelf, 6);
+  play(room, shelf, 12);
   TEST_ASSERT_EQUAL(1, flag(state, "memory_1"));
 
   room.start_in("HUB", "from_library");

@@ -114,20 +114,22 @@ void test_boot_to_companion_with_kuromi_and_a_saved_restart() {
   finish(room);
   TEST_ASSERT_EQUAL(1, flag(state, "seen_library_arrival"));
   TEST_ASSERT_TRUE(bia_at_her_spot(room));
-  const int wrong = 0;
+  // Accusa sbagliata: il Custode, "mancava la corrente".
+  const int wrong[] = {0, 1};
   for (int i = 0; i < 2; ++i) {
     TEST_ASSERT_TRUE(room.run("library_accuse"));
-    finish(room, &wrong, 1);
+    finish(room, wrong, 2);
   }
   TEST_ASSERT_EQUAL(2, counter(state, "library_errors"));
-  const int help_then_solve[] = {3, 1};
+  // Aiuto di Bia, poi l'Orologiaia: alle 09:12 mancava la corrente.
+  const int help_then_solve[] = {3, 1, 1};
   TEST_ASSERT_TRUE(room.run("library_accuse"));
-  finish(room, help_then_solve, 2);
+  finish(room, help_then_solve, 3);
   TEST_ASSERT_EQUAL(0, flag(state, "memory_1"));
-  // Scaffale dei nomi, da A I N R U a N A I R U: scambi 1-3 e 2-3.
-  const int shelf[] = {0, 0, 2, 0, 1, 2};
+  // Scaffale dei nomi, da A N R U Y a N A Y R U: scambi 1-2, 3-5 e 4-5.
+  const int shelf[] = {0, 0, 1, 0, 2, 3, 1, 0, 3, 0, 3, 1};
   TEST_ASSERT_TRUE(room.run("library_name_shelf"));
-  finish(room, shelf, 6);
+  finish(room, shelf, 12);
   TEST_ASSERT_EQUAL(1, flag(state, "memory_1"));
   TEST_ASSERT_FALSE(bia_at_her_spot(room));
   touch(room, "to_hub");
@@ -205,10 +207,8 @@ void test_boot_to_companion_with_kuromi_and_a_saved_restart() {
   TEST_ASSERT_EQUAL(1, flag(state, "seen_observer_arrival"));
   TEST_ASSERT_TRUE(bia_at_her_spot(room));
   const struct { const char* label; int turns; } pipes[] = {
-      {"observer_pipe_0_1", 2}, {"observer_pipe_0_2", 1}, {"observer_pipe_0_3", 1},
-      {"observer_pipe_1_0", 3}, {"observer_pipe_1_1", 2}, {"observer_pipe_1_2", 2}, {"observer_pipe_1_3", 1},
-      {"observer_pipe_2_0", 3}, {"observer_pipe_2_1", 3}, {"observer_pipe_2_2", 3}, {"observer_pipe_2_3", 1},
-      {"observer_pipe_3_0", 1}, {"observer_pipe_3_1", 2}, {"observer_pipe_3_2", 1}, {"observer_pipe_3_3", 3},
+      {"observer_pipe_0_2", 2}, {"observer_pipe_0_3", 2}, {"observer_pipe_1_1", 2}, {"observer_pipe_1_2", 3},
+      {"observer_pipe_1_3", 2}, {"observer_pipe_2_0", 2}, {"observer_pipe_2_1", 3}, {"observer_pipe_3_1", 2},
   };
   for (const auto& pipe : pipes) {
     for (int i = 0; i < pipe.turns; ++i) {
@@ -217,9 +217,10 @@ void test_boot_to_companion_with_kuromi_and_a_saved_restart() {
     }
   }
   TEST_ASSERT_EQUAL(1, flag(state, "observer_mana"));
-  const int monitors[] = {1, 0};
+  // RICOSTRUISCI, poi TOMMI, NAYRU, IL GATTO; poi il bacino.
+  const int monitors[] = {0, 0, 2, 3, 0};
   TEST_ASSERT_TRUE(room.run("observer_monitors"));
-  finish(room, monitors, 2);
+  finish(room, monitors, 5);
   TEST_ASSERT_EQUAL(1, flag(state, "memory_3"));
   TEST_ASSERT_EQUAL(1, flag(state, "kiss_3"));
   TEST_ASSERT_FALSE(bia_at_her_spot(room));

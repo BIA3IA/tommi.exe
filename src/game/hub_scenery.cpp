@@ -86,6 +86,40 @@ void side_wall(engine::Canvas& canvas, int x, bool right) {
   canvas.fill_rect(right ? x : x + 31, 0, 1, 59, kWallShade);
 }
 
+void power_mac(engine::Canvas& canvas) {
+  constexpr int x = 416, y = 48;
+  if (!canvas.touches(y, 48)) return;
+  constexpr uint16_t metal = 0xBDF7;
+  constexpr uint16_t edge = 0x8C51;
+  constexpr uint16_t light = 0xDEDB;
+  canvas.fill_rect(x + 2, y + 1, 28, 46, kInk);
+  canvas.fill_rect(x + 3, y + 7, 26, 35, metal);
+  canvas.fill_rect(x + 3, y + 7, 26, 2, light);
+  canvas.fill_rect(x + 3, y + 9, 2, 31, light);
+  canvas.fill_rect(x + 21, y + 9, 8, 32, edge);
+  canvas.fill_rect(x + 22, y + 11, 7, 2, kInk);  // lettore ottico sul frontale
+  canvas.fill_rect(x + 24, y + 17, 2, 2, light);
+  canvas.fill_rect(x + 24, y + 21, 1, 2, kInk);
+  for (int vent_y = 26; vent_y < 39; vent_y += 2) {
+    for (int vent_x = 23; vent_x < 29; vent_x += 2) canvas.fill_rect(x + vent_x, y + vent_y, 1, 1, kInk);
+  }
+  // Le maniglie sono aperte sopra e sotto il case, non buchi nella fiancata.
+  for (int handle = 0; handle < 2; ++handle) {
+    const int handle_x = handle ? 21 : 3;
+    canvas.fill_rect(x + handle_x, y + 1, 8, 2, light);
+    canvas.fill_rect(x + handle_x, y + 1, 2, 7, edge);
+    canvas.fill_rect(x + handle_x + 6, y + 1, 2, 7, edge);
+    canvas.fill_rect(x + handle_x, y + 42, 2, 5, edge);
+    canvas.fill_rect(x + handle_x + 6, y + 42, 2, 5, edge);
+    canvas.fill_rect(x + handle_x, y + 45, 8, 2, light);
+  }
+  canvas.fill_rect(x + 11, y + 24, 6, 5, edge);
+  canvas.fill_rect(x + 12, y + 23, 2, 7, edge);
+  canvas.fill_rect(x + 15, y + 23, 2, 7, edge);
+  canvas.fill_rect(x + 16, y + 24, 2, 2, metal);
+  canvas.fill_rect(x + 14, y + 21, 2, 2, edge);
+}
+
 }  // namespace
 
 void draw_hub_background(engine::Canvas& canvas, bool memory_1, bool memory_2, bool memory_3, bool memory_aula) {
@@ -172,7 +206,6 @@ void draw_hub_background(engine::Canvas& canvas, bool memory_1, bool memory_2, b
   engine::draw_image(canvas, gen::img::images_hub_mirror, 384, 16);
   engine::draw_image(canvas, gen::img::images_hub_desk, 304, 48);
   engine::draw_image(canvas, gen::img::images_hub_terminal, 320, 24);
-  engine::draw_image(canvas, gen::img::images_hub_window, 454, 96);
   engine::draw_image(canvas, gen::img::images_hub_tally, 6, 130);
   canvas.fill_rect(426, 280, 14, 3, kFloorSeam);
   engine::draw_image(canvas, gen::img::images_hub_plant, 416, 250);
@@ -182,8 +215,11 @@ void draw_hub_background(engine::Canvas& canvas, bool memory_1, bool memory_2, b
   canvas.fill_rect(346, 60, 72, 2, kInk);
   canvas.fill_rect(32, 282, 80, 2, kInk);
   canvas.fill_rect(110, 276, 2, 8, kInk);
-  engine::draw_image(canvas, gen::img::images_hub_tower, 416, 48);
-  engine::draw_image(canvas, gen::img::images_hub_gpus, 352, 128);
+  power_mac(canvas);
+  engine::draw_image(canvas, gen::img::images_hub_gpus, 384, 104, {0, 0, 32, 16});
+  engine::draw_image(canvas, gen::img::images_hub_gpus, 412, 116, {32, 0, 32, 16});
+  engine::draw_image(canvas, gen::img::images_hub_gpus, 372, 138, {0, 16, 32, 16});
+  engine::draw_image(canvas, gen::img::images_hub_gpus, 412, 144, {32, 16, 32, 16});
   engine::draw_image(canvas, gen::img::images_hub_clutter, 48, 256);
 }
 

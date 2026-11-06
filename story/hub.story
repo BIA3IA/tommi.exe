@@ -520,22 +520,6 @@ CAT: Le scatole. I lavandini. Le scarpe.
 CAT: Smettila di guardarmi.
 end
 
-@hub_window
-if ex_hub_window -> hub_window_again
-set ex_hub_window
-: Fuori dalla finestra: una stanza enorme, tutta sfocata.
-: Qualcosa di gigantesco respira, piano.
-CAT: Quello è il Fuori.
-CAT: Noi nel Fuori non ci andiamo.
-CAT: ...Quello sei tu, comunque. Là fuori sei enorme.
-end
-
-@hub_window_again
-: Una scrivania gigante. In mezzo, un piccolo spazio libero.
-CAT: Mh.
-CAT: Qualcuno ha fatto spazio per qualcosa.
-end
-
 @hub_plant
 if ex_hub_plant -> hub_plant_again
 set ex_hub_plant

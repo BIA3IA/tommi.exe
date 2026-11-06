@@ -68,26 +68,6 @@ BIA: Una cosa comoda potevamo mettercela.
 CAT: Una. Non esageriamo.
 end
 
-@repeat_hub_window_1
-: Fuori, la scrivania enorme resta fuori fuoco.
-CAT: Non avvicinarti troppo. Poi vedi i pixel.
-end
-
-@repeat_hub_window_2
-: Quello spazio libero sulla scrivania sembra proprio della misura della console.
-CAT: Una coincidenza con delle misure molto precise.
-end
-
-@repeat_hub_window_3
-: Il vetro separa due stanze di dimensioni decisamente diverse.
-CAT: In quella grande non potrei fare il gatto enorme.
-end
-
-@repeat_hub_window_4
-: Ti sposti di poco. Anche la sagoma gigantesca, fuori, si sposta.
-CAT: Smettila. Mi metti ansia due volte.
-end
-
 @repeat_hub_plant_1
 : Il vaso è vero. Sulla pianta il dibattito è aperto.
 CAT: Non chiedere a lei. Ha già detto che è finita.
@@ -398,22 +378,26 @@ end
 
 @repeat_observer_nayru_1
 : NAYRU ronza. Da lui parte il canale di mana.
+call observer_nayru_stickers
 CAT: Sentito? Quel rumore significa che qualcun altro sta lavorando.
 end
 
 @repeat_observer_nayru_2
 : Il canale di mana parte sempre da NAYRU.
+call observer_nayru_stickers
 CAT: Abbiamo un nome, un ronzio e una responsabilità. Molto più di parecchi uffici.
 end
 
 @repeat_observer_nayru_3
 : NAYRU è acceso. Gli altri armadi restano in silenzio.
 : Da NAYRU parte il canale di mana.
+call observer_nayru_stickers
 CAT: È il prezzo di essere affidabili.
 end
 
 @repeat_observer_nayru_4
 : La targhetta dice NAYRU. Il canale di mana comincia qui.
+call observer_nayru_stickers
 CAT: Sì, hai letto bene. Puoi controllare anche dove va.
 end
 

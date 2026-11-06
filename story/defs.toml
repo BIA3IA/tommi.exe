@@ -82,6 +82,8 @@ bool = [
   "tmp_a", "tmp_b",
   # aula: convalida differita dopo tutti gli otto PC; aggiunto in coda per i salvataggi
   "aula_bad_order",
+  # osservatore: risposta sbagliata nel registro, rivelata solo alla fine
+  "observer_bad_registry",
 ]
 counter = ["aula_step", "aula_errors", "library_errors", "clock_errors", "observer_errors", "cat_clues", "cat_pets",
   # orologi della stazione: passi in avanti dalla posizione iniziale (0..11); station_card_slot è di lavoro

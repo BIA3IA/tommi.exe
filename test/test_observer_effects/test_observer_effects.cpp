@@ -171,51 +171,70 @@ void test_eye_has_balanced_proportions_and_a_complete_blink() {
 void solve(engine::GameState& state) {
   using gen::story::Counter;
   const std::pair<Counter, int> turns[] = {
-      {Counter::C_pipe_0_1, 2}, {Counter::C_pipe_0_2, 1}, {Counter::C_pipe_0_3, 1}, {Counter::C_pipe_1_0, 3},
-      {Counter::C_pipe_1_1, 2}, {Counter::C_pipe_1_2, 2}, {Counter::C_pipe_1_3, 1}, {Counter::C_pipe_2_0, 3},
-      {Counter::C_pipe_2_1, 3}, {Counter::C_pipe_2_2, 3}, {Counter::C_pipe_2_3, 1}, {Counter::C_pipe_3_0, 1},
-      {Counter::C_pipe_3_1, 2}, {Counter::C_pipe_3_2, 1}, {Counter::C_pipe_3_3, 3},
+      {Counter::C_pipe_0_2, 2}, {Counter::C_pipe_0_3, 2}, {Counter::C_pipe_1_1, 2}, {Counter::C_pipe_1_2, 3},
+      {Counter::C_pipe_1_3, 2}, {Counter::C_pipe_2_0, 2}, {Counter::C_pipe_2_1, 3}, {Counter::C_pipe_3_1, 2},
   };
   for (const auto& t : turns) state.counters[static_cast<uint16_t>(t.first)] = t.second;
 }
 
-int mana_pixels(const Pixels& pixels, int x, int y, int w, int h) {
+int color_pixels(const Pixels& pixels, uint16_t color, int x, int y, int w, int h) {
   int count = 0;
   for (int yy = y; yy < y + h; ++yy) {
-    for (int xx = x; xx < x + w; ++xx) count += pixels[yy * engine::Canvas::kWidth + xx] == swapped(0x4E7F);
+    for (int xx = x; xx < x + w; ++xx) count += pixels[yy * engine::Canvas::kWidth + xx] == swapped(color);
   }
   return count;
 }
 
-void test_mana_lights_the_grid_and_reaches_the_eye_only_when_solved() {
+int mana_pixels(const Pixels& pixels, int x, int y, int w, int h) { return color_pixels(pixels, 0x4E7F, x, y, w, h); }
+
+// Quante barre separate attraversano una riga: i quadratini del registro.
+int runs(const Pixels& pixels, uint16_t color, int x, int y, int w) {
+  int count = 0;
+  bool inside = false;
+  for (int xx = x; xx < x + w; ++xx) {
+    const bool on = pixels[y * engine::Canvas::kWidth + xx] == swapped(color);
+    if (on && !inside) ++count;
+    inside = on;
+  }
+  return count;
+}
+
+void test_mana_shows_only_when_the_whole_network_is_right() {
   engine::GameState state;
   game::ObserverEffects effects;
   effects.reset(false, false);
   effects.set_pipes(state);
   const Pixels scrambled = render(effects);
   snapshot(scrambled, "observer_effects_pipes_scrambled");
-  // Il mana entra solo nella prima piastrella e schizza fuori; il condotto verso l'occhio resta secco.
-  TEST_ASSERT_GREATER_THAN(0, mana_pixels(scrambled, 32, 224, 32, 32));
-  TEST_ASSERT_EQUAL(0, mana_pixels(scrambled, 64, 128, 96, 96));
+  // Niente spie: sulla griglia il mana non si vede (il bollino blu di NAYRU è fuori dai canali).
+  TEST_ASSERT_EQUAL(0, mana_pixels(scrambled, 64, 128, 96, 128));
   TEST_ASSERT_EQUAL(0, mana_pixels(scrambled, 160, 84, 6, 62));
+
+  // A un solo giro dalla soluzione il pavimento è identico a quello mescolato: nessun aiuto parziale.
+  solve(state);
+  state.counters[static_cast<uint16_t>(gen::story::Counter::C_pipe_3_1)] = 1;
+  effects.set_pipes(state);
+  TEST_ASSERT_FALSE(effects.mana_flowing());
+  const Pixels almost = render(effects);
+  TEST_ASSERT_EQUAL(0, mana_pixels(almost, 64, 128, 96, 128));
 
   solve(state);
   effects.set_pipes(state);
   TEST_ASSERT_TRUE(effects.mana_flowing());
-  // Il mana sale verso l'occhio un tick alla volta.
+  // Il mana avanza piastrella dopo piastrella, poi sale verso l'occhio.
   const Pixels starting = render(effects);
-  for (int i = 0; i < 16; ++i) effects.update();
+  for (int i = 0; i < 40; ++i) effects.update();
   const Pixels solved = render(effects);
   snapshot(solved, "observer_effects_pipes_solved");
-  TEST_ASSERT_LESS_THAN(mana_pixels(solved, 160, 84, 6, 62), mana_pixels(starting, 160, 84, 6, 62));
+  TEST_ASSERT_LESS_THAN(mana_pixels(solved, 64, 128, 96, 128), mana_pixels(starting, 64, 128, 96, 128));
   TEST_ASSERT_GREATER_THAN(100, mana_pixels(solved, 160, 84, 6, 62));
   for (int r = 0; r < 4; ++r) {
     for (int c = 0; c < 4; ++c) {
-      const int pixels = mana_pixels(solved, 32 + c * 32, 128 + r * 32, 32, 32);
-      if (r == 0 && c == 0) TEST_ASSERT_EQUAL(0, pixels);
-      else TEST_ASSERT_GREATER_THAN(0, pixels);
+      const int pixels = mana_pixels(solved, 32 + c * 32 + 10, 128 + r * 32 + 10, 12, 12);
+      TEST_ASSERT_EQUAL(effects.pipe_lit(r, c), pixels > 0);
     }
   }
+  TEST_ASSERT_FALSE_MESSAGE(effects.pipe_lit(2, 3), "il bollino di DINE resta asciutto");
   // Monitor della scrivania: spenti senza mana, accesi con.
   TEST_ASSERT_TRUE(region_differs(scrambled, solved, 184, 95, 100, 20));
 
@@ -226,11 +245,65 @@ void test_mana_lights_the_grid_and_reaches_the_eye_only_when_solved() {
   TEST_ASSERT_EQUAL(mana_pixels(solved, 160, 84, 6, 62), mana_pixels(render(reentered), 160, 84, 6, 62));
 }
 
+// Gli indizi da guardare: quadratini del registro, bollini, colori delle dee, lampi di NAYRU.
+void test_visual_clues_are_drawn() {
+  engine::GameState state;
+  solve(state);
+  game::ObserverEffects effects;
+  effects.reset(false, false);
+  effects.set_pipes(state);
+  for (int i = 0; i < 40; ++i) effects.update();
+  const Pixels lit = render(effects);
+  snapshot(lit, "observer_effects_registry");
+  const uint16_t signal = 0x6D76;
+  TEST_ASSERT_EQUAL(5, runs(lit, signal, 189, 108, 22));
+  TEST_ASSERT_EQUAL(5, runs(lit, signal, 225, 108, 22));
+  TEST_ASSERT_EQUAL_MESSAGE(2, runs(lit, signal, 261, 108, 22), "monitor 3: solo le due parentesi");
+  TEST_ASSERT_EQUAL(0, color_pixels(lit, signal, 267, 106, 6, 6));
+
+  const uint16_t red = 0xE124, green = 0x2E45, gold = 0xE5A0;
+  TEST_ASSERT_GREATER_THAN(20, color_pixels(lit, red, 128, 192, 32, 32));    // piastrella (2,3)
+  TEST_ASSERT_GREATER_THAN(20, mana_pixels(lit, 32, 224, 12, 12));          // bollino blu su (3,0)
+  TEST_ASSERT_GREATER_THAN(20, color_pixels(lit, red, 0, 40, 32, 8));        // DINE
+  TEST_ASSERT_GREATER_THAN(20, color_pixels(lit, green, 448, 40, 32, 8));    // FARRA
+  TEST_ASSERT_GREATER_THAN(20, color_pixels(lit, gold, 448, 216, 32, 8));    // HYLO
+  TEST_ASSERT_GREATER_THAN(20, mana_pixels(lit, 0, 216, 32, 8));             // NAYRU
+  for (int x = 32; x < 160; x += 32) {
+    for (int y = 128; y < 256; y += 32) {
+      if (x == 128 && y == 192) continue;
+      TEST_ASSERT_EQUAL(0, color_pixels(lit, red, x, y, 32, 32));
+    }
+  }
+
+  // Il led di NAYRU: in un ciclo si accende kReach volte, poi resta spento a lungo.
+  game::ObserverEffects led;
+  led.reset(false, false);
+  int blinks = 0, longest_dark = 0, dark = 0;
+  bool was_on = false;
+  for (int t = 0; t < 400; ++t) {
+    const bool on = led.nayru_led_on();
+    if (t < 190 && on && !was_on) ++blinks;
+    dark = on ? 0 : dark + 1;
+    if (dark > longest_dark) longest_dark = dark;
+    was_on = on;
+    led.update();
+  }
+  TEST_ASSERT_EQUAL(game::ObserverEffects::kReach, blinks);
+  TEST_ASSERT_GREATER_OR_EQUAL(40, longest_dark);
+  game::ObserverEffects on, off;
+  on.reset(false, false);
+  off.reset(false, false);
+  for (int i = 0; i < 8; ++i) off.update();
+  TEST_ASSERT_TRUE(on.nayru_led_on());
+  TEST_ASSERT_FALSE(off.nayru_led_on());
+  TEST_ASSERT_TRUE(region_differs(render(on), render(off), 24, 233, 4, 4));
+}
+
 void test_pipe_states_render_identically_in_bands() {
   engine::GameState state;
   game::ObserverEffects effects;
   for (int step = 0; step < 3; ++step) {
-    if (step == 1) state.counters[static_cast<uint16_t>(gen::story::Counter::C_pipe_3_0)] = 1;
+    if (step == 1) state.counters[static_cast<uint16_t>(gen::story::Counter::C_pipe_2_2)] = 1;
     if (step == 2) solve(state);
     effects.reset(false, false);
     effects.set_pipes(state);
@@ -250,7 +323,8 @@ int main(int, char**) {
   RUN_TEST(test_static_moves_but_repeated_draw_does_not_advance_animation);
   RUN_TEST(test_all_states_render_identically_in_full_frame_and_bands);
   RUN_TEST(test_eye_has_balanced_proportions_and_a_complete_blink);
-  RUN_TEST(test_mana_lights_the_grid_and_reaches_the_eye_only_when_solved);
+  RUN_TEST(test_mana_shows_only_when_the_whole_network_is_right);
+  RUN_TEST(test_visual_clues_are_drawn);
   RUN_TEST(test_pipe_states_render_identically_in_bands);
   return UNITY_END();
 }

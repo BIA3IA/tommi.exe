@@ -259,3 +259,31 @@ ogni pixel opaco deve cadere su muro o collisione, i prop a terra devono
 fermare i piedi reali, e i punti di terminale, specchio, finestra, tacche,
 pianta, porta finale e aula devono essere raggiungibili a piedi dallo spawn.
 Snapshot: prima in `before/playtest_*.png`, dopo in `after/` con i nomi usuali.
+
+## Correzione del playtest: finestra rimossa e G5 riconoscibile
+
+La finestra dell'HUB è stata rimossa dal rendering, dalla mappa e dagli script;
+la parete est è continua e premere A davanti al vecchio punto non apre dialoghi.
+Il vecchio flag `ex_hub_window` resta nelle definizioni per la compatibilità dei
+salvataggi. L'asset sorgente della finestra resta archiviato, ma non è disegnato.
+
+Il Power Mac G5 è disegnato in `hub_scenery.cpp` a **(416,48), 32×48**:
+maniglie superiori e inferiori, fiancata in alluminio con mela, lettore ottico,
+pulsante e griglia fine limitata al frontale. Sostituisce il tower generico
+precedente; il suo PNG resta come sorgente storico.
+
+Le quattro GPU riusano quattro ritagli del PNG esistente, distribuiti vicino
+al case invece che in un rettangolo unico. Ogni scheda ha la propria collisione;
+il passaggio est da y=160 resta libero.
+
+| Scheda | Posizione x,y | Ritaglio sorgente x,y,w,h |
+| --- | --- | --- |
+| Rossa | 384,104 | 0,0,32,16 |
+| Nera e grigia | 412,116 | 32,0,32,16 |
+| Rossa e nera | 372,138 | 0,16,32,16 |
+| Nera e arancione scuro | 412,144 | 32,16,32,16 |
+
+Verifica: test di collisione con il movimento reale, raggiungibilità degli
+oggetti interattivi, assenza del vecchio hotspot, ritagli interamente visibili,
+rendering identico a fasce di 32/64/320 pixel e permanenza degli oggetti durante
+il dialogo del terminale. Gli snapshot sono generati dai test con `TOMMI_FRAMES`.

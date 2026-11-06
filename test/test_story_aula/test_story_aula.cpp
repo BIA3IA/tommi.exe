@@ -161,7 +161,9 @@ void test_distributed_shape_rules_and_dot_order_have_one_physical_route() {
   TEST_ASSERT_EQUAL(1, solutions);
   engine::GameState state;
   Reader slide(state, "aula_projector");
-  TEST_ASSERT_TRUE(slide.said("entrambi i PC prima di cambiare fila"));
+  TEST_ASSERT_TRUE(slide.said("otto PC contrassegnati, accanto al corridoio centrale"));
+  TEST_ASSERT_TRUE(slide.said("Gli altri sono scollegati"));
+  TEST_ASSERT_TRUE(slide.said("entrambi i PC contrassegnati prima di cambiare fila"));
   TEST_ASSERT_TRUE(slide.said("Il cerchio precede il triangolo"));
   TEST_ASSERT_TRUE(slide.said("esattamente un'altra coppia"));
   TEST_ASSERT_FALSE(slide.said("rombo"));

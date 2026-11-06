@@ -37,21 +37,40 @@ void dot(engine::Canvas& canvas, int x, int y, bool filled, uint16_t ink, uint16
   }
 }
 
+void workstation(engine::Canvas& canvas, int x, int y, bool active, bool on, int row, int side) {
+  engine::draw_image(canvas, gen::img::images_aula_desk, x, y + 14, {0, 14, 40, 18});
+  canvas.fill_rect(x + 39, y + 17, 1, 8, kShade);
+  canvas.fill_rect(x + 33, y + 25, 3, 7, kWood);
+  canvas.fill_rect(x + 9, y + 21, 22, 3, kShade);
+  canvas.fill_rect(x + 11, y + 22, 18, 1, kPaper);
+  canvas.fill_rect(x + 4, y, 32, 18, kShade);
+  canvas.fill_rect(x + 6, y + 2, 28, 5, on ? kScreenOn : kScreenOff);
+  if (on) {
+    canvas.fill_rect(x + 8, y + 3, 10, 1, kPaper);
+    canvas.fill_rect(x + 8, y + 5, 21, 1, kPaper);
+  }
+  if (active) {
+    canvas.fill_rect(x + 4, y + 8, 32, 10, kScreenOff);
+    mark(canvas, x + 7, y + 9, row, kPaper);
+    canvas.fill_rect(x + 19, y + 9, 1, 9, kWood);
+    const bool hollow = row < 2 ? side == 0 : side == 1;
+    dot(canvas, x + 23, y + 9, !hollow, kPaper, kScreenOff);
+  } else {
+    // Il cavo termina fuori dalla presa: questi posti non fanno parte del percorso.
+    canvas.fill_rect(x + 34, y + 19, 1, 7, kSeam);
+    canvas.fill_rect(x + 34, y + 25, 4, 1, kSeam);
+    canvas.fill_rect(x + 37, y + 24, 2, 3, kShade);
+  }
+}
+
 void desk(engine::Canvas& canvas, int row, int side, bool on) {
   const int x = side ? 288 : 64;
   const int y = 96 + row * 48;
   if (!canvas.touches(y, 32)) return;
-  engine::draw_image(canvas, gen::img::images_aula_desk, x, y);
-  canvas.fill_rect(x + 25, y + 3, 52, 9, on ? kScreenOn : kScreenOff);
-  if (on) {
-    canvas.fill_rect(x + 29, y + 5, 17, 1, kPaper);
-    canvas.fill_rect(x + 29, y + 8, 34, 1, kPaper);
+  for (int place = 0; place < 3; ++place) {
+    const bool active = place == (side ? 0 : 2);
+    workstation(canvas, x + place * 44, y, active, active && on, row, side);
   }
-  canvas.fill_rect(x + 82, y + 1, 32, 13, kScreenOff);
-  mark(canvas, x + 85, y + 3, row, kPaper);
-  canvas.fill_rect(x + 97, y + 3, 1, 9, kWood);
-  const bool hollow = row < 2 ? side == 0 : side == 1;
-  dot(canvas, x + 101, y + 3, !hollow, kPaper, kScreenOff);
   char number[] = {static_cast<char>('1' + row), side ? 'R' : 'L', '\0'};
   engine::Font::draw_text(canvas, side ? x - 16 : x + 132, y + 17, number, kPaper);
 }

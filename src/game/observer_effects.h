@@ -13,6 +13,8 @@ class ObserverEffects {
   static constexpr int kPipeCols = 4;
   static constexpr int kPipeX = 32;
   static constexpr int kPipeY = 128;
+  // Lampi del led di NAYRU: il mana bagna al massimo tante piastrelle, la prima compresa.
+  static constexpr int kReach = 9;
 
   void reset(bool solved, bool exited);
   // Legge le rotazioni della griglia dai contatori pipe_R_C del salvataggio.
@@ -21,9 +23,11 @@ class ObserverEffects {
   void reveal();
   void close_eye();
   bool eye_closed() const;
-  // Il mana arriva all'occhio senza perdite: è la soluzione della griglia.
+  // Il mana arriva all'occhio senza perdite, lontano da DINE e entro i lampi: è la soluzione.
   bool mana_flowing() const { return flowing_; }
-  bool pipe_lit(int row, int col) const { return lit_[row * kPipeCols + col]; }
+  // Bagnata solo a griglia risolta: prima non c'è nessuna spia.
+  bool pipe_lit(int row, int col) const { return flowing_ && lit_[row * kPipeCols + col]; }
+  bool nayru_led_on() const;
   // Aperture della piastrella dopo le rotazioni: 1 nord, 2 est, 4 sud, 8 ovest.
   uint8_t pipe_openings(int row, int col) const { return pipes_[row * kPipeCols + col]; }
   void draw_background(engine::Canvas& canvas) const;
@@ -42,6 +46,7 @@ class ObserverEffects {
   int close_from_ = 24;
   uint8_t pipes_[kPipeRows * kPipeCols] = {};
   bool lit_[kPipeRows * kPipeCols] = {};
+  uint8_t depth_[kPipeRows * kPipeCols] = {};
   bool flowing_ = false;
   bool pipes_known_ = false;
   int flow_ticks_ = 0;

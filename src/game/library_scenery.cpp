@@ -17,6 +17,8 @@ constexpr uint16_t kBrass = 0xB40D;
 constexpr uint16_t kPaper = 0xE6D5;
 constexpr uint16_t kVoid = 0x18A3;
 constexpr uint16_t kMat = 0x3886;
+// Il fondo dello scaffale scolorito dagli anni; dove stavano i libri è rimasto scuro.
+constexpr uint16_t kFaded = 0x8389;
 
 void witness(engine::Canvas& canvas, int x, const char* letter) {
   if (!canvas.touches(128, 32)) return;
@@ -37,36 +39,69 @@ void ledger(engine::Canvas& canvas, bool open) {
   }
 }
 
-// Colore del dorso e iniziale per ogni libro, nell'ordine giusto: N, A, Y, R, U.
+// Dorso, altezza e iniziale di ogni libro, nell'ordine giusto: N, A, Y, R, U.
 struct Spine {
   uint16_t color;
   uint16_t letter_color;
   const char* letter;
+  int height;
 };
+constexpr int kTall = 17;
+constexpr int kShort = 12;
 constexpr Spine kSpines[5] = {
-    {0x3AD5, kPaper, "N"}, {0xA945, kPaper, "A"}, {0x20E4, kPaper, "Y"}, {0x33C8, kPaper, "R"}, {0xD547, kInk, "U"},
+    {0x3AD5, kPaper, "N", kShort}, {0xA945, kPaper, "A", kTall}, {0x20E4, kPaper, "Y", kTall},
+    {0x33C8, kPaper, "R", kShort}, {0xD547, kInk, "U", kTall},
 };
+constexpr int kShelfBottom = 32;
+
+int book_x(int slot) { return 214 + slot * 27; }
 
 // I cinque libri coprono il ripiano alto del secondo scaffale (quello basso è dietro il Bibliotecario);
-// chiuso, resta il disegno originale.
-void name_shelf(engine::Canvas& canvas, const LibraryShelf& shelf) {
+// chiuso, resta il disegno originale. È l'indizio da guardare: la sagoma scura di ogni posto ha
+// l'altezza del libro che ci stava, e si vede sopra un libro più basso o col posto vuoto.
+// Le iniziali compaiono solo a scaffale risolto, sennò l'anagramma di NAYRU basterebbe.
+void name_shelf(engine::Canvas& canvas, const LibraryShelf& shelf, bool solved) {
   if (!canvas.touches(12, 22)) return;
   for (uint8_t book : shelf.books) {
     if (book < 1 || book > 5) return;
   }
-  canvas.fill_rect(206, 12, 135, 20, kInk);
+  canvas.fill_rect(206, 12, 135, 20, kFaded);
   canvas.fill_rect(206, 32, 135, 2, kWoodLight);
   for (int i = 0; i < 5; ++i) {
-    const Spine& spine = kSpines[shelf.books[i] - 1];
-    const int x = 214 + i * 27;
-    // Il libro sfilato sporge un po' verso l'alto, così si vede quale si sta spostando.
-    const int y = shelf.held == i + 1 ? 12 : 15;
-    canvas.fill_rect(x, y, 12, 17, spine.color);
-    canvas.fill_rect(x + 10, y, 2, 17, kInk);
-    canvas.fill_rect(x, y, 10, 1, kBrass);
-    const int width = engine::Font::text_width(spine.letter);
-    engine::Font::draw_text(canvas, x + (10 - width) / 2, y + 4, spine.letter, spine.letter_color);
+    const int x = book_x(i);
+    canvas.fill_rect(x, kShelfBottom - kSpines[i].height, 12, kSpines[i].height, kWoodDark);
   }
+  for (int i = 0; i < 5; ++i) {
+    if (shelf.held == i + 1) continue;
+    const Spine& spine = kSpines[shelf.books[i] - 1];
+    const int x = book_x(i);
+    const int y = kShelfBottom - spine.height;
+    canvas.fill_rect(x, y, 12, spine.height, spine.color);
+    canvas.fill_rect(x + 10, y, 2, spine.height, kInk);
+    canvas.fill_rect(x, y, 10, 1, kBrass);
+    if (solved) {
+      const int width = engine::Font::text_width(spine.letter);
+      engine::Font::draw_text(canvas, x + (10 - width) / 2, y + 2, spine.letter, spine.letter_color);
+    } else {
+      canvas.fill_rect(x + 2, y + 4, 6, 3, kGrain);
+    }
+  }
+}
+
+// Orologio a palette fermo all'ora del blackout: l'ora è solo nel disegno, il filo dice che va a
+// corrente. Le palette tengono l'ultima cifra mostrata, a differenza di una sveglia digitale.
+void stopped_clock(engine::Canvas& canvas) {
+  if (!canvas.touches(12, 48)) return;
+  constexpr int x = 400, y = 13, w = 36, h = 17;
+  canvas.fill_rect(x, y, w, h, kWoodDark);
+  canvas.draw_rect(x, y, w, h, kWood);
+  canvas.fill_rect(x + 3, y + 3, w - 6, h - 6, kInk);
+  const int width = engine::Font::text_width("09:12") - 1;
+  engine::Font::draw_text(canvas, x + (w - width) / 2, y + 5, "09:12", kPaper);
+  // Il filo scende dietro il ripiano basso fino alla presa sul pavimento.
+  canvas.fill_rect(x + w - 4, y + h, 1, 58 - (y + h), kInk);
+  canvas.fill_rect(x + w - 4, 58, 5, 1, kInk);
+  canvas.fill_rect(x + w, 56, 3, 4, kPaper);
 }
 
 void lectern(engine::Canvas& canvas) {
@@ -125,11 +160,12 @@ void draw_library_background(engine::Canvas& canvas, bool memory_1, const Librar
   engine::draw_image(canvas, gen::img::images_library_shelf, 32, 0);
   engine::draw_image(canvas, gen::img::images_library_shelf, 192, 0);
   // Risolto lo scaffale, i libri restano in ordine anche se i contatori sono di un salvataggio vecchio.
-  name_shelf(canvas, memory_1 ? LibraryShelf{{1, 2, 3, 4, 5}, 0} : shelf);
+  name_shelf(canvas, memory_1 ? LibraryShelf{{1, 2, 3, 4, 5}, 0} : shelf, memory_1);
   // Il terzo scaffale è largo 96 px: inizio e fine del PNG, così chiude con la sua colonna.
   engine::draw_image(canvas, gen::img::images_library_shelf, 352, 0, {0, 0, 64, 64});
   engine::draw_image(canvas, gen::img::images_library_shelf, 384, 0, {96, 0, 64, 64});
   engine::draw_image(canvas, gen::img::images_library_bookend, 352, 32);
+  stopped_clock(canvas);
   ledger(canvas, memory_1);
   witness(canvas, 96, "A");
   witness(canvas, 224, "B");

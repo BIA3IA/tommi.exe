@@ -11,7 +11,7 @@
  "infinite": false,
  "compressionlevel": -1,
  "nextlayerid": 3,
- "nextobjectid": 28,
+ "nextobjectid": 44,
  "layers": [
   {
    "id": 1,
@@ -336,9 +336,9 @@
      "id": 9,
      "name": "aula_desk_1L",
      "type": "interact",
-     "x": 64,
+     "x": 152,
      "y": 96,
-     "width": 128,
+     "width": 40,
      "height": 32,
      "rotation": 0,
      "visible": true,
@@ -367,7 +367,7 @@
      "type": "interact",
      "x": 288,
      "y": 96,
-     "width": 128,
+     "width": 40,
      "height": 32,
      "rotation": 0,
      "visible": true,
@@ -394,9 +394,9 @@
      "id": 13,
      "name": "aula_desk_2L",
      "type": "interact",
-     "x": 64,
+     "x": 152,
      "y": 144,
-     "width": 128,
+     "width": 40,
      "height": 32,
      "rotation": 0,
      "visible": true,
@@ -425,7 +425,7 @@
      "type": "interact",
      "x": 288,
      "y": 144,
-     "width": 128,
+     "width": 40,
      "height": 32,
      "rotation": 0,
      "visible": true,
@@ -452,9 +452,9 @@
      "id": 17,
      "name": "aula_desk_3L",
      "type": "interact",
-     "x": 64,
+     "x": 152,
      "y": 192,
-     "width": 128,
+     "width": 40,
      "height": 32,
      "rotation": 0,
      "visible": true,
@@ -483,7 +483,7 @@
      "type": "interact",
      "x": 288,
      "y": 192,
-     "width": 128,
+     "width": 40,
      "height": 32,
      "rotation": 0,
      "visible": true,
@@ -510,9 +510,9 @@
      "id": 21,
      "name": "aula_desk_4L",
      "type": "interact",
-     "x": 64,
+     "x": 152,
      "y": 240,
-     "width": 128,
+     "width": 40,
      "height": 32,
      "rotation": 0,
      "visible": true,
@@ -541,7 +541,7 @@
      "type": "interact",
      "x": 288,
      "y": 240,
-     "width": 128,
+     "width": 40,
      "height": 32,
      "rotation": 0,
      "visible": true,
@@ -568,8 +568,8 @@
      "id": 25,
      "name": "aula_bia",
      "type": "npc",
-     "x": 48,
-     "y": 176,
+     "x": 264,
+     "y": 280,
      "width": 0,
      "height": 0,
      "rotation": 0,
@@ -632,6 +632,294 @@
      "height": 24,
      "rotation": 0,
      "visible": true
+    },
+    {
+     "id": 28,
+     "name": "aula_unplugged_1L_1",
+     "type": "interact",
+     "x": 64,
+     "y": 96,
+     "width": 40,
+     "height": 32,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "script",
+       "type": "string",
+       "value": "aula_unplugged_pc"
+      }
+     ]
+    },
+    {
+     "id": 29,
+     "name": "aula_unplugged_1L_2",
+     "type": "interact",
+     "x": 108,
+     "y": 96,
+     "width": 40,
+     "height": 32,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "script",
+       "type": "string",
+       "value": "aula_unplugged_pc"
+      }
+     ]
+    },
+    {
+     "id": 30,
+     "name": "aula_unplugged_1R_2",
+     "type": "interact",
+     "x": 332,
+     "y": 96,
+     "width": 40,
+     "height": 32,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "script",
+       "type": "string",
+       "value": "aula_unplugged_pc"
+      }
+     ]
+    },
+    {
+     "id": 31,
+     "name": "aula_unplugged_1R_3",
+     "type": "interact",
+     "x": 376,
+     "y": 96,
+     "width": 40,
+     "height": 32,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "script",
+       "type": "string",
+       "value": "aula_unplugged_pc"
+      }
+     ]
+    },
+    {
+     "id": 32,
+     "name": "aula_unplugged_2L_1",
+     "type": "interact",
+     "x": 64,
+     "y": 144,
+     "width": 40,
+     "height": 32,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "script",
+       "type": "string",
+       "value": "aula_unplugged_pc"
+      }
+     ]
+    },
+    {
+     "id": 33,
+     "name": "aula_unplugged_2L_2",
+     "type": "interact",
+     "x": 108,
+     "y": 144,
+     "width": 40,
+     "height": 32,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "script",
+       "type": "string",
+       "value": "aula_unplugged_pc"
+      }
+     ]
+    },
+    {
+     "id": 34,
+     "name": "aula_unplugged_2R_2",
+     "type": "interact",
+     "x": 332,
+     "y": 144,
+     "width": 40,
+     "height": 32,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "script",
+       "type": "string",
+       "value": "aula_unplugged_pc"
+      }
+     ]
+    },
+    {
+     "id": 35,
+     "name": "aula_unplugged_2R_3",
+     "type": "interact",
+     "x": 376,
+     "y": 144,
+     "width": 40,
+     "height": 32,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "script",
+       "type": "string",
+       "value": "aula_unplugged_pc"
+      }
+     ]
+    },
+    {
+     "id": 36,
+     "name": "aula_unplugged_3L_1",
+     "type": "interact",
+     "x": 64,
+     "y": 192,
+     "width": 40,
+     "height": 32,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "script",
+       "type": "string",
+       "value": "aula_unplugged_pc"
+      }
+     ]
+    },
+    {
+     "id": 37,
+     "name": "aula_unplugged_3L_2",
+     "type": "interact",
+     "x": 108,
+     "y": 192,
+     "width": 40,
+     "height": 32,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "script",
+       "type": "string",
+       "value": "aula_unplugged_pc"
+      }
+     ]
+    },
+    {
+     "id": 38,
+     "name": "aula_unplugged_3R_2",
+     "type": "interact",
+     "x": 332,
+     "y": 192,
+     "width": 40,
+     "height": 32,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "script",
+       "type": "string",
+       "value": "aula_unplugged_pc"
+      }
+     ]
+    },
+    {
+     "id": 39,
+     "name": "aula_unplugged_3R_3",
+     "type": "interact",
+     "x": 376,
+     "y": 192,
+     "width": 40,
+     "height": 32,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "script",
+       "type": "string",
+       "value": "aula_unplugged_pc"
+      }
+     ]
+    },
+    {
+     "id": 40,
+     "name": "aula_unplugged_4L_1",
+     "type": "interact",
+     "x": 64,
+     "y": 240,
+     "width": 40,
+     "height": 32,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "script",
+       "type": "string",
+       "value": "aula_unplugged_pc"
+      }
+     ]
+    },
+    {
+     "id": 41,
+     "name": "aula_unplugged_4L_2",
+     "type": "interact",
+     "x": 108,
+     "y": 240,
+     "width": 40,
+     "height": 32,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "script",
+       "type": "string",
+       "value": "aula_unplugged_pc"
+      }
+     ]
+    },
+    {
+     "id": 42,
+     "name": "aula_unplugged_4R_2",
+     "type": "interact",
+     "x": 332,
+     "y": 240,
+     "width": 40,
+     "height": 32,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "script",
+       "type": "string",
+       "value": "aula_unplugged_pc"
+      }
+     ]
+    },
+    {
+     "id": 43,
+     "name": "aula_unplugged_4R_3",
+     "type": "interact",
+     "x": 376,
+     "y": 240,
+     "width": 40,
+     "height": 32,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "script",
+       "type": "string",
+       "value": "aula_unplugged_pc"
+      }
+     ]
     }
    ]
   }

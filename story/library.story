@@ -38,7 +38,8 @@ end
 @library_log
 : Il registro degli accessi.
 : 09:10 — ARCHIVIO APERTO
-: 09:12 — INTERRUZIONE DI CORRENTE
+: 09:?? — INTERRUZIONE DI CORRENTE
+: L'ora è una macchia d'inchiostro.
 : 09:15 — ARCHIVIO CHIUSO A CHIAVE
 end
 
@@ -52,16 +53,15 @@ end
 : Testimone A, il Custode.
 : "Sono entrato nell'archivio alle 09:10."
 if not library_shelf_open -> library_done
-: "Lo scaffale dei nomi l'ho spolverato io."
-: "Il dorso rosso non era né il primo né l'ultimo. Questo me lo ricordo."
+: "Lo scaffale dei nomi l'ho spolverato io, per anni."
+: "Il nero e il giallo non stavano mai vicini. Due colpi di piumino diversi."
 end
 
 @library_witness_b
 : Testimone B, l'Orologiaia.
 : "Ho sentito aprirsi la porta dell'archivio alle 09:12."
 if not library_shelf_open -> library_done
-: "NIENTE DA DICHIARARE stava a sinistra di UNA VITA TRANQUILLA."
-: "Vicini? Non saprei. Le distanze, come gli orari, sono un'opinione."
+: "Sui libri non dico niente. Sugli orari ho già dato."
 end
 
 @library_witness_c
@@ -77,6 +77,7 @@ CAT: Non è così che funzionano i testimoni.
 @library_witness_c_shelf
 if not library_shelf_open -> library_done
 : "Lo scaffale l'ho riordinato io. In ordine alfabetico. Non me ne pento."
+: "Prima il blu stava a sinistra del rosso. Disordine puro."
 end
 
 @library_librarian
@@ -139,10 +140,27 @@ set tmp_a
 
 @library_accuse_choice
 choice
-  "A: IL CUSTODE" -> library_accuse_wrong
-  "B: L'OROLOGIAIA" -> library_accuse_right
-  "C: IL BIBLIOTECARIO" -> library_accuse_wrong
+  "A: IL CUSTODE" -> library_reason_wrong
+  "B: L'OROLOGIAIA" -> library_reason_b
+  "C: IL BIBLIOTECARIO" -> library_reason_wrong
   "CHIEDI AIUTO A BIA" -> library_accuse_help [if tmp_a]
+
+# Stesso menu per tutti: la risposta giusta vuole il testimone E il motivo, e nessun esito a metà.
+@library_reason_b
+LIBRARIAN: Perché è impossibile?
+choice
+  "ERA GIÀ CHIUSO A CHIAVE" -> library_accuse_wrong
+  "MANCAVA LA CORRENTE" -> library_accuse_right
+  "NON C'ERA NESSUNO" -> library_accuse_wrong
+  "LA SERRATURA ERA ROTTA" -> library_accuse_wrong
+
+@library_reason_wrong
+LIBRARIAN: Perché è impossibile?
+choice
+  "ERA GIÀ CHIUSO A CHIAVE" -> library_accuse_wrong
+  "MANCAVA LA CORRENTE" -> library_accuse_wrong
+  "NON C'ERA NESSUNO" -> library_accuse_wrong
+  "LA SERRATURA ERA ROTTA" -> library_accuse_wrong
 
 @library_accuse_help
 call library_hint
@@ -150,12 +168,11 @@ goto library_accuse_choice
 
 @library_accuse_wrong
 inc library_errors
-CAT: Plausibile. Ma non impossibile.
-CAT: Rileggi la nota tecnica.
+CAT: Plausibile. Ma non dimostrato.
 end
 
 @library_accuse_right
-LIBRARIAN: Esatto.
+LIBRARIAN: Esatto. Alle 09:12 la corrente non c'era.
 LIBRARIAN: Un suono si può ricordare male.
 LIBRARIAN: Una contraddizione è più difficile da nascondere.
 CAT: Leggerissimamente sospetto.
@@ -163,8 +180,8 @@ CAT: Allora? Il registro?
 LIBRARIAN: Ho detto che è vostro. Non ho detto quando.
 LIBRARIAN: Qualcuno ha riordinato lo scaffale dei nomi. In ordine ALFABETICO.
 CAT: Mostri.
-LIBRARIAN: Rimettete i cinque libri al loro posto. Chiedete ai testimoni.
-LIBRARIAN: E leggete. Tutto. Shhh.
+LIBRARIAN: Rimettete i cinque libri al loro posto. I titoli? Consumati.
+LIBRARIAN: Chiedete ai testimoni. E leggete. Tutto. Shhh.
 set library_shelf_open
 call shelf_alphabetical
 checkpoint
@@ -176,11 +193,13 @@ end
 if library_errors >= 4 -> library_hint_second
 if heard_library_hint -> library_hint_second
 set heard_library_hint
-BIA: Boh... io guarderei gli orari.
+BIA: Boh... nel registro un orario non si legge.
+BIA: Qualcosa qui dentro se lo ricorda, I guess.
 return
 
 @library_hint_second
-BIA: Se la porta non può aprirsi senza corrente, cosa non torna alle 09:12?
+BIA: Quando salta la corrente, le cose elettriche si fermano. E restano lì.
+BIA: Guarda a che ora. Poi chiediti chi poteva sentire una porta aprirsi.
 return
 
 # Aiuto dello scaffale: prima la fonte, poi come incrociare gli indizi; mai l'ordine intero
@@ -189,12 +208,13 @@ if heard_shelf_hint -> library_shelf_hint_second
 set heard_shelf_hint
 BIA: Boh... il file sul leggio l'hai letto? Tutto tutto?
 BIA: Io all'hackathon no. Gabri sì. Kind of per questo siamo andati fuori traccia.
+BIA: E quando sfili un libro, guarda dietro. Il legno, dico.
 return
 
 @library_shelf_hint_second
-BIA: Il file fissa un libro. Il fermalibri ne limita un altro ai due estremi.
-BIA: Incrocia quel bordo con la testimonianza su NIENTE DA DICHIARARE.
-BIA: Poi resta il dorso rosso: non può stare ai bordi, e il centro è già occupato. I guess.
+BIA: Dove un libro è stato per anni, il legno è rimasto più scuro. Alto o basso.
+BIA: Prima metti alti e bassi dove c'erano. Restano poche file.
+BIA: Le frasi dei testimoni e dei fogli scartano le altre. Una alla volta. Kind of.
 return
 
 @library_black_ledger
@@ -336,8 +356,9 @@ CAT: Non guardare me. Io non ho tasche.
 @library_return_slot_shelf
 if not library_shelf_open -> library_done
 : In fondo alla fessura c'è una ricevuta nuova.
-: "RESTITUIRE ENTRO MAI: va rimesso a destra di YOGA PER GATTI INESISTENTI."
-: "Non per forza accanto. Basta a destra."
+: "RESO: un libro verde. Non rimetterlo accanto al rosso."
+: "Rosso e verde vicini sembrano Natale. Qui il Natale è vietato."
+CAT: Qualcuno ci tiene, alle luci di Natale. Non faccio nomi.
 end
 
 @library_bookend
@@ -356,9 +377,8 @@ CAT: Non incoraggiarlo.
 
 @library_bookend_shelf
 if not library_shelf_open -> library_done
-: Sotto c'è un biglietto: "UNA VITA TRANQUILLA si appoggia a un fermalibri."
-: "Uno dei due. Ce n'è un altro all'altro capo dello scaffale."
-CAT: Una vita tranquilla, appoggiata a un ferro che ronza. Certo.
+: Sotto c'è un biglietto: "I libri se ne vanno. Il legno se li ricorda."
+CAT: Anche i mobili, qui, hanno la memoria lunga. Che ansia.
 end
 
 # Il gatto di ogni stanza ha il suo ingresso: uno script non sa in che stanza sta.
@@ -524,7 +544,10 @@ if shelf_5 != 5 -> library_name_shelf_open
 
 @library_shelf_solved
 : L'ultimo libro scivola al suo posto. Clic.
-: Sui dorsi, da sinistra: N, A, Y, R, U.
+: La polvere cade dai dorsi. I titoli si leggono di nuovo.
+: NIENTE DA DICHIARARE. ALMANACCO DEI RITARDI. YOGA PER GATTI INESISTENTI.
+: RESTITUIRE ENTRO MAI. UNA VITA TRANQUILLA.
+: Le iniziali, da sinistra: N, A, Y, R, U.
 CAT: NAYRU. Come il tuo server.
 CAT: Hai messo in ordine una biblioteca per scrivere il nome di un computer. Tipico.
 LIBRARIAN: Ordine ripristinato. Shhh.
@@ -538,6 +561,13 @@ if not bia_met -> library_done
 BIA: Chiudo il libro. Ormai è tutto in ordine. Kind of.
 walk bia to tommi
 call bia_rejoin
+end
+
+# Chi mente: l'ora del blackout è solo nel disegno delle palette, mai nel testo.
+@library_clock
+: Un orologio a palette, elettrico. Il filo scende fino alla presa.
+: Le palette non girano. Non ticchetta niente.
+CAT: Lui almeno sta zitto. Il Bibliotecario approva.
 end
 
 @library_instructions
@@ -561,9 +591,10 @@ choice
 CAT: Hm.
 : 5.1 Le pagine bianche non si leggono ad alta voce.
 : 6.1 Lo scaffale dei nomi non va mai riordinato in ordine alfabetico.
-: 6.2 YOGA PER GATTI INESISTENTI va al centro esatto dello scaffale.
+: 6.2 Il dorso nero sta fra il blu e il verde. Non per forza accanto.
 : 6.3 Come ogni gatto, del resto: si mette sempre in mezzo.
-: 7.1 Gli orologi della biblioteca sono decorativi. Anche quelli che funzionano.
+: 7.1 Gli orologi della biblioteca vanno a corrente. Se salta, si fermano.
+: 7.2 Nessuno li rimette. Sono decorativi. Anche quelli che funzionano.
 : 8.1 Le istruzioni vanno lette per intero prima di ogni attività.
 : 8.2 Nessuno lo fa.
 : 9.1 Sono vietati i commenti del gatto.
@@ -587,24 +618,24 @@ end
 # Meccanica dello scaffale: gli script hanno solo reset e inc, quindi copiare un contatore
 # vuol dire contarlo a mano. shelf_tmp e shelf_tmp2 tengono i due libri durante lo scambio.
 @shelf_alphabetical
-# A, I, N, R, U
+# A, N, R, U, Y. Gli ID restano N=1, A=2, Y=3, R=4, U=5 per i salvataggi.
 reset shelf_1
 inc shelf_1
 inc shelf_1
 reset shelf_2
 inc shelf_2
-inc shelf_2
-inc shelf_2
 reset shelf_3
+inc shelf_3
+inc shelf_3
+inc shelf_3
 inc shelf_3
 reset shelf_4
 inc shelf_4
 inc shelf_4
 inc shelf_4
 inc shelf_4
+inc shelf_4
 reset shelf_5
-inc shelf_5
-inc shelf_5
 inc shelf_5
 inc shelf_5
 inc shelf_5
@@ -984,23 +1015,23 @@ if shelf_tmp == 4 -> shelf_say_title_4
 goto shelf_say_title_5
 
 @shelf_say_title_1
-: NIENTE DA DICHIARARE. Dorso blu, sottilissimo.
+: Dorso blu, basso e sottilissimo. Il titolo si è consumato.
 return
 
 @shelf_say_title_2
-: ALMANACCO DEI RITARDI. Dorso rosso. È arrivato tardi anche qui.
+: Dorso rosso, alto. Il titolo è sotto una macchia di caffè.
 return
 
 @shelf_say_title_3
-: YOGA PER GATTI INESISTENTI. Dorso nero.
+: Dorso nero, alto. Graffiato. Da qualcosa con le unghie.
 return
 
 @shelf_say_title_4
-: RESTITUIRE ENTRO MAI. Dorso verde. Mai restituito, infatti.
+: Dorso verde, basso. Il titolo è scolorito.
 return
 
 @shelf_say_title_5
-: UNA VITA TRANQUILLA. Dorso giallo. La biografia di Ermenegildo.
+: Dorso giallo, alto. Il titolo se l'è mangiato la polvere.
 return
 
 @shelf_say_took
@@ -1011,23 +1042,23 @@ if shelf_tmp == 4 -> shelf_say_took_4
 goto shelf_say_took_5
 
 @shelf_say_took_1
-: Sfili NIENTE DA DICHIARARE. Con quale lo scambi?
+: Sfili il libro blu. Con quale lo scambi?
 return
 
 @shelf_say_took_2
-: Sfili ALMANACCO DEI RITARDI. Con quale lo scambi?
+: Sfili il libro rosso. Con quale lo scambi?
 return
 
 @shelf_say_took_3
-: Sfili YOGA PER GATTI INESISTENTI. Con quale lo scambi?
+: Sfili il libro nero. Con quale lo scambi?
 return
 
 @shelf_say_took_4
-: Sfili RESTITUIRE ENTRO MAI. Con quale lo scambi?
+: Sfili il libro verde. Con quale lo scambi?
 return
 
 @shelf_say_took_5
-: Sfili UNA VITA TRANQUILLA. Con quale lo scambi?
+: Sfili il libro giallo. Con quale lo scambi?
 return
 
 @shelf_say_swap
@@ -1038,21 +1069,21 @@ if shelf_tmp2 == 4 -> shelf_say_swap_4
 goto shelf_say_swap_5
 
 @shelf_say_swap_1
-: Lo scambi con NIENTE DA DICHIARARE.
+: Lo scambi con il libro blu.
 return
 
 @shelf_say_swap_2
-: Lo scambi con ALMANACCO DEI RITARDI.
+: Lo scambi con il libro rosso.
 return
 
 @shelf_say_swap_3
-: Lo scambi con YOGA PER GATTI INESISTENTI.
+: Lo scambi con il libro nero.
 return
 
 @shelf_say_swap_4
-: Lo scambi con RESTITUIRE ENTRO MAI.
+: Lo scambi con il libro verde.
 return
 
 @shelf_say_swap_5
-: Lo scambi con UNA VITA TRANQUILLA.
+: Lo scambi con il libro giallo.
 return

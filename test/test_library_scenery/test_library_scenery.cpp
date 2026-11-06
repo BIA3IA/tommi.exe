@@ -82,8 +82,8 @@ bool only_in_name_shelf(const Frame& a, const Frame& b, int& changed) {
 
 void test_name_shelf_shows_the_order_and_the_book_in_hand() {
   const game::LibraryShelf closed;
-  const game::LibraryShelf alphabetical{{2, 3, 1, 4, 5}, 0};
-  const game::LibraryShelf held{{2, 3, 1, 4, 5}, 3};
+  const game::LibraryShelf alphabetical{{2, 1, 4, 5, 3}, 0};
+  const game::LibraryShelf held{{2, 1, 4, 5, 3}, 3};
   const game::LibraryShelf ordered{{1, 2, 3, 4, 5}, 0};
   const auto before = render(false, 32, closed);
   const auto shuffled = render(false, 32, alphabetical);
@@ -107,7 +107,7 @@ void test_name_shelf_shows_the_order_and_the_book_in_hand() {
 }
 
 void test_rendering_is_pure_and_identical_across_band_sizes() {
-  const game::LibraryShelf held{{2, 3, 1, 4, 5}, 2};
+  const game::LibraryShelf held{{2, 1, 4, 5, 3}, 2};
   for (bool solved : {false, true}) {
     const auto reference = render(solved, 320, held);
     TEST_ASSERT_TRUE(reference == render(solved, 32, held));
@@ -146,6 +146,56 @@ void test_nothing_is_drawn_beyond_the_walls() {
   }
 }
 
+
+// L'indizio da guardare: dietro i libri il legno è scuro per l'altezza del libro che c'era.
+// Si vede solo sopra un libro più basso o nel posto del libro sfilato; i titoli non ci sono.
+void test_shelf_back_shows_where_the_books_used_to_stand() {
+  const game::LibraryShelf alphabetical{{2, 1, 4, 5, 3}, 0};
+  const game::LibraryShelf held{{2, 1, 4, 5, 3}, 3};
+  const game::LibraryShelf ordered{{1, 2, 3, 4, 5}, 0};
+  const auto shuffled = render(false, 32, alphabetical);
+  const auto lifted = render(false, 32, held);
+  const auto sorted = render(false, 32, ordered);
+  auto at = [](const Frame& f, int x, int y) { return f[y * 480 + x]; };
+  const int top = 17;  // sopra un libro basso, dentro la sagoma di uno alto
+  auto slot = [](int i) { return 214 + i * 27 + 5; };
+  const uint16_t panel = at(shuffled, 214 + 12 + 6, top);
+  // Partenza A N R U Y: N e R (bassi) stanno dove c'erano A e Y (alti), e la sagoma spunta.
+  const uint16_t shadow = at(shuffled, slot(1), top);
+  TEST_ASSERT_NOT_EQUAL(panel, shadow);
+  TEST_ASSERT_EQUAL_HEX16(shadow, at(shuffled, slot(2), top));
+  // Sopra un libro alto la sagoma non si vede: lì c'è il dorso.
+  TEST_ASSERT_NOT_EQUAL(shadow, at(shuffled, slot(0), top));
+  TEST_ASSERT_NOT_EQUAL(panel, at(shuffled, slot(0), top));
+  // Sfilato il nero dal posto 5 (dove stava il giallo, alto) la sagoma è intera.
+  const game::LibraryShelf held_last{{2, 1, 4, 5, 3}, 5};
+  const auto empty_last = render(false, 32, held_last);
+  TEST_ASSERT_EQUAL_HEX16(shadow, at(empty_last, slot(4), top));
+  TEST_ASSERT_EQUAL_HEX16(shadow, at(empty_last, slot(4), 30));
+  // Il posto 3 vuoto: stava il nero, alto.
+  TEST_ASSERT_EQUAL_HEX16(shadow, at(lifted, slot(2), top));
+  // In ordine non resta nessuna sagoma scoperta: al posto 1 (blu, basso) sopra c'è solo fondo chiaro.
+  TEST_ASSERT_EQUAL_HEX16(panel, at(sorted, slot(0), top));
+  for (int i = 0; i < 5; ++i) TEST_ASSERT_NOT_EQUAL(shadow, at(sorted, slot(i), top));
+  // Le iniziali compaiono solo a memoria presa: prima i dorsi in ordine sono diversi dal disegno risolto.
+  TEST_ASSERT_FALSE(sorted == render(true, 32, ordered));
+  snapshot(empty_last, "library_shelf_shadow");
+}
+
+// L'ora del blackout si legge solo sull'orologio a palette, sul terzo scaffale.
+void test_stopped_clock_is_drawn_with_its_cord() {
+  const auto frame = render(false);
+  const uint16_t paper = frame[99 * 480 + 57];
+  int digits = 0;
+  for (int y = 16; y < 27; ++y) {
+    for (int x = 403; x < 433; ++x) digits += frame[y * 480 + x] == paper;
+  }
+  TEST_ASSERT_GREATER_THAN(20, digits);
+  // Il filo: un pixel scuro sotto l'orologio, sul ripiano basso, uguale con o senza memoria.
+  TEST_ASSERT_EQUAL_HEX16(frame[45 * 480 + 432], render(true)[45 * 480 + 432]);
+  TEST_ASSERT_NOT_EQUAL(frame[45 * 480 + 431], frame[45 * 480 + 432]);
+}
+
 int main(int, char**) {
   UNITY_BEGIN();
   RUN_TEST(test_memory_opens_the_ledger_without_changing_other_objects);
@@ -153,5 +203,7 @@ int main(int, char**) {
   RUN_TEST(test_rendering_is_pure_and_identical_across_band_sizes);
   RUN_TEST(test_east_passage_is_open_floor_between_wall_signs);
   RUN_TEST(test_nothing_is_drawn_beyond_the_walls);
+  RUN_TEST(test_shelf_back_shows_where_the_books_used_to_stand);
+  RUN_TEST(test_stopped_clock_is_drawn_with_its_cord);
   return UNITY_END();
 }

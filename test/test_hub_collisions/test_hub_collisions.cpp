@@ -6,6 +6,7 @@
 #include <vector>
 
 #include "../support/story_harness.h"
+#include "engine/image.h"
 
 using namespace harness;
 
@@ -16,6 +17,7 @@ struct Prop {
   const gen::img::Image& image;
   int x, y;
   engine::Facing approach;
+  engine::ImageRect source;
 };
 
 // Ogni prop disegnato in hub_scenery.cpp, alle stesse coordinate. Tappeto e cavi
@@ -26,7 +28,10 @@ const Prop floor_props[] = {
     {"ciotola", gen::img::images_hub_empty_bowl, 128, 64, engine::Facing::Up},
     {"scrivania", gen::img::images_hub_desk, 304, 48, engine::Facing::Up},
     {"tower G5 nell'angolo", gen::img::images_hub_tower, 416, 48, engine::Facing::Up},
-    {"quattro GPU", gen::img::images_hub_gpus, 352, 128, engine::Facing::Left},
+    {"GPU rossa", gen::img::images_hub_gpus, 384, 104, engine::Facing::Left, {0, 0, 32, 16}},
+    {"GPU grigia", gen::img::images_hub_gpus, 412, 116, engine::Facing::Up, {32, 0, 32, 16}},
+    {"GPU rossa e nera", gen::img::images_hub_gpus, 372, 138, engine::Facing::Up, {0, 16, 32, 16}},
+    {"GPU arancione", gen::img::images_hub_gpus, 412, 144, engine::Facing::Up, {32, 16, 32, 16}},
     {"tastiera e ciabatta a terra", gen::img::images_hub_clutter, 48, 256, engine::Facing::Down},
     {"pianta nell'angolo", gen::img::images_hub_plant, 416, 250, engine::Facing::Right},
 };
@@ -39,7 +44,6 @@ const Prop wall_props[] = {
     {"applique", gen::img::images_hub_lamp, 32, 24, engine::Facing::Up},
     {"specchio", gen::img::images_hub_mirror, 384, 16, engine::Facing::Up},
     {"monitor sulla scrivania", gen::img::images_hub_terminal, 320, 24, engine::Facing::Up},
-    {"finestra nella parete est", gen::img::images_hub_window, 454, 96, engine::Facing::Right},
     {"tacche sulla parete ovest", gen::img::images_hub_tally, 6, 130, engine::Facing::Left},
 };
 
@@ -82,7 +86,8 @@ void test_every_solid_looking_floor_prop_blocks_the_actual_player_feet() {
     game::StoryRoom room(scenes, state, synth);
     TEST_ASSERT_TRUE(room.start_in("HUB", "start"));
     scenes.start(&room);
-    const int w = prop.image.width, h = prop.image.height;
+    const int w = prop.source.w < 0 ? prop.image.width : prop.source.w;
+    const int h = prop.source.h < 0 ? prop.image.height : prop.source.h;
     int x = prop.x + w / 2;
     int y = prop.y + h / 2;
     uint8_t button = 0;
@@ -107,16 +112,17 @@ void test_every_solid_looking_floor_prop_blocks_the_actual_player_feet() {
   }
 }
 
-void test_every_drawn_pixel_of_every_prop_has_map_collision() {
+void test_every_prop_footprint_has_map_collision() {
   const auto* map = gen::map::find("HUB");
   TEST_ASSERT_NOT_NULL(map);
   for (const auto& list : {std::begin(floor_props), std::begin(wall_props)}) {
     const auto* end = list == std::begin(floor_props) ? std::end(floor_props) : std::end(wall_props);
     for (const auto* it = list; it != end; ++it) {
       const auto& prop = *it;
-      for (int py = 0; py < prop.image.height; ++py) {
-        for (int px = 0; px < prop.image.width; ++px) {
-          if (!prop.image.pixels[py * prop.image.width + px]) continue;
+      const int width = prop.source.w < 0 ? prop.image.width : prop.source.w;
+      const int height = prop.source.h < 0 ? prop.image.height : prop.source.h;
+      for (int py = 0; py < height; ++py) {
+        for (int px = 0; px < width; ++px) {
           TEST_ASSERT_TRUE_MESSAGE(map_solid(map, prop.x + px, prop.y + py), prop.name);
         }
       }
@@ -168,7 +174,6 @@ void test_wall_and_corner_objects_answer_from_floor_reachable_on_foot() {
   const Spot spots[] = {
       {"hub_terminal", 336, 108, engine::Facing::Up},
       {"hub_mirror", 400, 76, engine::Facing::Up},
-      {"hub_window", 436, 112, engine::Facing::Right},
       {"hub_tally", 44, 144, engine::Facing::Left},
       {"hub_plant", 404, 270, engine::Facing::Right},
       {"hub_door", 240, 76, engine::Facing::Up},
@@ -221,12 +226,30 @@ void test_west_exit_changes_room_before_tommi_clips_offscreen() {
   TEST_ASSERT_EQUAL_STRING("LIBRARY", room.room()->name);
 }
 
+
+void test_removed_window_leaves_no_interaction_on_the_east_wall() {
+  engine::GameState state;
+  set(state, "seen_hub_arrival");
+  game::StoryRoom room(scenes, state, synth);
+  TEST_ASSERT_TRUE(room.start_in("HUB", "start"));
+  scenes.start(&room);
+  for (int i = 0; i < room.room()->object_count; ++i) {
+    TEST_ASSERT_NOT_EQUAL(0, std::strcmp("hub_window", room.room()->objects[i].name));
+  }
+  room.player().place(436, 112);
+  room.player().face(engine::Facing::Right);
+  tick(platform::BTN_A);
+  TEST_ASSERT_FALSE(room.script_running());
+  TEST_ASSERT_FALSE(room.dialog().is_open());
+}
+
 int main(int, char**) {
   UNITY_BEGIN();
   RUN_TEST(test_every_solid_looking_floor_prop_blocks_the_actual_player_feet);
-  RUN_TEST(test_every_drawn_pixel_of_every_prop_has_map_collision);
+  RUN_TEST(test_every_prop_footprint_has_map_collision);
   RUN_TEST(test_all_three_interactive_openings_stop_walking_and_answer_with_a);
   RUN_TEST(test_wall_and_corner_objects_answer_from_floor_reachable_on_foot);
   RUN_TEST(test_west_exit_changes_room_before_tommi_clips_offscreen);
+  RUN_TEST(test_removed_window_leaves_no_interaction_on_the_east_wall);
   return UNITY_END();
 }

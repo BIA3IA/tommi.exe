@@ -16,7 +16,6 @@ inline constexpr ObjectBarkGroup kObjectBarkGroups[] = {
     {"hub_bowl", "ex_hub_bowl", "repeat_hub_bowl", 4},
     {"hub_tally", "ex_hub_tally", "repeat_hub_tally", 4},
     {"hub_cushion", "ex_hub_cushion", "repeat_hub_cushion", 4},
-    {"hub_window", "ex_hub_window", "repeat_hub_window", 4},
     {"hub_plant", "ex_hub_plant", "repeat_hub_plant", 4},
     {"library_shelf_names", "ex_library_shelf_names", "repeat_library_shelf_names", 4},
     {"station_weather_terminal", "ex_station_weather_terminal", "repeat_station_weather_terminal", 4},

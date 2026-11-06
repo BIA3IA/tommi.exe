@@ -20,21 +20,29 @@ dei piedi del gioco, dall'ingresso fino a ogni punto di interazione. Le etichett
 1L..4R sono relative a chi guarda la cattedra: L è a sinistra dello schermo.
 La penultima fila a destra è quindi `aula_desk_3R`.
 
+Ogni fila ha due gruppi di tre banchi separati, ciascuno con monitor e tastiera:
+24 postazioni visibili in tutto. In ciascun gruppo solo il PC accanto al
+corridoio centrale è collegato e contrassegnato da forma e puntino. Gli altri
+16 PC mostrano un cavo staccato e rispondono con `aula_unplugged_pc`, senza
+accendere il PC vicino o far avanzare la sequenza. Le otto aree attive sono
+larghe 40 pixel: x=152 a sinistra, x=288 a destra. Le collisioni conservano
+l'impronta dell'intero gruppo: le fessure fra i tre piccoli banchi sono visive.
+
 | Oggetto / script | Rettangolo x,y,w,h | Punto di lettura x,y / direzione |
 | --- | --- | --- |
 | `aula_projector` | 192,0,96,48 | 240,72 / su |
 | `aula_lectern` | 128,56,64,32 | 160,102 / su |
 | `aula_sign` | 288,288,128,32 | 336,284 / giù |
 | `aula_poster` | 448,192,32,48 | 432,220 / destra |
-| `aula_desk_1L` | 64,96,128,32 | 214,118 / sinistra |
-| `aula_desk_1R` | 288,96,128,32 | 266,118 / destra |
-| `aula_desk_2L` | 64,144,128,32 | 214,166 / sinistra |
-| `aula_desk_2R` | 288,144,128,32 | 266,166 / destra |
-| `aula_desk_3L` | 64,192,128,32 | 214,214 / sinistra |
-| `aula_desk_3R` | 288,192,128,32 | 266,214 / destra |
-| `aula_desk_4L` | 64,240,128,32 | 214,262 / sinistra |
-| `aula_desk_4R` | 288,240,128,32 | 266,262 / destra |
-| `aula_bia` / `bia_aula` | punto 48,176 | 48,198 / su |
+| `aula_desk_1L` | 152,96,40,32 | 214,118 / sinistra |
+| `aula_desk_1R` | 288,96,40,32 | 266,118 / destra |
+| `aula_desk_2L` | 152,144,40,32 | 214,166 / sinistra |
+| `aula_desk_2R` | 288,144,40,32 | 266,166 / destra |
+| `aula_desk_3L` | 152,192,40,32 | 214,214 / sinistra |
+| `aula_desk_3R` | 288,192,40,32 | 266,214 / destra |
+| `aula_desk_4L` | 152,240,40,32 | 214,262 / sinistra |
+| `aula_desk_4R` | 288,240,40,32 | 266,262 / destra |
+| `aula_bia` / `bia_aula` | punto 264,280 | 264,306 / su |
 | `cat` / `cat_interact` | punto 384,80 | 352,80 / destra |
 
 Ogni banco ha collisione a x,y+8,128,24; la cattedra a 128,64,64,24.
@@ -42,11 +50,13 @@ Ogni banco ha collisione a x,y+8,128,24; la cattedra a 128,64,64,24.
 `once=true`, visibile finché `!seen_aula_arrival`. La porta in fondo conserva
 pavimento continuo: `to_hub` (224,304,32,16) porta a `HUB from_aula` (176,88).
 Il gatto è stato spostato dal fondo alla zona della cattedra dopo che il test
-di cammino ha mostrato che stringeva il passaggio est. Bia non occupa il 3R.
+di cammino ha mostrato che stringeva il passaggio est. Bia parte dal fondo
+del corridoio centrale, a destra di Tommi: anche la sagoma visibile dello sprite
+resta fra i banchi, senza sovrapporsi ai mobili o alla parete laterale.
 
 | Asset `aula_*.png` | Dimensioni | Posizione |
 | --- | --- | --- |
-| `desk` | 128×32 | Otto istanze, coordinate dei banchi sopra |
+| `desk` | 128×32 | La parte bassa alimenta 24 banchi da 40×32, tre per gruppo |
 | `projector` | 96×48 | 192,0 |
 | `lectern` | 64×32 | 128,56 |
 | `clock` | 32×32 | 352,12 |
@@ -56,18 +66,19 @@ di cammino ha mostrato che stringeva il passaggio est. Bia non occupa il 3R.
 | `exit` | 32×32 | 224,288 |
 
 `draw_aula_background(canvas, const AulaState&)` legge otto booleani `pc_on`,
-in ordine 1L,1R,2L,2R,3L,3R,4L,4R, tutti spenti di default. In StoryRoom non
-vengono ancora collegati allo stato dell'enigma. Ogni schermo è il rettangolo
-(x del banco+25,y del banco+3,52,9); accendere un PC cambia solo quei 468 pixel.
-La musica della stanza è `memory`. Non sono stati modificati i file story.
+in ordine 1L,1R,2L,2R,3L,3R,4L,4R, tutti spenti di default e collegati
+ai flag dell'enigma da StoryRoom. Ogni schermo attivo è largo 28 pixel e alto 5,
+a x=158 per il gruppo sinistro o x=294 per il destro, y della fila+2.
+Accendere un PC cambia solo quei 140 pixel. Le forme e i puntini da 9×9 pixel
+restano visibili sia a schermo spento sia acceso. La musica della stanza è `aula`.
 
 Il fondale non alloca memoria, framebuffer o cache. I prop vengono ritagliati
 alla fascia da `draw_image`; banchi, etichette e pavimento usano `Canvas::touches`.
-Le otto istanze dei banchi visitano 32.768 pixel indicizzati per fotogramma;
-tutti i prop AULA ne visitano al massimo 48.896. Gli otto PNG AULA occupano 20.524 byte di pixel e palette RGB565
-(16–24 colori opachi per immagine), oltre ai descrittori.
-I dati immagine sono riutilizzati,
-quindi otto banchi costano una sola immagine in Flash. Nessuna misura FPS hardware.
+I banchi riutilizzano un ritaglio 40×18 dell'immagine originale e monitor
+disegnati con le primitive Canvas; le 24 istanze visitano 17.280 pixel indicizzati
+per fotogramma. Non servono nuovi PNG o palette per moltiplicare le postazioni.
+Le misure di memoria e i log più sotto appartengono alla verifica originaria;
+non sono una nuova misura della build corrente. Nessuna misura FPS hardware.
 
 Snapshot generati dallo stesso rendering a fasce del gioco con `TOMMI_FRAMES`:
 

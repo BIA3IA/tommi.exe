@@ -11,7 +11,7 @@
  "infinite": false,
  "compressionlevel": -1,
  "nextlayerid": 3,
- "nextobjectid": 912,
+ "nextobjectid": 915,
  "layers": [
   {
    "id": 1,
@@ -439,24 +439,6 @@
      ]
     },
     {
-     "id": 13,
-     "name": "hub_window",
-     "type": "interact",
-     "x": 448,
-     "y": 96,
-     "width": 32,
-     "height": 32,
-     "rotation": 0,
-     "visible": true,
-     "properties": [
-      {
-       "name": "script",
-       "type": "string",
-       "value": "hub_window"
-      }
-     ]
-    },
-    {
      "id": 14,
      "name": "hub_plant",
      "type": "interact",
@@ -722,12 +704,12 @@
     },
     {
      "id": 909,
-     "name": "g5_gpus_collision",
+     "name": "g5_gpu_red_collision",
      "type": "wall",
-     "x": 352,
-     "y": 128,
-     "width": 64,
-     "height": 32,
+     "x": 384,
+     "y": 104,
+     "width": 32,
+     "height": 16,
      "rotation": 0,
      "visible": true
     },
@@ -750,6 +732,39 @@
      "y": 248,
      "width": 32,
      "height": 8,
+     "rotation": 0,
+     "visible": true
+    },
+    {
+     "id": 912,
+     "name": "g5_gpu_gray_collision",
+     "type": "wall",
+     "x": 412,
+     "y": 116,
+     "width": 32,
+     "height": 16,
+     "rotation": 0,
+     "visible": true
+    },
+    {
+     "id": 913,
+     "name": "g5_gpu_red_black_collision",
+     "type": "wall",
+     "x": 372,
+     "y": 138,
+     "width": 32,
+     "height": 16,
+     "rotation": 0,
+     "visible": true
+    },
+    {
+     "id": 914,
+     "name": "g5_gpu_orange_collision",
+     "type": "wall",
+     "x": 412,
+     "y": 144,
+     "width": 32,
+     "height": 16,
      "rotation": 0,
      "visible": true
     }
