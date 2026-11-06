@@ -19,11 +19,12 @@ constexpr uint16_t kInk = 0x18C4;
 constexpr uint16_t kBrass = 0xC44D;
 constexpr uint16_t kBookLit = 0xF5CA;
 constexpr uint16_t kClockLit = 0x6E57;
+constexpr uint16_t kHeartLit = 0xEC94;
 constexpr uint16_t kEyeLit = 0xB39F;
 constexpr uint16_t kSealDim = 0x526B;
 
 void seal(engine::Canvas& canvas, int x, int kind, bool lit) {
-  const uint16_t colors[] = {kBookLit, kClockLit, kEyeLit};
+  const uint16_t colors[] = {kBookLit, kClockLit, kHeartLit, kEyeLit};
   const uint16_t color = lit ? colors[kind] : kSealDim;
   canvas.fill_rect(x, 7, 20, 22, kWallShade);
   canvas.draw_rect(x, 7, 20, 22, lit ? color : kTrim);
@@ -38,6 +39,12 @@ void seal(engine::Canvas& canvas, int x, int kind, bool lit) {
     canvas.fill_rect(x + 6, 23, 8, 2, color);
     canvas.fill_rect(x + 9, 14, 2, 5, color);
     canvas.fill_rect(x + 10, 18, 4, 2, color);
+  } else if (kind == 2) {
+    canvas.fill_rect(x + 4, 13, 5, 5, color);
+    canvas.fill_rect(x + 11, 13, 5, 5, color);
+    canvas.fill_rect(x + 5, 16, 10, 4, color);
+    canvas.fill_rect(x + 7, 20, 6, 2, color);
+    canvas.fill_rect(x + 9, 22, 2, 2, color);
   } else {
     canvas.fill_rect(x + 5, 13, 10, 2, color);
     canvas.fill_rect(x + 2, 16, 16, 4, color);
@@ -58,7 +65,7 @@ void door(engine::Canvas& canvas, int x, int y, int w, int h, bool unlocked, uin
 
 }  // namespace
 
-void draw_hub_background(engine::Canvas& canvas, bool memory_1, bool memory_2, bool memory_3) {
+void draw_hub_background(engine::Canvas& canvas, bool memory_1, bool memory_2, bool memory_3, bool memory_aula) {
   canvas.fill_rect(0, 0, 480, 320, kFloor);
   for (int y = 96; y < 288; y += 32) {
     if (!canvas.touches(y, 32)) continue;
@@ -98,21 +105,26 @@ void draw_hub_background(engine::Canvas& canvas, bool memory_1, bool memory_2, b
   canvas.fill_rect(25, 160, 7, 4, kWoodLight);
   canvas.fill_rect(25, 220, 7, 4, kWoodLight);
   door(canvas, 448, 160, 32, 64, memory_1, kClockLit);
-  door(canvas, 224, 288, 32, 32, memory_2, kEyeLit);
+  door(canvas, 224, 288, 32, 32, memory_aula, kEyeLit);
+  engine::draw_image(canvas, gen::img::images_hub_aula_door, 160, 32);
+  canvas.fill_rect(162, 33, 28, 10, kWallShade);
+  engine::Font::draw_text(canvas, 164, 34, "AULA", kPaper);
+  canvas.fill_rect(164, 61, 24, 3, memory_2 ? kHeartLit : kWallShade);
 
   engine::draw_image(canvas, gen::img::images_hub_rug, 160, 128);
 
-  const bool ready = memory_1 && memory_2 && memory_3;
+  const bool ready = memory_1 && memory_2 && memory_aula && memory_3;
   door(canvas, 224, 32, 32, 32, ready, kEyeLit);
-  const int count = static_cast<int>(memory_1) + static_cast<int>(memory_2) + static_cast<int>(memory_3);
-  const char* counts[] = {"0/3", "1/3", "2/3", "3/3"};
+  const int count = static_cast<int>(memory_1) + static_cast<int>(memory_2) + static_cast<int>(memory_3) + static_cast<int>(memory_aula);
+  const char* counts[] = {"0/4", "1/4", "2/4", "3/4", "4/4"};
   engine::Font::draw_text(canvas, 231, 52, counts[count], ready ? kPaper : kWoodLight);
-  seal(canvas, 202, 0, memory_1);
-  seal(canvas, 230, 1, memory_2);
-  seal(canvas, 258, 2, memory_3);
+  seal(canvas, 194, 0, memory_1);
+  seal(canvas, 218, 1, memory_2);
+  seal(canvas, 242, 2, memory_aula);
+  seal(canvas, 266, 3, memory_3);
 
-  engine::draw_image(canvas, gen::img::images_hub_shelf, 64, 16);
-  engine::draw_image(canvas, gen::img::images_hub_lamp, 160, 24);
+  engine::draw_image(canvas, gen::img::images_hub_shelf, 48, 8);
+  engine::draw_image(canvas, gen::img::images_hub_lamp, 32, 24);
   engine::draw_image(canvas, gen::img::images_hub_lamp, 416, 24);
   engine::draw_image(canvas, gen::img::images_hub_bench, 32, 64);
   engine::draw_image(canvas, gen::img::images_hub_cushion, 96, 64);

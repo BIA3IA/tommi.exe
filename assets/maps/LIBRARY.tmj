@@ -11,7 +11,7 @@
  "infinite": false,
  "compressionlevel": -1,
  "nextlayerid": 3,
- "nextobjectid": 19,
+ "nextobjectid": 21,
  "layers": [
   {
    "id": 1,
@@ -70,7 +70,7 @@
     1,
     4,
     4,
-    2,
+    5,
     1,
     2,
     1,
@@ -549,6 +549,42 @@
        "name": "script",
        "type": "string",
        "value": "library_cart"
+      }
+     ]
+    },
+    {
+     "id": 19,
+     "name": "library_name_shelf",
+     "type": "interact",
+     "x": 192,
+     "y": 32,
+     "width": 160,
+     "height": 32,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "script",
+       "type": "string",
+       "value": "library_name_shelf"
+      }
+     ]
+    },
+    {
+     "id": 20,
+     "name": "library_instructions",
+     "type": "interact",
+     "x": 32,
+     "y": 96,
+     "width": 32,
+     "height": 32,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "script",
+       "type": "string",
+       "value": "library_instructions"
       }
      ]
     }

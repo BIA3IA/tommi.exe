@@ -36,10 +36,15 @@ EYES: Bene.
 EYES: Neanch'io.
 EYES: C'è un file con il tuo nome sopra.
 EYES: Il resto manca.
-EYES: Tre memorie. Una porta chiusa.
-EYES: È tutto quello che so.
+EYES: Questa console non si accende davvero finché non ritrovi i tuoi ricordi.
+EYES: Quattro. Sparsi in quattro stanze.
+EYES: Ognuno accende un sigillo su una porta.
+EYES: E dietro la porta c'è una cosa per te.
+EYES: Che cosa, non te lo dico. Non insistere.
 wait 1200
-EYES: ...Kind of.
+EYES: ...Siete in ritardo, comunque. Come sempre.
+EYES: Il tempo qui dentro è un'opinione soggettiva.
+EYES: Kind of.
 show image cat_eyes_half 176 110
 EYES: Non guardarmi così.
 show image cat_eyes 176 110

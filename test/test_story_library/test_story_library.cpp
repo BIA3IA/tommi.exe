@@ -6,6 +6,7 @@
 #include <vector>
 
 #include "../support/story_harness.h"
+#include "engine/save.h"
 #include "engine/script_vm.h"
 
 using namespace harness;
@@ -101,6 +102,44 @@ void hold(uint8_t buttons) {
 
 // Menu del Bibliotecario: SO CHI MENTE. / I NOMI? / ALTRO… / CIAO
 constexpr int kAccuse = 0, kA = 0, kB = 1, kC = 2, kHelp = 3;
+
+// Scaffale dei nomi: SCAMBIA DUE LIBRI / LEGGI I DORSI / CHIUDI, poi i posti su due pagine
+// (1, 2, 3, "4, 5…" e 4, 5, "1, 2, 3…", LASCIA STARE).
+constexpr int kSwap = 0, kRead = 1, kClose = 2, kMore = 3, kBack = 2, kPutDown = 3;
+
+// Le risposte per scegliere il posto `n` (1..5) dal menu dei posti.
+void pick(std::vector<int>& answers, int n) {
+  if (n <= 3) {
+    answers.push_back(n - 1);
+  } else {
+    answers.push_back(kMore);
+    answers.push_back(n - 4);
+  }
+}
+
+// Uno scambio completo dal menu dello scaffale.
+void swap(std::vector<int>& answers, int a, int b) {
+  answers.push_back(kSwap);
+  pick(answers, a);
+  pick(answers, b);
+}
+
+std::vector<int> order(const engine::GameState& state) {
+  std::vector<int> books;
+  for (const char* name : {"shelf_1", "shelf_2", "shelf_3", "shelf_4", "shelf_5"}) books.push_back(counter(state, name));
+  return books;
+}
+
+// Lo stato subito dopo il "chi mente": scaffale aperto, in ordine alfabetico (A, I, N, R, U).
+engine::GameState shelf_open() {
+  engine::GameState state;
+  set(state, "seen_library_arrival");
+  Reader solve(state, "library_librarian", {kAccuse, kB});
+  return state;
+}
+
+const std::vector<int> kAlphabetical = {2, 3, 1, 4, 5};
+const std::vector<int> kNairu = {1, 2, 3, 4, 5};
 
 }  // namespace
 
@@ -199,7 +238,7 @@ void test_bia_help_follows_the_errors() {
   TEST_ASSERT_TRUE(done.said("Hai già fatto. Bravo."));
 }
 
-void test_right_answer_opens_the_ledger_and_gives_the_fragment() {
+void test_right_answer_opens_the_shelf_not_the_ledger() {
   engine::GameState state;
   set(state, "seen_library_arrival");
   game::StoryRoom room(scenes, state, synth);
@@ -208,20 +247,201 @@ void test_right_answer_opens_the_ledger_and_gives_the_fragment() {
   const int answers[] = {kAccuse, kB};
   room.run("library_librarian");
   TEST_ASSERT_GREATER_OR_EQUAL(0, play(room, answers, 2, "library_puzzle"));
-  TEST_ASSERT_EQUAL(1, flag(state, "memory_1"));
+  TEST_ASSERT_EQUAL(1, flag(state, "library_shelf_open"));
+  TEST_ASSERT_EQUAL(0, flag(state, "memory_1"));
   TEST_ASSERT_EQUAL(0, counter(state, "library_errors"));
+  TEST_ASSERT_TRUE(kAlphabetical == order(state));
 
   engine::GameState fresh;
   set(fresh, "seen_library_arrival");
   Reader solve(fresh, "library_librarian", {kAccuse, kB});
   TEST_ASSERT_TRUE(solve.said("Esatto."));
-  TEST_ASSERT_TRUE(solve.said("Certe cose ricevono un nome solo dopo essere state trovate."));
-  TEST_ASSERT_TRUE(solve.said("FRAMMENTO DI MEMORIA: NOME"));
+  TEST_ASSERT_TRUE(solve.said("In ordine ALFABETICO."));
+  TEST_ASSERT_FALSE(solve.said("Certe cose ricevono un nome solo dopo essere state trovate."));
+  TEST_ASSERT_FALSE(solve.said("FRAMMENTO DI MEMORIA"));
+  TEST_ASSERT_TRUE(Reader(fresh, "library_black_ledger").said("punto interrogativo"));
 
-  // Dopo la soluzione l'accusa sparisce dal menu e il primo argomento cambia.
+  // Risolto il "chi mente" l'accusa sparisce, ma il Bibliotecario non ha ancora finito.
   Reader after(fresh, "library_librarian", {0, 2});
   TEST_ASSERT_EQUAL_STRING("I NOMI?|ALTRO…|CIAO", after.menus[0].c_str());
+  TEST_ASSERT_TRUE(after.said("è in prestito."));
+}
+
+void test_shelf_stays_shut_until_the_liar_is_found() {
+  engine::GameState state;
+  set(state, "seen_library_arrival");
+  Reader shut(state, "library_name_shelf");
+  TEST_ASSERT_TRUE(shut.said("IN RIORDINO"));
+  TEST_ASSERT_EQUAL(0, shut.menus.size());
+  TEST_ASSERT_TRUE(std::vector<int>({0, 0, 0, 0, 0}) == order(state));
+  TEST_ASSERT_EQUAL(0, flag(state, "memory_1"));
+}
+
+void test_reading_the_spines_lists_the_books_from_left_to_right() {
+  engine::GameState state = shelf_open();
+  Reader read(state, "library_name_shelf", {kRead, kClose});
+  TEST_ASSERT_EQUAL_STRING("SCAMBIA DUE LIBRI|LEGGI I DORSI|CHIUDI", read.menus[0].c_str());
+  const char* expected[] = {"ALMANACCO DEI RITARDI", "IL GATTO NON ESISTE", "NIENTE DA DICHIARARE",
+                            "RESTITUIRE ENTRO MAI", "UNA VITA TRANQUILLA"};
+  TEST_ASSERT_EQUAL(6, read.lines.size());
+  for (int i = 0; i < 5; ++i) TEST_ASSERT_TRUE_MESSAGE(read.lines[i + 1].find(expected[i]) == 0, expected[i]);
+  TEST_ASSERT_TRUE(read.said("Dorso rosso."));
+}
+
+void test_swaps_move_books_and_a_wrong_order_does_not_solve() {
+  engine::GameState state = shelf_open();
+  std::vector<int> answers;
+  swap(answers, 1, 5);
+  answers.push_back(kClose);
+  Reader first(state, "library_name_shelf", answers);
+  TEST_ASSERT_EQUAL_STRING("1 (A SINISTRA)|2|3|4, 5…", first.menus[1].c_str());
+  TEST_ASSERT_EQUAL_STRING("4|5 (A DESTRA)|1, 2, 3…|LASCIA STARE", first.menus[3].c_str());
+  TEST_ASSERT_TRUE(first.said("Sfili ALMANACCO DEI RITARDI."));
+  TEST_ASSERT_TRUE(first.said("Lo scambi con UNA VITA TRANQUILLA."));
+  TEST_ASSERT_TRUE(std::vector<int>({5, 3, 1, 4, 2}) == order(state));
+  TEST_ASSERT_EQUAL(0, counter(state, "shelf_hand"));
+
+  // Lo stesso posto due volte rimette il libro dov'era; LASCIA STARE non sposta niente.
+  answers = {kSwap, 2, 2, kSwap, 0, kMore, kBack, kMore, kPutDown, kClose};
+  Reader idle(state, "library_name_shelf", answers);
+  TEST_ASSERT_TRUE(idle.said("Lo rimetti dov'era."));
+  TEST_ASSERT_TRUE(std::vector<int>({5, 3, 1, 4, 2}) == order(state));
+
+  // Tre libri su cinque al posto giusto non bastano.
+  answers.clear();
+  swap(answers, 1, 3);
+  swap(answers, 2, 5);
+  answers.push_back(kClose);
+  Reader almost(state, "library_name_shelf", answers);
+  TEST_ASSERT_TRUE(std::vector<int>({1, 2, 5, 4, 3}) == order(state));
+  TEST_ASSERT_EQUAL(0, flag(state, "memory_1"));
+  TEST_ASSERT_FALSE(almost.said("NAIRU"));
+}
+
+void test_the_right_order_spells_nairu_and_opens_the_ledger() {
+  engine::GameState state = shelf_open();
+  game::StoryRoom room(scenes, state, synth);
+  enter(room);
+  snapshot(room, "library_shelf_before");
+
+  std::vector<int> answers;
+  swap(answers, 1, 3);
+  swap(answers, 2, 3);
+  room.run("library_name_shelf");
+  TEST_ASSERT_GREATER_OR_EQUAL(0, play(room, answers.data(), static_cast<int>(answers.size())));
+  TEST_ASSERT_TRUE(kNairu == order(state));
+  TEST_ASSERT_EQUAL(1, flag(state, "memory_1"));
+  snapshot(room, "library_shelf_after");
+
+  engine::GameState fresh = shelf_open();
+  Reader solve(fresh, "library_name_shelf", answers);
+  TEST_ASSERT_TRUE(solve.said("NAIRU. Come il tuo server."));
+  TEST_ASSERT_TRUE(solve.said("Certe cose ricevono un nome solo dopo essere state trovate."));
+  TEST_ASSERT_TRUE(solve.said("FRAMMENTO DI MEMORIA: NOME"));
+  TEST_ASSERT_TRUE(Reader(fresh, "library_black_ledger").said("Un nome non basta"));
+
+  // Risolto, lo scaffale non si tocca più.
+  Reader done(fresh, "library_name_shelf");
+  TEST_ASSERT_EQUAL(0, done.menus.size());
+  TEST_ASSERT_TRUE(done.said("N, A, I, R, U."));
+  Reader after(fresh, "library_librarian", {0, 2});
   TEST_ASSERT_TRUE(after.said("Ha trovato la contraddizione."));
+}
+
+void test_shelf_order_survives_saving_halfway() {
+  fake::clear_save();
+  engine::GameState state;
+  set(state, "seen_library_arrival");
+  game::StoryRoom room(scenes, state, synth);
+  enter(room);
+  const int accuse[] = {kAccuse, kB};
+  room.run("library_librarian");
+  TEST_ASSERT_GREATER_OR_EQUAL(0, play(room, accuse, 2));
+  std::vector<int> answers;
+  swap(answers, 1, 3);
+  answers.push_back(kClose);
+  room.run("library_name_shelf");
+  TEST_ASSERT_GREATER_OR_EQUAL(0, play(room, answers.data(), static_cast<int>(answers.size())));
+
+  engine::GameState loaded;
+  engine::SavePoint where;
+  TEST_ASSERT_TRUE(engine::load_game(loaded, where));
+  TEST_ASSERT_EQUAL_STRING("LIBRARY", where.room);
+  TEST_ASSERT_TRUE(std::vector<int>({1, 3, 2, 4, 5}) == order(loaded));
+  TEST_ASSERT_EQUAL(1, flag(loaded, "library_shelf_open"));
+  TEST_ASSERT_EQUAL(0, flag(loaded, "memory_1"));
+
+  game::StoryRoom restarted(scenes, loaded, synth);
+  TEST_ASSERT_TRUE(restarted.start_in(where.room, where.spawn));
+  scenes.start(&restarted);
+  answers.clear();
+  swap(answers, 2, 3);
+  restarted.run("library_name_shelf");
+  TEST_ASSERT_GREATER_OR_EQUAL(0, play(restarted, answers.data(), static_cast<int>(answers.size())));
+  TEST_ASSERT_EQUAL(1, flag(loaded, "memory_1"));
+  TEST_ASSERT_TRUE(engine::load_game(loaded, where));
+  TEST_ASSERT_EQUAL(1, flag(loaded, "memory_1"));
+}
+
+void test_bia_shelf_hint_has_two_levels_and_remembers() {
+  engine::GameState state = shelf_open();
+  const int help = 0, bye = 3;
+  Reader first(state, "library_bia", {help, bye});
+  TEST_ASSERT_TRUE(first.said("il file sul leggio"));
+  TEST_ASSERT_FALSE(first.said("Il gatto in mezzo."));
+  TEST_ASSERT_FALSE(first.said("09:12"));
+  TEST_ASSERT_EQUAL(1, flag(state, "heard_shelf_hint"));
+
+  Reader second(state, "library_bia", {help, help, bye});
+  TEST_ASSERT_FALSE(second.said("il file sul leggio"));
+  TEST_ASSERT_TRUE(second.said("Il gatto in mezzo. A sinistra NIENTE DA DICHIARARE"));
+  TEST_ASSERT_TRUE(second.said("In fondo UNA VITA TRANQUILLA."));
+}
+
+void test_every_clue_answers_once_the_shelf_is_open() {
+  struct Clue {
+    const char* label;
+    std::vector<int> answers;
+    const char* text;
+  };
+  const Clue clues[] = {
+      {"library_witness_a", {}, "Il dorso rosso non era né il primo né l'ultimo."},
+      {"library_witness_b", {}, "NIENTE DA DICHIARARE stava a sinistra di UNA VITA TRANQUILLA."},
+      {"library_witness_c", {}, "In ordine alfabetico."},
+      {"library_return_slot", {}, "va rimesso a destra di IL GATTO NON ESISTE."},
+      {"library_bookend", {}, "UNA VITA TRANQUILLA si appoggia a un fermalibri."},
+      {"library_instructions", {0}, "IL GATTO NON ESISTE va al centro esatto dello scaffale."},
+  };
+  for (const Clue& c : clues) {
+    engine::GameState closed;
+    set(closed, "seen_library_arrival");
+    const bool always = std::strcmp(c.label, "library_instructions") == 0;
+    TEST_ASSERT_EQUAL_MESSAGE(always, Reader(closed, c.label, c.answers).said(c.text), c.label);
+
+    engine::GameState state = shelf_open();
+    TEST_ASSERT_TRUE_MESSAGE(Reader(state, c.label, c.answers).said(c.text), c.label);
+    // Anche alla seconda lettura l'indizio resta.
+    TEST_ASSERT_TRUE_MESSAGE(Reader(state, c.label, c.answers).said(c.text), c.label);
+  }
+}
+
+void test_skipping_the_instructions_misses_the_clue() {
+  engine::GameState state = shelf_open();
+  Reader skip(state, "library_instructions", {1});
+  TEST_ASSERT_EQUAL_STRING("LEGGI TUTTO|SALTA ALLA FINE|LASCIA STARE", skip.menus[0].c_str());
+  TEST_ASSERT_TRUE(skip.said("Gabri l'avrebbe letto."));
+  TEST_ASSERT_FALSE(skip.said("centro esatto"));
+  Reader leave(state, "library_instructions", {2});
+  TEST_ASSERT_FALSE(leave.said("centro esatto"));
+}
+
+void test_old_saves_with_the_memory_keep_the_accusation_closed() {
+  engine::GameState state;
+  set(state, "seen_library_arrival");
+  set(state, "memory_1");
+  Reader talk(state, "library_librarian", {0, 2});
+  TEST_ASSERT_EQUAL_STRING("I NOMI?|ALTRO…|CIAO", talk.menus[0].c_str());
+  TEST_ASSERT_EQUAL(1, flag(state, "library_shelf_open"));
 }
 
 void test_clues_can_be_read_again_after_solving() {
@@ -363,7 +583,9 @@ void test_every_object_answers_from_where_you_stand() {
       {"library_log", 430, 84, Facing::Right},        {"library_note", 430, 118, Facing::Right},
       {"library_return_slot", 430, 150, Facing::Right}, {"library_catalogue", 430, 250, Facing::Right},
       {"library_cart", 80, 215, Facing::Left},        {"library_librarian", 280, 115, Facing::Up},
-      {"library_bia", 432, 84, Facing::Up},
+      {"library_bia", 432, 84, Facing::Up},           {"library_name_shelf", 330, 80, Facing::Up},
+      {"library_name_shelf", 208, 80, Facing::Up},    {"library_instructions", 78, 118, Facing::Left},
+      {"library_instructions", 48, 150, Facing::Up},
   };
   for (const Spot& s : spots) {
     engine::GameState state;
@@ -392,7 +614,16 @@ int main(int, char**) {
   RUN_TEST(test_librarian_before_the_arrival_plays_it_first);
   RUN_TEST(test_wrong_answers_count_and_help_appears_after_two);
   RUN_TEST(test_bia_help_follows_the_errors);
-  RUN_TEST(test_right_answer_opens_the_ledger_and_gives_the_fragment);
+  RUN_TEST(test_right_answer_opens_the_shelf_not_the_ledger);
+  RUN_TEST(test_shelf_stays_shut_until_the_liar_is_found);
+  RUN_TEST(test_reading_the_spines_lists_the_books_from_left_to_right);
+  RUN_TEST(test_swaps_move_books_and_a_wrong_order_does_not_solve);
+  RUN_TEST(test_the_right_order_spells_nairu_and_opens_the_ledger);
+  RUN_TEST(test_shelf_order_survives_saving_halfway);
+  RUN_TEST(test_bia_shelf_hint_has_two_levels_and_remembers);
+  RUN_TEST(test_every_clue_answers_once_the_shelf_is_open);
+  RUN_TEST(test_skipping_the_instructions_misses_the_clue);
+  RUN_TEST(test_old_saves_with_the_memory_keep_the_accusation_closed);
   RUN_TEST(test_clues_can_be_read_again_after_solving);
   RUN_TEST(test_librarian_comments_witness_c_only_once);
   RUN_TEST(test_cart_gives_the_bookmark_only_for_the_clock_book);

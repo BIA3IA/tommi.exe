@@ -200,6 +200,8 @@ Una istruzione per riga. `#` inizia un commento. Il rientro conta solo dentro `c
 | `fade out` / `fade in` | dissolvenza |
 | `room HUB spawn_name` | cambio stanza (salva il checkpoint) |
 | `move CAT to spawn_name` / `move BIA 2 0` / `face CAT left` | personaggi |
+| `walk bia to spawn_name` | l'attore cammina fino allo spawn; lo script aspetta che arrivi |
+| `special bia_follow` / `special bia_stay` | Bia segue Tommi da una stanza all'altra / si ferma dov'è (flag `bia_following`) |
 | `show actor BIA` / `hide actor BIA` / `show image seal_book 120 40` / `hide image` | visibilità |
 | `music library` / `music stop` / `sfx kiss` | audio |
 | `led #ff0000` / `led off` | LED |

@@ -35,9 +35,53 @@ void ledger(engine::Canvas& canvas, bool open) {
   }
 }
 
+// Colore del dorso e iniziale per ogni libro, nell'ordine giusto: N, A, I, R, U.
+struct Spine {
+  uint16_t color;
+  uint16_t letter_color;
+  const char* letter;
+};
+constexpr Spine kSpines[5] = {
+    {0x3AD5, kPaper, "N"}, {0xA945, kPaper, "A"}, {0x20E4, kPaper, "I"}, {0x33C8, kPaper, "R"}, {0xD547, kInk, "U"},
+};
+
+// I cinque libri coprono il ripiano alto del secondo scaffale (quello basso è dietro il Bibliotecario);
+// chiuso, resta il disegno originale.
+void name_shelf(engine::Canvas& canvas, const LibraryShelf& shelf) {
+  if (!canvas.touches(12, 22)) return;
+  for (uint8_t book : shelf.books) {
+    if (book < 1 || book > 5) return;
+  }
+  canvas.fill_rect(206, 15, 135, 18, kWoodDark);
+  for (int i = 0; i < 5; ++i) {
+    const Spine& spine = kSpines[shelf.books[i] - 1];
+    const int x = 208 + i * 27;
+    // Il libro sfilato sporge un po' verso l'alto, così si vede quale si sta spostando.
+    const int y = shelf.held == i + 1 ? 13 : 16;
+    canvas.fill_rect(x, y, 24, 17, spine.color);
+    canvas.fill_rect(x + 22, y, 2, 17, kInk);
+    canvas.fill_rect(x, y, 22, 1, kBrass);
+    const int width = engine::Font::text_width(spine.letter) * 2;
+    engine::Font::draw_text(canvas, x + (22 - width) / 2 + 1, y - 2, spine.letter, spine.letter_color, 2);
+  }
+}
+
+void lectern(engine::Canvas& canvas) {
+  if (!canvas.touches(98, 30)) return;
+  canvas.fill_rect(40, 124, 16, 3, kWoodDark);
+  canvas.fill_rect(46, 110, 4, 15, kWood);
+  canvas.fill_rect(35, 104, 26, 7, kWood);
+  canvas.fill_rect(35, 104, 26, 1, kWoodLight);
+  canvas.fill_rect(35, 110, 26, 1, kWoodDark);
+  // Un file lunghissimo: tanti fogli, tante righe.
+  canvas.fill_rect(37, 101, 22, 6, 0xBD2F);
+  canvas.fill_rect(38, 99, 20, 6, kPaper);
+  for (int y = 100; y < 105; y += 2) canvas.fill_rect(40, y, y == 104 ? 9 : 16, 1, kGrain);
+}
+
 }  // namespace
 
-void draw_library_background(engine::Canvas& canvas, bool memory_1) {
+void draw_library_background(engine::Canvas& canvas, bool memory_1, const LibraryShelf& shelf) {
   canvas.fill(kFloor);
   for (int y = 64; y < 288; y += 32) {
     if (!canvas.touches(y, 32)) continue;
@@ -73,6 +117,8 @@ void draw_library_background(engine::Canvas& canvas, bool memory_1) {
   engine::draw_image(canvas, gen::img::images_library_rug, 160, 192);
   engine::draw_image(canvas, gen::img::images_library_shelf, 32, 0);
   engine::draw_image(canvas, gen::img::images_library_shelf, 192, 0);
+  // Risolto lo scaffale, i libri restano in ordine anche se i contatori sono di un salvataggio vecchio.
+  name_shelf(canvas, memory_1 ? LibraryShelf{{1, 2, 3, 4, 5}, 0} : shelf);
   engine::draw_image(canvas, gen::img::images_library_shelf, 352, 0, {0, 0, 64, 64});
   // Bia resta sul ripiano alto; la scala di servizio è dall'altra parte della stanza.
   engine::draw_image(canvas, gen::img::images_library_high_shelf, 416, 0);
@@ -88,6 +134,7 @@ void draw_library_background(engine::Canvas& canvas, bool memory_1) {
   engine::draw_image(canvas, gen::img::images_library_return_slot, 448, 128);
   engine::draw_image(canvas, gen::img::images_library_catalogue, 448, 224);
   engine::draw_image(canvas, gen::img::images_library_cart, 32, 192);
+  lectern(canvas);
 
   // Il pavimento attraversa il varco: nessuna anta o soglia sembra bloccare l'uscita.
   canvas.fill_rect(448, 160, 32, 64, kFloor);

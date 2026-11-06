@@ -13,7 +13,9 @@ set seen_hub_arrival
 CAT: Benvenuto nella Stanza di Mezzo.
 CAT: Il nome gliel'ho dato io.
 CAT: {p:400}...È l'unica cosa a cui ho dato un nome.
-CAT: Comunque. La porta è di là. È chiusa. Buon divertimento.
+CAT: La porta è quella in alto. Quattro sigilli, quattro ricordi.
+CAT: Il primo è a sinistra, in Biblioteca. Gli altri si aprono uno alla volta.
+CAT: Buon divertimento.
 end
 
 @hub_return_1
@@ -403,7 +405,14 @@ end
 set ex_hub_terminal
 SYSTEM: GPU RILEVATE: 1... 2... 3... 4...
 SYSTEM: ANCORA NESSUN SEGNALE VIDEO.
-BIA: Non lo so più.
+CAT: Un Power Mac G5. Da dove salta fuori?
+BIA: Mercatino. RAM, computer, roba di dubbia provenienza.
+BIA: C'erano due Mac così. E un sacco di gente che li voleva.
+BIA: Allora ruota della fortuna. Tutti contro tutti.
+BIA: Uno l'ho vinto io. L'altro l'ha vinto lui.
+CAT: Statisticamente non doveva succedere.
+BIA: Destino. I guess.
+BIA: Adesso però non dà segnale. Non lo so più.
 CAT: Hai pensato a una quinta GPU?
 BIA: Non provocarmi.
 end

@@ -42,11 +42,21 @@ void sign(engine::Canvas& canvas, int x, const char* destination) {
   engine::Font::draw_text(canvas, x + (96 - width) / 2, 45, destination, kCream);
 }
 
-void clock(engine::Canvas& canvas, int x, int phase, bool running) {
+void clock(engine::Canvas& canvas, int x, int hour, int phase, bool running, bool diamond) {
   if (!canvas.touches(64, 32)) return;
   engine::draw_image(canvas, gen::img::images_station_clock, x, 64);
   const int cx = x + 16, cy = 80;
-  line(canvas, cx, cy, cx + 3, cy + 6, kWall);
+  // Sotto il 12, dove nessuna lancetta arriva: così resta sempre visibile.
+  if (diamond) {
+    canvas.fill_rect(cx, cy - 10, 2, 1, 0x7DFF);
+    canvas.fill_rect(cx - 1, cy - 9, 4, 1, 0x2B7F);
+    canvas.fill_rect(cx, cy - 8, 2, 1, 0x1A5B);
+  }
+  // Le ore sono sempre "e undici": la lancetta corta è un poco oltre l'ora, la lunga sugli 11 minuti.
+  constexpr int hour_x[] = {0, 3, 5, 5, 4, 2, 0, -3, -5, -5, -4, -2};
+  constexpr int hour_y[] = {-5, -4, -2, 0, 3, 5, 5, 4, 2, 0, -3, -5};
+  line(canvas, cx, cy, cx + hour_x[hour], cy + hour_y[hour], kWall);
+  line(canvas, cx + 1, cy, cx + 1 + hour_x[hour], cy + hour_y[hour], kWall);
   line(canvas, cx, cy, cx + 8, cy - 4, kWall);
   if (running) {
     constexpr int hand_x[] = {0, 6, 9, 6, 0, -6, -9, -6};
@@ -113,6 +123,18 @@ void StationEffects::reset(bool solved) {
 
 void StationEffects::solve() { solved_ = true; }
 
+void StationEffects::set_clocks(uint8_t left, uint8_t middle, uint8_t right) {
+  clock_steps_[0] = left;
+  clock_steps_[1] = middle;
+  clock_steps_[2] = right;
+}
+
+int StationEffects::clock_hour(int clock, int steps) {
+  // Partono sulle nove, sulle cinque (le 17:11) e sulle quattro: deve combaciare con station.story.
+  constexpr int kStart[] = {9, 5, 4};
+  return (kStart[clock] + steps) % 12;
+}
+
 void StationEffects::update() {
   ++ticks_;
   if (solved_ && clearing_ticks_ < kClearTicks) ++clearing_ticks_;
@@ -174,9 +196,9 @@ void StationEffects::draw_background(engine::Canvas& canvas) const {
   sign(canvas, 64, "MILANO");
   sign(canvas, 192, "ZÜRICH");
   sign(canvas, 320, "MILANO");
-  clock(canvas, 96, 0, false);
-  clock(canvas, 224, static_cast<int>((ticks_ / 15) % 8), solved_);
-  clock(canvas, 352, 0, false);
+  clock(canvas, 96, clock_hour(0, clock_steps_[0]), 0, false, false);
+  clock(canvas, 224, clock_hour(1, clock_steps_[1]), static_cast<int>((ticks_ / 15) % 8), solved_, true);
+  clock(canvas, 352, clock_hour(2, clock_steps_[2]), 0, false, false);
 
   canvas.fill_rect(0, 96, 32, 64, kWall);
   canvas.fill_rect(0, 224, 32, 96, kWall);

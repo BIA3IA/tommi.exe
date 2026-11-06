@@ -61,6 +61,7 @@ class FakeHost : public engine::ScriptHost {
   void fade(bool fade_in) override { record({Op::FADE, nullptr, nullptr, nullptr, fade_in}, true); }
   void room(const char* room, const char* spawn) override { record({Op::ROOM, room, spawn}, true); }
   void move_to(const char* actor, const char* spawn) override { record({Op::MOVE_TO, actor, spawn}, true); }
+  void walk_to(const char* actor, const char* spawn) override { record({Op::WALK_TO, actor, spawn}, true); }
   void move_by(const char* actor, int16_t dx, int16_t dy) override {
     record({Op::MOVE_BY, actor, nullptr, nullptr, dx, dy}, true);
   }
@@ -383,6 +384,22 @@ void test_moves_block_and_decode_signed_offsets() {
   TEST_ASSERT_FALSE(vm.running());
 }
 
+void test_walk_waits_for_the_host() {
+  const uint16_t code[] = {op(Op::WALK_TO), 2, 5, op(Op::END)};
+  ScriptVM vm(program(code), state, host);
+  start(vm);
+  vm.tick();
+  vm.tick();
+  TEST_ASSERT_EQUAL_UINT32(1, host.count);
+  TEST_ASSERT_EQUAL(static_cast<int>(Op::WALK_TO), static_cast<int>(host.calls[0].opcode));
+  TEST_ASSERT_EQUAL_STRING("cat", host.calls[0].first);
+  TEST_ASSERT_EQUAL_STRING("entry", host.calls[0].second);
+  TEST_ASSERT_TRUE(vm.running());
+  host.done = true;
+  vm.tick();
+  TEST_ASSERT_FALSE(vm.running());
+}
+
 void test_immediate_host_effects_resolve_assets_and_give_sets_item_flag() {
   const uint16_t code[] = {
       op(Op::FACE), 2, 3, op(Op::SHOW_ACTOR), 2, op(Op::HIDE_ACTOR), 2,
@@ -575,6 +592,7 @@ int main(int, char**) {
   RUN_TEST(test_end_stops_and_restart_discards_the_call_stack);
   RUN_TEST(test_wait_fade_room_and_special_wait_for_host_completion);
   RUN_TEST(test_moves_block_and_decode_signed_offsets);
+  RUN_TEST(test_walk_waits_for_the_host);
   RUN_TEST(test_immediate_host_effects_resolve_assets_and_give_sets_item_flag);
   RUN_TEST(test_start_by_label_and_missing_label_error);
   RUN_TEST(test_empty_generated_program_and_program_end_are_valid);

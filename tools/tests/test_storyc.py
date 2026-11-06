@@ -115,6 +115,7 @@ fade out
 fade in
 room HUB entry
 move CAT to entry
+walk BIA to entry
 move BIA -2 +3
 face CAT left
 face CAT up
@@ -147,7 +148,7 @@ def test_every_opcode_and_tables(project):
     widths = {1: 3, 3: 1, 4: 1, 5: 1, 6: 1, 7: 3, 8: 4, 9: 1,
               10: 1, 11: 0, 12: 0, 13: 1, 14: 1, 15: 2, 16: 2,
               17: 3, 18: 2, 19: 1, 20: 1, 21: 3, 22: 0, 23: 1,
-              24: 1, 25: 3, 26: 1, 27: 0, 28: 1}
+              24: 1, 25: 3, 26: 1, 27: 0, 28: 1, 29: 2}
     instructions = []
     index = 0
     while index < len(words):
@@ -156,7 +157,7 @@ def test_every_opcode_and_tables(project):
         instructions.append((op, words[index + 1:index + 1 + width]))
         index += 1 + width
     assert index == len(words)
-    assert {op for op, _ in instructions} == set(range(1, 29))
+    assert {op for op, _ in instructions} == set(range(1, 30))
     assert [operands[1:3] for op, operands in instructions if op == 8] == [[i, i] for i in range(6)]
     assert [operands[-1] for op, operands in instructions if op == 18] == [2, 0, 1, 3]
     assert [65534, 3] in [operands[1:] for op, operands in instructions if op == 17]

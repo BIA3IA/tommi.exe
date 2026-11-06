@@ -2,6 +2,7 @@
 #include "music_tracks.h"
 #include "hub_scenery.h"
 #include "library_scenery.h"
+#include "aula_scenery.h"
 
 #include <algorithm>
 #include <cstdio>
@@ -178,11 +179,26 @@ bool StoryRoom::condition(const char* flag) const {
 
 void StoryRoom::draw_background(engine::Canvas& canvas) {
   if (visual_room_ == VisualRoom::Hub) {
-    draw_hub_background(canvas, condition("memory_1"), condition("memory_2"), condition("memory_3"));
+    draw_hub_background(canvas, condition("memory_1"), condition("memory_2"), condition("memory_3"),
+                        condition("memory_aula"));
   }
-  if (visual_room_ == VisualRoom::Library) draw_library_background(canvas, condition("memory_1"));
+  if (visual_room_ == VisualRoom::Library) {
+    using gen::story::Counter;
+    const auto count = [this](Counter c) { return state_.counters[static_cast<std::size_t>(c)]; };
+    LibraryShelf shelf;
+    const Counter books[] = {Counter::C_shelf_1, Counter::C_shelf_2, Counter::C_shelf_3, Counter::C_shelf_4,
+                             Counter::C_shelf_5};
+    for (int i = 0; i < 5; ++i) shelf.books[i] = count(books[i]);
+    shelf.held = count(Counter::C_shelf_hand);
+    draw_library_background(canvas, condition("memory_1"), shelf);
+  }
+  if (visual_room_ == VisualRoom::Aula) draw_aula_background(canvas, AulaState{});
   if (visual_room_ == VisualRoom::Station) {
     station_effects_.set_kuromi_waiting(condition("seen_station_exit") && !condition("kuromi_kept"));
+    using gen::story::Counter;
+    station_effects_.set_clocks(state_.counters[static_cast<std::size_t>(Counter::C_clock_left)],
+                                state_.counters[static_cast<std::size_t>(Counter::C_clock_middle)],
+                                state_.counters[static_cast<std::size_t>(Counter::C_clock_right)]);
     station_effects_.draw_background(canvas);
   }
   if (visual_room_ == VisualRoom::Observer) observer_effects_.draw_background(canvas);
@@ -290,12 +306,26 @@ void StoryRoom::move_to(const char* actor, const char* spawn) {
   }
 }
 
+void StoryRoom::walk_to(const char* actor, const char* spawn) {
+  const gen::map::Object* target = find_spawn(spawn);
+  if (!target) {
+    char message[64];
+    std::snprintf(message, sizeof(message), "spawn inesistente per walk: %s", spawn);
+    platform::log(message);
+  }
+  waiting_ = target && walk(actor, target->x, target->y) ? Waiting::Walk : Waiting::Nothing;
+}
+
 void StoryRoom::move_by(const char* actor, int16_t dx, int16_t dy) {
   if (engine::Actor* a = find_actor(actor)) a->place(a->x() + dx, a->y() + dy);
 }
 
 void StoryRoom::face(const char* actor, uint16_t direction) {
-  if (engine::Actor* a = find_actor(actor)) a->face(static_cast<engine::Facing>(direction));
+  // storyc numera up, down, left, right; Facing segue le righe dei fogli di sprite.
+  static constexpr engine::Facing kFacing[] = {engine::Facing::Up, engine::Facing::Down, engine::Facing::Left,
+                                               engine::Facing::Right};
+  engine::Actor* a = find_actor(actor);
+  if (a && direction < 4) a->face(kFacing[direction]);
 }
 
 void StoryRoom::show_actor(const char* actor) {
@@ -352,6 +382,8 @@ void StoryRoom::on_room_entered(const char* room, const char* spawn) {
     visual_room_ = VisualRoom::Hub;
   } else if (std::strcmp(room, "LIBRARY") == 0) {
     visual_room_ = VisualRoom::Library;
+  } else if (std::strcmp(room, "AULA") == 0) {
+    visual_room_ = VisualRoom::Aula;
   } else if (std::strcmp(room, "STATION") == 0) {
     visual_room_ = VisualRoom::Station;
     station_effects_.reset(condition("memory_2"));
@@ -361,7 +393,8 @@ void StoryRoom::on_room_entered(const char* room, const char* spawn) {
   }
   led(0, 0, 0);
   if (std::strcmp(room, "HUB") == 0) music("calm");
-  else if (std::strcmp(room, "LIBRARY") == 0 || std::strcmp(room, "STATION") == 0) music("memory");
+  else if (std::strcmp(room, "LIBRARY") == 0 || std::strcmp(room, "STATION") == 0 ||
+           std::strcmp(room, "AULA") == 0) music("memory");
   else if (std::strcmp(room, "OBSERVER") == 0) music("observer");
   else music(nullptr);
   // Il buio (prologo, finale) non è un posto da cui ripartire: si tiene l'ultima stanza vera.
@@ -375,6 +408,20 @@ void StoryRoom::save() {
   // Prima di essere mai entrati in una stanza vera (prologo) non c'è niente da salvare.
   if (where_.room[0] == '\0') return;
   if (!engine::save_game(state_, where_)) platform::log("salvataggio non riuscito");
+}
+
+const char* StoryRoom::follower(const char* room) const {
+  // Nel buio prologo e finale mettono in scena Bia da soli.
+  if (!condition("bia_following") || std::strcmp(room, "VOID") == 0) return nullptr;
+  return "bia";
+}
+
+const char* StoryRoom::follower_script() const {
+  // Senza l'etichetta, nelle stanze dove la mappa non le dà uno script semplicemente non parla.
+  for (std::size_t i = 0; i < gen::story::kLabelCount; ++i) {
+    if (std::strcmp(gen::story::kLabels[i].name, "bia_follow_talk") == 0) return "bia_follow_talk";
+  }
+  return nullptr;
 }
 
 void StoryRoom::special(const char* scene) {
@@ -412,6 +459,13 @@ void StoryRoom::special(const char* scene) {
     cat_purr_ticks_ = kCatPurrTicks;
     return;
   }
+  if (std::strcmp(scene, "bia_follow") == 0 || std::strcmp(scene, "bia_stay") == 0) {
+    // Il flag è salvato: così Bia continua a seguirlo anche dopo aver ricaricato la partita.
+    state_.flags[static_cast<std::size_t>(gen::story::Flag::F_bia_following)] =
+        std::strcmp(scene, "bia_follow") == 0;
+    refresh_follower();
+    return;
+  }
   if (std::strcmp(scene, "companion") == 0 && companion_) {
     switch_scene(companion_);
     return;
@@ -438,6 +492,7 @@ bool StoryRoom::action_done() const {
     case Waiting::Fade: return fade_step_ == 0;
     case Waiting::Room: return !changing_room();
     case Waiting::Side: return side_ && side_->finished() && !changing_room();
+    case Waiting::Walk: return !walking();
     case Waiting::Nothing: return true;
   }
   return true;

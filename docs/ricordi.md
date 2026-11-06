@@ -56,6 +56,11 @@ stanze, oggetti, indizi e battute; la sceneggiatura vera resta in `STORIA.md`.
 > e semmai evocati con immagini originali (un anello dorato di luce, una sagoma), non copiando
 > i disegni ufficiali.
 
+## Il Power Mac G5
+- Sono andati a un mercatino di RAM, computer e roba di dubbia provenienza.
+- C'erano due Power Mac G5. Se li sono giocati fra tutte le persone presenti con una ruota della
+  fortuna: uno l'ha vinto Bia, l'altro Tommi.
+
 ## Preferenze per l'espansione
 - Gli enigmi devono essere più difficili ("brainy"): Tommi è molto intelligente. Non solo risposte a
   scelta: anche spostare oggetti, interagire in un ordine, ruotare.

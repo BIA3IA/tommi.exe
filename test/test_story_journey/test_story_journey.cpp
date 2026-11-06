@@ -142,6 +142,8 @@ void test_boot_to_companion_with_kuromi_and_a_saved_restart() {
   tick();
   finish(room);
 
+  // TODO(aula): sostituire con la memoria dell'aula giocata davvero, quando l'enigma esiste.
+  set_flag(state, "memory_aula");
   passage(room, 240, 286, engine::Facing::Down);
   TEST_ASSERT_EQUAL_STRING("OBSERVER", room.room()->name);
   tick();

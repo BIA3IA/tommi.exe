@@ -28,6 +28,31 @@ end
 CAT: C'è un QR code. Non inquadrarlo.
 end
 
+# Banchi: fila 1 = davanti alla cattedra, L/R = sinistra/destra del corridoio guardando la cattedra.
+@aula_desk_1L
+goto aula_desk
+
+@aula_desk_1R
+goto aula_desk
+
+@aula_desk_2L
+goto aula_desk
+
+@aula_desk_2R
+goto aula_desk
+
+@aula_desk_3L
+goto aula_desk
+
+@aula_desk_3R
+goto aula_desk
+
+@aula_desk_4L
+goto aula_desk
+
+@aula_desk_4R
+goto aula_desk
+
 @aula_desk
 : Un banco con un PC spento.
 end

@@ -11,7 +11,7 @@
  "infinite": false,
  "compressionlevel": -1,
  "nextlayerid": 3,
- "nextobjectid": 23,
+ "nextobjectid": 904,
  "layers": [
   {
    "id": 1,
@@ -618,7 +618,7 @@
       {
        "name": "visible_if",
        "type": "string",
-       "value": "memory_2"
+       "value": "memory_aula"
       }
      ]
     },
@@ -645,6 +645,36 @@
      "rotation": 0,
      "visible": true,
      "point": true
+    },
+    {
+     "id": 902,
+     "name": "from_aula",
+     "type": "spawn",
+     "x": 176,
+     "y": 88,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "point": true
+    },
+    {
+     "id": 903,
+     "name": "hub_passage_aula",
+     "type": "interact",
+     "x": 160,
+     "y": 32,
+     "width": 32,
+     "height": 32,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "script",
+       "type": "string",
+       "value": "hub_passage_aula"
+      }
+     ]
     }
    ]
   }

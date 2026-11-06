@@ -72,9 +72,12 @@ void test_hub_seals_update_live_and_scenery_survives_pause_and_room_switches() {
   set(state, "memory_2");
   const uint32_t second = render_hash(room);
   TEST_ASSERT_NOT_EQUAL(first, second);
+  set(state, "memory_aula");
+  const uint32_t third = render_hash(room);
+  TEST_ASSERT_NOT_EQUAL(second, third);
   set(state, "memory_3");
-  TEST_ASSERT_NOT_EQUAL(second, render_hash(room));
-  snapshot(room, "hub_new_three_memories");
+  TEST_ASSERT_NOT_EQUAL(third, render_hash(room));
+  snapshot(room, "hub_new_four_memories");
 }
 
 void test_library_ledger_opens_after_solving_and_restores_from_the_checkpoint() {
@@ -128,13 +131,14 @@ void test_library_dialogue_preserves_the_shelves_and_both_ledger_states() {
   }
 }
 
-void test_hub_dialogue_keeps_the_room_visible_at_zero_and_three_memories() {
+void test_hub_dialogue_keeps_the_room_visible_at_zero_and_four_memories() {
   for (int complete = 0; complete < 2; ++complete) {
     engine::GameState state;
     set(state, "seen_hub_arrival");
     if (complete) {
       set(state, "memory_1");
       set(state, "memory_2");
+      set(state, "memory_aula");
       set(state, "memory_3");
     }
     game::StoryRoom room(scenes, state, synth);
@@ -147,7 +151,7 @@ void test_hub_dialogue_keeps_the_room_visible_at_zero_and_three_memories() {
     TEST_ASSERT_TRUE(room.dialog().is_open());
     tick(platform::BTN_B);
     TEST_ASSERT_EQUAL_HEX32(bench, render_hash(room, 32, 64, 64, 32));
-    snapshot(room, complete ? "hub_dialogue_three_memories" : "hub_dialogue_initial");
+    snapshot(room, complete ? "hub_dialogue_four_memories" : "hub_dialogue_initial");
   }
 }
 
@@ -183,7 +187,7 @@ int main(int, char**) {
   RUN_TEST(test_hub_seals_update_live_and_scenery_survives_pause_and_room_switches);
   RUN_TEST(test_library_ledger_opens_after_solving_and_restores_from_the_checkpoint);
   RUN_TEST(test_library_dialogue_preserves_the_shelves_and_both_ledger_states);
-  RUN_TEST(test_hub_dialogue_keeps_the_room_visible_at_zero_and_three_memories);
+  RUN_TEST(test_hub_dialogue_keeps_the_room_visible_at_zero_and_four_memories);
   RUN_TEST(test_bia_stands_off_the_bench_and_can_be_reached_without_blocking_the_library);
   return UNITY_END();
 }

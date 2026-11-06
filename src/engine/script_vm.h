@@ -49,6 +49,8 @@ class ScriptHost {
   virtual void room(const char* room, const char* spawn) = 0;
   virtual void move_to(const char* actor, const char* spawn) = 0;
   virtual void move_by(const char* actor, int16_t dx, int16_t dy) = 0;
+  // Chi non sa far camminare gli attori li sposta e basta.
+  virtual void walk_to(const char* actor, const char* spawn) { move_to(actor, spawn); }
   virtual void face(const char* actor, uint16_t direction) = 0;
   virtual void show_actor(const char* actor) = 0;
   virtual void hide_actor(const char* actor) = 0;

@@ -147,3 +147,30 @@ istruzioni immagine di `story/hub.story`, `art_src/g5/README.md`, questa cartell
 `test/test_hub_library_visuals/test_hub_library_visuals.cpp`,
 `test/test_story_visuals/test_story_visuals.cpp` e le tre righe per ricavare la
 posizione di Bia in `test/test_story_hub/test_story_hub.cpp`.
+
+## Espansione AULA (6 novembre 2026)
+
+Quattro sigilli, in ordine NOME/TEMPO/VICINO/OCCHIO, ai punti x=194/218/242/266,
+y=7, ingombro 20×22. Il nuovo simbolo VICINO è un cuore rosa. Il contatore
+mostra 0/4..4/4 e legge `memory_1`, `memory_2`, `memory_aula`, `memory_3` a ogni
+disegno. La porta dell'Osservatore si illumina dopo `memory_aula`.
+
+Il nuovo `interact hub_passage_aula` è a (160,32,32,32), script omonimo;
+`from_aula` è ora a (176,88), subito davanti. La luce si accende dopo `memory_2`.
+Il PNG `hub_aula_door.png` riusa il telaio originale generato per l'AULA,
+processato da `art_src/aula/process.py`; prompt e originale restano là.
+La mensola è spostata a (48,8), la prima applique a (32,24).
+
+Confronto con la mappa presente all'inizio del task: ground e collisioni
+identici, tutti gli oggetti esistenti identici eccetto `from_aula`; aggiunto
+solo `hub_passage_aula`. Le modifiche già presenti alla soglia dell'Osservatore
+sono conservate. Il test cammina dall'ingresso al varco AULA e verifica il
+blocco prima di `memory_2` e il passaggio dopo. Il test esistente continua a
+verificare l'accesso a Bia e alla Biblioteca.
+
+Snapshot aggiornati in `after/`: `hub_four_initial.png` (0/4),
+`hub_four_complete.png` (4/4), `hub_new_initial.png`, `hub_new_four_memories.png`,
+`hub_dialogue_initial.png`, `hub_dialogue_four_memories.png`,
+`hub_scenery_initial.png`, `hub_scenery_complete.png`.
+I vecchi file con `three_memories` conservano lo storico precedente.
+Risultati di verifica e budget finali: `art_src/aula/README.md`.

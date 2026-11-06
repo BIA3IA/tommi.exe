@@ -10,7 +10,7 @@ namespace {
 
 using Frame = std::vector<uint16_t>;
 
-Frame render(bool one, bool two, bool three, int height = 32) {
+Frame render(bool one, bool two, bool three, bool aula, int height = 32) {
   Frame result(engine::Canvas::kWidth * engine::Canvas::kHeight);
   LGFX_Sprite band;
   band.setColorDepth(16);
@@ -18,7 +18,7 @@ Frame render(bool one, bool two, bool three, int height = 32) {
   for (int top = 0; top < engine::Canvas::kHeight; top += height) {
     engine::Canvas canvas(band, top);
     canvas.fill(TFT_BLACK);
-    game::draw_hub_background(canvas, one, two, three);
+    game::draw_hub_background(canvas, one, two, three, aula);
     for (int y = top; y < top + height; ++y) {
       for (int x = 0; x < engine::Canvas::kWidth; ++x) result[y * engine::Canvas::kWidth + x] = canvas.row(y)[x];
     }
@@ -61,30 +61,34 @@ void setUp() {}
 void tearDown() {}
 
 void test_each_seal_reflects_its_own_flag() {
-  const auto initial = render(false, false, false);
-  const int seal_x[] = {202, 230, 258};
-  for (int i = 0; i < 3; ++i) {
-    const auto single = render(i == 0, i == 1, i == 2);
-    for (int j = 0; j < 3; ++j) {
+  const auto initial = render(false, false, false, false);
+  const int seal_x[] = {194, 218, 242, 266};
+  for (int i = 0; i < 4; ++i) {
+    const auto single = render(i == 0, i == 1, i == 3, i == 2);
+    for (int j = 0; j < 4; ++j) {
       TEST_ASSERT_EQUAL(i == j, changed(initial, single, seal_x[j], 7, 20, 22));
     }
   }
 }
 
-void test_passages_follow_the_required_memory_and_main_door_needs_all_three() {
-  const auto initial = render(false, false, false);
-  const auto one = render(true, false, false);
-  const auto two = render(false, true, false);
-  const auto three = render(false, false, true);
+void test_passages_follow_the_required_memory_and_main_door_needs_all_four() {
+  const auto initial = render(false, false, false, false);
+  const auto one = render(true, false, false, false);
+  const auto two = render(false, true, false, false);
+  const auto three = render(false, false, true, false);
   TEST_ASSERT_TRUE(changed(initial, one, 448, 160, 32, 64));
   TEST_ASSERT_FALSE(changed(initial, two, 448, 160, 32, 64));
   TEST_ASSERT_FALSE(changed(initial, three, 448, 160, 32, 64));
-  TEST_ASSERT_TRUE(changed(initial, two, 224, 288, 32, 32));
+  TEST_ASSERT_FALSE(changed(initial, two, 224, 288, 32, 32));
+  const auto aula = render(false, false, false, true);
+  TEST_ASSERT_TRUE(changed(initial, aula, 224, 288, 32, 32));
+  TEST_ASSERT_TRUE(changed(initial, two, 160, 32, 32, 32));
+  TEST_ASSERT_FALSE(changed(initial, aula, 160, 32, 32, 32));
   TEST_ASSERT_FALSE(changed(initial, one, 224, 288, 32, 32));
   TEST_ASSERT_FALSE(changed(initial, three, 224, 288, 32, 32));
-  const auto all = render(true, true, true);
+  const auto all = render(true, true, true, true);
   TEST_ASSERT_TRUE(changed(initial, all, 224, 32, 32, 32));
-  // The common closed-door frame stays in place; only the latch/threshold signal changes.
+  // La cornice della porta resta identica al cambiare dei sigilli.
   for (const auto* frame : {&initial, &one, &two, &three, &all}) {
     TEST_ASSERT_EQUAL_HEX16(initial[35 * 480 + 227], (*frame)[35 * 480 + 227]);
   }
@@ -93,12 +97,12 @@ void test_passages_follow_the_required_memory_and_main_door_needs_all_three() {
 }
 
 void test_memory_changes_leave_the_rest_of_the_room_untouched() {
-  const auto initial = render(false, false, false);
-  for (int mask = 1; mask < 8; ++mask) {
-    const auto later = render(mask & 1, mask & 2, mask & 4);
+  const auto initial = render(false, false, false, false);
+  for (int mask = 1; mask < 16; ++mask) {
+    const auto later = render(mask & 1, mask & 2, mask & 4, mask & 8);
     for (int y = 0; y < 320; ++y) {
       for (int x = 0; x < 480; ++x) {
-        if (inside(x, y, 202, 7, 76, 22) || inside(x, y, 224, 32, 32, 32) ||
+        if (inside(x, y, 194, 7, 92, 22) || inside(x, y, 224, 32, 32, 32) || inside(x, y, 160, 32, 32, 32) ||
             inside(x, y, 448, 160, 32, 64) || inside(x, y, 224, 288, 32, 32)) continue;
         TEST_ASSERT_EQUAL_HEX16(initial[y * 480 + x], later[y * 480 + x]);
       }
@@ -106,20 +110,37 @@ void test_memory_changes_leave_the_rest_of_the_room_untouched() {
   }
 }
 
+void test_counter_counts_all_four_flags_and_final_threshold_requires_every_seal() {
+  const auto initial = render(false, false, false, false);
+  Frame counts[5];
+  for (int mask = 0; mask < 16; ++mask) {
+    const auto frame = render(mask & 1, mask & 2, mask & 4, mask & 8);
+    int count = 0;
+    for (int i = 0; i < 4; ++i) count += (mask >> i) & 1;
+    if (counts[count].empty()) counts[count] = frame;
+    TEST_ASSERT_FALSE(changed(counts[count], frame, 231, 52, 18, 8));
+    TEST_ASSERT_EQUAL(mask == 15, changed(initial, frame, 227, 61, 26, 3));
+  }
+  for (int count = 1; count < 5; ++count) {
+    TEST_ASSERT_TRUE(changed(counts[count - 1], counts[count], 231, 52, 18, 8));
+  }
+}
+
 void test_drawing_is_pure_and_identical_across_band_sizes() {
-  for (int mask = 0; mask < 8; ++mask) {
-    const auto frame = render(mask & 1, mask & 2, mask & 4, 320);
-    TEST_ASSERT_TRUE(frame == render(mask & 1, mask & 2, mask & 4, 32));
-    TEST_ASSERT_TRUE(frame == render(mask & 1, mask & 2, mask & 4, 64));
-    TEST_ASSERT_TRUE(frame == render(mask & 1, mask & 2, mask & 4, 320));
+  for (int mask = 0; mask < 16; ++mask) {
+    const auto frame = render(mask & 1, mask & 2, mask & 4, mask & 8, 320);
+    TEST_ASSERT_TRUE(frame == render(mask & 1, mask & 2, mask & 4, mask & 8, 32));
+    TEST_ASSERT_TRUE(frame == render(mask & 1, mask & 2, mask & 4, mask & 8, 64));
+    TEST_ASSERT_TRUE(frame == render(mask & 1, mask & 2, mask & 4, mask & 8, 320));
   }
 }
 
 int main(int, char**) {
   UNITY_BEGIN();
   RUN_TEST(test_each_seal_reflects_its_own_flag);
-  RUN_TEST(test_passages_follow_the_required_memory_and_main_door_needs_all_three);
+  RUN_TEST(test_passages_follow_the_required_memory_and_main_door_needs_all_four);
   RUN_TEST(test_memory_changes_leave_the_rest_of_the_room_untouched);
+  RUN_TEST(test_counter_counts_all_four_flags_and_final_threshold_requires_every_seal);
   RUN_TEST(test_drawing_is_pure_and_identical_across_band_sizes);
   return UNITY_END();
 }

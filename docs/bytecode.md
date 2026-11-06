@@ -73,6 +73,7 @@ tabelle. La colonna «operandi» elenca le parole **dopo** l'opcode.
 | 26 | `GIVE` | `item` | Aggiunge l'oggetto impostando il suo flag booleano. |
 | 27 | `CHECKPOINT` | nessuno | Salvataggio immediato dello stato corrente. |
 | 28 | `SPECIAL` | `scene:str` | Passa alla scena C++ identificata dal nome. |
+| 29 | `WALK_TO` | `actor:str, spawn:str` | Come `MOVE_TO`, ma l'attore cammina fino allo spawn e lo script aspetta l'arrivo. |
 
 `IF_COUNTER.comparison` usa questa mappatura stabile:
 

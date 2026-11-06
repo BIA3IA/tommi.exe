@@ -160,8 +160,8 @@ void ScriptVM::tick() {
     // Operandi di ogni opcode, nell'ordine di gen::story::Op (CHOICE li legge da sé).
     static constexpr uint8_t kOperands[] = {
         0, 3, 0, 1, 1, 1, 1, 3, 4, 1, 1, 0, 0, 1, 1,
-        2, 2, 3, 2, 1, 1, 3, 0, 1, 1, 3, 1, 0, 1};
-    static_assert(sizeof(kOperands) == static_cast<std::size_t>(gen::story::Op::SPECIAL) + 1,
+        2, 2, 3, 2, 1, 1, 3, 0, 1, 1, 3, 1, 0, 1, 2};
+    static_assert(sizeof(kOperands) == static_cast<std::size_t>(gen::story::Op::WALK_TO) + 1,
                   "un opcode nuovo in storyc.py va aggiunto anche qui");
     if (opcode == 0 || opcode >= sizeof(kOperands)) {
       fail("Opcode sconosciuto");
@@ -246,10 +246,12 @@ void ScriptVM::tick() {
         break;
       case Op::ROOM:
       case Op::MOVE_TO:
+      case Op::WALK_TO:
         if (!string(args[0], first) || !string(args[1], second)) return;
         pending_ = Pending::Action;
         if (static_cast<Op>(opcode) == Op::ROOM) host_.room(first, second);
-        else host_.move_to(first, second);
+        else if (static_cast<Op>(opcode) == Op::MOVE_TO) host_.move_to(first, second);
+        else host_.walk_to(first, second);
         break;
       case Op::MOVE_BY:
         if (!string(args[0], first)) return;

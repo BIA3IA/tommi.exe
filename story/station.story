@@ -57,7 +57,7 @@ if not seen_station_arrival -> station_arrival
 
 @clockkeeper_menu
 choice
-  "ORDINA LE SCHEDE" -> station_cards [if not memory_2]
+  "ORDINA LE SCHEDE" -> station_cards [if not station_cards_done]
   "GLI OROLOGI?" -> clockkeeper_clocks
   "LA PIOGGIA?" -> clockkeeper_rain
   "ALTRO…" -> clockkeeper_menu_more
@@ -69,10 +69,25 @@ choice
 
 @clockkeeper_clocks
 if memory_2 -> clockkeeper_clocks_solved
+if station_cards_done -> clockkeeper_clocks_rules
 CLOCKKEEPER: Tre orologi. Uno ricorda, uno dimentica, uno tira a indovinare.
 CLOCKKEEPER: Li carico nell'ordine sbagliato.
 CLOCKKEEPER: Così restano umili.
 goto clockkeeper_menu
+
+@clockkeeper_clocks_rules
+call clockkeeper_opinions
+goto clockkeeper_menu
+
+# L'indizio vero degli orologi: chi è chi lo dicono gli orologi stessi, quando li guardi.
+@clockkeeper_opinions
+CLOCKKEEPER: Uno ricorda, uno dimentica, uno tira a indovinare. Ognuno ha la sua opinione.
+CLOCKKEEPER: Quello che ricorda si è fermato nel momento giusto. Ha ragione lui.
+CLOCKKEEPER: Quello che dimentica è indietro di un'ora per ogni treno delle schede.
+CLOCKKEEPER: Quello che tira a indovinare è avanti. Il doppio di quanto l'altro è indietro.
+CLOCKKEEPER: Girali finché tutti e tre, ognuno a modo suo, dicono la stessa ora.
+CAT: Quindi la regola è non fidarsi di nessuno. Finalmente una regola sensata.
+return
 
 @clockkeeper_clocks_solved
 CLOCKKEEPER: Grazie per domani.
@@ -98,71 +113,163 @@ CLOCKKEEPER: Buongiorno!
 CLOCKKEEPER: ...Hai capito cosa intendo.
 end
 
-# C02: tre scelte di fila, un errore e si ricomincia da capo
+# C02, primo passo: quattro schede, un ordine d'arrivo. Si controlla solo a fila completa,
+# così un errore non dice quale scheda era sbagliata.
+# Soluzione unica (verificata provando tutte le 24 file): STUDYQUEST, PIOGGIA, BADGE, DISEGNO.
 
 @station_cards
 clear tmp_b
-CLOCKKEEPER: Tre schede. Rimettile in ordine.
-: A — IL BADGE. "PRIMA DEL DISEGNO DEL GATTO."
-: B — IL DISEGNO DEL GATTO. "DOPO IL BADGE, PRIMA DELLA PIOGGIA."
-: C — LA PIOGGIA. "DOPO IL DISEGNO DEL GATTO."
+CLOCKKEEPER: Quattro schede, arrivate con quattro treni. Una per treno.
+CLOCKKEEPER: Rimettile in ordine d'arrivo. Sul retro ho preso appunti.
+call station_cards_read
+
 # tmp_a: "almeno 2 errori", per far comparire l'aiuto (STORIA §12)
+@station_cards_menu
 clear tmp_a
-if clock_errors < 2 -> station_cards_first
+if clock_errors < 2 -> station_cards_menu_choice
 set tmp_a
 
-@station_cards_first
-: Cosa viene prima?
-
-@station_cards_pick_1
+@station_cards_menu_choice
 choice
-  "IL BADGE" -> station_cards_second
-  "IL DISEGNO DEL GATTO" -> station_cards_wrong
-  "LA PIOGGIA" -> station_cards_wrong
-  "CHIEDI AIUTO A BIA" -> station_cards_help_1 [if tmp_a]
+  "METTILE IN FILA" -> station_cards_start
+  "RILEGGI" -> station_cards_reread
+  "CHIEDI AIUTO A BIA" -> station_cards_help [if tmp_a]
+  "LASCIA STARE" -> station_cards_leave
 
-@station_cards_help_1
+@station_cards_read
+: IL BADGE. GDG AI HACK, TEMA: BRAINER. Sul retro: "ARRIVATO DOPO STUDYQUEST."
+: STUDYQUEST. Un'app per studiare, un po' gioco. Non ha vinto.
+: Sul retro: "TRA ME E IL DISEGNO DEL GATTO, ALMENO UNA SCHEDA."
+: IL DISEGNO DEL GATTO. Un post-it rosa, piegato.
+: Sul retro: "TRA ME E LA PIOGGIA, ALMENO UNA SCHEDA."
+: LA PIOGGIA. Una nuvola a matita. Sul retro: "NÉ PER PRIMA, NÉ PER ULTIMA."
+return
+
+@station_cards_reread
+call station_cards_read
+goto station_cards_menu
+
+@station_cards_help
 call station_hint
-goto station_cards_pick_1
+goto station_cards_menu
 
-@station_cards_second
-: E poi?
+@station_cards_leave
+CLOCKKEEPER: Le tengo qui. Tanto il tempo ce l'ho.
+end
 
-@station_cards_pick_2
+@station_cards_start
+reset station_card_slot
+clear tmp_card_badge
+clear tmp_card_quest
+clear tmp_card_drawing
+clear tmp_card_rain
+clear tmp_cards_slip
+
+@station_cards_pick
+if station_card_slot == 1 -> station_cards_ask_2
+if station_card_slot == 2 -> station_cards_ask_3
+: Quale è arrivata per prima?
+goto station_cards_choice
+
+@station_cards_ask_2
+: E per seconda?
+goto station_cards_choice
+
+@station_cards_ask_3
+: E per terza? L'ultima va in fondo da sola.
+
+# Le schede già messe in fila spariscono dal menu.
+@station_cards_choice
 choice
-  "IL BADGE" -> station_cards_wrong
-  "IL DISEGNO DEL GATTO" -> station_cards_third
-  "LA PIOGGIA" -> station_cards_wrong
-  "CHIEDI AIUTO A BIA" -> station_cards_help_2 [if tmp_a]
+  "IL BADGE" -> station_card_badge [if not tmp_card_badge]
+  "STUDYQUEST" -> station_card_quest [if not tmp_card_quest]
+  "IL DISEGNO DEL GATTO" -> station_card_drawing [if not tmp_card_drawing]
+  "LA PIOGGIA" -> station_card_rain [if not tmp_card_rain]
 
-@station_cards_help_2
-call station_hint
-goto station_cards_pick_2
+@station_card_quest
+set tmp_card_quest
+if station_card_slot != 0 -> station_card_slip
+goto station_card_next
 
-@station_cards_third
-: E per ultimo?
+@station_card_rain
+set tmp_card_rain
+if station_card_slot != 1 -> station_card_slip
+goto station_card_next
 
-@station_cards_pick_3
-choice
-  "IL BADGE" -> station_cards_wrong
-  "IL DISEGNO DEL GATTO" -> station_cards_wrong
-  "LA PIOGGIA" -> station_cards_right
-  "CHIEDI AIUTO A BIA" -> station_cards_help_3 [if tmp_a]
+@station_card_badge
+set tmp_card_badge
+if station_card_slot != 2 -> station_card_slip
+goto station_card_next
 
-@station_cards_help_3
-call station_hint
-goto station_cards_pick_3
+# il disegno è l'ultimo: sceglierlo tra i primi tre è sempre un errore
+@station_card_drawing
+set tmp_card_drawing
+
+@station_card_slip
+set tmp_cards_slip
+
+@station_card_next
+inc station_card_slot
+if station_card_slot < 3 -> station_cards_pick
+if tmp_cards_slip -> station_cards_wrong
+goto station_cards_right
 
 @station_cards_wrong
 inc clock_errors
 CLOCKKEEPER: Il tempo non è d'accordo.
-CAT: Parti dall'indizio di mezzo.
+CAT: Uno dei retri non torna. Non ti dico quale. Non lo so.
 end
 
-# C02 risolto e C03, il disegnino
 @station_cards_right
+set station_cards_done
+sfx item
+CLOCKKEEPER: Esatto. Quattro treni, quattro schede.
+CLOCKKEEPER: Adesso gli orologi.
+call clockkeeper_opinions
+checkpoint
+end
+
+# Aiuto di Bia a due livelli: il secondo dopo il primo (tmp_b, nella stessa conversazione)
+# oppure subito dopo 4 errori
+@station_hint
+if clock_errors >= 4 -> station_hint_second
+if tmp_b -> station_hint_second
+set tmp_b
+BIA: Boh, io partirei dalla pioggia. Ha solo due posti possibili.
+BIA: Provali tutti e due. Uno si rompe. Kind of.
+return
+
+@station_hint_second
+BIA: Se la pioggia è terza, il disegno è primo e StudyQuest ultima.
+BIA: E il badge, dopo StudyQuest, non ci sta più. Quindi la pioggia è seconda.
+return
+
+# C02, secondo passo: gli orologi. Ognuno va messo sull'ora che segnerebbe
+# alle 17:11 con la sua opinione: sinistra -4 (13:11), mezzo giusto, destra +8 (25:11).
+# Sul quadrante da 12 ore: sinistra l'una, mezzo le cinque, destra di nuovo l'una.
+
+@station_clocks_check
+if clock_left != 4 -> station_clocks_not_yet
+if clock_middle != 0 -> station_clocks_not_yet
+if clock_right != 9 -> station_clocks_not_yet
+goto station_clocks_solved
+
+@station_clocks_not_yet
+return
+
+@station_clocks_leave
+checkpoint
+end
+
+@station_clocks_solved
+: Le tre lancette scattano insieme. Per un secondo, gli orologi sono d'accordo.
 special station_calm
-: Il temporale si attenua. Un orologio riparte.
+: Il temporale si attenua. L'orologio di mezzo riparte.
+CLOCKKEEPER: L'una e undici. Le cinque e undici. L'una e undici.
+CLOCKKEEPER: Tre opinioni, un'ora sola. Che bello.
+BIA: Il tempo è un'opinione soggettiva.
+CAT: Detto da due che arrivano sempre in ritardo.
+BIA: Appunto. Soggettiva.
 show image pink_cat_notes 128 40
 : Sul tavolino compare un piccolo disegno di gatto.
 : È su un post-it rosa. Sotto ce n'è un altro, dello stesso colore.
@@ -222,18 +329,17 @@ return
 BIA: Va bene. Te lo tengo da parte.
 return
 
-# Aiuto di Bia a due livelli: il secondo dopo il primo (tmp_b, nella stessa conversazione)
-# oppure subito dopo 4 errori
-@station_hint
-if clock_errors >= 4 -> station_hint_second
-if tmp_b -> station_hint_second
-set tmp_b
-BIA: Forse il disegno sta in mezzo.
-BIA: Non lo so. Kind of.
+# Aiuto di Bia sugli orologi: il secondo livello resta sbloccato anche nelle conversazioni dopo
+@station_clock_hint
+if heard_clock_hint -> station_clock_hint_second
+set heard_clock_hint
+BIA: Boh. Quello di mezzo non mente: si è fermato e basta.
+BIA: Gli altri due sbagliano sempre di uguale. Conta di quanto, I guess.
 return
 
-@station_hint_second
-BIA: Leggi il disegno: "dopo il badge, prima della pioggia".
+@station_clock_hint_second
+BIA: Parti dalle 17:11. Lo smemorato è indietro di quattro ore, una per scheda.
+BIA: L'altro avanti di otto. Le 25 non esistono, ma il quadrante non lo sa.
 return
 
 # Bia nella vetrina
@@ -265,7 +371,12 @@ choice
 
 @station_bia_help
 if memory_2 -> station_bia_ticket_help
+if station_cards_done -> station_bia_clock_help
 call station_hint
+goto station_bia_menu
+
+@station_bia_clock_help
+call station_clock_hint
 goto station_bia_menu
 
 @station_bia_ticket_help
@@ -296,18 +407,38 @@ BIA: Mi piace la pioggia qui.
 BIA: È finta, quindi non bagna.
 end
 
-# Oggetti
+# Oggetti. Gli orologi si girano solo dopo le schede; prima si guardano e basta.
 
 @station_clock_left
-: Questo orologio va all'indietro. Con educazione.
-CAT: Esibizionista.
+if memory_2 -> station_clock_left_solved
+: Questo orologio è indietro. Si scorda le ore per strada, una alla volta.
+if station_cards_done -> station_clock_left_turn
+call station_clock_left_say
+CAT: Smemorato. Non giudico. Giudico un po'.
+end
+
+@station_clock_left_solved
+: È ancora indietro. Ma adesso lo sa, e sembra più tranquillo.
+CAT: Ha fatto pace con sé stesso. Beato lui.
 end
 
 @station_clock_middle
 if memory_2 -> station_clock_middle_solved
-: Questo orologio è fermo alle 17:11.
+if ex_station_clock_middle -> station_clock_middle_again
+set ex_station_clock_middle
+: Questo orologio si è fermato alle 17:11. Se lo ricorda benissimo.
 : Giorno e mese, se strizzi gli occhi.
 CAT: Strizzare gli occhi è barare.
+goto station_clock_middle_more
+
+# Dialga, ma solo di striscio: un diamante blu e una battuta.
+@station_clock_middle_again
+: Si è fermato alle 17:11. Sotto le lancette c'è un piccolo diamante blu.
+CAT: Un orologio con la gemma. Si crede il padrone del tempo.
+BIA: Tipo un Pokémon leggendario. Boh.
+
+@station_clock_middle_more
+if station_cards_done -> station_clock_middle_turn
 end
 
 @station_clock_middle_solved
@@ -316,17 +447,229 @@ end
 end
 
 @station_clock_right
+if memory_2 -> station_clock_right_solved
 if ex_station_clock_right -> station_clock_right_again
 set ex_station_clock_right
-: Questo orologio segna un'ora diversa ogni volta che lo guardi.
-: Adesso segna PRESTO.
+: Questo orologio non sa che ore sono. Ci prova lo stesso.
+: Adesso dice PRESTO.
 CAT: Non è un numero.
-end
+goto station_clock_right_more
 
 @station_clock_right_again
-: Adesso segna QUASI.
+: Adesso dice QUASI.
 CAT: Smettila di guardarlo. Lo stai incoraggiando.
+
+@station_clock_right_more
+if station_cards_done -> station_clock_right_turn
 end
+
+@station_clock_right_solved
+: Adesso dice ADESSO.
+CAT: Finalmente un orologio sincero. Non durerà.
+end
+
+# Le lancette in parole: quadrante da 12 ore, i minuti restano sempre sugli 11
+@station_clock_say_0
+: Le lancette segnano le dodici e undici.
+return
+
+@station_clock_say_1
+: Le lancette segnano l'una e undici.
+return
+
+@station_clock_say_2
+: Le lancette segnano le due e undici.
+return
+
+@station_clock_say_3
+: Le lancette segnano le tre e undici.
+return
+
+@station_clock_say_4
+: Le lancette segnano le quattro e undici.
+return
+
+@station_clock_say_5
+: Le lancette segnano le cinque e undici.
+return
+
+@station_clock_say_6
+: Le lancette segnano le sei e undici.
+return
+
+@station_clock_say_7
+: Le lancette segnano le sette e undici.
+return
+
+@station_clock_say_8
+: Le lancette segnano le otto e undici.
+return
+
+@station_clock_say_9
+: Le lancette segnano le nove e undici.
+return
+
+@station_clock_say_10
+: Le lancette segnano le dieci e undici.
+return
+
+@station_clock_say_11
+: Le lancette segnano le undici e undici.
+return
+
+# clock_left conta i passi in avanti dalla posizione iniziale (le nove)
+@station_clock_left_say
+if clock_left == 0 -> station_clock_say_9
+if clock_left == 1 -> station_clock_say_10
+if clock_left == 2 -> station_clock_say_11
+if clock_left == 3 -> station_clock_say_0
+if clock_left == 4 -> station_clock_say_1
+if clock_left == 5 -> station_clock_say_2
+if clock_left == 6 -> station_clock_say_3
+if clock_left == 7 -> station_clock_say_4
+if clock_left == 8 -> station_clock_say_5
+if clock_left == 9 -> station_clock_say_6
+if clock_left == 10 -> station_clock_say_7
+goto station_clock_say_8
+
+@station_clock_left_turn
+call station_clock_left_say
+choice
+  "AVANTI" -> station_clock_left_fwd
+  "INDIETRO" -> station_clock_left_back
+  "LASCIA" -> station_clocks_leave
+
+@station_clock_left_fwd
+call station_clock_left_step
+call station_clocks_check
+goto station_clock_left_turn
+
+# indietro di un'ora = avanti di undici, non c'è un'istruzione per scendere
+@station_clock_left_back
+call station_clock_left_step
+call station_clock_left_step
+call station_clock_left_step
+call station_clock_left_step
+call station_clock_left_step
+call station_clock_left_step
+call station_clock_left_step
+call station_clock_left_step
+call station_clock_left_step
+call station_clock_left_step
+call station_clock_left_step
+call station_clocks_check
+goto station_clock_left_turn
+
+@station_clock_left_step
+if clock_left >= 11 -> station_clock_left_wrap
+inc clock_left
+return
+
+@station_clock_left_wrap
+reset clock_left
+return
+
+# clock_middle conta i passi in avanti dalla posizione iniziale (le cinque)
+@station_clock_middle_say
+if clock_middle == 0 -> station_clock_say_5
+if clock_middle == 1 -> station_clock_say_6
+if clock_middle == 2 -> station_clock_say_7
+if clock_middle == 3 -> station_clock_say_8
+if clock_middle == 4 -> station_clock_say_9
+if clock_middle == 5 -> station_clock_say_10
+if clock_middle == 6 -> station_clock_say_11
+if clock_middle == 7 -> station_clock_say_0
+if clock_middle == 8 -> station_clock_say_1
+if clock_middle == 9 -> station_clock_say_2
+if clock_middle == 10 -> station_clock_say_3
+goto station_clock_say_4
+
+@station_clock_middle_turn
+call station_clock_middle_say
+choice
+  "AVANTI" -> station_clock_middle_fwd
+  "INDIETRO" -> station_clock_middle_back
+  "LASCIA" -> station_clocks_leave
+
+@station_clock_middle_fwd
+call station_clock_middle_step
+call station_clocks_check
+goto station_clock_middle_turn
+
+@station_clock_middle_back
+call station_clock_middle_step
+call station_clock_middle_step
+call station_clock_middle_step
+call station_clock_middle_step
+call station_clock_middle_step
+call station_clock_middle_step
+call station_clock_middle_step
+call station_clock_middle_step
+call station_clock_middle_step
+call station_clock_middle_step
+call station_clock_middle_step
+call station_clocks_check
+goto station_clock_middle_turn
+
+@station_clock_middle_step
+if clock_middle >= 11 -> station_clock_middle_wrap
+inc clock_middle
+return
+
+@station_clock_middle_wrap
+reset clock_middle
+return
+
+# clock_right conta i passi in avanti dalla posizione iniziale (le quattro)
+@station_clock_right_say
+if clock_right == 0 -> station_clock_say_4
+if clock_right == 1 -> station_clock_say_5
+if clock_right == 2 -> station_clock_say_6
+if clock_right == 3 -> station_clock_say_7
+if clock_right == 4 -> station_clock_say_8
+if clock_right == 5 -> station_clock_say_9
+if clock_right == 6 -> station_clock_say_10
+if clock_right == 7 -> station_clock_say_11
+if clock_right == 8 -> station_clock_say_0
+if clock_right == 9 -> station_clock_say_1
+if clock_right == 10 -> station_clock_say_2
+goto station_clock_say_3
+
+@station_clock_right_turn
+call station_clock_right_say
+choice
+  "AVANTI" -> station_clock_right_fwd
+  "INDIETRO" -> station_clock_right_back
+  "LASCIA" -> station_clocks_leave
+
+@station_clock_right_fwd
+call station_clock_right_step
+call station_clocks_check
+goto station_clock_right_turn
+
+@station_clock_right_back
+call station_clock_right_step
+call station_clock_right_step
+call station_clock_right_step
+call station_clock_right_step
+call station_clock_right_step
+call station_clock_right_step
+call station_clock_right_step
+call station_clock_right_step
+call station_clock_right_step
+call station_clock_right_step
+call station_clock_right_step
+call station_clocks_check
+goto station_clock_right_turn
+
+@station_clock_right_step
+if clock_right >= 11 -> station_clock_right_wrap
+inc clock_right
+return
+
+@station_clock_right_wrap
+reset clock_right
+return
 
 @station_signs
 if ex_station_signs -> station_signs_again

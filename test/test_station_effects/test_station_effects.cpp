@@ -165,6 +165,59 @@ void test_rendering_is_identical_across_band_sizes() {
   TEST_ASSERT_TRUE(reference == render(effects, 320));
 }
 
+bool clock_changed(const Frame& a, const Frame& b, int x0) {
+  for (int y = 64; y < 96; ++y) {
+    for (int x = x0; x < x0 + 32; ++x) {
+      if (a[y * 480 + x] != b[y * 480 + x]) return true;
+    }
+  }
+  return false;
+}
+
+void test_hands_follow_the_clock_state_one_clock_at_a_time() {
+  game::StationEffects effects;
+  effects.reset(false);
+  const auto start = render(effects);
+  snapshot(start, "station_effects_clocks_start");
+  effects.set_clocks(4, 0, 0);
+  const auto left = render(effects, 32);
+  TEST_ASSERT_TRUE(clock_changed(start, left, 96));
+  TEST_ASSERT_FALSE(clock_changed(start, left, 224));
+  TEST_ASSERT_FALSE(clock_changed(start, left, 352));
+  effects.set_clocks(4, 0, 9);
+  const auto solved = render(effects, 32);
+  TEST_ASSERT_TRUE(clock_changed(left, solved, 352));
+  TEST_ASSERT_FALSE(clock_changed(left, solved, 224));
+  // Sinistra e destra segnano la stessa ora: le lancette sono identiche.
+  for (int y = 64; y < 96; ++y) {
+    for (int x = 0; x < 32; ++x) TEST_ASSERT_EQUAL_HEX16(solved[y * 480 + 96 + x], solved[y * 480 + 352 + x]);
+  }
+  TEST_ASSERT_TRUE(solved == render(effects, 64));
+  snapshot(solved, "station_effects_clocks_agreed");
+  // Un giro completo torna al punto di partenza.
+  effects.set_clocks(12, 12, 12);
+  TEST_ASSERT_TRUE(start == render(effects));
+  TEST_ASSERT_EQUAL(1, game::StationEffects::clock_hour(0, 4));
+  TEST_ASSERT_EQUAL(5, game::StationEffects::clock_hour(1, 0));
+  TEST_ASSERT_EQUAL(1, game::StationEffects::clock_hour(2, 9));
+}
+
+void test_only_the_middle_clock_has_the_blue_diamond() {
+  game::StationEffects effects;
+  effects.reset(false);
+  const auto frame = render(effects);
+  auto blue = [&](int x0) {
+    int count = 0;
+    for (int y = 64; y < 96; ++y) {
+      for (int x = x0; x < x0 + 32; ++x) count += frame[y * 480 + x] == 0x7F2B;  // il canvas tiene i pixel con i byte scambiati
+    }
+    return count;
+  };
+  TEST_ASSERT_GREATER_THAN(0, blue(224));
+  TEST_ASSERT_EQUAL(0, blue(96));
+  TEST_ASSERT_EQUAL(0, blue(352));
+}
+
 int main(int, char**) {
   UNITY_BEGIN();
   RUN_TEST(test_rain_moves_and_drawing_does_not_advance_it);
@@ -173,5 +226,7 @@ int main(int, char**) {
   RUN_TEST(test_train_arrives_opens_and_holds_without_restarting);
   RUN_TEST(test_kuromi_waits_on_the_table_only_while_flagged);
   RUN_TEST(test_rendering_is_identical_across_band_sizes);
+  RUN_TEST(test_hands_follow_the_clock_state_one_clock_at_a_time);
+  RUN_TEST(test_only_the_middle_clock_has_the_blue_diamond);
   return UNITY_END();
 }

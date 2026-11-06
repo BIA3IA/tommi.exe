@@ -100,6 +100,7 @@ end
 @observer_monitors
 if not seen_observer_arrival -> observer_arrival
 if memory_3 -> observer_monitors_solved
+if not observer_mana -> observer_monitors_dark
 clear tmp_b
 : MONITOR 1: UTENTE TOMMI — VERIFICATO ALL'AVVIO.
 : MONITOR 2: PER COMPLETARE L'IDENTITÀ SERVE RECUPERARE LE MEMORIE.
@@ -158,9 +159,17 @@ goto observer_kiss
 : MONITOR 3: IDENTITÀ INCOMPLETA — SOGGETTO: ENTITÀ SENZA NOME.
 end
 
+@observer_monitors_dark
+: Tre monitor sulla scrivania. Spenti.
+: Un cavo scende dalla scrivania e si perde tra le piastrelle del pavimento.
+CAT: Niente mana, niente monitor.
+CAT: Prima l'impianto. Poi le domande.
+end
+
 # Aiuto di Bia a due livelli, come in biblioteca: il secondo dopo il primo (tmp_b)
 # oppure subito dopo 4 errori
 @observer_hint
+if not observer_mana -> observer_pipes_hint
 if observer_errors >= 4 -> observer_hint_second
 if tmp_b -> observer_hint_second
 set tmp_b
@@ -386,4 +395,239 @@ end
 @observer_apples_again
 : Le mele sono ancora tutte lì. Anche quella che hai mangiato.
 CAT: Non fare domande. Gli shinigami hanno i loro metodi.
+end
+
+# Il mana wireless (piano-espansione): la griglia di piastrelle sul pavimento, prima di O02.
+# Ogni contatore pipe_R_C conta i quarti di giro orari dalla partenza; i dritti tornano uguali
+# dopo mezzo giro, così ogni piastrella ha un solo stato giusto e la soluzione è unica.
+# La geometria (e il disegno del mana) sta in src/game/observer_effects.cpp.
+
+@observer_pipes_intro
+if ex_observer_pipes -> observer_pipes_intro_done
+set ex_observer_pipes
+: Le piastrelle del pavimento girano. Sotto ognuna corre un canale.
+CAT: Il mana parte da NAIRU, laggiù in basso, e deve arrivare all'occhio.
+CAT: Senza perdite. Ogni tubo aperto deve finire in un altro tubo.
+BIA: Nel tuo Minecraft il mana va wireless.
+CAT: Anche il mana, wireless. Ovviamente.
+CAT: Qui invece tubi. Il budget era questo.
+BIA: Io il mana lo uso per gli incantesimi. Col mio libro Art Nouveau.
+CAT: Uno automatizza, l'altra fa magie. Siete una mod intera.
+
+@observer_pipes_intro_done
+return
+
+@observer_pipe_0_1
+if observer_mana -> observer_pipes_locked
+if memory_3 -> observer_pipes_locked
+call observer_pipes_intro
+inc pipe_0_1
+if pipe_0_1 < 4 -> observer_pipes_turned
+reset pipe_0_1
+goto observer_pipes_turned
+
+@observer_pipe_0_2
+if observer_mana -> observer_pipes_locked
+if memory_3 -> observer_pipes_locked
+call observer_pipes_intro
+inc pipe_0_2
+if pipe_0_2 < 2 -> observer_pipes_turned
+reset pipe_0_2
+goto observer_pipes_turned
+
+@observer_pipe_0_3
+if observer_mana -> observer_pipes_locked
+if memory_3 -> observer_pipes_locked
+call observer_pipes_intro
+inc pipe_0_3
+if pipe_0_3 < 4 -> observer_pipes_turned
+reset pipe_0_3
+goto observer_pipes_turned
+
+@observer_pipe_1_0
+if observer_mana -> observer_pipes_locked
+if memory_3 -> observer_pipes_locked
+call observer_pipes_intro
+inc pipe_1_0
+if pipe_1_0 < 4 -> observer_pipes_turned
+reset pipe_1_0
+goto observer_pipes_turned
+
+@observer_pipe_1_1
+if observer_mana -> observer_pipes_locked
+if memory_3 -> observer_pipes_locked
+call observer_pipes_intro
+inc pipe_1_1
+if pipe_1_1 < 4 -> observer_pipes_turned
+reset pipe_1_1
+goto observer_pipes_turned
+
+@observer_pipe_1_2
+if observer_mana -> observer_pipes_locked
+if memory_3 -> observer_pipes_locked
+call observer_pipes_intro
+inc pipe_1_2
+if pipe_1_2 < 4 -> observer_pipes_turned
+reset pipe_1_2
+goto observer_pipes_turned
+
+@observer_pipe_1_3
+if observer_mana -> observer_pipes_locked
+if memory_3 -> observer_pipes_locked
+call observer_pipes_intro
+inc pipe_1_3
+if pipe_1_3 < 4 -> observer_pipes_turned
+reset pipe_1_3
+goto observer_pipes_turned
+
+@observer_pipe_2_0
+if observer_mana -> observer_pipes_locked
+if memory_3 -> observer_pipes_locked
+call observer_pipes_intro
+inc pipe_2_0
+if pipe_2_0 < 4 -> observer_pipes_turned
+reset pipe_2_0
+goto observer_pipes_turned
+
+@observer_pipe_2_1
+if observer_mana -> observer_pipes_locked
+if memory_3 -> observer_pipes_locked
+call observer_pipes_intro
+inc pipe_2_1
+if pipe_2_1 < 4 -> observer_pipes_turned
+reset pipe_2_1
+goto observer_pipes_turned
+
+@observer_pipe_2_2
+if observer_mana -> observer_pipes_locked
+if memory_3 -> observer_pipes_locked
+call observer_pipes_intro
+inc pipe_2_2
+if pipe_2_2 < 4 -> observer_pipes_turned
+reset pipe_2_2
+goto observer_pipes_turned
+
+@observer_pipe_2_3
+if observer_mana -> observer_pipes_locked
+if memory_3 -> observer_pipes_locked
+call observer_pipes_intro
+inc pipe_2_3
+if pipe_2_3 < 4 -> observer_pipes_turned
+reset pipe_2_3
+goto observer_pipes_turned
+
+@observer_pipe_3_0
+if observer_mana -> observer_pipes_locked
+if memory_3 -> observer_pipes_locked
+call observer_pipes_intro
+inc pipe_3_0
+if pipe_3_0 < 4 -> observer_pipes_turned
+reset pipe_3_0
+goto observer_pipes_turned
+
+@observer_pipe_3_1
+if observer_mana -> observer_pipes_locked
+if memory_3 -> observer_pipes_locked
+call observer_pipes_intro
+inc pipe_3_1
+if pipe_3_1 < 4 -> observer_pipes_turned
+reset pipe_3_1
+goto observer_pipes_turned
+
+@observer_pipe_3_2
+if observer_mana -> observer_pipes_locked
+if memory_3 -> observer_pipes_locked
+call observer_pipes_intro
+inc pipe_3_2
+if pipe_3_2 < 2 -> observer_pipes_turned
+reset pipe_3_2
+goto observer_pipes_turned
+
+@observer_pipe_3_3
+if observer_mana -> observer_pipes_locked
+if memory_3 -> observer_pipes_locked
+call observer_pipes_intro
+inc pipe_3_3
+if pipe_3_3 < 4 -> observer_pipes_turned
+reset pipe_3_3
+goto observer_pipes_turned
+
+@observer_pipes_locked
+: Il mana scorre. Le piastrelle non girano più.
+end
+
+@observer_pipes_turned
+sfx select
+checkpoint
+if pipe_0_1 != 2 -> observer_done
+if pipe_0_2 != 1 -> observer_done
+if pipe_0_3 != 1 -> observer_done
+if pipe_1_0 != 3 -> observer_done
+if pipe_1_1 != 2 -> observer_done
+if pipe_1_2 != 2 -> observer_done
+if pipe_1_3 != 1 -> observer_done
+if pipe_2_0 != 3 -> observer_done
+if pipe_2_1 != 3 -> observer_done
+if pipe_2_2 != 3 -> observer_done
+if pipe_2_3 != 1 -> observer_done
+if pipe_3_0 != 1 -> observer_done
+if pipe_3_1 != 2 -> observer_done
+if pipe_3_2 != 1 -> observer_done
+if pipe_3_3 != 3 -> observer_done
+
+@observer_mana_flows
+set observer_mana
+checkpoint
+wait 600
+: Il mana corre da NAIRU, piastrella dopo piastrella, fino all'occhio.
+: Sulla scrivania, i tre monitor si accendono.
+OBSERVER: ALIMENTAZIONE: STABILE.
+CAT: Zero perdite. Ha automatizzato pure questo.
+BIA: Tommi nota le cose. Anche i tubi.
+end
+
+# Aiuto di Bia sulla griglia, come in biblioteca: il secondo livello dopo il primo, anche dopo un salvataggio
+@observer_pipes_hint
+if heard_observer_pipes_hint -> observer_pipes_hint_second
+set heard_observer_pipes_hint
+BIA: Boh. Io partirei dai bordi.
+BIA: Un tubo che guarda il muro perde. Spesso resta un solo verso possibile.
+BIA: La piastrella bruciata non prende niente. Kind of un muro anche lei.
+return
+
+@observer_pipes_hint_second
+BIA: I due tappi sono vicoli ciechi: a ognuno deve arrivare una T.
+BIA: Il tappo sotto la piastrella bruciata guarda a destra, verso la sua T.
+BIA: Quella T non guarda l'occhio: tiene i rami in alto, a destra e a sinistra.
+BIA: E la T in alto a destra butta un ramo giù, nell'altro tappo. I guess.
+return
+
+@observer_nairu
+if ex_observer_nairu -> observer_nairu_again
+set ex_observer_nairu
+: Quattro armadi server. Targhette: NAIRU, DINE, FARRA, HYLO.
+: Solo NAIRU ronza. Da lui parte un canale di mana.
+CAT: Gli altri tre sono in ferie. Sono dee, si danno delle arie.
+BIA: Nomi alla Zelda. Ovviamente.
+end
+
+@observer_nairu_again
+: NAIRU ronza. Ha l'aria di uno che fa tutto da solo.
+CAT: Mi ricorda qualcuno.
+end
+
+# Un capitano pirata senza volto che parla per simboli: omaggio al trend "Pirate Gaster" (ricordi.md)
+@observer_pirate
+if ex_observer_pirate -> observer_pirate_again
+set ex_observer_pirate
+: Su un monitor, un capitano pirata. Tricorno, cappotto. Al posto della faccia, niente.
+: Parla per simboli: "→♡ ~█^ #@ →→ *♡~"
+CAT: Dice che la ciurma è al completo. Tutti misteriosi, tutti senza faccia.
+CAT: Ottimo ambiente di lavoro.
+end
+
+@observer_pirate_again
+: Il capitano indica il mare. "~~♡ █→ ^^ #"
+CAT: Dice che sotto c'è un mondo distorto, dove il sopra è sotto.
+BIA: Tommi ci andrebbe in vacanza. Con Giratina.
 end

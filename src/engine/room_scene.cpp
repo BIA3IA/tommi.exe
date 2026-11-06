@@ -28,6 +28,21 @@ bool overlaps(int ax0, int ay0, int ax1, int ay1, int bx0, int by0, int bx1, int
 
 Facing opposite(Facing f) { return static_cast<Facing>((static_cast<int>(f) + 2) % 4); }
 
+int toward(int from, int to, int speed) {
+  if (to > from) return from + (to - from < speed ? to - from : speed);
+  return from - (from - to < speed ? from - to : speed);
+}
+
+// Un passo verso (x, y); con x_first si finisce l'orizzontale prima di scendere o salire.
+void step(Actor& a, int x, int y, int speed, bool x_first) {
+  int nx = a.x(), ny = a.y();
+  if (nx != x) nx = toward(nx, x, speed);
+  if (ny != y && (!x_first || nx == x)) ny = toward(ny, y, speed);
+  if (nx != a.x()) a.face(nx < a.x() ? Facing::Left : Facing::Right);
+  else if (ny != a.y()) a.face(ny < a.y() ? Facing::Up : Facing::Down);
+  a.place(nx, ny);
+}
+
 }  // namespace
 
 RoomScene::RoomScene(SceneManager& scenes, const gen::img::Image& player) : scenes_(scenes) {
@@ -71,28 +86,158 @@ bool RoomScene::load(const char* room_name, const char* spawn_name) {
   player_.place(x, y);
   player_.set_walking(false);
 
+  player_walk_ = Walker();
+  const char* companion = follower(room_->name);
   npc_count_ = 0;
+  follower_ = -1;
   for (int i = 0; i < room_->object_count && npc_count_ < kMaxNpcs; ++i) {
     const auto& o = room_->objects[i];
     if (o.kind != Kind::Npc) continue;
-    char sheet_name[40];
-    std::snprintf(sheet_name, sizeof(sheet_name), "sprites/%s", o.actor);
-    const gen::img::Image* sheet = gen::img::find(sheet_name);
-    if (!sheet) continue;
-    Npc& npc = npcs_[npc_count_++];
-    npc.object = &o;
-    npc.actor.setup(sheet);
-    npc.actor.place(o.x, o.y);
-    npc.actor.visible = true;  // un "hide actor" vale solo nella stanza in cui è stato dato
+    const bool is_companion = companion && std::strcmp(o.actor, companion) == 0;
+    // Chi segue Tommi è uno solo, anche se la mappa lo mette in due posti alternativi.
+    if (is_companion && follower_ >= 0) continue;
+    Npc* npc = add_npc(o.actor, &o);
+    if (!npc) continue;
+    npc->actor.place(o.x, o.y);
     Facing facing = Facing::Down;
     parse_facing(o.facing, facing);
-    npc.actor.face(facing);
+    npc->actor.face(facing);
+    if (is_companion) follower_ = static_cast<int>(npc - npcs_);
+  }
+  if (companion && follower_ < 0) {
+    if (Npc* npc = add_npc(companion, nullptr)) follower_ = static_cast<int>(npc - npcs_);
+  }
+  if (follower_ >= 0) {
+    npcs_[follower_].actor.face(player_.facing());
+    start_following(follower_);
+    place_behind_player(npcs_[follower_].actor);
+    reset_trail();
   }
   // Valgono per questa visita: le scene "una volta per sempre" le decidono i flag seen_* salvati.
   triggers_inside_ = 0;
   triggers_fired_ = 0;
   on_room_entered(room_->name, spawn_name);
   return true;
+}
+
+RoomScene::Npc* RoomScene::add_npc(const char* actor, const gen::map::Object* object) {
+  if (npc_count_ > kMaxNpcs) return nullptr;
+  char sheet_name[40];
+  std::snprintf(sheet_name, sizeof(sheet_name), "sprites/%s", actor);
+  const gen::img::Image* sheet = gen::img::find(sheet_name);
+  if (!sheet) return nullptr;
+  Npc& npc = npcs_[npc_count_++];
+  npc.object = object;
+  npc.name = actor;
+  npc.companion = false;
+  npc.follows = false;
+  npc.walk = Walker();
+  random_ = random_ * 1664525u + 1013904223u;
+  npc.idle_ticks = static_cast<uint16_t>(90 + (random_ >> 8) % 180);
+  npc.actor.setup(sheet);
+  npc.actor.set_walking(false);
+  npc.actor.visible = true;  // un "hide actor" vale solo nella stanza in cui è stato dato
+  return &npc;
+}
+
+void RoomScene::start_following(int index) {
+  Npc& npc = npcs_[index];
+  npc.companion = true;
+  npc.follows = true;
+  npc.walk = Walker();
+  follower_ = index;
+}
+
+void RoomScene::place_behind_player(Actor& actor) {
+  const int d = kTrail * kSpeed;
+  int x = player_.x(), y = player_.y();
+  switch (player_.facing()) {
+    case Facing::Down: y -= d; break;
+    case Facing::Up: y += d; break;
+    case Facing::Left: x += d; break;
+    case Facing::Right: x -= d; break;
+  }
+  // Dietro di lui c'è un muro (o il bordo da cui è entrato): esce da Tommi stesso.
+  if (blocked(x, y)) {
+    x = player_.x();
+    y = player_.y();
+  }
+  actor.place(x, y);
+}
+
+// Riempie la scia con una linea dritta da lei a Tommi: da lì in poi ricalca i suoi passi.
+void RoomScene::reset_trail() {
+  const Actor& a = npcs_[follower_].actor;
+  const int fx = a.x(), fy = a.y(), dx = player_.x() - fx, dy = player_.y() - fy;
+  for (int i = 0; i < kTrail; ++i) {
+    trail_[(trail_head_ + i) % kTrail] = {static_cast<int16_t>(fx + dx * (i + 1) / kTrail),
+                                          static_cast<int16_t>(fy + dy * (i + 1) / kTrail)};
+  }
+  follow_target_ = {static_cast<int16_t>(fx), static_cast<int16_t>(fy)};
+  follow_at_ = follow_target_;
+}
+
+void RoomScene::refresh_follower() {
+  if (!room_) return;
+  const char* companion = follower(room_->name);
+  if (follower_ >= 0 && (!companion || std::strcmp(npcs_[follower_].name, companion) != 0)) {
+    npcs_[follower_].follows = false;
+    follower_ = -1;
+  }
+  if (!companion || follower_ >= 0) return;
+  int index = -1;
+  for (int i = 0; i < npc_count_; ++i) {
+    if (std::strcmp(npcs_[i].name, companion) != 0) continue;
+    if (index < 0 || shown(npcs_[i])) index = i;
+    if (shown(npcs_[i])) break;
+  }
+  if (index < 0) {
+    Npc* npc = add_npc(companion, nullptr);
+    if (!npc) return;
+    index = static_cast<int>(npc - npcs_);
+    npc->actor.face(player_.facing());
+    start_following(index);
+    place_behind_player(npc->actor);
+  } else {
+    // Era nascosta da visible_if: da adesso conta solo hide/show actor.
+    if (!shown(npcs_[index])) npcs_[index].actor.visible = true;
+    start_following(index);
+  }
+  reset_trail();
+}
+
+const gen::map::Object* RoomScene::find_spawn(const char* name) const {
+  if (!room_ || !name) return nullptr;
+  for (int i = 0; i < room_->object_count; ++i) {
+    const auto& o = room_->objects[i];
+    if (o.kind == Kind::Spawn && std::strcmp(o.name, name) == 0) return &o;
+  }
+  return nullptr;
+}
+
+bool RoomScene::walk(const char* name, int x, int y) {
+  Walker* walker = nullptr;
+  if (name && std::strcmp(name, "tommi") == 0) {
+    walker = &player_walk_;
+  } else {
+    for (int i = 0; i < npc_count_ && name; ++i) {
+      if (std::strcmp(npcs_[i].name, name) == 0) {
+        walker = &npcs_[i].walk;
+        break;
+      }
+    }
+  }
+  if (!walker) return false;
+  *walker = {Walk::Script, static_cast<int16_t>(x), static_cast<int16_t>(y)};
+  return true;
+}
+
+bool RoomScene::walking() const {
+  if (player_walk_.mode == Walk::Script) return true;
+  for (int i = 0; i < npc_count_; ++i) {
+    if (npcs_[i].walk.mode == Walk::Script) return true;
+  }
+  return false;
 }
 
 void RoomScene::say(const DialogBox::Line& line) {
@@ -108,9 +253,13 @@ Actor* RoomScene::find_actor(const char* name) {
   if (!name) return nullptr;
   if (std::strcmp(name, "tommi") == 0) return &player_;
   for (int i = 0; i < npc_count_; ++i) {
-    if (std::strcmp(npcs_[i].object->actor, name) == 0) return &npcs_[i].actor;
+    if (std::strcmp(npcs_[i].name, name) == 0) return &npcs_[i].actor;
   }
   return nullptr;
+}
+
+bool RoomScene::shown(const Npc& npc) const {
+  return npc.companion || !npc.object ? npc.actor.visible : visible(*npc.object);
 }
 
 bool RoomScene::visible(const gen::map::Object& o) const {
@@ -131,10 +280,14 @@ bool RoomScene::blocked(int x, int y) const {
     const auto& o = room_->objects[i];
     if (o.kind == Kind::Wall && overlaps(x0, y0, x1, y1, o.x, o.y, o.x + o.w, o.y + o.h)) return true;
   }
+  const int px = player_.x(), py = player_.y();
   for (int i = 0; i < npc_count_; ++i) {
     const Actor& a = npcs_[i].actor;
-    if (!visible(*npcs_[i].object)) continue;
-    if (overlaps(x0, y0, x1, y1, a.x() - kNpcHalfW, a.y() - kNpcH, a.x() + kNpcHalfW, a.y())) return true;
+    if (npcs_[i].follows || !shown(npcs_[i])) continue;
+    const int ax0 = a.x() - kNpcHalfW, ay0 = a.y() - kNpcH, ax1 = a.x() + kNpcHalfW, ay1 = a.y();
+    // Se qualcuno gli è finito addosso camminando, Tommi deve potersene staccare.
+    if (overlaps(px - kFeetHalfW, py - kFeetH, px + kFeetHalfW, py, ax0, ay0, ax1, ay1)) continue;
+    if (overlaps(x0, y0, x1, y1, ax0, ay0, ax1, ay1)) return true;
   }
   return false;
 }
@@ -171,11 +324,12 @@ void RoomScene::interact() {
 
   for (int i = 0; i < npc_count_; ++i) {
     Npc& npc = npcs_[i];
-    if (!visible(*npc.object)) continue;
+    if (!shown(npc)) continue;
+    const char* script = npc.object ? npc.object->script : follower_script();
     const Actor& a = npc.actor;
-    if (px >= a.x() - 18 && px < a.x() + 18 && py >= a.y() - 44 && py < a.y() + 4) {
+    if (script && px >= a.x() - 18 && px < a.x() + 18 && py >= a.y() - 44 && py < a.y() + 4) {
       npc.actor.face(opposite(player_.facing()));
-      on_script(npc.object->script);
+      on_script(script);
       return;
     }
   }
@@ -211,10 +365,92 @@ void RoomScene::check_exits_and_triggers() {
   }
 }
 
+void RoomScene::update_follower() {
+  if (follower_ < 0) return;
+  Npc& f = npcs_[follower_];
+  if (!f.follows || f.walk.mode != Walk::None) return;
+  if (f.actor.x() != follow_at_.x || f.actor.y() != follow_at_.y) reset_trail();
+
+  const Point last = trail_[(trail_head_ + kTrail - 1) % kTrail];
+  const int dx = player_.x() - last.x, dy = player_.y() - last.y;
+  if (dx > 2 * kSpeed || dx < -2 * kSpeed || dy > 2 * kSpeed || dy < -2 * kSpeed) {
+    reset_trail();  // Tommi spostato da uno script: niente scorciatoie attraverso i muri
+  } else if (dx != 0 || dy != 0) {
+    follow_target_ = trail_[trail_head_];
+    trail_[trail_head_] = {static_cast<int16_t>(player_.x()), static_cast<int16_t>(player_.y())};
+    trail_head_ = (trail_head_ + 1) % kTrail;
+  }
+  step(f.actor, follow_target_.x, follow_target_.y, 2 * kSpeed, false);
+  follow_at_ = {static_cast<int16_t>(f.actor.x()), static_cast<int16_t>(f.actor.y())};
+}
+
+void RoomScene::pick_spot(Npc& npc) {
+  char prefix[24];
+  const int n = std::snprintf(prefix, sizeof(prefix), "%s_spot_", npc.name);
+  const gen::map::Object* spots[8];
+  int count = 0;
+  for (int i = 0; i < room_->object_count && count < 8; ++i) {
+    const auto& o = room_->objects[i];
+    if (o.kind != Kind::Spawn || std::strncmp(o.name, prefix, n) != 0) continue;
+    if (o.x == npc.actor.x() && o.y == npc.actor.y()) continue;
+    spots[count++] = &o;
+  }
+  random_ = random_ * 1664525u + 1013904223u;
+  npc.idle_ticks = static_cast<uint16_t>(90 + (random_ >> 8) % 180);
+  // Le stanze senza posti suoi la lasciano ferma: non serve ricontrollare a ogni tick.
+  if (count == 0) {
+    npc.idle_ticks = 0xFFFF;
+    return;
+  }
+  const auto* spot = spots[(random_ >> 16) % count];
+  npc.walk = {Walk::Wander, static_cast<int16_t>(spot->x), static_cast<int16_t>(spot->y)};
+}
+
+void RoomScene::advance_walks(bool frozen) {
+  if (player_walk_.mode != Walk::None) {
+    step(player_, player_walk_.x, player_walk_.y, kSpeed, true);
+    const bool there = player_.x() == player_walk_.x && player_.y() == player_walk_.y;
+    if (there) player_walk_.mode = Walk::None;
+    player_.set_walking(!there);
+  }
+  const int px = player_.x(), py = player_.y();
+  for (int i = 0; i < npc_count_; ++i) {
+    Npc& npc = npcs_[i];
+    Actor& a = npc.actor;
+    if (npc.walk.mode == Walk::None) {
+      if (frozen || npc.follows || !shown(npc)) continue;
+      if (npc.idle_ticks > 0 && npc.idle_ticks != 0xFFFF) --npc.idle_ticks;
+      if (npc.idle_ticks == 0) pick_spot(npc);
+      continue;
+    }
+    if (npc.walk.mode == Walk::Wander) {
+      if (frozen) continue;
+      // A spasso si aspetta che Tommi si sposti, invece di passargli attraverso.
+      const int ox = a.x(), oy = a.y();
+      const Facing facing = a.facing();
+      step(a, npc.walk.x, npc.walk.y, 2, true);
+      if (overlaps(px - kFeetHalfW, py - kFeetH, px + kFeetHalfW, py, a.x() - kNpcHalfW, a.y() - kNpcH,
+                   a.x() + kNpcHalfW, a.y())) {
+        a.place(ox, oy);
+        a.face(facing);
+        continue;
+      }
+    } else {
+      step(a, npc.walk.x, npc.walk.y, kSpeed, true);
+    }
+    if (a.x() == npc.walk.x && a.y() == npc.walk.y) npc.walk.mode = Walk::None;
+  }
+}
+
 void RoomScene::update(const Input& input) {
   if (!room_) return;
   player_.update();
-  for (int i = 0; i < npc_count_; ++i) npcs_[i].actor.update();
+  Point before[kMaxNpcs + 1];
+  const int count = npc_count_;
+  for (int i = 0; i < count; ++i) {
+    npcs_[i].actor.update();
+    before[i] = {static_cast<int16_t>(npcs_[i].actor.x()), static_cast<int16_t>(npcs_[i].actor.y())};
+  }
 
   // Il tasto che chiude un dialogo non deve anche riaprirlo parlando di nuovo con chi hai davanti.
   const bool was_talking = dialog_.is_open() || choice_.is_open();
@@ -223,16 +459,23 @@ void RoomScene::update(const Input& input) {
   } else if (choice_.is_open()) {
     choice_.update(input);
   }
-  if (was_talking || busy() || scenes_.transitioning()) {
-    player_.set_walking(false);
-    return;
+  // Durante scene e dialoghi si muove solo chi cammina per conto di uno script.
+  const bool frozen = was_talking || busy() || scenes_.transitioning();
+  advance_walks(frozen);
+  if (frozen) {
+    if (player_walk_.mode == Walk::None) player_.set_walking(false);
+  } else {
+    if (input.pressed(platform::BTN_A)) interact();
+    if (!busy()) {
+      move_player(input);
+      update_follower();
+      check_exits_and_triggers();
+    }
   }
-  if (input.pressed(platform::BTN_A)) {
-    interact();
-    if (busy()) return;
+  for (int i = 0; i < count && i < npc_count_; ++i) {
+    Actor& a = npcs_[i].actor;
+    a.set_walking(a.x() != before[i].x || a.y() != before[i].y);
   }
-  move_player(input);
-  check_exits_and_triggers();
 }
 
 void RoomScene::draw_layer(Canvas& canvas, const uint8_t* layer) const {
@@ -255,11 +498,11 @@ void RoomScene::draw(Canvas& canvas) {
   draw_layer(canvas, room_->ground);
   draw_background(canvas);
 
-  const Actor* order[kMaxNpcs + 1];
+  const Actor* order[kMaxNpcs + 2];
   int n = 0;
   order[n++] = &player_;
   for (int i = 0; i < npc_count_; ++i) {
-    if (visible(*npcs_[i].object)) order[n++] = &npcs_[i].actor;
+    if (shown(npcs_[i])) order[n++] = &npcs_[i].actor;
   }
   // Chi ha i piedi più in basso è più vicino e va disegnato sopra.
   for (int i = 1; i < n; ++i) {

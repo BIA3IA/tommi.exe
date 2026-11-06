@@ -50,11 +50,19 @@ bool = [
   "companion_unlocked", "story_completed", "replay_active",
   "audio_muted",
   "bia_met",
+  "bia_following",
   # scene viste una volta sola
   "seen_hub_arrival", "seen_hub_return_1", "seen_hub_return_2", "seen_observer_threshold",
   "seen_library_arrival", "seen_library_exit", "seen_station_arrival", "seen_station_exit",
   "seen_observer_arrival", "seen_observer_exit", "seen_aula_arrival",
   "bia_met_library", "bia_met_station", "bia_met_observer", "heard_witness_c", "heard_library_hint",
+  # biblioteca: lo scaffale dei nomi
+  "library_shelf_open", "heard_shelf_hint",
+  # stazione: le schede aprono gli orologi; tmp_card_* e tmp_cards_slip valgono solo durante la fila
+  "station_cards_done", "heard_clock_hint", "ex_station_clock_middle",
+  "tmp_card_badge", "tmp_card_quest", "tmp_card_drawing", "tmp_card_rain", "tmp_cards_slip",
+  # osservatore: la griglia del mana
+  "observer_mana", "heard_observer_pipes_hint", "ex_observer_pipes", "ex_observer_nairu", "ex_observer_pirate",
   "seen_door_open", "seen_hub_door_bia",
   # ricompense e scelte facoltative
   "library_bookmark", "station_ticket", "read_access_log", "showed_drawing", "kuromi_kept",
@@ -69,4 +77,11 @@ bool = [
   # si impostano subito prima della scelta, non hanno significato salvato
   "tmp_a", "tmp_b",
 ]
-counter = ["library_errors", "clock_errors", "observer_errors", "cat_clues", "cat_pets"]
+counter = ["library_errors", "clock_errors", "observer_errors", "cat_clues", "cat_pets",
+  # orologi della stazione: passi in avanti dalla posizione iniziale (0..11); station_card_slot è di lavoro
+  "clock_left", "clock_middle", "clock_right", "station_card_slot",
+  # scaffale dei nomi: shelf_N è il libro al posto N (1..5 = N, A, I, R, U); gli altri sono di lavoro
+  "shelf_1", "shelf_2", "shelf_3", "shelf_4", "shelf_5", "shelf_hand", "shelf_dest", "shelf_tmp", "shelf_tmp2",
+  # griglia del mana dell'osservatore: rotazioni orarie dalla partenza (pipe_R_C, riga e colonna)
+  "pipe_0_1", "pipe_0_2", "pipe_0_3", "pipe_1_0", "pipe_1_1", "pipe_1_2", "pipe_1_3",
+  "pipe_2_0", "pipe_2_1", "pipe_2_2", "pipe_2_3", "pipe_3_0", "pipe_3_1", "pipe_3_2", "pipe_3_3"]

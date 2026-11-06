@@ -210,11 +210,13 @@ void test_door_text_follows_the_seals() {
   Transcript room(scenes, state, synth);
   enter(room, "start");
 
-  expect(talk(room, "hub_door"), "0/3 MEMORIE RIPRISTINATE.");
+  expect(talk(room, "hub_door"), "0/4 MEMORIE RIPRISTINATE.");
   set(state, "memory_1");
-  expect(talk(room, "hub_door"), "1/3 MEMORIE RIPRISTINATE.");
+  expect(talk(room, "hub_door"), "1/4 MEMORIE RIPRISTINATE.");
   set(state, "memory_2");
-  expect(talk(room, "hub_door"), "2/3 MEMORIE RIPRISTINATE.");
+  expect(talk(room, "hub_door"), "2/4 MEMORIE RIPRISTINATE.");
+  set(state, "memory_aula");
+  expect(talk(room, "hub_door"), "3/4 MEMORIE RIPRISTINATE.");
   set(state, "memory_3");
   const std::string said = talk(room, "hub_door", {0});  // APRI LA PORTA → special finale
   expect(said, "ACCESSO CONSENTITO.");
@@ -410,15 +412,16 @@ void test_return_2_shows_the_drawing_once() {
   TEST_ASSERT_EQUAL(0, flag(later, "showed_drawing"));
 }
 
-void test_observer_threshold_needs_memory_2_and_plays_once() {
+// L'Osservatore è l'ultima memoria: si apre dopo l'aula, non dopo la Stazione.
+void test_observer_threshold_needs_the_aula_and_plays_once() {
   engine::GameState state;
-  set_all(state, {"seen_hub_arrival", "memory_1"});
+  set_all(state, {"seen_hub_arrival", "memory_1", "memory_2"});
   Transcript room(scenes, state, synth);
   enter(room, "start");
-  expect(press_a(room, 240, 286, engine::Facing::Down), "Il terzo passaggio è chiuso.");
+  expect(press_a(room, 240, 286, engine::Facing::Down), "Il passaggio in basso è chiuso.");
   TEST_ASSERT_EQUAL(0, flag(state, "seen_observer_threshold"));
 
-  set(state, "memory_2");
+  set(state, "memory_aula");
   Transcript open(scenes, state, synth);
   enter(open, "from_observer");
   TEST_ASSERT_TRUE(trigger_fires(open));
@@ -436,7 +439,7 @@ void test_map_objects_answer_where_the_player_faces_them() {
   enter(room, "start");
   snapshot(room, "hub_room");
 
-  expect(press_a(room, 240, 80, Facing::Up), "0/3 MEMORIE");
+  expect(press_a(room, 240, 80, Facing::Up), "0/4 MEMORIE");
   expect(press_a(room, 400, 80, Facing::Up), "STATO: RICONOSCIUTO");
   expect(press_a(room, 336, 80, Facing::Up), "README.TXT");
   const auto* bia = room.find_actor("bia");
@@ -475,7 +478,7 @@ int main(int, char**) {
   RUN_TEST(test_mirror_and_terminal_follow_the_seals);
   RUN_TEST(test_return_1_needs_memory_1_and_plays_once);
   RUN_TEST(test_return_2_shows_the_drawing_once);
-  RUN_TEST(test_observer_threshold_needs_memory_2_and_plays_once);
+  RUN_TEST(test_observer_threshold_needs_the_aula_and_plays_once);
   RUN_TEST(test_map_objects_answer_where_the_player_faces_them);
   return UNITY_END();
 }

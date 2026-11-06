@@ -47,6 +47,7 @@ class Op(IntEnum):
     GIVE = 26
     CHECKPOINT = 27
     SPECIAL = 28
+    WALK_TO = 29
 
 
 @dataclass(frozen=True)
@@ -415,6 +416,8 @@ class Compiler:
                 self.emit(Op.ROOM, self.string(match[1], source), self.string(match[2], source))
             elif match := re.fullmatch(r"move\s+(" + NAME + r")\s+to\s+(" + NAME + ")", text):
                 self.emit(Op.MOVE_TO, self.string(match[1], source), self.string(match[2], source))
+            elif match := re.fullmatch(r"walk\s+(" + NAME + r")\s+to\s+(" + NAME + ")", text):
+                self.emit(Op.WALK_TO, self.string(match[1], source), self.string(match[2], source))
             elif match := re.fullmatch(r"move\s+(" + NAME + r")\s+([+-]?[0-9]+)\s+([+-]?[0-9]+)", text):
                 self.emit(Op.MOVE_BY, self.string(match[1], source), self.integer(match[2], source, signed=True), self.integer(match[3], source, signed=True))
             elif match := re.fullmatch(r"face\s+(" + NAME + r")\s+(up|down|left|right)", text):

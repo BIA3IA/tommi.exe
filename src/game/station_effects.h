@@ -12,6 +12,10 @@ class StationEffects {
   void solve();
   // Kuromi aspetta sul tavolino finché non si torna a prenderla.
   void set_kuromi_waiting(bool waiting) { kuromi_waiting_ = waiting; }
+  // Passi in avanti delle lancette (i contatori clock_left/middle/right), da 0 a 11.
+  void set_clocks(uint8_t left, uint8_t middle, uint8_t right);
+  // Ora sul quadrante (0 = dodici) dell'orologio 0, 1 o 2 dopo `steps` passi: la stessa che legge lo script.
+  static int clock_hour(int clock, int steps);
   void update();
   void start_train();
   bool train_ready() const;
@@ -25,6 +29,7 @@ class StationEffects {
   bool solved_ = false;
   bool train_started_ = false;
   bool kuromi_waiting_ = false;
+  uint8_t clock_steps_[3] = {};
 };
 
 }  // namespace game

@@ -44,6 +44,10 @@ class StoryRoom : public engine::RoomScene, private engine::ScriptHost {
   void draw_background(engine::Canvas& canvas) override;
   void draw_overlay(engine::Canvas& canvas) override;
   void on_room_entered(const char* room, const char* spawn) override;
+  const char* follower(const char* room) const override;
+  const char* follower_script() const override;
+  // Protetto e non privato: i test lo chiamano senza dover scrivere uno script apposta.
+  void walk_to(const char* actor, const char* spawn) override;
   // Per i "special" che conosce solo una sottoclasse; true se gestito.
   virtual bool handle_special(const char* name) {
     (void)name;
@@ -56,7 +60,7 @@ class StoryRoom : public engine::RoomScene, private engine::ScriptHost {
   void apply_sound_setting();
 
  private:
-  enum class Waiting : uint8_t { Nothing, Dialogue, Choice, Timer, Fade, Room, Side, StationTrain, ObserverEye };
+  enum class Waiting : uint8_t { Nothing, Dialogue, Choice, Timer, Fade, Room, Side, StationTrain, ObserverEye, Walk };
 
   void dialogue(const engine::ScriptSpeaker* speaker, const char* expression, const char* text) override;
   void choice(const engine::ScriptChoice* options, uint16_t count) override;
@@ -88,7 +92,7 @@ class StoryRoom : public engine::RoomScene, private engine::ScriptHost {
   void play_voice();
   void play_menu_sounds();
 
-  enum class VisualRoom { None, Hub, Library, Station, Observer };
+  enum class VisualRoom { None, Hub, Library, Aula, Station, Observer };
   VisualRoom visual_room_ = VisualRoom::None;
   StationEffects station_effects_;
   ObserverEffects observer_effects_;

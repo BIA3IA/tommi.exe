@@ -16,6 +16,8 @@ class RoomScene : public Scene {
  public:
   static constexpr int kMaxNpcs = 6;
   static constexpr int kSpeed = 3;  // px per tick
+  // Passi di Tommi fra lui e chi lo segue: abbastanza vicino da potersi girare e parlarle.
+  static constexpr int kTrail = 10;
 
   RoomScene(SceneManager& scenes, const gen::img::Image& player);
 
@@ -33,6 +35,13 @@ class RoomScene : public Scene {
   Actor* find_actor(const char* name);
   const gen::map::Room* room() const { return room_; }
   Actor& player() { return player_; }
+  const gen::map::Object* find_spawn(const char* name) const;
+  // Cammina fino a (x, y) senza guardare le collisioni, prima in orizzontale e poi in verticale.
+  bool walk(const char* actor, int x, int y);
+  // true finché una camminata chiesta con walk() non è arrivata.
+  bool walking() const;
+  // Da chiamare quando cambia la risposta di follower(): chi smette di seguire resta dov'è.
+  void refresh_follower();
 
   void enter() override;
   void update(const Input& input) override;
@@ -48,6 +57,14 @@ class RoomScene : public Scene {
   virtual bool busy() const { return dialog_.is_open() || choice_.is_open(); }
   bool changing_room() const { return scenes_.transitioning(); }
   void switch_scene(Scene* scene) { scenes_.change(scene); }
+  // Attore che segue Tommi in questa stanza, o nullptr. Se la mappa ha già un NPC con quell'attore
+  // lo si stacca dal suo posto e se ne tiene lo script; altrimenti arriva da solo.
+  virtual const char* follower(const char* room) const {
+    (void)room;
+    return nullptr;
+  }
+  // Script di chi segue Tommi in una stanza che non ha un suo NPC da cui prenderlo.
+  virtual const char* follower_script() const { return nullptr; }
   virtual void on_room_entered(const char* room, const char* spawn) {
     (void)room;
     (void)spawn;
@@ -58,14 +75,38 @@ class RoomScene : public Scene {
   virtual void draw_overlay(Canvas& canvas) { (void)canvas; }
 
  private:
+  enum class Walk : uint8_t { None, Script, Wander };
+  struct Walker {
+    Walk mode = Walk::None;
+    int16_t x = 0;
+    int16_t y = 0;
+  };
   struct Npc {
     Actor actor;
-    const gen::map::Object* object;
+    const gen::map::Object* object;  // nullptr: il compagno arrivato da un'altra stanza
+    const char* name;
+    // Chi segue (o ha seguito in questa visita) Tommi non dipende più da visible_if.
+    bool companion;
+    bool follows;
+    Walker walk;
+    uint16_t idle_ticks;
+  };
+  struct Point {
+    int16_t x;
+    int16_t y;
   };
 
   bool load(const char* room, const char* spawn);
   bool visible(const gen::map::Object& o) const;
   bool blocked(int x, int y) const;
+  bool shown(const Npc& npc) const;
+  Npc* add_npc(const char* actor, const gen::map::Object* object);
+  void start_following(int index);
+  void place_behind_player(Actor& actor);
+  void reset_trail();
+  void update_follower();
+  void advance_walks(bool frozen);
+  void pick_spot(Npc& npc);
   void move_player(const Input& input);
   void interact();
   void check_exits_and_triggers();
@@ -77,8 +118,17 @@ class RoomScene : public Scene {
   const char* pending_spawn_ = nullptr;
 
   Actor player_;
-  Npc npcs_[kMaxNpcs];
+  // Un posto in più per il compagno che arriva da un'altra stanza.
+  Npc npcs_[kMaxNpcs + 1];
   int npc_count_ = 0;
+  Walker player_walk_;
+
+  int follower_ = -1;
+  Point trail_[kTrail] = {};  // ultime posizioni di Tommi, la più vecchia in trail_head_
+  int trail_head_ = 0;
+  Point follow_target_ = {};
+  Point follow_at_ = {};  // dove la si è lasciata: se non c'è più, l'ha spostata uno script
+  uint32_t random_ = 1;
 
   uint32_t triggers_inside_ = 0;  // un bit per oggetto della stanza
   uint32_t triggers_fired_ = 0;   // trigger "once" già scattati in questa visita
