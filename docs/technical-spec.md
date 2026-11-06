@@ -108,12 +108,14 @@ test/                         test Unity nativi (pio test -e test)
 - Collisione con un rettangolo 12×8 ai piedi.
 - Movimento: 1,5 px per tick (45 px/s), con accumulo frazionario.
 - Il gatto segue il giocatore ripercorrendo la sua scia: un buffer circolare di 16 posizioni.
+- Chi segue Tommi (`RoomScene::follower()`, oggi Bia) ricalca gli ultimi 10 passi di Tommi (`kTrail`). Se Tommi torna su un punto già nella scia, il giro intermedio si cancella e lei resta ferma invece di andargli incontro attraversandolo. Se le cammina addosso si scansa di lato, appena in tempo perché i piedi non si tocchino, e riprende la scia dopo che lui è passato.
+- `follower_arrives_later(tick)`: entrando in una stanza chi segue resta nascosto per quei tick, poi compare sulla soglia dell'uscita più vicina allo spawn di Tommi (aspettando dietro la porta finché lui ci sta sopra) e lo insegue con il percorso a mezzi tile finché non può tornare sulla scia in linea retta. `StoryRoom` lo usa nell'HUB quando il flag salvato `bia_catching_up` è acceso (`special bia_follow_later`, fine della Biblioteca); il flag si spegne entrando nell'HUB, prima del salvataggio.
 - Ordine di disegno per y.
 
 #### Interazione
-- Un punto mezzo tile davanti al giocatore: se cade su un `npc` o un `interact`, A avvia il suo script.
-- Le `exit` scattano quando il giocatore ci entra.
-- I `trigger` scattano all'ingresso, una sola volta se hanno `once`.
+- A guarda una striscia larga quanto i piedi e profonda 18 px (`kReach`) davanti a Tommi, nella direzione in cui è girato: risponde ciò che si tocca da qualunque lato, mai ciò che sta oltre. Vince il `npc` o l'`interact` che contiene il vecchio punto davanti a Tommi (mezzo tile avanti), altrimenti quello che occupa più striscia; a pari merito l'NPC.
+- Le `exit` scattano quando il giocatore ci entra. Tutti gli ingressi delle stanze sono `exit`: nell'HUB i passaggi chiusi sono strisce di pavimento davanti alla soglia, con `enabled_if` sul sigillo e un `trigger` gemello (`visible_if: !sigillo`) che dice il messaggio di chiusura.
+- I `trigger` scattano all'ingresso, una sola volta se hanno `once`; senza `once` di nuovo a ogni nuovo ingresso. Una stanza ha al massimo 64 oggetti (`maps.py`), uno per bit della maschera dei trigger.
 
 #### Script (`ScriptVM`)
 - Esegue il bytecode generato da `storyc`.
@@ -202,6 +204,7 @@ Una istruzione per riga. `#` inizia un commento. Il rientro conta solo dentro `c
 | `move CAT to spawn_name` / `move BIA 2 0` / `face CAT left` | personaggi |
 | `walk bia to spawn_name` | l'attore cammina fino allo spawn; lo script aspetta che arrivi |
 | `special bia_follow` / `special bia_stay` | Bia segue Tommi da una stanza all'altra / si ferma dov'è (flag `bia_following`) |
+| `special bia_follow_later` | Bia resta nella stanza e lo raggiunge nell'HUB dopo che lui è uscito (flag `bia_catching_up`) |
 | `show actor BIA` / `hide actor BIA` / `show image seal_book 120 40` / `hide image` | visibilità |
 | `music library` / `music stop` / `sfx kiss` | audio |
 | `led #ff0000` / `led off` | LED |

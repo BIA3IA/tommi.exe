@@ -15,7 +15,7 @@ CAT: Però vi ricordate benissimo dove eravate.
 BIA: Più o meno. Quel giorno lui non dormiva da più di ventiquattr'ore.
 CAT: Ottimo. Un testimone lucidissimo.
 if not bia_following -> aula_arrival_slide
-BIA: Io mi metto di lato. Come quel giorno, kind of.
+BIA: Ti aspetto in fondo.
 special bia_to_spot
 
 @aula_arrival_slide
@@ -118,29 +118,27 @@ end
 @aula_memory
 : Ti fermi accanto al banco della terza fila, a destra del corridoio.
 walk bia to tommi
-BIA: Era qui.
-BIA: Il nostro primo bacio. Durante una lezione che non era nemmeno la nostra.
-BIA: Electric systems for transportation. Della lezione non ricordo niente.
-CAT: Un metodo discutibile per scegliere un'aula.
-BIA: Lui non dormiva da più di ventiquattr'ore.
-BIA: Però di questo ti ricordi.
-: Resti in piedi accanto al banco. Il monitor ne illumina il bordo.
+: Bia ti prende la mano. Per un po' guarda solo il banco.
+BIA: Sì. Era qui.
 BIA: Quando ci siamo conosciuti, abbiamo parlato tantissimo.
 BIA: Ti ascoltavo e pensavo: ma queste cose le faccio anch'io.
 BIA: Mi hai aiutata a capire un sacco di cose su di me.
-CAT: E adesso avete trovato anche un banco. Giornata produttiva.
-BIA: Tommi nota le cose.
+BIA: Poi un giorno eravamo qui. A una lezione che non era nemmeno la nostra.
+: Restate in piedi accanto al banco. Il monitor ne illumina il bordo.
 sfx kiss
-BIA: Questa me la ricordo bene.
+special bia_heart
+BIA: Mwah.
+: Il gatto fissa il proiettore con molta attenzione.
+CAT: Non ho visto niente.
 sfx item
 set memory_aula
 : Hai trovato un FRAMMENTO DI MEMORIA: VICINO.
 checkpoint
-call bia_rejoin
+call bia_rejoin_later
 end
 
 @aula_memory_again
-: Il banco del vostro primo bacio. Terza fila, a destra guardando la cattedra.
+: Il banco della terza fila, a destra guardando la cattedra. Il monitor è ancora acceso.
 BIA: Non serve rifare il percorso. Questo ce lo teniamo.
 end
 

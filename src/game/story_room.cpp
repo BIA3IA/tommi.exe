@@ -21,6 +21,8 @@ constexpr int kHeartTicks = 45;
 constexpr int kCatPurrTicks = 30;
 // Distanza fra Tommi e chi gli viene incontro: vicini, ma senza pestarsi.
 constexpr int kBeside = 28;
+// Quanto Bia resta indietro prima di uscire anche lei dalla porta: un attimo, non un'attesa.
+constexpr int kBiaLateTicks = 24;
 
 bool has_label(const char* name) {
   for (std::size_t i = 0; i < gen::story::kLabelCount; ++i) {
@@ -447,6 +449,12 @@ void StoryRoom::on_room_entered(const char* room, const char* spawn) {
   led(0, 0, 0);
   approach_walker_ = nullptr;
   if (stay_room_ && std::strcmp(room, stay_room_) != 0) stay_room_ = nullptr;
+  // Il flag si consuma qui, prima del salvataggio: ricaricando nell'HUB lo sta già seguendo.
+  if (std::strcmp(room, "HUB") == 0 && condition("bia_catching_up")) {
+    state_.flags[static_cast<std::size_t>(gen::story::Flag::F_bia_catching_up)] = false;
+    refresh_follower();
+    follower_arrives_later(kBiaLateTicks);
+  }
   // Se Bia è entrata con lui, la stanza può mandarla a fare le sue cose (bia_enter_<stanza>).
   if (follower(room)) {
     char label[sizeof(pending_label_)];
@@ -480,6 +488,8 @@ const char* StoryRoom::follower(const char* room) const {
   // Nel buio prologo e finale mettono in scena Bia da soli.
   if (!condition("bia_following") || std::strcmp(room, "VOID") == 0) return nullptr;
   if (stay_room_ && std::strcmp(room, stay_room_) == 0) return nullptr;
+  // Rimasta a finire le sue cose in un ricordo: fuori dall'HUB non c'è ancora.
+  if (condition("bia_catching_up")) return nullptr;
   return "bia";
 }
 
@@ -537,6 +547,16 @@ void StoryRoom::special(const char* scene) {
     state_.flags[static_cast<std::size_t>(gen::story::Flag::F_bia_following)] = true;
     stay_room_ = nullptr;
     refresh_follower();
+    return;
+  }
+  if (std::strcmp(scene, "bia_follow_later") == 0) {
+    // Resta qui finché Tommi non esce; salvato, così anche ricaricando lo raggiunge nell'HUB.
+    const gen::map::Room* current = room();
+    state_.flags[static_cast<std::size_t>(gen::story::Flag::F_bia_following)] = true;
+    state_.flags[static_cast<std::size_t>(gen::story::Flag::F_bia_catching_up)] = true;
+    stay_room_ = current ? current->name : nullptr;
+    refresh_follower();
+    save();
     return;
   }
   if (std::strcmp(scene, "bia_stay") == 0 || std::strcmp(scene, "bia_to_spot") == 0) {

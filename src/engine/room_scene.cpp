@@ -1,6 +1,7 @@
 #include "room_scene.h"
 
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 
 #include "image.h"
@@ -17,6 +18,8 @@ constexpr int kFeetHalfW = 10;
 constexpr int kFeetH = 10;
 constexpr int kNpcHalfW = 14;
 constexpr int kNpcH = 12;
+// Quanto arriva la mano oltre i piedi: copre il vecchio punto davanti a Tommi in ogni direzione.
+constexpr int kReach = 18;
 
 bool inside(const gen::map::Object& o, int x, int y) {
   return x >= o.x && x < o.x + o.w && y >= o.y && y < o.y + o.h;
@@ -87,6 +90,8 @@ bool RoomScene::load(const char* room_name, const char* spawn_name) {
   player_.set_walking(false);
 
   player_walk_ = Walker();
+  arrival_ = {static_cast<int16_t>(x), static_cast<int16_t>(y)};
+  late_ticks_ = 0;
   const char* companion = follower(room_->name);
   npc_count_ = 0;
   follower_ = -1;
@@ -177,11 +182,40 @@ void RoomScene::reset_trail() {
   const Actor& a = npcs_[follower_].actor;
   const int fx = a.x(), fy = a.y(), dx = player_.x() - fx, dy = player_.y() - fy;
   for (int i = 0; i < kTrail; ++i) {
-    trail_[(trail_head_ + i) % kTrail] = {static_cast<int16_t>(fx + dx * (i + 1) / kTrail),
-                                          static_cast<int16_t>(fy + dy * (i + 1) / kTrail)};
+    trail_[i] = {static_cast<int16_t>(fx + dx * (i + 1) / kTrail), static_cast<int16_t>(fy + dy * (i + 1) / kTrail)};
   }
+  trail_count_ = kTrail;
   follow_target_ = {static_cast<int16_t>(fx), static_cast<int16_t>(fy)};
   follow_at_ = follow_target_;
+  player_at_ = {static_cast<int16_t>(player_.x()), static_cast<int16_t>(player_.y())};
+}
+
+void RoomScene::follower_arrives_later(int ticks) {
+  if (follower_ < 0 || ticks <= 0) return;
+  Actor& a = npcs_[follower_].actor;
+  // Entra dall'uscita più vicina al punto in cui è entrato Tommi, appena dentro la soglia.
+  int x = arrival_.x, y = arrival_.y, best = 0x7FFFFFFF;
+  for (int i = 0; i < room_->object_count; ++i) {
+    const auto& o = room_->objects[i];
+    if (o.kind != Kind::Exit) continue;
+    const int cx = arrival_.x < o.x ? o.x : arrival_.x >= o.x + o.w ? o.x + o.w - 1 : arrival_.x;
+    const int cy = arrival_.y < o.y ? o.y : arrival_.y > o.y + o.h ? o.y + o.h : arrival_.y;
+    const int d = std::abs(cx - arrival_.x) + std::abs(cy - arrival_.y);
+    if (d >= best) continue;
+    best = d;
+    x = cx;
+    y = cy;
+  }
+  // Le soglie dei passaggi stanno contro il muro, e lei ha i piedi più larghi di Tommi:
+  // si scosta verso il punto d'arrivo quanto basta.
+  while ((x != arrival_.x || y != arrival_.y) && !walk_clear(a, x, y, x, y)) {
+    x = toward(x, arrival_.x, 1);
+    y = toward(y, arrival_.y, 1);
+  }
+  a.place(x, y);
+  a.face(player_.facing());
+  a.visible = false;
+  late_ticks_ = ticks;
 }
 
 void RoomScene::refresh_follower() {
@@ -189,6 +223,9 @@ void RoomScene::refresh_follower() {
   const char* companion = follower(room_->name);
   if (follower_ >= 0 && (!companion || std::strcmp(npcs_[follower_].name, companion) != 0)) {
     npcs_[follower_].follows = false;
+    if (npcs_[follower_].walk.mode == Walk::Chase) npcs_[follower_].walk = Walker();
+    if (late_ticks_ > 0) npcs_[follower_].actor.visible = true;
+    late_ticks_ = 0;
     follower_ = -1;
   }
   if (!companion || follower_ >= 0) return;
@@ -402,33 +439,53 @@ void RoomScene::move_player(const Input& input) {
 }
 
 void RoomScene::interact() {
-  int px = player_.x();
-  int py = player_.y() - 6;
+  const int x = player_.x(), y = player_.y();
+  int px = x;
+  int py = y - 6;
+  // Striscia davanti ai piedi, larga quanto loro: arriva a ciò che tocchi da ogni lato,
+  // non a ciò che sta oltre un mobile.
+  int rx0 = x - kFeetHalfW, ry0 = y - kFeetH, rx1 = x + kFeetHalfW, ry1 = y;
   switch (player_.facing()) {
-    case Facing::Down: py += 22; break;
-    case Facing::Up: py -= 22; break;
-    case Facing::Left: px -= 24; break;
-    case Facing::Right: px += 24; break;
+    case Facing::Down: py += 22; ry0 = y; ry1 = y + kReach; break;
+    case Facing::Up: py -= 22; ry1 = ry0; ry0 -= kReach; break;
+    case Facing::Left: px -= 24; rx1 = rx0; rx0 -= kReach; break;
+    case Facing::Right: px += 24; rx0 = rx1; rx1 += kReach; break;
   }
-
+  // Vince ciò che contiene il punto davanti a Tommi, poi ciò che occupa più striscia.
+  const auto score = [&](int x0, int y0, int x1, int y1) {
+    if (px >= x0 && px < x1 && py >= y0 && py < y1) return 1 << 20;
+    const int w = (x1 < rx1 ? x1 : rx1) - (x0 > rx0 ? x0 : rx0);
+    const int h = (y1 < ry1 ? y1 : ry1) - (y0 > ry0 ? y0 : ry0);
+    return w > 0 && h > 0 ? w * h : 0;
+  };
+  int best = 0;
+  Npc* best_npc = nullptr;
+  const char* best_script = nullptr;
   for (int i = 0; i < npc_count_; ++i) {
     Npc& npc = npcs_[i];
     if (!shown(npc)) continue;
     const char* script = npc.object ? npc.object->script : follower_script();
     const Actor& a = npc.actor;
-    if (script && px >= a.x() - 18 && px < a.x() + 18 && py >= a.y() - 44 && py < a.y() + 4) {
-      npc.actor.face(opposite(player_.facing()));
-      on_script(script);
-      return;
+    const int s = script ? score(a.x() - 18, a.y() - 44, a.x() + 18, a.y() + 4) : 0;
+    if (s > best) {
+      best = s;
+      best_npc = &npc;
+      best_script = script;
     }
   }
   for (int i = 0; i < room_->object_count; ++i) {
     const auto& o = room_->objects[i];
-    if (o.kind == Kind::Interact && visible(o) && inside(o, px, py)) {
-      on_script(o.script);
-      return;
+    if (o.kind != Kind::Interact || !visible(o)) continue;
+    const int s = score(o.x, o.y, o.x + o.w, o.y + o.h);
+    if (s > best) {
+      best = s;
+      best_npc = nullptr;
+      best_script = o.script;
     }
   }
+  if (!best_script) return;
+  if (best_npc) best_npc->actor.face(opposite(player_.facing()));
+  on_script(best_script);
 }
 
 void RoomScene::check_exits_and_triggers() {
@@ -443,7 +500,7 @@ void RoomScene::check_exits_and_triggers() {
     }
     if (o.kind != Kind::Trigger) continue;
     // Scatta entrando, non a ogni tick passato dentro.
-    const uint32_t bit = 1u << (i % 32);
+    const uint64_t bit = uint64_t{1} << (i % 64);
     const bool was_in = triggers_inside_ & bit;
     triggers_inside_ = in ? (triggers_inside_ | bit) : (triggers_inside_ & ~bit);
     if (in && !was_in && !(o.once && (triggers_fired_ & bit))) {
@@ -457,20 +514,106 @@ void RoomScene::check_exits_and_triggers() {
 void RoomScene::update_follower() {
   if (follower_ < 0) return;
   Npc& f = npcs_[follower_];
-  if (!f.follows || f.walk.mode != Walk::None) return;
+  if (!f.follows) return;
+  if (late_ticks_ > 0) {
+    if (--late_ticks_ > 0) return;
+    // Se lui è ancora fermo sulla soglia lei aspetta dietro la porta, invece di comparirgli addosso.
+    const Actor& a = f.actor;
+    if (overlaps(player_.x() - kFeetHalfW, player_.y() - kFeetH, player_.x() + kFeetHalfW, player_.y(),
+                 a.x() - kNpcHalfW, a.y() - kNpcH, a.x() + kNpcHalfW, a.y())) {
+      late_ticks_ = 1;
+      return;
+    }
+    f.actor.visible = true;
+    if (f.walk.mode == Walk::None) {
+      f.walk = {Walk::Chase, static_cast<int16_t>(player_.x()), static_cast<int16_t>(player_.y()), 0, 0};
+      next_leg(f.walk, f.actor);
+    }
+  }
+  if (f.walk.mode == Walk::Chase) {
+    chase(f);
+    return;
+  }
+  if (f.walk.mode != Walk::None) return;
   if (f.actor.x() != follow_at_.x || f.actor.y() != follow_at_.y) reset_trail();
 
-  const Point last = trail_[(trail_head_ + kTrail - 1) % kTrail];
-  const int dx = player_.x() - last.x, dy = player_.y() - last.y;
+  const int dx = player_.x() - player_at_.x, dy = player_.y() - player_at_.y;
   if (dx > 2 * kSpeed || dx < -2 * kSpeed || dy > 2 * kSpeed || dy < -2 * kSpeed) {
     reset_trail();  // Tommi spostato da uno script: niente scorciatoie attraverso i muri
   } else if (dx != 0 || dy != 0) {
-    follow_target_ = trail_[trail_head_];
-    trail_[trail_head_] = {static_cast<int16_t>(player_.x()), static_cast<int16_t>(player_.y())};
-    trail_head_ = (trail_head_ + 1) % kTrail;
+    player_at_ = {static_cast<int16_t>(player_.x()), static_cast<int16_t>(player_.y())};
+    const bool aside = make_way(f.actor, dx, dy);
+    record_step(!aside);
   }
   step(f.actor, follow_target_.x, follow_target_.y, 2 * kSpeed, false);
   follow_at_ = {static_cast<int16_t>(f.actor.x()), static_cast<int16_t>(f.actor.y())};
+}
+
+// Un passo di Tommi nella scia. Se torna sui suoi passi il giro fatto nel frattempo si cancella:
+// altrimenti lei andrebbe avanti fin dove si era girato, passandogli attraverso.
+void RoomScene::record_step(bool advance) {
+  const Point p = player_at_;
+  const auto near = [&p](Point q) { return std::abs(q.x - p.x) + std::abs(q.y - p.y) < 3 * kSpeed; };
+  if (near(follow_target_)) {
+    trail_count_ = 0;
+    return;
+  }
+  for (int i = trail_count_ - 3; i >= 0; --i) {
+    if (near(trail_[i])) {
+      trail_count_ = i + 1;
+      return;
+    }
+  }
+  if (trail_count_ == kTrail) {
+    if (advance) follow_target_ = trail_[0];
+    for (int i = 1; i < kTrail; ++i) trail_[i - 1] = trail_[i];
+    --trail_count_;
+  }
+  trail_[trail_count_++] = p;
+}
+
+// Se Tommi le cammina incontro, lei si scansa di lato invece di farsi attraversare.
+bool RoomScene::make_way(const Actor& a, int dx, int dy) {
+  const bool across = dx != 0;  // va in orizzontale: lei si sposta in verticale, e viceversa
+  if (across && dy != 0) return false;
+  const int ahead = across ? (a.x() - player_.x()) * (dx > 0 ? 1 : -1) : (a.y() - player_.y()) * (dy > 0 ? 1 : -1);
+  const int side = across ? a.y() - player_.y() : a.x() - player_.x();
+  const int along_gap = across ? kNpcHalfW + kFeetHalfW : kNpcH;
+  const int side_gap = across ? kNpcH : kNpcHalfW + kFeetHalfW;
+  // Parte appena in tempo per non toccarlo: girarsi verso di lei per parlarle non la sposta.
+  const int ticks = (side_gap + 2 * kSpeed - 1) / (2 * kSpeed);
+  const int lead = (ticks - 1) * kSpeed;
+  if (ahead <= -along_gap || ahead >= along_gap + lead || side >= side_gap || side <= -side_gap) return false;
+  // Dal lato dove sta già; a pari merito dietro di lui, in alto o a sinistra.
+  const int first = side > 0 ? 1 : -1;
+  for (int dir : {first, -first}) {
+    const int x = across ? a.x() : player_.x() + dir * side_gap;
+    const int y = across ? player_.y() + dir * side_gap : a.y();
+    if (!walk_clear(a, a.x(), a.y(), x, y)) continue;
+    follow_target_ = {static_cast<int16_t>(x), static_cast<int16_t>(y)};
+    return true;
+  }
+  return false;
+}
+
+// Arrivata dopo di lui: lo insegue girando attorno ai mobili, poi torna sulla sua scia.
+void RoomScene::chase(Npc& f) {
+  Actor& a = f.actor;
+  const int gap = std::abs(player_.x() - a.x()) + std::abs(player_.y() - a.y());
+  if (gap <= kTrail * kSpeed && walk_clear(a, a.x(), a.y(), player_.x(), player_.y())) {
+    f.walk = Walker();
+    reset_trail();
+    return;
+  }
+  step(a, f.walk.leg_x, f.walk.leg_y, 2 * kSpeed, true);
+  if (a.x() == f.walk.leg_x && a.y() == f.walk.leg_y) {
+    f.walk.x = static_cast<int16_t>(player_.x());
+    f.walk.y = static_cast<int16_t>(player_.y());
+    next_leg(f.walk, a);
+    // Nessun percorso: meglio una linea dritta che restare piantata sulla porta.
+    if (f.walk.mode == Walk::None) reset_trail();
+  }
+  follow_at_ = {static_cast<int16_t>(a.x()), static_cast<int16_t>(a.y())};
 }
 
 void RoomScene::pick_spot(Npc& npc) {
@@ -507,6 +650,7 @@ void RoomScene::advance_walks(bool frozen) {
   for (int i = 0; i < npc_count_; ++i) {
     Npc& npc = npcs_[i];
     Actor& a = npc.actor;
+    if (npc.walk.mode == Walk::Chase) continue;  // la muove update_follower
     if (npc.walk.mode == Walk::None) {
       if (frozen || npc.follows || !shown(npc)) continue;
       if (npc.idle_ticks > 0 && npc.idle_ticks != 0xFFFF) --npc.idle_ticks;

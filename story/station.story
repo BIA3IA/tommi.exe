@@ -132,13 +132,15 @@ CLOCKKEEPER: ...Hai capito cosa intendo.
 end
 
 # C02, primo passo: quattro schede, un ordine d'arrivo. Si controlla solo a fila completa,
-# così un errore non dice quale scheda era sbagliata.
+# così un errore non dice quale scheda era sbagliata. Il retro della pioggia è lavato via:
+# la sua regola sta sull'orario appeso al terzo palo, e solo chi lo guarda la trova.
 # Soluzione unica (verificata provando tutte le 24 file): STUDYQUEST, PIOGGIA, BADGE, DISEGNO.
 
 @station_cards
 clear tmp_b
 CLOCKKEEPER: Quattro schede, arrivate con quattro treni. Una per treno.
 CLOCKKEEPER: Rimettile in ordine d'arrivo. Sul retro ho preso appunti.
+CLOCKKEEPER: Quello che non c'è scritto, la stazione se lo ricorda. Io no.
 call station_cards_read
 
 # tmp_a: "almeno 2 errori", per far comparire l'aiuto (STORIA §12)
@@ -160,7 +162,8 @@ choice
 : Sul retro: "TRA ME E IL DISEGNO DEL GATTO, ALMENO UNA SCHEDA."
 : IL DISEGNO DEL GATTO. Un post-it rosa, piegato.
 : Sul retro: "TRA ME E LA PIOGGIA, ALMENO UNA SCHEDA."
-: LA PIOGGIA. Una nuvola a matita. Sul retro: "NÉ PER PRIMA, NÉ PER ULTIMA."
+: LA PIOGGIA. Una nuvola a matita. È arrivata fradicia.
+: Sul retro c'era un appunto. L'acqua se l'è preso tutto.
 return
 
 @station_cards_reread
@@ -253,12 +256,13 @@ end
 if clock_errors >= 4 -> station_hint_second
 if tmp_b -> station_hint_second
 set tmp_b
-BIA: Boh, io partirei dal retro della pioggia. È quello che lascia meno posti.
+BIA: Boh. Il retro della pioggia non si legge più.
+BIA: Però è arrivata fradicia. Io cercherei in giro quando pioveva, I guess.
 return
 
 # il metodo, mai i posti: la fila la mette Tommi
 @station_hint_second
-BIA: Metti la pioggia in un posto che le resta, poi segui gli altri retri uno per uno.
+BIA: L'orario lascia pochi posti alla pioggia. Mettila in uno, poi segui gli altri retri.
 BIA: Se un retro non torna, la pioggia andava nell'altro posto. Kind of.
 return
 
@@ -334,7 +338,7 @@ sfx item
 set memory_2
 : Hai trovato un FRAMMENTO DI MEMORIA: TEMPO.
 checkpoint
-call bia_rejoin
+call bia_rejoin_later
 end
 
 # Bacino opzionale 2: anche dal menu di Bia, se rimandato
@@ -707,6 +711,15 @@ end
 : In un angolo del cartello ZÜRICH, qualcuno ha disegnato un gattino.
 CAT: Vandalismo.
 CAT: {p:400}...Bel vandalismo.
+end
+
+# L'orario sul terzo palo: è la regola che la pioggia ha lavato via dal retro della sua scheda.
+@station_timetable
+: ARRIVI DI IERI. Quattro treni, quattro righe. Gli orari sono sbavati.
+: Accanto a ogni riga, a matita, il tempo che faceva quando è arrivato.
+: Sole. Pioggia. Pioggia. Sole.
+CAT: Qui il tempo che fa e il tempo che segna sono la stessa cosa.
+CAT: Si vede.
 end
 
 @station_bench

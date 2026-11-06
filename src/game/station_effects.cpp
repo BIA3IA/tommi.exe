@@ -172,45 +172,69 @@ void clock(engine::Canvas& canvas, int x, int hour, int phase, bool running, boo
 }
 
 // La pozzanghera sotto l'orologio di destra non lo riflette com'è adesso: ricorda che ora segnava
-// quando il tempo si è fermato. È l'indizio da guardare, quindi l'acqua lo mostra capovolto
-// come farebbe davvero (il gancio sotto, i minuti verso il basso) e non dipende dallo stato.
-void clock_puddle(engine::Canvas& canvas) {
+// quando il tempo si è fermato. È acqua, non un oggetto: niente bordo scuro attorno al quadrante,
+// solo un riflesso spento, capovolto (gancio sotto, minuti verso il basso) e spezzato dalle
+// increspature. Le lancette restano dritte, sennò l'ora non si legge più.
+void clock_puddle(engine::Canvas& canvas, uint32_t ticks, bool raining) {
   if (!canvas.touches(100, 36)) return;
-  constexpr uint16_t kShore = rgb(52, 62, 96);
+  constexpr uint16_t kShore = rgb(60, 72, 108);
   constexpr uint16_t kDeep = rgb(16, 24, 46);
-  constexpr uint16_t kWater = rgb(28, 44, 78);
-  constexpr uint16_t kFace = rgb(132, 148, 172);
-  constexpr uint16_t kRim = rgb(14, 22, 40);
-  constexpr uint16_t kHand = rgb(22, 30, 56);
-  constexpr int left[] = {360, 354, 350, 348, 347, 347, 348, 347, 346, 347, 349, 348, 350, 353, 357, 362};
-  constexpr int right[] = {376, 381, 384, 385, 385, 384, 385, 386, 386, 385, 384, 385, 383, 381, 377, 371};
-  for (int row = 0; row < 16; ++row) {
-    const int y = 101 + row * 2;
+  constexpr uint16_t kWater = rgb(28, 42, 74);
+  constexpr uint16_t kFace = rgb(84, 98, 126);
+  constexpr uint16_t kFaceEdge = rgb(58, 72, 102);
+  constexpr uint16_t kHand = rgb(24, 32, 56);
+  constexpr uint16_t kTick = rgb(44, 56, 86);
+  constexpr uint16_t kRipple = rgb(104, 128, 168);
+  constexpr int left[] = {359, 351, 349, 348, 344, 342, 343, 341, 339, 341, 343, 343, 343, 348, 349, 351, 359};
+  constexpr int right[] = {379, 387, 389, 390, 394, 396, 396, 396, 399, 397, 395, 396, 395, 391, 389, 388, 380};
+  for (int row = 0; row < 17; ++row) {
+    const int y = 100 + row * 2;
     canvas.fill_rect(left[row], y, right[row] - left[row], 2, kWater);
     canvas.fill_rect(left[row], y, 1, 2, kShore);
     canvas.fill_rect(right[row] - 1, y, 1, 2, kDeep);
   }
+  canvas.fill_rect(355, 99, 20, 1, kShore);
+  canvas.fill_rect(362, 134, 14, 1, kDeep);
+
   constexpr int cx = StationEffects::kPuddleX, cy = StationEffects::kPuddleY;
-  constexpr int half[] = {9, 9, 9, 9, 8, 8, 7, 6, 5, 3};
-  for (int dy = -9; dy <= 9; ++dy) {
+  // L'acqua ondeggia: ogni riga del quadrante è spostata di poco, il bordo trema.
+  constexpr int half[] = {8, 8, 8, 8, 7, 7, 6, 5, 4};
+  constexpr int wobble[] = {0, 0, 1, 0, 0, 0, -1, 0};
+  const int phase = raining ? static_cast<int>(ticks / 10) : 0;
+  for (int dy = -8; dy <= 8; ++dy) {
     const int h = half[dy < 0 ? -dy : dy];
-    canvas.fill_rect(cx + 1 - h, cy + dy, 2 * h, 1, kRim);
-    if (dy > -9 && dy < 9) canvas.fill_rect(cx + 2 - h, cy + dy, 2 * h - 2, 1, kFace);
+    const int shift = wobble[(dy + 8 + phase) % 8];
+    const bool rim = dy == -8 || dy == 8;
+    canvas.fill_rect(cx + 1 - h + shift, cy + dy, 2 * h, 1, rim ? kFaceEdge : kFace);
+    canvas.fill_rect(cx + 1 - h + shift, cy + dy, 1, 1, kFaceEdge);
+    canvas.fill_rect(cx + h + shift, cy + dy, 1, 1, kFaceEdge);
   }
-  canvas.fill_rect(cx, cy + 10, 2, 6, kRim);
-  canvas.fill_rect(cx, cy + 6, 2, 2, kShore);
-  canvas.fill_rect(cx, cy - 7, 2, 2, kShore);
-  canvas.fill_rect(cx - 6, cy, 2, 2, kShore);
-  canvas.fill_rect(cx + 6, cy, 2, 2, kShore);
+  // Il gancio sotto e il 12 in basso: è da qui che si capisce che è capovolto.
+  canvas.fill_rect(cx, cy + 9, 2, 5, kFaceEdge);
+  canvas.fill_rect(cx, cy + 6, 2, 2, kTick);
+  canvas.fill_rect(cx, cy - 7, 2, 2, kTick);
+  canvas.fill_rect(cx - 7, cy, 2, 2, kTick);
+  canvas.fill_rect(cx + 7, cy, 2, 2, kTick);
   const int hour = StationEffects::kPuddleHour;
+  // La corta più grossa della lunga: alle otto e undici stanno quasi in fila, e si distinguono così.
   line(canvas, cx, cy, cx + kHourX[hour], cy - kHourY[hour], kHand);
   line(canvas, cx + 1, cy, cx + 1 + kHourX[hour], cy - kHourY[hour], kHand);
+  line(canvas, cx, cy - 1, cx + kHourX[hour], cy - 1 - kHourY[hour], kHand);
   line(canvas, cx, cy, cx + 7, cy + 3, kHand);
   canvas.fill_rect(cx, cy, 2, 2, kHand);
-  // Riflessi spezzati sull'acqua, lontani dalle lancette.
-  canvas.fill_rect(351, 105, 5, 1, rgb(150, 172, 206));
-  canvas.fill_rect(378, 129, 4, 1, rgb(90, 120, 170));
-  canvas.fill_rect(352, 127, 3, 1, rgb(70, 96, 140));
+  // Increspature che tagliano il riflesso lontano dalle lancette.
+  canvas.fill_rect(cx - 7, cy - 5, 5, 1, kWater);
+  canvas.fill_rect(cx + 3, cy - 6, 4, 1, kRipple);
+  canvas.fill_rect(cx - 5, cy + 6, 4, 1, kRipple);
+  canvas.fill_rect(cx + 4, cy + 7, 5, 1, kWater);
+  canvas.fill_rect(346, 108, 6, 1, kRipple);
+  canvas.fill_rect(386, 126, 6, 1, kRipple);
+  canvas.fill_rect(381, 104, 3, 1, rgb(150, 172, 206));
+  if (!raining) return;
+  const int r = static_cast<int>((ticks / 6) % 4);
+  const int rx = 388, ry = 114;
+  canvas.fill_rect(rx - 1 - r * 2, ry - r, 2 + r * 4, 1, kRipple);
+  canvas.fill_rect(rx - 1 - r * 2, ry + r + 1, 2 + r * 4, 1, rgb(70, 96, 140));
 }
 
 void post_signs(engine::Canvas& canvas) {
@@ -227,6 +251,23 @@ void post_signs(engine::Canvas& canvas) {
   for (int x : {kPosts[1], kPosts[2]}) {
     canvas.fill_rect(x - 13, 60, 26, 2, kMetal);
     canvas.fill_rect(x - 13, 83, 26, 2, kMetal);
+  }
+  // Sull'orario, il tempo che faceva a ogni arrivo: sole, pioggia, pioggia, sole. È la regola
+  // che manca sul retro bagnato della scheda della pioggia (station.story).
+  constexpr bool kRainy[] = {false, true, true, false};
+  constexpr int kRowY[] = {67, 70, 74, 77};
+  const int x = kPosts[2] + 1;
+  for (int i = 0; i < 4; ++i) {
+    const int y = kRowY[i];
+    canvas.fill_rect(x, y - 1, 6, 4, rgb(226, 204, 158));
+    if (kRainy[i]) {
+      canvas.fill_rect(x + 1, y, 4, 1, rgb(96, 104, 124));
+      canvas.fill_rect(x + 2, y - 1, 2, 1, rgb(96, 104, 124));
+      canvas.fill_rect(x + 2, y + 2, 1, 1, kEnamel);
+      canvas.fill_rect(x + 4, y + 1, 1, 1, kEnamel);
+    } else {
+      canvas.fill_rect(x + 2, y, 2, 2, rgb(224, 128, 24));
+    }
   }
 }
 
@@ -520,7 +561,7 @@ void StationEffects::draw_background(engine::Canvas& canvas) const {
   clock(canvas, 224, clock_hour(1, clock_steps_[1]), static_cast<int>((ticks_ / 15) % 8), solved_, true);
   clock(canvas, 352, clock_hour(2, clock_steps_[2]), 0, false, false);
   post_signs(canvas);
-  clock_puddle(canvas);
+  clock_puddle(canvas, ticks_, clearing_ticks_ < kClearTicks);
 
   engine::draw_image(canvas, gen::img::images_station_bench, 32, 96);
   lost_property(canvas);

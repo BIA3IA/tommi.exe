@@ -1,5 +1,7 @@
 #include "aula_scenery.h"
 
+#include <utility>
+
 #include "../engine/font.h"
 #include "../engine/image.h"
 
@@ -14,6 +16,8 @@ constexpr uint16_t kWood = 0x7289;
 constexpr uint16_t kPaper = 0xDDF3;
 constexpr uint16_t kScreenOff = 0x1083;
 constexpr uint16_t kScreenOn = 0x64F5;
+constexpr uint16_t kPlum = 0x69C9;
+constexpr uint16_t kPlumDark = 0x38C4;
 
 void mark(engine::Canvas& canvas, int x, int y, int shape, uint16_t color) {
   constexpr int widths[4][9] = {
@@ -75,10 +79,37 @@ void desk(engine::Canvas& canvas, int row, int side, bool on) {
   engine::Font::draw_text(canvas, side ? x - 16 : x + 132, y + 17, number, kPaper);
 }
 
+void centered(engine::Canvas& canvas, int x, int width, int y, const char* text, uint16_t color) {
+  engine::Font::draw_text(canvas, x + (width - engine::Font::text_width(text)) / 2, y, text, color);
+}
+
+// Lo sprite del poster è 32 px: troppo stretto per una frase leggibile, quindi lo disegniamo qui.
+void poster(engine::Canvas& canvas, int x, int y) {
+  constexpr int kW = 76;
+  constexpr int kH = 48;
+  if (!canvas.touches(y, kH)) return;
+  canvas.fill_rect(x, y, kW, kH, kPlumDark);
+  canvas.fill_rect(x + 1, y + 1, kW - 2, kH - 2, kPlum);
+  centered(canvas, x, kW, y + 3, "ENTRA NEL", kPaper);
+  centered(canvas, x, kW, y + 13, "TEAM IT DI", kPaper);
+  canvas.fill_rect(x + 3, y + 23, kW - 6, 10, kPaper);
+  centered(canvas, x, kW, y + 24, "POLINETWORK", kPlum);
+  const int text = engine::Font::draw_text(canvas, x + 4, y + 36, "LINK IN BIO!", kPaper);
+  const int qx = x + 4 + text + 3;
+  canvas.fill_rect(qx, y + 35, 9, 9, kPaper);
+  for (const auto& [dx, dy] : {std::pair{0, 0}, {6, 0}, {0, 6}}) canvas.fill_rect(qx + dx, y + 35 + dy, 3, 3, kPlumDark);
+  canvas.fill_rect(qx + 4, y + 39, 1, 1, kPlumDark);
+  canvas.fill_rect(qx + 6, y + 41, 2, 1, kPlumDark);
+  canvas.fill_rect(qx + 4, y + 42, 1, 2, kPlumDark);
+}
+
 }  // namespace
 
 void draw_aula_background(engine::Canvas& canvas, const AulaState& state) {
-  canvas.fill(kFloor);
+  // Fuori dalle pareti c'è solo buio: niente deve uscire da x=29..450.
+  canvas.fill_rect(0, 0, 480, 320, kShade);
+  canvas.fill_rect(32, 3, 416, 51, kWall);
+  canvas.fill_rect(32, 56, 416, 264, kFloor);
   for (int y = 64; y < 288; y += 16) {
     if (!canvas.touches(y, 16)) continue;
     canvas.fill_rect(32, y, 416, 1, kSeam);
@@ -86,19 +117,18 @@ void draw_aula_background(engine::Canvas& canvas, const AulaState& state) {
       canvas.fill_rect(x, y, 1, 16, kSeam);
     }
   }
-  canvas.fill_rect(0, 0, 480, 56, kWall);
-  canvas.fill_rect(0, 0, 480, 3, kShade);
   canvas.fill_rect(32, 54, 416, 3, kWood);
-  canvas.fill_rect(0, 56, 32, 264, kShade);
-  canvas.fill_rect(448, 56, 32, 264, kShade);
-  canvas.fill_rect(29, 56, 3, 232, kWood);
-  canvas.fill_rect(448, 56, 3, 232, kWood);
+  canvas.fill_rect(29, 3, 3, 285, kWood);
+  canvas.fill_rect(448, 3, 3, 285, kWood);
   canvas.fill_rect(32, 288, 192, 32, kWall);
   canvas.fill_rect(256, 288, 192, 32, kWall);
   canvas.fill_rect(32, 288, 192, 3, kWood);
   canvas.fill_rect(256, 288, 192, 3, kWood);
 
-  engine::draw_image(canvas, gen::img::images_aula_board, 64, 8);
+  // La parete è alta 51 px: della finestra teniamo i vetri alti e il davanzale.
+  engine::draw_image(canvas, gen::img::images_aula_window, 36, 4, {0, 0, 32, 40});
+  engine::draw_image(canvas, gen::img::images_aula_window, 36, 44, {0, 55, 32, 8});
+  engine::draw_image(canvas, gen::img::images_aula_board, 76, 8);
   engine::draw_image(canvas, gen::img::images_aula_projector, 192, 0);
   if (canvas.touches(9, 8)) engine::Font::draw_text(canvas, 211, 9, "LEZIONE 7", kShade);
   if (canvas.touches(22, 15)) {
@@ -108,12 +138,9 @@ void draw_aula_background(engine::Canvas& canvas, const AulaState& state) {
     canvas.fill_triangle(240, 26, 240, 32, 245, 29, kShade);
     dot(canvas, 252, 25, true, kShade, kPaper);
   }
-  engine::draw_image(canvas, gen::img::images_aula_clock, 352, 12);
+  poster(canvas, 300, 5);
+  engine::draw_image(canvas, gen::img::images_aula_clock, 400, 12);
   engine::draw_image(canvas, gen::img::images_aula_lectern, 128, 56);
-  engine::draw_image(canvas, gen::img::images_aula_window, 0, 80);
-  engine::draw_image(canvas, gen::img::images_aula_poster, 448, 192);
-  if (canvas.touches(195, 8)) engine::Font::draw_text(canvas, 451, 195, "IT", kPaper);
-  if (canvas.touches(231, 8)) engine::Font::draw_text(canvas, 451, 231, "POLI", kPaper);
   for (int row = 0; row < 4; ++row) {
     for (int side = 0; side < 2; ++side) desk(canvas, row, side, state.pc_on[row * 2 + side]);
   }

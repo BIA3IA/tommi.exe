@@ -130,12 +130,14 @@ void test_every_prop_footprint_has_map_collision() {
   }
 }
 
-void test_all_three_interactive_openings_stop_walking_and_answer_with_a() {
-  struct Passage { int x, y; uint8_t button; engine::Facing facing; };
+// Come la porta della Biblioteca: si entra camminando. Chiusi, il messaggio esce una volta per
+// avvicinamento, non a ogni tick passato contro la soglia.
+void test_walking_into_a_passage_enters_it_or_says_once_that_it_is_locked() {
+  struct Passage { const char* room; int x, y; uint8_t button, back; };
   const Passage passages[] = {
-      {424, 200, platform::BTN_RIGHT, engine::Facing::Right},
-      {240, 276, platform::BTN_DOWN, engine::Facing::Down},
-      {176, 88, platform::BTN_UP, engine::Facing::Up},
+      {"STATION", 424, 200, platform::BTN_RIGHT, platform::BTN_LEFT},
+      {"OBSERVER", 240, 270, platform::BTN_DOWN, platform::BTN_UP},
+      {"AULA", 176, 88, platform::BTN_UP, platform::BTN_DOWN},
   };
   for (bool unlocked : {false, true}) {
     for (const auto& passage : passages) {
@@ -148,14 +150,24 @@ void test_all_three_interactive_openings_stop_walking_and_answer_with_a() {
       TEST_ASSERT_TRUE(room.start_in("HUB", "start"));
       scenes.start(&room);
       room.player().place(passage.x, passage.y);
-      for (int t = 0; t < 15; ++t) hold(passage.button);
-      TEST_ASSERT_EQUAL_STRING("HUB", room.room()->name);
-      TEST_ASSERT_FALSE(room.script_running());
-      room.player().face(passage.facing);
-      tick(platform::BTN_A);
-      TEST_ASSERT_TRUE(room.script_running());
+      if (unlocked) {
+        // Le scene già viste sulla strada (il gatto sulla soglia) finiscono subito.
+        for (int t = 0; t < 20 && !scenes.transitioning(); ++t) hold(passage.button);
+        for (int t = 0; t < 30 && scenes.transitioning(); ++t) tick();
+        TEST_ASSERT_EQUAL_STRING_MESSAGE(passage.room, room.room()->name, passage.room);
+        continue;
+      }
+      for (int t = 0; t < 15 && !room.script_running(); ++t) hold(passage.button);
+      TEST_ASSERT_TRUE_MESSAGE(room.script_running(), passage.room);
       TEST_ASSERT_GREATER_OR_EQUAL(0, play(room, nullptr, 0));
-      TEST_ASSERT_EQUAL(unlocked, std::strcmp("HUB", room.room()->name) != 0);
+      for (int t = 0; t < 15; ++t) hold(passage.button);
+      TEST_ASSERT_FALSE_MESSAGE(room.script_running(), passage.room);
+      TEST_ASSERT_EQUAL_STRING("HUB", room.room()->name);
+      for (int t = 0; t < 8; ++t) hold(passage.back);
+      for (int t = 0; t < 15 && !room.script_running(); ++t) hold(passage.button);
+      TEST_ASSERT_TRUE_MESSAGE(room.script_running(), passage.room);
+      TEST_ASSERT_GREATER_OR_EQUAL(0, play(room, nullptr, 0));
+      TEST_ASSERT_EQUAL_STRING("HUB", room.room()->name);
     }
   }
 }
@@ -247,7 +259,7 @@ int main(int, char**) {
   UNITY_BEGIN();
   RUN_TEST(test_every_solid_looking_floor_prop_blocks_the_actual_player_feet);
   RUN_TEST(test_every_prop_footprint_has_map_collision);
-  RUN_TEST(test_all_three_interactive_openings_stop_walking_and_answer_with_a);
+  RUN_TEST(test_walking_into_a_passage_enters_it_or_says_once_that_it_is_locked);
   RUN_TEST(test_wall_and_corner_objects_answer_from_floor_reachable_on_foot);
   RUN_TEST(test_west_exit_changes_room_before_tommi_clips_offscreen);
   RUN_TEST(test_removed_window_leaves_no_interaction_on_the_east_wall);

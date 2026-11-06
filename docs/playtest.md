@@ -82,7 +82,7 @@ gli occhi e fa le fusa (suono). Con 5 o più carezze c'è una riga in più nel f
 - [ ] Leggi registro accessi (un orario è una macchia), nota tecnica, i tre testimoni (A, B, C a
       metà stanza; il C fa parlare il Bibliotecario la prima volta) e l'orologio a palette sul
       terzo scaffale. L'ora si legge **solo guardando** l'orologio.
-- [ ] Bibliotecario: `SO CHI MENTE.` (testimone, poi «Perché è impossibile?» con 4 motivi),
+- [ ] Bibliotecario: `HO CAPITO.` (testimone, poi «Perché è impossibile?» con 4 motivi),
       `I NOMI?`, `ALTRO…` → `IL GATTO?`, `IL REGISTRO?`.
 - [ ] Sbaglia apposta due volte (anche testimone giusto con motivo sbagliato): la risposta è
       sempre la stessa e compare `CHIEDI AIUTO A BIA` (due livelli, nessuno dice chi mente).
@@ -128,9 +128,15 @@ gli occhi e fa le fusa (suono). Con 5 o più carezze c'è una riga in più nel f
 - [ ] Bia: `AIUTO`, `I MAC VECCHI?`.
 - [ ] Oggetti con seconda lettura: terminale meteo, orologio destro, cartelli, panchina,
       distributore, pozzanghera, oggetti smarriti, tavolino. Più orologi sinistro e
-      centrale (17:11), mercatino e cartellone di PoliNetwork.
+      centrale (17:11), orario sul terzo palo, mercatino e cartellone di PoliNetwork.
+- [ ] Collisioni: non si sale sugli orologi né si passa dietro pali, poster e orario (ci si
+      ferma sotto, davanti ai tabelloni); i cartelli si leggono da lì. Il MERCATINO si tocca
+      solo da davanti o di lato: da sopra ci si ferma prima della tenda. La pozzanghera sotto
+      l'orologio di destra è acqua: ci si cammina sopra, e deve sembrare una pozzanghera.
 - [ ] Indizi: **pozzanghera** e **oggetti smarriti** (6 di 6).
-- [ ] Schede (quattro, una per treno): la fila si controlla solo quando è completa; sbaglia
+- [ ] Schede (quattro, una per treno): il retro della pioggia è illeggibile e il Clockkeeper
+      dice che «la stazione se lo ricorda». Prova a trovare l'orario da solo. La fila si
+      controlla solo quando è completa; sbaglia
       due volte e compare `CHIEDI AIUTO A BIA`. I due aiuti dicono da dove partire e come
       ragionare, mai i posti.
 - [ ] Dopo le schede il Clockkeeper spiega gli orologi senza numeri e il primo argomento del
@@ -155,13 +161,32 @@ gli occhi e fa le fusa (suono). Con 5 o più carezze c'è una riga in più nel f
 <details><summary>Soluzione</summary>
 
 - Schede: **`STUDYQUEST` → `LA PIOGGIA` → `IL BADGE` → `IL DISEGNO DEL GATTO`**
-  (nel gioco si scelgono le prime tre; il disegno va in fondo da solo).
+  (nel gioco si scelgono le prime tre; il disegno va in fondo da solo). Indizi: i tre retri
+  leggibili e l'**orario sul terzo palo** (sole, pioggia, pioggia, sole): la pioggia è arrivata
+  fradicia, quindi seconda o terza; da terza i retri non tornano.
 - Orologi: l'indizio è la **pozzanghera sotto l'orologio di destra**. Riflette un quadrante
   capovolto (gancio in basso): raddrizzato segna **le otto e undici**. Quello di mezzo ha
   ragione e resta sulle **cinque**; quello di sinistra fa il dispetto opposto intorno al mezzo:
   **le due**. Dalla partenza: sinistra 5 volte `AVANTI`, destra 4 volte `AVANTI`, mezzo
   fermo; poi `CARICA GLI OROLOGI` dal Clockkeeper.
 - Biglietteria: **`17:11`** (l'orologio fermo). `25:00` ha una battuta di Bia.
+
+</details>
+
+### Memoria — L'Aula (porta in alto a sinistra dell'HUB, dopo la Stazione)
+
+- [ ] Arrivo: Bia dice «Ti aspetto in fondo.» e va nel corridoio in fondo (non dice più
+      «Io mi metto di lato. Come quel giorno, kind of.»).
+- [ ] Parete di fondo: finestra al tramonto nell'angolo sinistro, poster di PoliNetwork
+      leggibile a destra del proiettore. Ai lati della stanza solo buio: niente sporge.
+- [ ] Poster: si legge da sotto, guardando in alto (battuta del QR).
+- [ ] Al banco 3R: Bia lo raggiunge, gli prende la mano, poche frasi; cuore sopra di lei
+      con «Mwah.», poi il gatto: «Non ho visto niente.» Nessuno si siede.
+- [ ] Dopo il sigillo: se nell'HUB l'avevi già incontrata, Bia torna a seguirti.
+
+<details><summary>Soluzione</summary>
+
+- PC in ordine: **2L, 2R, 4R, 4L, 1L, 1R, 3R, 3L**; poi stai accanto al banco **3R**.
 
 </details>
 

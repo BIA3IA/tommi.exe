@@ -380,6 +380,12 @@ special bia_follow
 @bia_rejoin_end
 return
 
+# Come bia_rejoin, ma lei finisce le sue cose: esce dopo Tommi e lo raggiunge nell'HUB.
+@bia_rejoin_later
+if not bia_met -> bia_rejoin_end
+special bia_follow_later
+return
+
 # Solo per le stanze senza una Bia sulla mappa: altrove parla con lo script del suo posto.
 @bia_follow_talk
 BIA: Sono qui. Kind of.
@@ -536,7 +542,8 @@ CAT: Non è una categoria.
 BIA: Adesso sì.
 end
 
-# Passaggi sbloccati dai sigilli, attivati con A come la porta del finale.
+# Passaggi sbloccati dai sigilli. Ci si entra camminando (uscite in HUB.tmj); chiusi, questi
+# testi li dicono i trigger sulla soglia, o A davanti al passaggio.
 @hub_passage_station
 if memory_1 -> hub_enter_station
 : Il secondo passaggio è chiuso.

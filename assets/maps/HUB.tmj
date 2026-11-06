@@ -11,7 +11,7 @@
  "infinite": false,
  "compressionlevel": -1,
  "nextlayerid": 3,
- "nextobjectid": 915,
+ "nextobjectid": 921,
  "layers": [
   {
    "id": 1,
@@ -767,6 +767,159 @@
      "height": 16,
      "rotation": 0,
      "visible": true
+    },
+    {
+     "id": 915,
+     "name": "to_station",
+     "type": "exit",
+     "x": 436,
+     "y": 160,
+     "width": 12,
+     "height": 64,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "to_room",
+       "type": "string",
+       "value": "STATION"
+      },
+      {
+       "name": "to_spawn",
+       "type": "string",
+       "value": "from_hub"
+      },
+      {
+       "name": "enabled_if",
+       "type": "string",
+       "value": "memory_1"
+      }
+     ]
+    },
+    {
+     "id": 916,
+     "name": "station_locked",
+     "type": "trigger",
+     "x": 436,
+     "y": 160,
+     "width": 12,
+     "height": 64,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "script",
+       "type": "string",
+       "value": "hub_passage_station"
+      },
+      {
+       "name": "visible_if",
+       "type": "string",
+       "value": "!memory_1"
+      }
+     ]
+    },
+    {
+     "id": 917,
+     "name": "to_observer",
+     "type": "exit",
+     "x": 224,
+     "y": 284,
+     "width": 32,
+     "height": 4,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "to_room",
+       "type": "string",
+       "value": "OBSERVER"
+      },
+      {
+       "name": "to_spawn",
+       "type": "string",
+       "value": "from_hub"
+      },
+      {
+       "name": "enabled_if",
+       "type": "string",
+       "value": "memory_aula"
+      }
+     ]
+    },
+    {
+     "id": 918,
+     "name": "observer_locked",
+     "type": "trigger",
+     "x": 224,
+     "y": 284,
+     "width": 32,
+     "height": 4,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "script",
+       "type": "string",
+       "value": "hub_passage_observer"
+      },
+      {
+       "name": "visible_if",
+       "type": "string",
+       "value": "!memory_aula"
+      }
+     ]
+    },
+    {
+     "id": 919,
+     "name": "to_aula",
+     "type": "exit",
+     "x": 160,
+     "y": 64,
+     "width": 32,
+     "height": 12,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "to_room",
+       "type": "string",
+       "value": "AULA"
+      },
+      {
+       "name": "to_spawn",
+       "type": "string",
+       "value": "from_hub"
+      },
+      {
+       "name": "enabled_if",
+       "type": "string",
+       "value": "memory_2"
+      }
+     ]
+    },
+    {
+     "id": 920,
+     "name": "aula_locked",
+     "type": "trigger",
+     "x": 160,
+     "y": 64,
+     "width": 32,
+     "height": 12,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "script",
+       "type": "string",
+       "value": "hub_passage_aula"
+      },
+      {
+       "name": "visible_if",
+       "type": "string",
+       "value": "!memory_2"
+      }
+     ]
     }
    ]
   }

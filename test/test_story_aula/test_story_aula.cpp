@@ -369,17 +369,94 @@ void test_hints_escalate_without_spelling_the_route_and_restart_clears_pending_o
 
 void test_arrival_and_memory_keep_the_actual_facts_and_standing_pose() {
   engine::GameState state;
+  set(state, "bia_following");
   Reader arrival(state, "aula_arrival");
   TEST_ASSERT_TRUE(arrival.said("non dormiva da più di ventiquattr'ore"));
+  TEST_ASSERT_TRUE(arrival.said("Ti aspetto in fondo."));
+  TEST_ASSERT_FALSE(arrival.said("Come quel giorno"));
   TEST_ASSERT_EQUAL(0, Reader(state, "aula_arrival").lines.size());
   set(state, "aula_sequence_done");
   Reader memory(state, "aula_desk_3R");
-  TEST_ASSERT_TRUE(memory.said("Il nostro primo bacio"));
+  TEST_ASSERT_TRUE(memory.said("Bia ti prende la mano"));
   TEST_ASSERT_TRUE(memory.said("non era nemmeno la nostra"));
-  TEST_ASSERT_TRUE(memory.said("Resti in piedi accanto al banco"));
-  TEST_ASSERT_TRUE(memory.said("Tommi nota le cose"));
+  TEST_ASSERT_TRUE(memory.said("Restate in piedi accanto al banco"));
+  TEST_ASSERT_TRUE(memory.said("Mwah."));
+  TEST_ASSERT_TRUE(memory.said("Non ho visto niente."));
   TEST_ASSERT_FALSE(memory.said("Ti siedi"));
   TEST_ASSERT_EQUAL(1, flag(state, "memory_aula"));
+  Reader again(state, "aula_desk_3R");
+  TEST_ASSERT_TRUE(again.said("Non serve rifare il percorso"));
+}
+
+// Il ricordo resta sottinteso: Bia non lo chiama mai per nome.
+void test_bia_never_names_the_kiss() {
+  const char* labels[] = {"aula_arrival", "aula_desk_3R", "bia_aula"};
+  engine::GameState state;
+  set(state, "bia_following");
+  set(state, "aula_sequence_done");
+  for (const char* label : labels) {
+    Reader reader(state, label, std::strcmp(label, "bia_aula") == 0 ? std::vector<int>{1} : std::vector<int>{});
+    for (const auto& line : reader.lines) {
+      for (const char* word : {"bacio", "ricordo", "primo bacio"}) {
+        TEST_ASSERT_TRUE_MESSAGE(line.find(word) == std::string::npos, line.c_str());
+      }
+    }
+  }
+  Reader again(state, "aula_desk_3R");
+  for (const auto& line : again.lines) TEST_ASSERT_TRUE_MESSAGE(line.find("bacio") == std::string::npos, line.c_str());
+}
+
+uint32_t render_hash(engine::Scene& scene, int x, int y, int width, int height) {
+  LGFX_Sprite band;
+  band.setColorDepth(16);
+  band.createSprite(engine::Canvas::kWidth, 32);
+  uint32_t hash = 2166136261u;
+  for (int top = 0; top < 320; top += 32) {
+    engine::Canvas canvas(band, top);
+    scene.draw(canvas);
+    for (int py = std::max(top, y); py < std::min(top + 32, y + height); ++py) {
+      for (int px = x; px < x + width; ++px) hash = (hash ^ canvas.row(py)[px]) * 16777619u;
+    }
+  }
+  return hash;
+}
+
+void test_memory_scene_shows_the_heart_above_bia_and_saves() {
+  World w;
+  for (const char* desk : kOrder) run(w.room, desk);
+  // Tommi legge il monitor dal corridoio, come nel gioco: Bia lo raggiunge lì.
+  w.room.player().place(266, 214);
+  w.room.player().face(engine::Facing::Right);
+  const engine::Actor* bia = w.room.find_actor("bia");
+  TEST_ASSERT_TRUE(w.room.run("aula_desk_3R"));
+  std::vector<std::pair<int, uint32_t>> pages;
+  for (int t = 0; t < 3000 && w.room.script_running(); ++t) {
+    const bool ready = w.room.dialog().is_open() && w.room.dialog().page_complete();
+    if (ready && !w.room.walking()) {
+      const int top = bia->y() - bia->sheet()->anchor_y;
+      pages.emplace_back(bia->x() * 1000 + bia->y(), render_hash(w.room, bia->x() - 6, top - 16, 12, 16));
+      if (pages.size() > 1 && pages.back().second != pages[pages.size() - 2].second) {
+        snapshot(w.room, "aula_memory_heart");
+      }
+    }
+    tick(ready ? platform::BTN_A : platform::BTN_B);
+  }
+  TEST_ASSERT_FALSE(w.room.script_running());
+  TEST_ASSERT_EQUAL(1, flag(w.state, "memory_aula"));
+  for (int t = 0; t < 120; ++t) tick();
+  // Senza bia_met resta dov'è: il cuore se n'è andato e lo spazio sopra di lei torna vuoto.
+  const int top = bia->y() - bia->sheet()->anchor_y;
+  const uint32_t empty = render_hash(w.room, bia->x() - 6, top - 16, 12, 16);
+  const int where = bia->x() * 1000 + bia->y();
+  int with_heart = 0;
+  int without = 0;
+  for (const auto& [at, hash] : pages) {
+    if (at != where) continue;
+    (hash == empty ? without : with_heart) += 1;
+  }
+  TEST_ASSERT_GREATER_THAN(0, without);
+  TEST_ASSERT_GREATER_THAN(0, with_heart);
+  snapshot(w.room, "aula_memory_after");
 }
 
 int main(int, char**) {
@@ -394,5 +471,7 @@ int main(int, char**) {
   RUN_TEST(test_incorrect_partial_sequence_survives_checkpoint_and_reload);
   RUN_TEST(test_hints_escalate_without_spelling_the_route_and_restart_clears_pending_order);
   RUN_TEST(test_arrival_and_memory_keep_the_actual_facts_and_standing_pose);
+  RUN_TEST(test_bia_never_names_the_kiss);
+  RUN_TEST(test_memory_scene_shows_the_heart_above_bia_and_saves);
   return UNITY_END();
 }

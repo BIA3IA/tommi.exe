@@ -238,12 +238,12 @@ special bia_heart
 BIA: Mwah.
 CAT: Adesso è una meccanica di gioco?
 BIA: Sì.
-call bia_rejoin
+call bia_rejoin_later
 end
 
 @observer_kiss_later
 BIA: Va bene. Te lo tengo da parte.
-call bia_rejoin
+call bia_rejoin_later
 end
 
 # Rientrando prima del sigillo torna sulla sua sedia; la prima volta ci pensa l'arrivo.

@@ -33,7 +33,7 @@ l'impronta dell'intero gruppo: le fessure fra i tre piccoli banchi sono visive.
 | `aula_projector` | 192,0,96,48 | 240,72 / su |
 | `aula_lectern` | 128,56,64,32 | 160,102 / su |
 | `aula_sign` | 288,288,128,32 | 336,284 / giù |
-| `aula_poster` | 448,192,32,48 | 432,220 / destra |
+| `aula_poster` | 300,0,76,48 | 338,72 / su |
 | `aula_desk_1L` | 152,96,40,32 | 214,118 / sinistra |
 | `aula_desk_1R` | 288,96,40,32 | 266,118 / destra |
 | `aula_desk_2L` | 152,144,40,32 | 214,166 / sinistra |
@@ -43,7 +43,7 @@ l'impronta dell'intero gruppo: le fessure fra i tre piccoli banchi sono visive.
 | `aula_desk_4L` | 152,240,40,32 | 214,262 / sinistra |
 | `aula_desk_4R` | 288,240,40,32 | 266,262 / destra |
 | `aula_bia` / `bia_aula` | punto 264,280 | 264,306 / su |
-| `cat` / `cat_interact` | punto 384,80 | 352,80 / destra |
+| `cat` / `cat_interact` | punto 392,80 | 360,80 / destra |
 
 Ogni banco ha collisione a x,y+8,128,24; la cattedra a 128,64,64,24.
 `from_hub` è a (240,280), dentro il trigger `aula_arrival` (208,264,64,32),
@@ -59,10 +59,10 @@ resta fra i banchi, senza sovrapporsi ai mobili o alla parete laterale.
 | `desk` | 128×32 | La parte bassa alimenta 24 banchi da 40×32, tre per gruppo |
 | `projector` | 96×48 | 192,0 |
 | `lectern` | 64×32 | 128,56 |
-| `clock` | 32×32 | 352,12 |
-| `window` | 32×64 | 0,80 |
-| `board` | 96×40 | 64,8 |
-| `poster` | 32×48 | 448,192 |
+| `clock` | 32×32 | 400,12 |
+| `window` | 32×64 (righe 0..39 e 55..62) | 36,4 |
+| `board` | 96×40 | 76,8 |
+| `poster` | 76×48, disegnato in codice (lo sprite non è più usato) | 300,5 |
 | `exit` | 32×32 | 224,288 |
 
 `draw_aula_background(canvas, const AulaState&)` legge otto booleani `pc_on`,

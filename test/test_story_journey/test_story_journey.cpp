@@ -131,7 +131,8 @@ void test_boot_to_companion_with_kuromi_and_a_saved_restart() {
   TEST_ASSERT_TRUE(room.run("library_name_shelf"));
   finish(room, shelf, 12);
   TEST_ASSERT_EQUAL(1, flag(state, "memory_1"));
-  TEST_ASSERT_FALSE(bia_at_her_spot(room));
+  // Resta sul tappeto: esce dopo di lui.
+  TEST_ASSERT_TRUE(bia_at_her_spot(room));
   touch(room, "to_hub");
   TEST_ASSERT_EQUAL_STRING("HUB", room.room()->name);
   tick();

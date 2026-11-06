@@ -219,8 +219,8 @@ std::vector<int> quadrants(const Frame& frame, uint16_t color) {
 // L'indizio da guardare: sotto l'orologio di destra la pozzanghera mostra un quadrante capovolto
 // (lancetta corta su-sinistra, minuti giù-destra, gancio in basso) che non segue le lancette vere.
 void test_the_puddle_shows_the_right_clock_upside_down() {
-  constexpr uint16_t kHand = 0x10E7;  // rgb(22, 30, 56)
-  constexpr uint16_t kFace = 0x84B5;  // rgb(132, 148, 172)
+  constexpr uint16_t kHand = 0x1907;  // rgb(24, 32, 56)
+  constexpr uint16_t kFace = 0x530F;  // rgb(84, 98, 126)
   game::StationEffects effects;
   effects.reset(true);
   const auto dry = render(effects);

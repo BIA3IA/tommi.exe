@@ -1,6 +1,7 @@
 #include <unity.h>
 
 #include <algorithm>
+#include <cstdlib>
 #include <cstring>
 #include <string>
 #include <utility>
@@ -249,7 +250,7 @@ void test_wrong_order_counts_and_help_appears_after_two() {
 
   // Rileggere e lasciar stare non contano come errori.
   Reader reread(state, "station_clockkeeper", {kCards, kReread, 2});
-  TEST_ASSERT_TRUE(reread.said("NÉ PER PRIMA, NÉ PER ULTIMA."));
+  TEST_ASSERT_TRUE(reread.said("L'acqua se l'è preso tutto."));
   TEST_ASSERT_TRUE(reread.said("Tanto il tempo ce l'ho."));
   TEST_ASSERT_EQUAL(1, counter(state, "clock_errors"));
 
@@ -259,19 +260,19 @@ void test_wrong_order_counts_and_help_appears_after_two() {
 
   Reader third(state, "station_clockkeeper", cards("PSB", {kCards, kHelp, kHelp, kLineUp}));
   TEST_ASSERT_EQUAL_STRING("METTILE IN FILA|RILEGGI|CHIEDI AIUTO A BIA|LASCIA STARE", third.menus[1].c_str());
-  TEST_ASSERT_TRUE(third.said("io partirei dal retro della pioggia"));
+  TEST_ASSERT_TRUE(third.said("cercherei in giro quando pioveva"));
   TEST_ASSERT_TRUE(third.said("la pioggia andava nell'altro posto"));
   TEST_ASSERT_EQUAL(3, counter(state, "clock_errors"));
 
   // Il primo aiuto, in una conversazione nuova, torna a essere quello vago.
   Reader fourth(state, "station_clockkeeper", cards("BPS", {kCards, kHelp, kLineUp}));
-  TEST_ASSERT_TRUE(fourth.said("io partirei dal retro della pioggia"));
+  TEST_ASSERT_TRUE(fourth.said("cercherei in giro quando pioveva"));
   TEST_ASSERT_FALSE(fourth.said("la pioggia andava nell'altro posto"));
   TEST_ASSERT_EQUAL(4, counter(state, "clock_errors"));
 
   // Da 4 errori il primo aiuto è già quello sul metodo.
   Reader fifth(state, "station_clockkeeper", {kCards, kHelp, 3});
-  TEST_ASSERT_FALSE(fifth.said("io partirei dal retro della pioggia"));
+  TEST_ASSERT_FALSE(fifth.said("cercherei in giro quando pioveva"));
   TEST_ASSERT_TRUE(fifth.said("la pioggia andava nell'altro posto"));
   TEST_ASSERT_EQUAL(0, flag(state, "station_cards_done"));
   TEST_ASSERT_EQUAL(0, flag(state, "cat_drawing"));
@@ -597,6 +598,47 @@ void test_bia_helps_with_the_clocks_in_two_steps() {
   }
 }
 
+// Le regole delle schede, come le legge chi gioca: tre retri e l'orario sul terzo palo (la pioggia
+// è arrivata fradicia, quindi con un treno sotto la pioggia). Tutte insieme lasciano una fila sola,
+// e nessuna è superflua: senza l'orario i retri ne lasciano due.
+void test_card_rules_need_the_timetable_and_have_one_answer() {
+  engine::GameState state;
+  set(state, "seen_station_arrival");
+  constexpr int kLeaveCards = 2;
+  Reader cards_text(state, "station_clockkeeper", {kCards, kLeaveCards});
+  TEST_ASSERT_TRUE(cards_text.said("la stazione se lo ricorda"));
+  TEST_ASSERT_TRUE(cards_text.said("ARRIVATO DOPO STUDYQUEST."));
+  TEST_ASSERT_TRUE(cards_text.said("TRA ME E IL DISEGNO DEL GATTO, ALMENO UNA SCHEDA."));
+  TEST_ASSERT_TRUE(cards_text.said("TRA ME E LA PIOGGIA, ALMENO UNA SCHEDA."));
+  TEST_ASSERT_TRUE(cards_text.said("arrivata fradicia"));
+  TEST_ASSERT_FALSE(cards_text.said("NÉ PER PRIMA"));
+  Reader timetable(state, "station_timetable");
+  TEST_ASSERT_TRUE(timetable.said("Sole. Pioggia. Pioggia. Sole."));
+
+  using Rule = bool (*)(const std::string&);
+  static const Rule rules[] = {
+      [](const std::string& o) { return o.find('S') < o.find('B'); },
+      [](const std::string& o) { return std::abs(int(o.find('S')) - int(o.find('D'))) >= 2; },
+      [](const std::string& o) { return std::abs(int(o.find('D')) - int(o.find('P'))) >= 2; },
+      [](const std::string& o) { return o.find('P') == 1 || o.find('P') == 2; },
+  };
+  for (int skip = -1; skip < 4; ++skip) {
+    int count = 0;
+    std::string winner, order = "BDPS";
+    do {
+      bool ok = true;
+      for (int r = 0; r < 4; ++r) ok = ok && (r == skip || rules[r](order));
+      if (ok) { ++count; winner = order; }
+    } while (std::next_permutation(order.begin(), order.end()));
+    if (skip < 0) {
+      TEST_ASSERT_EQUAL(1, count);
+      TEST_ASSERT_EQUAL_STRING("SPBD", winner.c_str());
+    } else {
+      TEST_ASSERT_GREATER_THAN(1, count);
+    }
+  }
+}
+
 void test_card_hints_never_name_a_place() {
   engine::GameState state;
   set(state, "seen_station_arrival");
@@ -689,16 +731,16 @@ void test_bia_help_follows_the_errors() {
   const int help = 0, bye = 2;
 
   Reader first(state, "station_bia", {help, help, bye});
-  TEST_ASSERT_TRUE(first.said("io partirei dal retro della pioggia"));
+  TEST_ASSERT_TRUE(first.said("cercherei in giro quando pioveva"));
   TEST_ASSERT_TRUE(first.said("la pioggia andava nell'altro posto"));
 
   Reader later(state, "station_bia", {help, bye});
-  TEST_ASSERT_TRUE(later.said("io partirei dal retro della pioggia"));
+  TEST_ASSERT_TRUE(later.said("cercherei in giro quando pioveva"));
   TEST_ASSERT_FALSE(later.said("la pioggia andava nell'altro posto"));
 
   set(state, "clock_errors", 4);
   Reader stuck(state, "station_bia", {help, bye});
-  TEST_ASSERT_FALSE(stuck.said("io partirei dal retro della pioggia"));
+  TEST_ASSERT_FALSE(stuck.said("cercherei in giro quando pioveva"));
   TEST_ASSERT_TRUE(stuck.said("la pioggia andava nell'altro posto"));
 
   set(state, "memory_2");
@@ -912,17 +954,21 @@ void test_every_object_answers_from_where_you_stand() {
     const char* what;
     int x, y;
     Facing facing;
+    const char* marks = nullptr;  // flag che solo quello script accende: i cartelli si sovrappongono agli orologi
   };
   const Spot spots[] = {
-      {"station_signs (MILANO)", 80, 80, Facing::Up},   {"station_signs (ZÜRICH)", 208, 80, Facing::Up},
-      {"station_signs (MILANO 2)", 336, 80, Facing::Up}, {"station_clock_left", 112, 110, Facing::Up},
-      {"station_clock_middle", 240, 110, Facing::Up},    {"station_clock_right", 368, 110, Facing::Up},
+      {"station_signs (MILANO)", 80, 110, Facing::Up, "ex_station_signs"},
+      {"station_signs (ZÜRICH)", 208, 110, Facing::Up, "ex_station_signs"},
+      {"station_signs (MILANO 2)", 336, 110, Facing::Up, "ex_station_signs"},
+      {"station_clock_left", 112, 110, Facing::Up},
+      {"station_clock_middle", 240, 110, Facing::Up, "ex_station_clock_middle"},
+      {"station_clock_right", 368, 110, Facing::Up, "ex_station_clock_right"},
       {"station_bench", 80, 130, Facing::Left},          {"station_lost_property", 112, 245, Facing::Left},
       {"station_puddle", 112, 280, Facing::Left},        {"station_table", 240, 222, Facing::Down},
       {"station_weather_terminal", 368, 118, Facing::Right}, {"station_ticket_machine", 368, 150, Facing::Right},
       {"station_vending", 368, 182, Facing::Right},      {"station_shop_window", 300, 224, Facing::Right},
       {"station_clockkeeper", 240, 172, Facing::Up},     {"station_bia", 310, 280, Facing::Right},
-      {"cat", 210, 250, Facing::Left},
+      {"cat", 210, 250, Facing::Left},             {"station_timetable", 304, 110, Facing::Up},
   };
   for (const Spot& s : spots) {
     engine::GameState state;
@@ -933,6 +979,9 @@ void test_every_object_answers_from_where_you_stand() {
     room.player().face(s.facing);
     tick(platform::BTN_A);
     TEST_ASSERT_TRUE_MESSAGE(room.script_running(), s.what);
+    if (!s.marks) continue;
+    TEST_ASSERT_GREATER_OR_EQUAL(0, play(room, nullptr, 0));
+    TEST_ASSERT_EQUAL_MESSAGE(1, flag(state, s.marks), s.what);
   }
 
   // Bia sta sul pavimento davanti al banco e compare dopo la scena d'arrivo.
@@ -1014,6 +1063,7 @@ int main(int, char**) {
   RUN_TEST(test_right_clocks_give_the_drawing_and_the_second_seal);
   RUN_TEST(test_clock_positions_survive_save_and_load);
   RUN_TEST(test_bia_helps_with_the_clocks_in_two_steps);
+  RUN_TEST(test_card_rules_need_the_timetable_and_have_one_answer);
   RUN_TEST(test_card_hints_never_name_a_place);
   RUN_TEST(test_the_puddle_remembers_the_right_clock);
   RUN_TEST(test_the_middle_clock_has_a_blue_diamond);

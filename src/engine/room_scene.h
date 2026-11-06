@@ -42,6 +42,9 @@ class RoomScene : public Scene {
   bool walking() const;
   // Da chiamare quando cambia la risposta di follower(): chi smette di seguire resta dov'è.
   void refresh_follower();
+  // Chi segue Tommi resta fuori per qualche tick, poi entra dalla porta da cui è entrato lui
+  // e lo raggiunge. Da chiamare appena entrati nella stanza.
+  void follower_arrives_later(int ticks);
 
   void enter() override;
   void update(const Input& input) override;
@@ -75,7 +78,7 @@ class RoomScene : public Scene {
   virtual void draw_overlay(Canvas& canvas) { (void)canvas; }
 
  private:
-  enum class Walk : uint8_t { None, Script, Wander };
+  enum class Walk : uint8_t { None, Script, Wander, Chase };
   struct Walker {
     Walk mode = Walk::None;
     int16_t x = 0;  // arrivo
@@ -110,6 +113,9 @@ class RoomScene : public Scene {
   void place_behind_player(Actor& actor);
   void reset_trail();
   void update_follower();
+  void record_step(bool advance);
+  bool make_way(const Actor& a, int dx, int dy);
+  void chase(Npc& f);
   void advance_walks(bool frozen);
   void pick_spot(Npc& npc);
   void move_player(const Input& input);
@@ -129,14 +135,17 @@ class RoomScene : public Scene {
   Walker player_walk_;
 
   int follower_ = -1;
-  Point trail_[kTrail] = {};  // ultime posizioni di Tommi, la più vecchia in trail_head_
-  int trail_head_ = 0;
+  Point trail_[kTrail] = {};  // ultimi passi di Tommi, dal più vecchio
+  int trail_count_ = 0;
+  Point player_at_ = {};
   Point follow_target_ = {};
   Point follow_at_ = {};  // dove la si è lasciata: se non c'è più, l'ha spostata uno script
   uint32_t random_ = 1;
+  Point arrival_ = {};  // dove è entrato Tommi
+  int late_ticks_ = 0;
 
-  uint32_t triggers_inside_ = 0;  // un bit per oggetto della stanza
-  uint32_t triggers_fired_ = 0;   // trigger "once" già scattati in questa visita
+  uint64_t triggers_inside_ = 0;  // un bit per oggetto della stanza
+  uint64_t triggers_fired_ = 0;   // trigger "once" già scattati in questa visita
   DialogBox dialog_;
   ChoiceMenu choice_;
 };

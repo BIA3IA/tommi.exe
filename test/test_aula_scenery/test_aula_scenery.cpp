@@ -2,6 +2,7 @@
 
 #include <cstdio>
 #include <cstdlib>
+#include <utility>
 #include <vector>
 
 #include "game/aula_scenery.h"
@@ -281,6 +282,56 @@ void test_unplugged_pcs_are_reachable_but_do_not_activate_an_adjacent_marked_pc(
   }
 }
 
+void test_nothing_is_drawn_outside_the_room_walls() {
+  for (bool powered : {false, true}) {
+    game::AulaState state;
+    state.pc_on.fill(powered);
+    const auto frame = render(state);
+    const auto dark = frame[0];
+    for (int y = 0; y < 320; ++y) {
+      for (int x = 0; x < 480; ++x) {
+        if (x >= 29 && x < 451) continue;
+        TEST_ASSERT_EQUAL_HEX16_MESSAGE(dark, frame[y * 480 + x], "fuori dalle pareti");
+      }
+    }
+  }
+}
+
+void test_window_and_poster_hang_inside_the_back_wall() {
+  const auto frame = render(game::AulaState{});
+  const auto wall = frame[30 * 480 + 290];
+  const auto trim = frame[55 * 480 + 100];
+  // Stanno fra il bordo alto e il listello: niente sporge sul pavimento o nel buio.
+  for (const auto& [left, right] : {std::pair{36, 68}, {300, 376}}) {
+    int painted = 0;
+    for (int y = 3; y < 54; ++y) {
+      for (int x = left; x < right; ++x) painted += frame[y * 480 + x] != wall;
+    }
+    TEST_ASSERT_GREATER_THAN((right - left) * 40, painted);
+    for (int x = left; x < right; ++x) TEST_ASSERT_EQUAL_HEX16(trim, frame[55 * 480 + x]);
+  }
+  for (int y = 3; y < 54; ++y) {
+    TEST_ASSERT_EQUAL_HEX16(wall, frame[y * 480 + 34]);
+    TEST_ASSERT_EQUAL_HEX16(wall, frame[y * 480 + 378]);
+  }
+}
+
+void test_poster_is_read_from_the_floor_below_it() {
+  using namespace harness;
+  engine::GameState state;
+  state.flags[static_cast<std::size_t>(gen::story::Flag::F_seen_aula_arrival)] = true;
+  game::StoryRoom room(scenes, state, synth);
+  TEST_ASSERT_TRUE(room.start_in("AULA", "from_hub"));
+  scenes.start(&room);
+  walk_to(room, 240, 72);
+  walk_to(room, 338, 72);
+  room.player().face(engine::Facing::Up);
+  tick(platform::BTN_A);
+  TEST_ASSERT_TRUE(room.script_running());
+  snapshot(room, "aula_poster");
+  TEST_ASSERT_GREATER_OR_EQUAL(0, play(room, nullptr, 0));
+}
+
 int main(int, char**) {
   UNITY_BEGIN();
   RUN_TEST(test_each_pc_changes_only_its_own_monitor_screen);
@@ -291,5 +342,8 @@ int main(int, char**) {
   RUN_TEST(test_three_separate_workstations_per_bank_keep_only_the_marked_pc_powered);
   RUN_TEST(test_bia_stands_in_the_rear_aisle_and_all_eight_controls_are_reachable_on_foot);
   RUN_TEST(test_unplugged_pcs_are_reachable_but_do_not_activate_an_adjacent_marked_pc);
+  RUN_TEST(test_nothing_is_drawn_outside_the_room_walls);
+  RUN_TEST(test_window_and_poster_hang_inside_the_back_wall);
+  RUN_TEST(test_poster_is_read_from_the_floor_below_it);
   return UNITY_END();
 }

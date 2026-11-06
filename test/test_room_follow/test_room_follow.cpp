@@ -2,6 +2,7 @@
 
 #include <cstdlib>
 #include <cstring>
+#include <utility>
 
 #include "engine/room_scene.h"
 #include "platform/fake/fake_control.h"
@@ -65,18 +66,28 @@ const gen::map::Object* npc_object(const char* room, const char* actor) {
 }
 
 // Una direzione in cui Tommi riesce a fare almeno 60 px: le mappe cambiano, i test no.
+// Mentre prova lei resta ferma, così alla fine è ancora dietro di lui.
 uint8_t open_direction(ProbeRoom& room) {
+  const char* companion = room.companion;
+  room.companion = nullptr;
+  room.refresh_follower();
+  uint8_t found = 0;
   for (uint8_t dir : {platform::BTN_RIGHT, platform::BTN_LEFT, platform::BTN_UP, platform::BTN_DOWN}) {
     const int x = room.player().x(), y = room.player().y();
     hold(dir, 25);
     tick();
     const int moved = std::abs(room.player().x() - x) + std::abs(room.player().y() - y);
     room.player().place(x, y);
-    hold(0, 15);  // lei torna ferma dietro di lui
-    if (moved >= 60) return dir;
+    if (moved >= 60) {
+      found = dir;
+      break;
+    }
   }
-  TEST_FAIL_MESSAGE("nessuna direzione libera");
-  return 0;
+  room.companion = companion;
+  room.refresh_follower();
+  hold(0, 15);
+  if (!found) TEST_FAIL_MESSAGE("nessuna direzione libera");
+  return found;
 }
 
 void start(ProbeRoom& room, const char* map, const char* spawn) {
@@ -214,6 +225,100 @@ void test_stopping_the_follower_leaves_her_where_she_is() {
   TEST_ASSERT_TRUE(bia->x() != x || bia->y() != y);
 }
 
+bool feet_overlap(const engine::Actor& tommi, const engine::Actor& bia) {
+  return tommi.x() - 10 < bia.x() + 14 && bia.x() - 14 < tommi.x() + 10 && tommi.y() - 10 < bia.y() &&
+         bia.y() - 12 < tommi.y();
+}
+
+// Tornando indietro le va incontro: lei non deve proseguire fin dove lui si è girato
+// (attraversandolo), ma scansarsi e rimettersi dietro di lui.
+void test_turning_back_she_makes_way_instead_of_walking_through_tommi() {
+  for (const auto& turn : {std::pair<uint8_t, uint8_t>{platform::BTN_LEFT, platform::BTN_RIGHT},
+                           {platform::BTN_UP, platform::BTN_DOWN}}) {
+    ProbeRoom room;
+    room.companion = "bia";
+    start(room, "HUB", "start");
+    room.player().place(300, 200);  // in mezzo alla stanza, libero in tutte e quattro le direzioni
+    room.player().face(engine::Facing::Down);
+    room.refresh_follower();
+    room.companion = nullptr;
+    room.refresh_follower();
+    room.companion = "bia";
+    room.refresh_follower();
+    engine::Actor* bia = room.find_actor("bia");
+    const bool across = turn.first == platform::BTN_LEFT;
+    hold(turn.first, across ? 30 : 25);
+    hold(0, 10);
+    const int turn_at = across ? room.player().x() : room.player().y();
+    const int behind = across ? bia->x() - turn_at : bia->y() - turn_at;
+    TEST_ASSERT_GREATER_THAN(15, behind);  // lo seguiva, dalla parte da cui è venuto
+    int closest = behind;
+    for (int t = 0; t < 40; ++t) {
+      tick(turn.second);
+      TEST_ASSERT_FALSE_MESSAGE(feet_overlap(room.player(), *bia), across ? "orizzontale" : "verticale");
+      const int d = across ? bia->x() - turn_at : bia->y() - turn_at;
+      if (d < closest) closest = d;
+    }
+    TEST_ASSERT_GREATER_THAN(12, closest);
+    // Ripassato oltre, lo segue di nuovo da dietro.
+    hold(turn.second, 10);
+    const int gap = across ? room.player().x() - bia->x() : room.player().y() - bia->y();
+    TEST_ASSERT_GREATER_THAN(engine::RoomScene::kSpeed * 3, gap);
+    TEST_ASSERT_LESS_OR_EQUAL(engine::RoomScene::kTrail * engine::RoomScene::kSpeed + 20, distance(*bia, room.player()));
+  }
+}
+
+// Un giro stretto su se stesso non la fa andare avanti e indietro.
+void test_she_does_not_jitter_when_tommi_wiggles_in_place() {
+  ProbeRoom room;
+  room.companion = "bia";
+  start(room, "HUB", "start");
+  room.player().place(300, 200);
+  room.companion = nullptr;
+  room.refresh_follower();
+  room.companion = "bia";
+  room.refresh_follower();
+  engine::Actor* bia = room.find_actor("bia");
+  hold(platform::BTN_LEFT, 20);
+  hold(0, 10);
+  const int x = bia->x(), y = bia->y();
+  for (int i = 0; i < 6; ++i) {
+    tick(platform::BTN_RIGHT);
+    tick(platform::BTN_LEFT);
+  }
+  TEST_ASSERT_INT_WITHIN(engine::RoomScene::kSpeed * 2, x, bia->x());
+  TEST_ASSERT_INT_WITHIN(engine::RoomScene::kSpeed * 2, y, bia->y());
+}
+
+// Arrivata dopo di lui, esce dalla porta da cui è entrato Tommi, non da un'altra.
+void test_a_late_follower_comes_through_the_door_tommi_used() {
+  const struct {
+    const char* spawn;
+    uint8_t away;
+  } doors[] = {{"from_library", platform::BTN_RIGHT},
+               {"from_station", platform::BTN_LEFT},
+               {"from_aula", platform::BTN_DOWN},
+               {"from_observer", platform::BTN_UP}};
+  for (const auto& door : doors) {
+    ProbeRoom room;
+    room.companion = "bia";
+    start(room, "HUB", door.spawn);
+    const int x0 = room.player().x(), y0 = room.player().y();
+    room.follower_arrives_later(10);
+    engine::Actor* bia = room.find_actor("bia");
+    // Finché lui resta sulla soglia lei non può uscire.
+    hold(0, 20);
+    const bool waited = !bia->visible;
+    hold(door.away, 12);
+    for (int i = 0; i < 20 && !bia->visible; ++i) tick();
+    TEST_ASSERT_TRUE_MESSAGE(bia->visible, door.spawn);
+    // Esce fra il passaggio e il punto in cui è entrato lui, senza pestarlo.
+    TEST_ASSERT_LESS_OR_EQUAL_MESSAGE(28, std::abs(bia->x() - x0) + std::abs(bia->y() - y0), door.spawn);
+    TEST_ASSERT_FALSE_MESSAGE(feet_overlap(room.player(), *bia), door.spawn);
+    if (std::strcmp(door.spawn, "from_station") == 0) TEST_ASSERT_TRUE(waited);
+  }
+}
+
 void test_scripted_walk_takes_time_and_arrives() {
   ProbeRoom room;
   start(room, "HUB", "start");
@@ -264,6 +369,9 @@ int main(int, char**) {
   RUN_TEST(test_a_follower_without_a_map_npc_uses_the_fallback_script);
   RUN_TEST(test_the_follower_comes_along_to_the_next_room);
   RUN_TEST(test_stopping_the_follower_leaves_her_where_she_is);
+  RUN_TEST(test_turning_back_she_makes_way_instead_of_walking_through_tommi);
+  RUN_TEST(test_she_does_not_jitter_when_tommi_wiggles_in_place);
+  RUN_TEST(test_a_late_follower_comes_through_the_door_tommi_used);
   RUN_TEST(test_scripted_walk_takes_time_and_arrives);
   RUN_TEST(test_scripted_walk_goes_on_during_a_dialogue);
   RUN_TEST(test_npcs_without_spots_stay_put);

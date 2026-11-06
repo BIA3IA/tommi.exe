@@ -14,11 +14,11 @@ special bia_to_spot
 
 @librarian_intro
 LIBRARIAN: Benvenuti nella Biblioteca dei Nomi.
-LIBRARIAN: Ogni nome appartiene a un libro.
-LIBRARIAN: Qualcuno ha spostato il registro nero.
-LIBRARIAN: Tre testimoni. Una contraddizione.
+LIBRARIAN: Ogni nome appartiene a un libro. E ogni libro al registro nero.
+LIBRARIAN: Il registro, stamattina, non era più al suo posto. Si dice.
+LIBRARIAN: Qualcuno, qui dentro, ricorda le cose un po' troppo bene.
 CAT: Fantastico. Scartoffie.
-LIBRARIAN: Trovate la dichiarazione falsa e il registro è vostro.
+LIBRARIAN: Il registro potrebbe anche tornare. A chi ascolta, non a chi chiede.
 # alla fine, così Bia (visible_if) compare sullo scaffale solo dopo la scena
 set seen_library_arrival
 end
@@ -88,7 +88,7 @@ set library_shelf_open
 
 @librarian_menu
 choice
-  "SO CHI MENTE." -> library_accuse [if not library_shelf_open]
+  "HO CAPITO." -> library_accuse [if not library_shelf_open]
   "I NOMI?" -> librarian_names
   "ALTRO…" -> librarian_menu_more
   "CIAO" -> librarian_bye
@@ -559,8 +559,8 @@ set memory_1
 checkpoint
 if not bia_met -> library_done
 BIA: Chiudo il libro. Ormai è tutto in ordine. Kind of.
-walk bia to tommi
-call bia_rejoin
+BIA: Tu vai pure, finisco la pagina e ti raggiungo.
+call bia_rejoin_later
 end
 
 # Chi mente: l'ora del blackout è solo nel disegno delle palette, mai nel testo.

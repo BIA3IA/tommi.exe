@@ -103,7 +103,7 @@ void hold(uint8_t buttons) {
   scenes.update(input);
 }
 
-// Menu del Bibliotecario: SO CHI MENTE. / I NOMI? / ALTRO… / CIAO, poi il testimone e il motivo:
+// Menu del Bibliotecario: HO CAPITO. / I NOMI? / ALTRO… / CIAO, poi il testimone e il motivo:
 // ERA GIÀ CHIUSO A CHIAVE / MANCAVA LA CORRENTE / NON C'ERA NESSUNO / LA SERRATURA ERA ROTTA.
 constexpr int kAccuse = 0, kA = 0, kB = 1, kC = 2, kHelp = 3;
 constexpr int kLocked = 0, kPower = 1, kNobody = 2, kBroken = 3;
@@ -174,7 +174,7 @@ void test_librarian_before_the_arrival_plays_it_first() {
   engine::GameState state;
   Reader talk(state, "library_librarian");
   TEST_ASSERT_TRUE(talk.said("SHHHH."));
-  TEST_ASSERT_TRUE(talk.said("Trovate la dichiarazione falsa e il registro è vostro."));
+  TEST_ASSERT_TRUE(talk.said("Il registro potrebbe anche tornare. A chi ascolta, non a chi chiede."));
   TEST_ASSERT_EQUAL(0, talk.menus.size());
   TEST_ASSERT_EQUAL(1, flag(state, "seen_library_arrival"));
 }

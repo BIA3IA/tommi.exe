@@ -74,6 +74,12 @@ def test_object_errors(project, obj, message):
         maps.build(project, project / "out")
 
 
+def test_too_many_objects_are_rejected(project):
+    write_room(project, "A", objects=[{"type": "spawn", "name": f"s{i}"} for i in range(maps.MAX_OBJECTS + 1)])
+    with pytest.raises(BuildError, match="al massimo 64"):
+        maps.build(project, project / "out")
+
+
 def test_wrong_size_and_flipped_tiles_are_rejected(project):
     write_room(project, "A", width=20)
     with pytest.raises(BuildError, match="15×10"):

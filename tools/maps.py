@@ -28,6 +28,7 @@ KINDS = {
     "trigger": ({"script"}, {"once", "visible_if"}),
     "wall": (set(), set()),
 }
+MAX_OBJECTS = 64
 FACINGS = {"down", "right", "up", "left"}
 
 
@@ -145,6 +146,10 @@ def convert(path: Path, root: Path, labels, flags) -> dict:
             "rect": [round(obj["x"]), round(obj["y"]), round(obj.get("width", 0)), round(obj.get("height", 0))],
             **props,
         })
+
+    # RoomScene tiene un bit per oggetto per ricordare in quali trigger si trova Tommi.
+    if len(objects) > MAX_OBJECTS:
+        raise BuildError(path, None, f"{len(objects)} oggetti: al massimo {MAX_OBJECTS} per stanza")
 
     return {"name": path.stem, "image": image, "columns": columns, "grids": grids, "solid": solid, "objects": objects}
 

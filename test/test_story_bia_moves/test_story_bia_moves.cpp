@@ -448,20 +448,90 @@ void test_kiss_scenes_bring_her_next_to_tommi() {
   }
 }
 
-void test_solving_a_memory_brings_her_back_along() {
-  engine::GameState state = following();
-  set_flag(state, "seen_library_arrival", true);
-  game::StoryRoom room(scenes, state, synth);
-  room.start_in("LIBRARY", "from_hub");
+// Finita la sfida non lo segue subito: resta sul tappeto, e anche ricaricando è ancora lì.
+void test_after_the_library_she_stays_until_tommi_leaves() {
+  {
+    engine::GameState state = following();
+    set_flag(state, "seen_library_arrival", true);
+    game::StoryRoom room(scenes, state, synth);
+    room.start_in("LIBRARY", "from_hub");
+    scenes.start(&room);
+    settle_walks(room);
+    engine::Actor* bia = room.find_actor("bia");
+    TEST_ASSERT_TRUE(at_map_spot(*bia, "LIBRARY"));
+    TEST_ASSERT_TRUE(room.run("library_shelf_solved"));
+    play(room, nullptr, 0);
+    TEST_ASSERT_EQUAL(1, flag(state, "memory_1"));
+    TEST_ASSERT_EQUAL(1, flag(state, "bia_following"));
+    TEST_ASSERT_EQUAL(1, flag(state, "bia_catching_up"));
+    TEST_ASSERT_TRUE(at_map_spot(*bia, "LIBRARY"));
+    TEST_ASSERT_TRUE(stays_put(room, *bia));
+  }
+  engine::GameState loaded;
+  engine::SavePoint where;
+  TEST_ASSERT_TRUE(engine::load_game(loaded, where));
+  TEST_ASSERT_EQUAL(1, flag(loaded, "bia_catching_up"));
+  game::StoryRoom room(scenes, loaded, synth);
+  TEST_ASSERT_TRUE(room.start_in(where.room, where.spawn));
   scenes.start(&room);
   settle_walks(room);
   engine::Actor* bia = room.find_actor("bia");
   TEST_ASSERT_TRUE(at_map_spot(*bia, "LIBRARY"));
+  TEST_ASSERT_TRUE(stays_put(room, *bia));
+}
+
+// Uscito lui, lei esce un attimo dopo dalla porta della Biblioteca e lo raggiunge, anche se
+// nel frattempo si è allontanato.
+void test_leaving_the_library_she_comes_out_after_him_and_catches_up() {
+  engine::GameState state = following();
+  set_flag(state, "seen_library_arrival", true);
+  set_flag(state, "seen_library_exit", true);
+  set_flag(state, "seen_hub_return_1", true);
+  game::StoryRoom room(scenes, state, synth);
+  room.start_in("LIBRARY", "from_hub");
+  scenes.start(&room);
+  settle_walks(room);
   TEST_ASSERT_TRUE(room.run("library_shelf_solved"));
   play(room, nullptr, 0);
-  TEST_ASSERT_EQUAL(1, flag(state, "memory_1"));
-  TEST_ASSERT_EQUAL(room.player().y(), bia->y());
+  for (int i = 0; i < 60 && std::strcmp(room.room()->name, "HUB") != 0; ++i) step(platform::BTN_RIGHT, 1);
+  for (int i = 0; i < 60 && scenes.transitioning(); ++i) tick();
+  TEST_ASSERT_EQUAL_STRING("HUB", room.room()->name);
+  TEST_ASSERT_EQUAL(0, flag(state, "bia_catching_up"));
+  engine::Actor* bia = room.find_actor("bia");
+  TEST_ASSERT_NOT_NULL(bia);
+  TEST_ASSERT_FALSE(bia->visible);
+
+  step(platform::BTN_RIGHT, 12);
+  step(platform::BTN_DOWN, 10);
+  int waited = 0;
+  while (!bia->visible && waited < 90) {
+    tick();
+    ++waited;
+  }
+  TEST_ASSERT_TRUE(bia->visible);
+  const gen::map::Object* door = nullptr;
+  for (int i = 0; i < room.room()->object_count; ++i) {
+    const auto& o = room.room()->objects[i];
+    if (o.kind == gen::map::Kind::Exit && std::strcmp(o.to_room, "LIBRARY") == 0) door = &o;
+  }
+  TEST_ASSERT_NOT_NULL(door);
+  // Appena comparsa ha già fatto il primo passo verso di lui.
+  TEST_ASSERT_INT_WITHIN(2 * engine::RoomScene::kSpeed + 1, door->x + door->w, bia->x());
+  TEST_ASSERT_GREATER_THAN(engine::RoomScene::kTrail * engine::RoomScene::kSpeed, distance(*bia, room.player()));
+
+  for (int i = 0; i < 120 && distance(*bia, room.player()) > engine::RoomScene::kTrail * engine::RoomScene::kSpeed; ++i) {
+    tick();
+  }
+  TEST_ASSERT_LESS_OR_EQUAL(engine::RoomScene::kTrail * engine::RoomScene::kSpeed, distance(*bia, room.player()));
   TEST_ASSERT_TRUE(follows(room, *bia));
+
+  // Il salvataggio fatto entrando nell'HUB la dà già al seguito.
+  engine::GameState loaded;
+  engine::SavePoint where;
+  TEST_ASSERT_TRUE(engine::load_game(loaded, where));
+  TEST_ASSERT_EQUAL_STRING("HUB", where.room);
+  TEST_ASSERT_EQUAL(0, flag(loaded, "bia_catching_up"));
+  TEST_ASSERT_EQUAL(1, flag(loaded, "bia_following"));
 }
 
 void test_old_saves_without_follow_join_when_talked_to() {
@@ -542,7 +612,8 @@ int main(int, char**) {
   RUN_TEST(test_talking_to_her_works_at_her_spot_and_while_following);
   RUN_TEST(test_reload_mid_room_puts_her_back_at_her_spot);
   RUN_TEST(test_kiss_scenes_bring_her_next_to_tommi);
-  RUN_TEST(test_solving_a_memory_brings_her_back_along);
+  RUN_TEST(test_after_the_library_she_stays_until_tommi_leaves);
+  RUN_TEST(test_leaving_the_library_she_comes_out_after_him_and_catches_up);
   RUN_TEST(test_old_saves_without_follow_join_when_talked_to);
   RUN_TEST(test_walking_to_her_spot_goes_around_walls);
   return UNITY_END();

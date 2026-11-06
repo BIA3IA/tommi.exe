@@ -51,6 +51,8 @@ bool = [
   "audio_muted",
   "bia_met",
   "bia_following",
+  # finito un ricordo Bia resta nella stanza: esce dopo Tommi e lo raggiunge nell'HUB
+  "bia_catching_up",
   # scene viste una volta sola
   "seen_hub_arrival", "seen_hub_return_1", "seen_hub_return_2", "seen_observer_threshold",
   "seen_library_arrival", "seen_library_exit", "seen_station_arrival", "seen_station_exit",

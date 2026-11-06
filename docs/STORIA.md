@@ -215,6 +215,8 @@ Questo è il primo indizio onesto: il sistema riconosce già Tommi, ma l'identit
 
 **Layout minimo:** stanza 12×8 tile (entra in una sola schermata da 15×10, senza scorrimento), porta al nord, tre accessi laterali che si sbloccano in sequenza, specchio e terminale. Il gatto segue il giocatore o compare accanto ai punti interattivi.
 
+**Accessi:** in tutte le stanze dei ricordi si entra camminando dentro il passaggio, come nella Biblioteca. Un passaggio ancora chiuso dice il suo messaggio quando ci si va contro, una volta sola finché non ci si allontana; A davanti al passaggio lo ripete. Solo la porta del finale si apre con A, perché propone una scelta.
+
 **Arredo aggiunto in v1.2** (tutto in una schermata): la panchina di Bia in una nicchia; una ciotola vuota e un cuscino rotondo vicino alla panchina; una finestra sul lato est; una pianta in vaso in un angolo; tacche incise sul muro ovest, accanto al primo accesso. Sono 7 punti interattivi in più (§3.2), pochi passi l'uno dall'altro.
 
 ### Scena H00 — Arrivo (`hub_arrival`, una volta sola)
@@ -261,7 +263,7 @@ BIA: Forse.
 
 ### 3.1 Parlare con Bia nell'HUB — `[MENU bia_hub]`
 
-Dopo il primo incontro Bia segue Tommi (vedi «Bia si muove» in `docs/piano-espansione.md`): parlarle apre questo menu ovunque si trovi. Il primo argomento cambia con l'avanzamento; dopo `memory_3` il menu lascia il posto alla scena H02 (§7).
+Dopo il primo incontro Bia segue Tommi (vedi «Bia si muove» in `docs/piano-espansione.md`): parlarle apre questo menu ovunque si trovi. Gli sta dietro ricalcando i suoi passi; se lui torna indietro non ripercorre il pezzo di strada già fatto, e se le cammina incontro si scansa di lato per lasciarlo passare, poi gli si rimette dietro. Il primo argomento cambia con l'avanzamento; dopo `memory_3` il menu lascia il posto alla scena H02 (§7).
 
 - **Argomento 1** (uno solo visibile, secondo i sigilli accesi):
   - `COSA SUCCEDE?` [nessun sigillo] → il dialogo di aiuto generico qui sopra.
@@ -527,11 +529,11 @@ LIBRARIAN: {shake}SHHHH.{/shake}
 
 ```text
 LIBRARIAN: Benvenuti nella Biblioteca dei Nomi.
-LIBRARIAN: Ogni nome appartiene a un libro.
-LIBRARIAN: Qualcuno ha spostato il registro nero.
-LIBRARIAN: Tre testimoni. Una contraddizione.
+LIBRARIAN: Ogni nome appartiene a un libro. E ogni libro al registro nero.
+LIBRARIAN: Il registro, stamattina, non era più al suo posto. Si dice.
+LIBRARIAN: Qualcuno, qui dentro, ricorda le cose un po' troppo bene.
 CAT: Fantastico. Scartoffie.
-LIBRARIAN: Trovate la dichiarazione falsa e il registro è vostro.
+LIBRARIAN: Il registro potrebbe anche tornare. A chi ascolta, non a chi chiede.
 ```
 
 **Oggetti esaminabili:**
@@ -599,7 +601,7 @@ CAT: Imparo. Da voi due. Purtroppo.
   ```
 - `CIAO` → `BIA: Ciao. Io resto a leggere.`
 
-**`[MENU librarian]`** (parlando di nuovo col Bibliotecario dopo L01). Nel gioco: `SO CHI MENTE.` / `I NOMI?` / `ALTRO…` / `CIAO`, e sotto `ALTRO…` ci sono `IL GATTO?` / `IL REGISTRO?` / `CIAO`, così l'ultima opzione chiude sempre.
+**`[MENU librarian]`** (parlando di nuovo col Bibliotecario dopo L01). Nel gioco: `HO CAPITO.` / `I NOMI?` / `ALTRO…` / `CIAO`, e sotto `ALTRO…` ci sono `IL GATTO?` / `IL REGISTRO?` / `CIAO`, così l'ultima opzione chiude sempre.
 - `I NOMI?`
   ```text
   LIBRARIAN: Ogni nome appartiene a un libro.
@@ -925,6 +927,11 @@ vista l'anagramma di NAYRU, il server di Tommi, risolverebbe tutto senza indizi)
   Poi le due frasi del registro (L02), `memory_1`, «FRAMMENTO DI MEMORIA: NOME», checkpoint. Da
   qui le iniziali sono disegnate sui dorsi, e lo scaffale dice solo: «Il tuo server, in
   biblioteca. Ever so slightly inquietante.»
+  Se Bia c'è: «Chiudo il libro. Ormai è tutto in ordine. Kind of.» / «Tu vai pure, finisco la
+  pagina e ti raggiungo.» Non lo segue subito: resta sul tappeto (`special bia_follow_later`,
+  flag salvato `bia_catching_up`, anche ricaricando è ancora lì). Quando Tommi esce, nell'HUB lei
+  compare un attimo dopo dalla porta della Biblioteca, lo raggiunge girando attorno ai mobili e
+  da lì lo segue come sempre.
 
 **Stato nuovo:** flag `library_shelf_open`, `heard_shelf_hint`; contatori `shelf_1`…`shelf_5` (il
 libro a ogni posto, 1–5 = N, A, Y, R, U), `shelf_hand` (il posto sfilato, la stanza lo disegna
@@ -940,7 +947,7 @@ scaffale già in ordine.
 
 **Ambiente:** piccola stazione con pioggia, tre orologi, cartelli `MILANO / ZÜRICH / MILANO`, un tavolino con un disegno piegato. I tre cartelli richiamano gli hackathon Google Milano, Zurigo e Fastweb Milano; non sono tre livelli separati.
 
-**Disposizione (v1.2, una schermata):** banchina orizzontale con il binario in alto; tre orologi appesi sopra la banchina, ognuno sotto il suo cartello; il Clockkeeper al centro; panchina bagnata e pozzanghera a ovest; tavolino col disegno al centro-sud; terminale meteo, biglietteria e distributore automatico a est; cassetta degli oggetti smarriti accanto all'ingresso; banco del mercatino in basso a destra, con Bia fuori dal banco. Sotto l'orologio di destra, una seconda pozzanghera con il riflesso capovolto di un orologio (indizio di C02, v2).
+**Disposizione (v1.2, una schermata):** banchina orizzontale con il binario in alto; tre orologi appesi sopra la banchina, ognuno sotto il suo cartello; il Clockkeeper al centro; panchina bagnata e pozzanghera a ovest; tavolino col disegno al centro-sud; terminale meteo, biglietteria e distributore automatico a est; cassetta degli oggetti smarriti accanto all'ingresso; banco del mercatino in basso a destra, con Bia fuori dal banco. Sotto l'orologio di destra, una seconda pozzanghera con il riflesso capovolto di un orologio (indizio di C02, v2); sul terzo palo della pensilina, l'orario degli arrivi col tempo segnato a matita (indizio delle schede). Pali, poster, orario e orologi formano la fila di fondo della banchina: dietro non si cammina, e il banco del mercatino si raggiunge solo da davanti e di lato (la tenda è solida).
 
 ### Scena C00 — Arrivo (`station_arrival`, una volta sola)
 
@@ -1315,28 +1322,38 @@ in fila; `memory_2` e la scena C03 arrivano solo dopo il secondo. Il testo vero 
 
 **Passo 1 — Quattro schede, quattro treni** (`station_cards`, dal menu del Clockkeeper).
 Il Clockkeeper le ha trovate una per treno e chiede l'ordine d'arrivo. Non è la cronologia vera
-dei ricordi: conta solo quello che c'è scritto sul retro.
+dei ricordi: conta quello che c'è scritto sul retro, più una regola che sta nella stanza.
+All'apertura dice «Quello che non c'è scritto, la stazione se lo ricorda. Io no.»: c'è qualcosa
+da cercare in giro, senza dire cosa.
 
 | Scheda | Davanti | Sul retro |
 |---|---|---|
 | `IL BADGE` | GDG AI HACK, TEMA: BRAINER | ARRIVATO DOPO STUDYQUEST. |
 | `STUDYQUEST` | Un'app per studiare, un po' gioco. Non ha vinto. | TRA ME E IL DISEGNO DEL GATTO, ALMENO UNA SCHEDA. |
 | `IL DISEGNO DEL GATTO` | Un post-it rosa, piegato. | TRA ME E LA PIOGGIA, ALMENO UNA SCHEDA. |
-| `LA PIOGGIA` | Una nuvola a matita. | NÉ PER PRIMA, NÉ PER ULTIMA. |
+| `LA PIOGGIA` | Una nuvola a matita. È arrivata fradicia. | Lavato via: «L'acqua se l'è preso tutto.» |
+
+**L'orario (`station_timetable`, sul terzo palo, tra ZÜRICH e il secondo MILANO).** Quattro righe,
+quattro treni; accanto a ogni riga, a matita, il tempo che faceva all'arrivo: «Sole. Pioggia.
+Pioggia. Sole.» Sulla carta sono disegnati anche i simboli (sole arancione, nuvola con la goccia).
+La scheda della pioggia è arrivata fradicia, quindi con un treno sotto la pioggia: seconda o
+terza. È la regola che prima stava sul suo retro, spostata nella stanza.
 
 - Menu: `METTILE IN FILA` / `RILEGGI` / `CHIEDI AIUTO A BIA` (da 2 errori) / `LASCIA STARE`.
   Si scelgono la prima, la seconda e la terza; l'ultima va in fondo da sola. Le schede già messe
   spariscono dal menu. Il controllo avviene solo a fila finita, così un errore non dice quale
   scheda era sbagliata. Ogni fila sbagliata incrementa `clock_errors`.
 - **Soluzione unica:** `STUDYQUEST → LA PIOGGIA → IL BADGE → IL DISEGNO DEL GATTO`. La pioggia è
-  seconda o terza; se fosse terza il disegno andrebbe primo, StudyQuest ultima e il badge non
-  avrebbe posto dopo StudyQuest. Il test prova tutte le 24 file e ne trova una sola; l'ordine
-  "naturale" (badge, StudyQuest, disegno, pioggia) viola tutti e quattro i retri.
+  seconda o terza (orario); se fosse terza il disegno andrebbe primo, StudyQuest ultima e il badge
+  non avrebbe posto dopo StudyQuest. I test provano tutte le 24 file e ne trovano una sola; senza
+  l'orario i tre retri ne lasciano due (anche `PIOGGIA, STUDYQUEST, BADGE, DISEGNO`), e togliendo
+  qualsiasi altra regola ne restano almeno due: nessuna è superflua. L'ordine "naturale" (badge,
+  StudyQuest, disegno, pioggia) non passa.
 - **Aiuto di Bia** (come prima: secondo livello nella stessa conversazione o da 4 errori). Il primo
   dice dove guardare, il secondo il metodo; nessuno dei due nomina un posto nella fila:
-  «Boh, io partirei dal retro della pioggia. È quello che lascia meno posti.» → «Metti la pioggia
-  in un posto che le resta, poi segui gli altri retri uno per uno. / Se un retro non torna, la
-  pioggia andava nell'altro posto. Kind of.»
+  «Boh. Il retro della pioggia non si legge più. / Però è arrivata fradicia. Io cercherei in giro
+  quando pioveva, I guess.» → «L'orario lascia pochi posti alla pioggia. Mettila in uno, poi segui
+  gli altri retri. / Se un retro non torna, la pioggia andava nell'altro posto. Kind of.»
 - **Successo:** `station_cards_done=true`, checkpoint, e il Clockkeeper spiega gli orologi.
 
 **Passo 2 — Gli orologi** (`station_clock_left/middle/right`, girabili solo con `station_cards_done`).
@@ -1357,9 +1374,11 @@ fermato alle 17:11. Se lo ricorda benissimo»; quello di sinistra «è indietro�
 «non sa che ore sono».
 
 **L'indizio da guardare (nessuna battuta lo dice).** Sotto l'orologio di destra c'è una
-pozzanghera che non lo riflette com'è adesso: ricorda l'ora che segnava quando il tempo si è
+pozzanghera (acqua calpestabile, non un oggetto) che non lo riflette com'è adesso: ricorda l'ora che segnava quando il tempo si è
 fermato. Il riflesso è capovolto sopra-sotto, come in un'acqua vera: il gancio sta sotto il
-quadrante e la lancetta lunga punta in basso a destra invece che in alto. Letto così com'è
+quadrante, il 12 è in basso e la lancetta lunga punta in basso a destra invece che in alto. Il
+riflesso è spento e increspato (righe del quadrante leggermente sfalsate, che ondeggiano finché
+piove), ma la lancetta corta resta più grossa della lunga: alle otto e undici stanno quasi in fila. Letto così com'è
 sembra «le dieci e venti»; raddrizzato è **le otto e undici**. Il riflesso è disegnato in
 `station_effects.cpp` (`kPuddleHour`) e non segue le lancette: quando l'orologio vero arriva
 sulle otto, i due finalmente si somigliano.
@@ -1423,6 +1442,37 @@ lavoro `tmp_card_badge/quest/drawing/rain`, `tmp_cards_slip`; contatori `clock_l
 `clock_middle`, `clock_right` e quello di lavoro `station_card_slot`. `clock_errors` conta sia le
 file sbagliate sia le cariche sbagliate: l'aiuto delle schede, che lo legge, a quel punto non
 serve più.
+
+---
+
+## 5bis. L'AULA — LA LEZIONE CHE NON ERA LA NOSTRA (sigillo VICINO)
+
+**Ricordo reale (`docs/ricordi.md`):** aula 21.0.1, lezione di *Electric systems for transportation*, non la loro; penultima fila, a destra del corridoio guardando la cattedra; Tommi non dormiva da più di ventiquattr'ore. Il gioco non nomina mai il bacio: lo lascia capire.
+
+**Disposizione:** cattedra e proiettore davanti; quattro file, tre postazioni per lato del corridoio. Sulla parete di fondo, da sinistra: finestra sul tramonto, lavagna, proiettore, poster di PoliNetwork leggibile ("ENTRA NEL TEAM IT DI POLINETWORK / LINK IN BIO!" con un piccolo QR), orologio. Ai lati della stanza c'è solo buio: niente è disegnato fuori dalle pareti. Il gatto sta sotto l'orologio.
+
+**Arrivo (`aula_arrival`):** se Bia lo segue, chiude con «Ti aspetto in fondo.» e va al suo posto nel corridoio in fondo.
+
+**Il posto (`aula_memory`, dopo il percorso completo, accanto al banco 3R):**
+
+```text
+: Ti fermi accanto al banco della terza fila, a destra del corridoio.
+(Bia lo raggiunge)
+: Bia ti prende la mano. Per un po' guarda solo il banco.
+BIA: Sì. Era qui.
+BIA: Quando ci siamo conosciuti, abbiamo parlato tantissimo.
+BIA: Ti ascoltavo e pensavo: ma queste cose le faccio anch'io.
+BIA: Mi hai aiutata a capire un sacco di cose su di me.
+BIA: Poi un giorno eravamo qui. A una lezione che non era nemmeno la nostra.
+: Restate in piedi accanto al banco. Il monitor ne illumina il bordo.
+(sfx kiss, cuore sopra Bia)
+BIA: Mwah.
+: Il gatto fissa il proiettore con molta attenzione.
+CAT: Non ho visto niente.
+: Hai trovato un FRAMMENTO DI MEMORIA: VICINO.
+```
+
+Tutti in piedi, nessuno seduto. Alla fine `call bia_rejoin`: se nell'HUB si erano già incontrati, Bia torna a seguirlo. Ripassando dal banco: «Il banco della terza fila, a destra guardando la cattedra. Il monitor è ancora acceso.»
 
 ---
 
@@ -2050,7 +2100,7 @@ Facoltativo: `MEMORIE` può mostrare anche il segnalibro e il biglietto, se racc
 | ID | Obiettivo | Soluzione | Flag | Hint |
 |---|---|---|---|---|
 | L-PUZZLE | Individuare dichiarazione impossibile | Testimone B: porta alle 09:12 | `memory_1` | Nota tecnica + interruzione di corrente |
-| C-PUZZLE | Ordinare tre simboli | Badge → Disegno del gatto → Pioggia | `memory_2` | Disegno in mezzo |
+| C-PUZZLE | Ordinare quattro schede (retri + orario sul terzo palo), poi tre orologi (pozzanghera) | StudyQuest → Pioggia → Badge → Disegno; orologi alle 2, 5, 8 (§5, Espansione v2) | `station_cards_done`, `memory_2` | Pioggia fradicia → orario; poi «per terra» |
 | O-MANA | Portare il mana da NAYRU all'occhio | Rete da 9 piastrelle che evita il bollino rosso (§6) | `observer_mana` | Adesivi di NAYRU, poi il metodo |
 | O-PUZZLE | Ricostruire i soggetti del registro | `TOMMI` · `NAYRU` · `IL GATTO` | `memory_3` | Le parti nere, poi un quadratino per lettera |
 | F-NAME | Dare un nome al gatto | Qualsiasi nome valido confermato | `cat_name`, `companion_unlocked` | Tastiera D-pad |
@@ -2161,7 +2211,7 @@ Tutti persistenti. Aggiungerli non rovina i salvataggi esistenti, perché i flag
 
 - **HUB:** `hub_door`, `hub_mirror`, `hub_terminal`, `hub_bowl`, `hub_tally`, `hub_cushion`, `hub_window`, `hub_plant`, `hub_bench` (Bia).
 - **Library:** `library_log`, `library_note`, `library_witness_a`, `library_witness_b`, `library_witness_c`, `library_black_ledger`, `library_shelf_names`, `library_catalogue`, `library_return_slot`, `library_bookend`, `library_cart`, `library_bia`, `library_librarian`.
-- **Station:** `station_weather_terminal`, `station_clock_left`, `station_clock_middle`, `station_clock_right`, `station_signs`, `station_bench`, `station_puddle`, `station_lost_property`, `station_vending`, `station_ticket_machine`, `station_table`, `station_shop_window`, `station_bia`, `station_clockkeeper`.
+- **Station:** `station_weather_terminal`, `station_timetable`, `station_clock_left`, `station_clock_middle`, `station_clock_right`, `station_signs`, `station_bench`, `station_puddle`, `station_lost_property`, `station_vending`, `station_ticket_machine`, `station_table`, `station_shop_window`, `station_bia`, `station_clockkeeper`.
 - **Observer:** `observer_eye`, `observer_static`, `observer_cables`, `observer_log_terminal`, `observer_bia`, `observer_npc`.
 - **Gatto:** `cat_interact` (scelta `PARLA / ACCAREZZA`), con le battute `cat_talk_hub`, `cat_talk_library`, `cat_talk_station`, `cat_talk_observer`.
 - **Trigger d'ingresso:** `hub_arrival`, `hub_return_1`, `hub_return_2`, `observer_threshold`, `library_arrival`, `library_exit`, `station_arrival`, `station_exit`, `observer_arrival`, `observer_exit`.
