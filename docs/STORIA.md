@@ -809,6 +809,85 @@ CAT: Vai a vedere. Sarà una scemenza.
 
 **[FLAG]** `seen_hub_return_1=true`. Nessun flag per la risposta: conta il momento, non la scelta.
 
+### Espansione v2 — scaffale dei nomi
+
+Segue `piano-espansione.md`, "Biblioteca: lo scaffale dei nomi". Il "chi mente" (L01) resta il
+primo passo ma non dà più `memory_1`: apre lo scaffale. Il registro nero si apre, e la scena L02
+parte, solo con i cinque libri in ordine. Il testo vero è in `story/library.story`.
+
+**Passo 1 — Chi mente** (invariato fino alla risposta giusta). Dopo «Leggerissimamente sospetto.»:
+
+```text
+CAT: Allora? Il registro?
+LIBRARIAN: Ho detto che è vostro. Non ho detto quando.
+LIBRARIAN: Qualcuno ha riordinato lo scaffale dei nomi. In ordine ALFABETICO.
+CAT: Mostri.
+LIBRARIAN: Rimettete i cinque libri al loro posto. Chiedete ai testimoni.
+LIBRARIAN: E leggete. Tutto. Shhh.
+```
+
+`library_shelf_open=true`, scaffale in ordine alfabetico, checkpoint. L'accusa sparisce dal menu.
+
+**Passo 2 — Lo scaffale** (`library_name_shelf`, il ripiano alto dello scaffale centrale). Cinque
+dorsi colorati con l'iniziale; prima di aprirsi dice solo «IN RIORDINO».
+
+| Libro | Dorso |
+|---|---|
+| `NIENTE DA DICHIARARE` | blu, sottilissimo |
+| `ALMANACCO DEI RITARDI` | rosso. «È arrivato tardi anche qui.» |
+| `IL GATTO NON ESISTE` | nero |
+| `RESTITUIRE ENTRO MAI` | verde. «Mai restituito, infatti.» |
+| `UNA VITA TRANQUILLA` | giallo. La biografia di Ermenegildo |
+
+- Menu: `SCAMBIA DUE LIBRI` / `LEGGI I DORSI` / `CHIUDI`. Si sceglie un posto (1–5 da sinistra, su
+  due pagine: `1 (A SINISTRA)`, `2`, `3`, `4, 5…` e `4`, `5 (A DESTRA)`, `1, 2, 3…`, `LASCIA STARE`),
+  il libro si sfila («Sfili ALMANACCO DEI RITARDI. Con quale lo scambi?») e si alza un po' sullo
+  scaffale; poi un secondo posto, e i due si scambiano («Lo scambi con …»). Lo stesso posto due
+  volte: «Lo rimetti dov'era.» `LEGGI I DORSI` li elenca da sinistra.
+- Partenza: ordine alfabetico, `A I N R U`. Ogni scambio salva un checkpoint.
+- **Indizi** (compaiono quando lo scaffale è aperto, e restano alle letture successive):
+  - Testimone A, il Custode: «Lo scaffale dei nomi l'ho spolverato io. / Il dorso rosso non era né
+    il primo né l'ultimo.»
+  - Testimone B, l'Orologiaia: «NIENTE DA DICHIARARE stava a sinistra di UNA VITA TRANQUILLA. /
+    Vicini? Non saprei. Le distanze, come gli orari, sono un'opinione.»
+  - Fessura dei resi, ricevuta nuova: «RESTITUIRE ENTRO MAI: va rimesso a destra di IL GATTO NON
+    ESISTE. / Non per forza accanto. Basta a destra.»
+  - Fermalibri: «UNA VITA TRANQUILLA si appoggia a un fermalibri. / Uno dei due. Ce n'è un altro
+    all'altro capo dello scaffale.»
+  - **ISTRUZIONI_BIBLIOTECA.txt** (`library_instructions`, leggio nuovo a sinistra): 41 pagine.
+    `LEGGI TUTTO` / `SALTA ALLA FINE` / `LASCIA STARE`. Diciotto righe noiose; a metà, la 6.2:
+    «IL GATTO NON ESISTE va al centro esatto dello scaffale.» (e la 6.3: «Come ogni gatto, del
+    resto: si mette sempre in mezzo.»). Chi salta legge solo la fine, e il gatto: «Gabri l'avrebbe
+    letto. / Tutto. Con l'evidenziatore.» Chi legge tutto: «Gabri sarebbe fiero. Io sono solo
+    stanco.» (il file che al GDG AI Hack leggeva solo Gabri).
+  - Testimone C, il Bibliotecario, non dà indizi: «Lo scaffale l'ho riordinato io. In ordine
+    alfabetico. Non me ne pento.»
+- **Soluzione unica:** `NIENTE · ALMANACCO · IL GATTO · RESTITUIRE · UNA VITA`, iniziali **NAIRU**,
+  il server di Tommi. Il gatto è terzo; Restituire è quarto o quinto; la Vita tranquilla sta a un
+  capo, ma non al primo perché Niente le sta a sinistra: quindi quinta, e Restituire quarto. Restano
+  i posti 1 e 2, e l'Almanacco non può essere primo. Nessun indizio basta da solo: togliendone uno
+  le soluzioni diventano da 2 a 9 (verificato a forza bruta su tutte le 120 file).
+- **Aiuto di Bia** dal suo menu (`AIUTO`), persistente con `heard_shelf_hint`: «Boh... il file sul
+  leggio l'hai letto? Tutto tutto? / Io all'hackathon no. Gabri sì. Kind of per questo siamo andati
+  fuori traccia.» → «Il gatto in mezzo. A sinistra NIENTE DA DICHIARARE, poi ALMANACCO DEI RITARDI.
+  / Dopo il gatto RESTITUIRE ENTRO MAI. In fondo UNA VITA TRANQUILLA. I guess.»
+- **Successo:**
+  ```text
+  : L'ultimo libro scivola al suo posto. Clic.
+  : Sui dorsi, da sinistra: N, A, I, R, U.
+  CAT: NAIRU. Come il tuo server.
+  CAT: Hai messo in ordine una biblioteca per scrivere il nome di un computer. Tipico.
+  LIBRARIAN: Ordine ripristinato. Shhh.
+  : Il registro nero si apre. Le pagine sono vuote, tranne una frase.
+  ```
+  Poi le due frasi del registro (L02), `memory_1`, «FRAMMENTO DI MEMORIA: NOME», checkpoint. Lo
+  scaffale da allora dice solo: «Il tuo server, in biblioteca. Ever so slightly inquietante.»
+
+**Stato nuovo:** flag `library_shelf_open`, `heard_shelf_hint`; contatori `shelf_1`…`shelf_5` (il
+libro a ogni posto, 1–5 = N, A, I, R, U), `shelf_hand` (il posto sfilato, la stanza lo disegna
+alzato) e quelli di lavoro `shelf_dest`, `shelf_tmp`, `shelf_tmp2`. I salvataggi vecchi con
+`memory_1` aprono lo scaffale già in ordine.
+
 ---
 
 ## 5. MEMORY II — THE CLOCK THAT FORGOT
@@ -1183,6 +1262,84 @@ BIA: Forse.
 ```
 
 **[FLAG]** `seen_hub_return_2=true`.
+
+### Espansione v2 — gli orologi
+
+Sostituisce C02 come enigma obbligatorio (`piano-espansione.md`, "Stazione: gli orologi"). Due passi
+in fila; `memory_2` e la scena C03 arrivano solo dopo il secondo. Il testo vero è in
+`story/station.story`; qui le regole e le soluzioni.
+
+**Passo 1 — Quattro schede, quattro treni** (`station_cards`, dal menu del Clockkeeper).
+Il Clockkeeper le ha trovate una per treno e chiede l'ordine d'arrivo. Non è la cronologia vera
+dei ricordi: conta solo quello che c'è scritto sul retro.
+
+| Scheda | Davanti | Sul retro |
+|---|---|---|
+| `IL BADGE` | GDG AI HACK, TEMA: BRAINER | ARRIVATO DOPO STUDYQUEST. |
+| `STUDYQUEST` | Un'app per studiare, un po' gioco. Non ha vinto. | TRA ME E IL DISEGNO DEL GATTO, ALMENO UNA SCHEDA. |
+| `IL DISEGNO DEL GATTO` | Un post-it rosa, piegato. | TRA ME E LA PIOGGIA, ALMENO UNA SCHEDA. |
+| `LA PIOGGIA` | Una nuvola a matita. | NÉ PER PRIMA, NÉ PER ULTIMA. |
+
+- Menu: `METTILE IN FILA` / `RILEGGI` / `CHIEDI AIUTO A BIA` (da 2 errori) / `LASCIA STARE`.
+  Si scelgono la prima, la seconda e la terza; l'ultima va in fondo da sola. Le schede già messe
+  spariscono dal menu. Il controllo avviene solo a fila finita, così un errore non dice quale
+  scheda era sbagliata. Ogni fila sbagliata incrementa `clock_errors`.
+- **Soluzione unica:** `STUDYQUEST → LA PIOGGIA → IL BADGE → IL DISEGNO DEL GATTO`. La pioggia è
+  seconda o terza; se fosse terza il disegno andrebbe primo, StudyQuest ultima e il badge non
+  avrebbe posto dopo StudyQuest. Il test prova tutte le 24 file e ne trova una sola; l'ordine
+  "naturale" (badge, StudyQuest, disegno, pioggia) viola tutti e quattro i retri.
+- **Aiuto di Bia** (come prima: secondo livello nella stessa conversazione o da 4 errori):
+  «Boh, io partirei dalla pioggia. Ha solo due posti possibili.» → «Se la pioggia è terza, il
+  disegno è primo e StudyQuest ultima. […] Quindi la pioggia è seconda.»
+- **Successo:** `station_cards_done=true`, checkpoint, e il Clockkeeper spiega gli orologi.
+
+**Passo 2 — Gli orologi** (`station_clock_left/middle/right`, girabili solo con `station_cards_done`).
+Il Clockkeeper: «Uno ricorda, uno dimentica, uno tira a indovinare. Ognuno ha la sua opinione.»
+Chi è chi lo dicono gli orologi quando li guardi:
+
+- sinistra (MILANO) «si scorda le ore per strada» → **dimentica**: è indietro di un'ora per ogni
+  treno delle schede, cioè di 4;
+- mezzo (ZÜRICH) «si è fermato alle 17:11. Se lo ricorda benissimo» → **ricorda**: ha ragione lui;
+- destra (MILANO) «non sa che ore sono. Ci prova lo stesso» → **tira a indovinare**: è avanti il
+  doppio di quanto l'altro è indietro, cioè di 8.
+
+Bisogna girarli finché tutti e tre, ognuno a modo suo, dicono le 17:11: sinistra 13:11, mezzo
+17:11, destra 25:11. Sul quadrante da 12 ore: **l'una, le cinque, l'una**. Il tranello è che le
+due opinioni opposte finiscono sulla stessa posizione, e che Zurigo ha la stessa ora di Milano.
+
+- Ogni orologio: `AVANTI` / `INDIETRO` (un'ora per volta) / `LASCIA`. I minuti restano sempre
+  sugli 11; dopo ogni scatto una riga dice l'ora in parole («Le lancette segnano le nove e undici.»).
+- Partenza: sinistra le nove, mezzo le cinque, destra le quattro. Servono 4 scatti avanti a
+  sinistra e 3 indietro a destra; il mezzo si lascia stare (o si rimette dov'era).
+- Lo stato sta nei contatori `clock_left/middle/right` (scatti in avanti dalla partenza, 0–11),
+  che la stanza disegna. `LASCIA` salva un checkpoint: si può chiudere e riprendere a metà.
+- Il controllo scatta dopo ogni giro e non dà indizi parziali: delle 1728 combinazioni ne funziona
+  una sola (verificato nei test).
+- **Aiuto di Bia** dal suo menu (`AIUTO`), persistente con `heard_clock_hint` come in biblioteca:
+  «Boh. Quello di mezzo non mente: si è fermato e basta. / Gli altri due sbagliano sempre di
+  uguale. Conta di quanto, I guess.» → «Parti dalle 17:11. Lo smemorato è indietro di quattro ore,
+  una per scheda. / L'altro avanti di otto. Le 25 non esistono, ma il quadrante non lo sa.»
+- **Successo:** le lancette scattano insieme, la pioggia si attenua (`station_calm`) e l'orologio di
+  mezzo riparte. Poi:
+  ```text
+  CLOCKKEEPER: L'una e undici. Le cinque e undici. L'una e undici.
+  CLOCKKEEPER: Tre opinioni, un'ora sola. Che bello.
+  BIA: Il tempo è un'opinione soggettiva.
+  CAT: Detto da due che arrivano sempre in ritardo.
+  BIA: Appunto. Soggettiva.
+  ```
+  Segue C03 (il disegnino) invariata, con `memory_2` alla fine.
+
+**Allusione a Dialga:** l'orologio di mezzo ha un piccolo diamante blu sotto il 12 (disegno
+originale, tre righe di pixel). Alla seconda lettura: «Un orologio con la gemma. Si crede il
+padrone del tempo.» / «Tipo un Pokémon leggendario. Boh.»
+
+**Biglietteria (C-OPT):** invariata, risponde sempre 17:11. Dopo il sigillo l'orologio di destra
+dice «ADESSO».
+
+**Stato nuovo:** flag `station_cards_done`, `heard_clock_hint`, `ex_station_clock_middle`; flag di
+lavoro `tmp_card_badge/quest/drawing/rain`, `tmp_cards_slip`; contatori `clock_left`,
+`clock_middle`, `clock_right` e quello di lavoro `station_card_slot`.
 
 ---
 

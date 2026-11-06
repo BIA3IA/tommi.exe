@@ -108,6 +108,10 @@ void test_chapter_one_from_boot_to_the_first_interlude() {
   const int help_then_b[] = {3, 1};  // dopo 2 errori compare l'aiuto di Bia
   room.run("library_accuse");
   play(room, help_then_b, 2, "library_accuse");
+  TEST_ASSERT_EQUAL(0, flag(state, "memory_1"));
+  const int shelf[] = {0, 0, 2, 0, 1, 2};  // scaffale dei nomi: scambi 1-3 e 2-3
+  room.run("library_name_shelf");
+  play(room, shelf, 6);
   TEST_ASSERT_EQUAL(1, flag(state, "memory_1"));
 
   room.start_in("HUB", "from_library");

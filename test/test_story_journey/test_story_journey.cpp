@@ -107,6 +107,11 @@ void test_boot_to_companion_with_kuromi_and_a_saved_restart() {
   const int help_then_solve[] = {3, 1};
   TEST_ASSERT_TRUE(room.run("library_accuse"));
   finish(room, help_then_solve, 2);
+  TEST_ASSERT_EQUAL(0, flag(state, "memory_1"));
+  // Scaffale dei nomi, da A I N R U a N A I R U: scambi 1-3 e 2-3.
+  const int shelf[] = {0, 0, 2, 0, 1, 2};
+  TEST_ASSERT_TRUE(room.run("library_name_shelf"));
+  finish(room, shelf, 6);
   TEST_ASSERT_EQUAL(1, flag(state, "memory_1"));
   touch(room, "to_hub");
   TEST_ASSERT_EQUAL_STRING("HUB", room.room()->name);
@@ -119,9 +124,19 @@ void test_boot_to_companion_with_kuromi_and_a_saved_restart() {
   finish(room);
   TEST_ASSERT_EQUAL(1, flag(state, "seen_station_arrival"));
   saved_in("STATION", "memory_1");
-  const int cards[] = {0, 1, 2, 1, 0};
+  // Schede: METTILE IN FILA, poi STUDYQUEST, LA PIOGGIA, IL BADGE (il disegno va in fondo da solo).
+  const int cards[] = {0, 1, 2, 0};
   TEST_ASSERT_TRUE(room.run("station_cards"));
-  finish(room, cards, 5);
+  finish(room, cards, 4);
+  TEST_ASSERT_EQUAL(1, flag(state, "station_cards_done"));
+  TEST_ASSERT_EQUAL(0, flag(state, "memory_2"));
+  // Orologi: destra tre volte INDIETRO e LASCIA, sinistra quattro volte AVANTI; poi GUARDA MEGLIO, SÌ.
+  const int right_clock[] = {1, 1, 1, 2};
+  TEST_ASSERT_TRUE(room.run("station_clock_right"));
+  finish(room, right_clock, 4);
+  const int left_clock[] = {0, 0, 0, 0, 1, 0};
+  TEST_ASSERT_TRUE(room.run("station_clock_left"));
+  finish(room, left_clock, 6);
   TEST_ASSERT_EQUAL(1, flag(state, "memory_2"));
   TEST_ASSERT_EQUAL(1, flag(state, "cat_drawing"));
   TEST_ASSERT_EQUAL(1, flag(state, "saw_heart"));

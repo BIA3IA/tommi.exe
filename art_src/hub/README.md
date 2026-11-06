@@ -174,3 +174,52 @@ Snapshot aggiornati in `after/`: `hub_four_initial.png` (0/4),
 `hub_scenery_initial.png`, `hub_scenery_complete.png`.
 I vecchi file con `three_memories` conservano lo storico precedente.
 Risultati di verifica e budget finali: `art_src/aula/README.md`.
+
+## Revisione dopo il playtest: porta, varchi e collisioni
+
+Questa revisione sostituisce la disposizione dei sigilli e la porta AULA della
+prima espansione descritta sopra. L'unica anta è ora `hub_final_door.png`,
+48×80, a (216,0), con cornice alta, pannelli di noce, ferramenta e sopraluce
+ambrato. L'oggetto `door` copre (216,0,48,80); una collisione (216,64,48,16)
+protegge anche il basamento sul pavimento. Il contatore 0/4..4/4 è sulla targa
+(226,58,28,12). I sigilli sono sulle pareti ai lati, a (194,3), (194,29),
+(268,3), (268,29), rispettivamente NOME, TEMPO, VICINO e OCCHIO. Cornici
+incassate, bordi in ottone e icone più definite sostituiscono la riga precedente.
+
+Station, Observer e Aula sono aperture con pavimento continuo e brevi stipiti,
+come il varco ovest. Il nastro a bande oro/scuro scompare quando si sblocca il
+passaggio: `memory_1` per Station, `memory_2` per Aula, `memory_aula` per Observer.
+Restano interazioni con A: i tile solidi impediscono di attraversare il bordo
+camminando sia prima sia dopo lo sblocco; A esegue gli script esistenti.
+Oggetti e spawn dei tre varchi conservano le coordinate precedenti.
+
+Lo specchio è a (384,16), appeso con un gancio a y=7 sulla parete. La scrivania
+nuova `hub_desk.png` (64×40) è a (304,48); il CRT con tastiera riusa il PNG
+esistente a (320,24). `hub_terminal` resta a (320,32), esteso in altezza fino a
+96 per rispondere dal pavimento davanti alla scrivania, a (336,108).
+Tower G5 a (384,80), quattro GPU a (352,128); i cavi sono sottili elementi
+piatti lungo il battiscopa. Panca, cuscino e ciotola conservano tutti i pixel e
+le posizioni precedenti.
+
+I nuovi originali sono `originals/final_door.png` e `originals/desk.png`, i
+prompt esatti in `redesign_prompts.json`, la conversione in `process_redesign.py`.
+Generati con imagegen integrato; alpha binario, crop, nearest-neighbor e
+quantizzazione a 24 colori come gli altri prop. Rigenerazione incrementale:
+
+```sh
+uv run --project tools python art_src/hub/process_redesign.py
+```
+
+Audit dei prop sul pavimento: panca (tile già solido), cuscino, ciotola,
+scrivania, tower, GPU, tastiera/ciabatta, pianta (tile già solido), basamento della
+porta finale. Aggiunte collisioni `wall` per tutte le impronte non ancora solide.
+Il tappeto e i cavi sono piatti e restano calpestabili. Mensola, applique,
+specchio, terminale, finestra e tacche sono montati su parete o scrivania.
+
+`test_hub_collisions` elenca esplicitamente tutti i nove ingombri, verifica ogni
+pixel della loro impronta nella collisione della mappa e tenta di entrarci con
+l'impronta reale dei piedi. Verifica anche che camminare nei tre varchi non
+cambi stanza, che A funzioni prima/dopo lo sblocco e che terminale e specchio
+rispondano da pavimento libero. I test visuali G5 usano le nuove posizioni e
+confrontano l'intero angolo durante i dialoghi. Gli snapshot con gli stessi
+nomi in `after/` mostrano questa disposizione finale.

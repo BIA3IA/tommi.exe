@@ -11,7 +11,7 @@
  "infinite": false,
  "compressionlevel": -1,
  "nextlayerid": 3,
- "nextobjectid": 904,
+ "nextobjectid": 911,
  "layers": [
   {
    "id": 1,
@@ -243,10 +243,10 @@
      "id": 4,
      "name": "door",
      "type": "interact",
-     "x": 224,
-     "y": 32,
-     "width": 32,
-     "height": 32,
+     "x": 216,
+     "y": 0,
+     "width": 48,
+     "height": 80,
      "rotation": 0,
      "visible": true,
      "properties": [
@@ -373,7 +373,7 @@
      "x": 320,
      "y": 32,
      "width": 32,
-     "height": 32,
+     "height": 64,
      "rotation": 0,
      "visible": true,
      "properties": [
@@ -675,6 +675,83 @@
        "value": "hub_passage_aula"
       }
      ]
+    },
+    {
+     "id": 904,
+     "name": "final_door_base",
+     "type": "wall",
+     "x": 216,
+     "y": 64,
+     "width": 48,
+     "height": 16,
+     "rotation": 0,
+     "visible": true
+    },
+    {
+     "id": 905,
+     "name": "cushion_collision",
+     "type": "wall",
+     "x": 96,
+     "y": 64,
+     "width": 32,
+     "height": 32,
+     "rotation": 0,
+     "visible": true
+    },
+    {
+     "id": 906,
+     "name": "bowl_collision",
+     "type": "wall",
+     "x": 128,
+     "y": 64,
+     "width": 32,
+     "height": 32,
+     "rotation": 0,
+     "visible": true
+    },
+    {
+     "id": 907,
+     "name": "terminal_desk_collision",
+     "type": "wall",
+     "x": 304,
+     "y": 48,
+     "width": 64,
+     "height": 40,
+     "rotation": 0,
+     "visible": true
+    },
+    {
+     "id": 908,
+     "name": "g5_tower_collision",
+     "type": "wall",
+     "x": 384,
+     "y": 80,
+     "width": 32,
+     "height": 48,
+     "rotation": 0,
+     "visible": true
+    },
+    {
+     "id": 909,
+     "name": "g5_gpus_collision",
+     "type": "wall",
+     "x": 352,
+     "y": 128,
+     "width": 64,
+     "height": 32,
+     "rotation": 0,
+     "visible": true
+    },
+    {
+     "id": 910,
+     "name": "floor_clutter_collision",
+     "type": "wall",
+     "x": 48,
+     "y": 256,
+     "width": 64,
+     "height": 24,
+     "rotation": 0,
+     "visible": true
     }
    ]
   }

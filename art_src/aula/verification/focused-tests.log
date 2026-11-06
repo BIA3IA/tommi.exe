@@ -1,0 +1,75 @@
+Verbosity level can be increased via `-v, -vv, or -vvv` option
+Collected 32 tests
+
+Processing test_story_visuals in test environment
+--------------------------------------------------------------------------------
+Building...
+Testing...
+test/test_story_visuals/test_story_visuals.cpp:159: test_g5_props_are_always_in_the_room_and_terminal_dialogue_has_no_popup	[PASSED]
+test/test_story_visuals/test_story_visuals.cpp:160: test_kuromi_stays_visible_above_dialogues_and_choices_at_the_table	[PASSED]
+test/test_story_visuals/test_story_visuals.cpp:161: test_station_train_blocks_the_exit_and_freezes_during_pause	[PASSED]
+test/test_story_visuals/test_story_visuals.cpp:162: test_observer_closure_finishes_before_the_farewell	[PASSED]
+-------------- test:test_story_visuals [PASSED] Took 2.28 seconds --------------
+
+Processing test_hub_library_visuals in test environment
+--------------------------------------------------------------------------------
+Building...
+Testing...
+test/test_hub_library_visuals/test_hub_library_visuals.cpp:193: test_hub_seals_update_live_and_scenery_survives_pause_and_room_switches	[PASSED]
+test/test_hub_library_visuals/test_hub_library_visuals.cpp:194: test_library_ledger_opens_after_solving_and_restores_from_the_checkpoint	[PASSED]
+test/test_hub_library_visuals/test_hub_library_visuals.cpp:195: test_library_dialogue_preserves_the_shelves_and_both_ledger_states	[PASSED]
+test/test_hub_library_visuals/test_hub_library_visuals.cpp:196: test_hub_dialogue_keeps_the_room_visible_at_zero_and_four_memories	[PASSED]
+test/test_hub_library_visuals/test_hub_library_visuals.cpp:197: test_bia_stands_off_the_bench_and_can_be_reached_without_blocking_the_library	[PASSED]
+----------- test:test_hub_library_visuals [PASSED] Took 2.18 seconds -----------
+
+Processing test_hub_scenery in test environment
+--------------------------------------------------------------------------------
+Building...
+Testing...
+test/test_hub_scenery/test_hub_scenery.cpp:153: test_each_seal_reflects_its_own_flag	[PASSED]
+test/test_hub_scenery/test_hub_scenery.cpp:154: test_passages_follow_the_required_memory_and_main_door_needs_all_four	[PASSED]
+test/test_hub_scenery/test_hub_scenery.cpp:155: test_unlocked_passages_are_continuous_floor_without_a_door_leaf	[PASSED]
+test/test_hub_scenery/test_hub_scenery.cpp:156: test_memory_changes_leave_the_rest_of_the_room_untouched	[PASSED]
+test/test_hub_scenery/test_hub_scenery.cpp:157: test_counter_counts_all_four_flags_and_final_threshold_requires_every_seal	[PASSED]
+test/test_hub_scenery/test_hub_scenery.cpp:158: test_drawing_is_pure_and_identical_across_band_sizes	[PASSED]
+--------------- test:test_hub_scenery [PASSED] Took 2.24 seconds ---------------
+
+Processing test_aula_scenery in test environment
+--------------------------------------------------------------------------------
+Building...
+Testing...
+test/test_aula_scenery/test_aula_scenery.cpp:94: test_each_pc_changes_only_its_own_monitor_screen	[PASSED]
+test/test_aula_scenery/test_aula_scenery.cpp:95: test_rendering_is_pure_and_identical_across_band_sizes	[PASSED]
+test/test_aula_scenery/test_aula_scenery.cpp:96: test_floor_passage_reaches_the_back_door_and_central_aisle_is_clear	[PASSED]
+-------------- test:test_aula_scenery [PASSED] Took 3.23 seconds --------------
+
+Processing test_story_aula in test environment
+--------------------------------------------------------------------------------
+Building...
+Testing...
+test/test_story_aula/test_story_aula.cpp:170: test_every_object_answers_from_a_reachable_standing_point	[PASSED]
+test/test_story_aula/test_story_aula.cpp:171: test_arrival_once_and_back_door_returns_to_the_hub_passage	[PASSED]
+test/test_story_aula/test_story_aula.cpp:172: test_hub_passage_requires_memory_two_and_is_reachable	[PASSED]
+test/test_story_aula/test_story_aula.cpp:173: test_aula_dialogue_and_hub_zero_and_four_seals	[PASSED]
+--------------- test:test_story_aula [PASSED] Took 2.20 seconds ---------------
+
+Processing test_hub_collisions in test environment
+--------------------------------------------------------------------------------
+Building...
+Testing...
+test/test_hub_collisions/test_hub_collisions.cpp:148: test_every_solid_looking_floor_prop_blocks_the_actual_player_feet	[PASSED]
+test/test_hub_collisions/test_hub_collisions.cpp:149: test_every_pixel_of_the_listed_prop_footprints_has_map_collision	[PASSED]
+test/test_hub_collisions/test_hub_collisions.cpp:150: test_all_three_interactive_openings_stop_walking_and_answer_with_a	[PASSED]
+test/test_hub_collisions/test_hub_collisions.cpp:151: test_terminal_and_wall_mirror_answer_from_free_floor	[PASSED]
+------------- test:test_hub_collisions [PASSED] Took 2.12 seconds -------------
+
+=================================== SUMMARY ===================================
+Environment    Test                      Status    Duration
+-------------  ------------------------  --------  ------------
+test           test_story_visuals        PASSED    00:00:02.279
+test           test_hub_library_visuals  PASSED    00:00:02.176
+test           test_hub_scenery          PASSED    00:00:02.236
+test           test_aula_scenery         PASSED    00:00:03.225
+test           test_story_aula           PASSED    00:00:02.200
+test           test_hub_collisions       PASSED    00:00:02.120
+================= 26 test cases: 26 succeeded in 00:00:14.235 =================

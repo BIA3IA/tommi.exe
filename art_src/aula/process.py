@@ -28,8 +28,6 @@ def main():
         result = source.convert("RGB").quantize(colors=24, dither=Image.Dither.NONE).convert("RGBA")
         result.putalpha(source.getchannel("A"))
         result.save(ROOT / f"assets/images/aula_{name}.png", optimize=True)
-    door = Image.open(ROOT / "assets/images/aula_exit.png")
-    door.save(ROOT / "assets/images/hub_aula_door.png", optimize=True)
 
 
 if __name__ == "__main__":

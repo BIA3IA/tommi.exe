@@ -9,6 +9,7 @@
 #include "../engine/synth.h"
 #include "side_scene.h"
 #include "pause_menu.h"
+#include "object_barks.h"
 #include "station_effects.h"
 #include "observer_effects.h"
 
@@ -38,7 +39,7 @@ class StoryRoom : public engine::RoomScene, private engine::ScriptHost {
   bool paused() const { return pause_.is_open(); }
 
  protected:
-  void on_script(const char* script) override { run(script); }
+  void on_script(const char* script) override;
   bool condition(const char* flag) const override;
   bool busy() const override;
   void draw_background(engine::Canvas& canvas) override;
@@ -100,6 +101,7 @@ class StoryRoom : public engine::RoomScene, private engine::ScriptHost {
   bool music_pending_ = false;
   uint32_t led_rgb_ = 0;
   bool led_override_ = false;
+  ObjectBarks object_barks_;
   PauseMenu pause_;
   bool sound_initialized_ = false;
   bool applied_muted_ = false;

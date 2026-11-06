@@ -5,7 +5,8 @@ Il prompt esatto è in `prompts.json`, l'atlante RGBA originale 1536×1024 è in
 `originals/props.png`. Nessuna nuova dipendenza. `process.py` ritaglia gli otto
 prop, rende binario l'alpha (soglia 128), ridimensiona nearest-neighbor e
 quantizza senza dithering a 24 colori. Conserva il canale alpha originale.
-Il telaio della porta è riutilizzato anche in `assets/images/hub_aula_door.png`.
+Il telaio della porta marca solo il varco AULA; nel HUB gli altri passaggi sono
+aperture senza ante, come richiesto dal successivo feedback del proprietario.
 
 ```sh
 uv run --project tools python art_src/aula/process.py
@@ -63,8 +64,8 @@ La musica della stanza è `memory`. Non sono stati modificati i file story.
 Il fondale non alloca memoria, framebuffer o cache. I prop vengono ritagliati
 alla fascia da `draw_image`; banchi, etichette e pavimento usano `Canvas::touches`.
 Le otto istanze dei banchi visitano 32.768 pixel indicizzati per fotogramma;
-tutti i prop AULA ne visitano al massimo 48.896. I nove PNG nuovi, compresa la porta HUB, occupano 21.582 byte di pixel e
-palette RGB565 (16–24 colori opachi per immagine), oltre ai descrittori.
+tutti i prop AULA ne visitano al massimo 48.896. Gli otto PNG AULA occupano 20.524 byte di pixel e palette RGB565
+(16–24 colori opachi per immagine), oltre ai descrittori.
 I dati immagine sono riutilizzati,
 quindi otto banchi costano una sola immagine in Flash. Nessuna misura FPS hardware.
 
@@ -103,3 +104,95 @@ contatore, soglie, pausa e rientro.
 La working tree è condivisa: le misure complessive comprendono modifiche
 concorrenti a storia e motore. Baseline prima del task: Flash 997.829/3.145.728
 byte (31,7%). I risultati finali e il delta sono in fondo a questo documento.
+
+## Verifica finale e consegna (6 novembre 2026)
+
+Build isolate con `PLATFORMIO_BUILD_DIR=/tmp/tommi-aula-build`: evita che gli
+altri `pio test -e test` concorrenti riscrivano lo stesso eseguibile. Le prime
+prove condivise avevano mostrato proprio un `Permission denied` sull'eseguibile
+in corso di link. Nessun file degli altri agenti è stato corretto per questo.
+
+- `pio test -e test`, con `TOMMI_FRAMES` e directory di build separata:
+  riepilogo esatto **287 test cases: 1 failed, 285 succeeded**, 151,152 s.
+  Tutte le suite di HUB/AULA e grafica passano. L'unico fallimento è
+  `test_story_journey/test_story_journey.cpp:170`: attende `memory_3=1`, ma
+  `observer_monitors` ora richiede `observer_mana` e il test del viaggio non
+  risolve ancora il nuovo impianto. Dopo l'assert il processo termina con SIGHUP.
+  `story/observer.story` e il test del viaggio appartengono al lavoro concorrente.
+- Verifica mirata finale delle sei suite HUB/AULA/visuali: **26/26 passati**,
+  14,235 s, nella directory isolata. Log `verification/focused-tests.log`.
+- `uv run --project tools pytest -q tools/tests`: **200 passati**, 15,24 s.
+- `pio run -e native`: **riuscito**, 33,993 s nella build isolata iniziale.
+  Ricontrollo incrementale finale riuscito in 1,885 s.
+  Il warning `-Wsequence-point` è in LovyanGFX SDL, `Panel_sdl.inl:116`.
+- `pio run -e esp32 -j 2`: **riuscito**, 23,439 s. La prima compilazione
+  parallela dei tre ambienti aveva terminato cc1plus; il limite a due job ha
+  completato la build. Nessuna modifica al toolchain o alle dipendenze.
+- `git diff --check`: **riuscito**.
+
+Log completi in `verification/`, compresa la baseline ESP32. Il conteggio
+PlatformIO del test completo è riportato letteralmente: oltre ai casi Unity,
+il fallimento della suite produce anche l'errore del processo.
+
+| Budget working tree condivisa | Prima | Dopo | Delta |
+| --- | ---: | ---: | ---: |
+| Flash / 3.145.728 | 997.829 (31,7%) | 1.056.577 (33,6%) | +58.748 byte |
+| RAM / 327.680 | 54.544 | 55.096 | +552 byte |
+
+Il delta include storia, follower, Biblioteca, Stazione e Osservatore concorrenti,
+quindi non è attribuibile al solo task. Gli otto PNG AULA costano 20.524 byte di
+pixel e palette; porta alta e scrivania HUB 6.478 byte: **27.002 byte** attribuibili
+ai dieci nuovi PNG, prima di descrittori/nomi. L'object file ESP32 di
+`aula_scenery` contiene 1.524 byte di codice e zero data/bss. Il HUB ridisegnato
+visita al massimo 41.216 pixel indicizzati per fotogramma. Nessun framebuffer,
+cache o allocazione aggiunta. Non verificati display ESP32 fisico e FPS hardware.
+
+Revisione locale avversariale con `find-bugs`: letti completamente i renderer
+HUB/AULA, header, mappe (tutti gli oggetti e i tile), pipeline Python, prompt,
+README e suite nuove/modificate del task, oltre ai pochi agganci AULA/quarta
+memoria in StoryRoom e al renderer immagini. Ispezionati tutti i dieci PNG nuovi
+e gli snapshot finali a 480×320, inclusi stati 0/4, 4/4, arrivo/dialogo AULA,
+monitor accesi e dialogo G5. Nessun problema significativo nel perimetro.
+Controllati stato dei flag, limiti degli array/coordinate, collisioni, alpha,
+palette, purezza e rendering a fasce; nessuna mutazione di stato nel disegno.
+Input esterni, query, auth, CSRF, crittografia, segreti e rete non sono coinvolti.
+Restano il fallimento concorrente del viaggio e la verifica hardware sopra.
+
+File del task, inclusi quelli che possono essere stati integrati dall'orchestratore
+mentre il lavoro era in corso:
+
+- `assets/maps/AULA.tmj`, `assets/maps/HUB.tmj`;
+- `src/game/aula_scenery.cpp/.h`, `src/game/hub_scenery.cpp/.h`;
+- `src/game/story_room.cpp/.h`: solo wiring AULA, musica `memory` e passaggio
+  aggiuntivo di `memory_aula` al disegno HUB, autorizzato esplicitamente;
+- otto `assets/images/aula_*.png`, `hub_final_door.png`, `hub_desk.png`;
+  rimosso il PNG intermedio `hub_aula_door.png`, sostituito dall'apertura;
+- `art_src/aula/`, aggiunte in `art_src/hub/` e snapshot aggiornati;
+- nuove suite `test_aula_scenery`, `test_story_aula`, `test_hub_collisions`;
+- modifiche HUB in `test_hub_scenery`, `test_hub_library_visuals`,
+  `test_story_visuals` (nuove coordinate G5 e area confrontata durante il dialogo).
+
+Non ho modificato story, STORIA.md o sorgenti degli altri agenti, né eseguito
+comandi Git mutanti. Le modifiche rimangono disponibili per la revisione.
+
+Suggerimenti, senza operazioni Git:
+
+- Branch: `feat/aula-hub-scenery`
+- Conventional Commit: `feat(game): add aula scenery and redesign hub passages`
+- Titolo PR: `Aggiunge l'AULA e ridisegna porta, passaggi e collisioni del HUB`
+
+Descrizione PR pronta da incollare:
+
+> Aggiunge l'aula del primo bacio con quattro file di PC, corridoio centrale,
+> arrivo/uscita, tutti i punti interattivi e prop originali. Il renderer espone
+> otto schermi indipendenti, ancora spenti nel gioco, per il successivo enigma.
+>
+> Il HUB mostra quattro sigilli e il contatore 0/4..4/4. La porta finale è alta,
+> i sigilli stanno sulle pareti ai lati e gli altri passaggi sono aperture con
+> barriere rimovibili. Sistemati scrivania, specchio e cavi del G5; i prop sul
+> pavimento hanno collisioni complete. Panca, cuscino e ciotola conservano la grafica.
+>
+> Verifica: suite HUB/AULA e visuali passate; 200 test Python passati; build
+> PC/ESP32 riuscite; Flash 33,6%. La suite completa ha un fallimento nel test
+> del viaggio, ancora da aggiornare al nuovo impianto dell'Osservatore concorrente.
+> Snapshot, coordinate, pipeline e log in art_src/aula e art_src/hub.

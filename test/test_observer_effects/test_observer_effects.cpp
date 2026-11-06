@@ -3,9 +3,11 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <utility>
 #include <vector>
 
 #include "game/observer_effects.h"
+#include "generated/story.h"
 
 namespace {
 
@@ -166,6 +168,81 @@ void test_eye_has_balanced_proportions_and_a_complete_blink() {
   TEST_ASSERT_EQUAL(eye_pixels(looking), eye_pixels(render(effects)));
 }
 
+void solve(engine::GameState& state) {
+  using gen::story::Counter;
+  const std::pair<Counter, int> turns[] = {
+      {Counter::C_pipe_0_1, 2}, {Counter::C_pipe_0_2, 1}, {Counter::C_pipe_0_3, 1}, {Counter::C_pipe_1_0, 3},
+      {Counter::C_pipe_1_1, 2}, {Counter::C_pipe_1_2, 2}, {Counter::C_pipe_1_3, 1}, {Counter::C_pipe_2_0, 3},
+      {Counter::C_pipe_2_1, 3}, {Counter::C_pipe_2_2, 3}, {Counter::C_pipe_2_3, 1}, {Counter::C_pipe_3_0, 1},
+      {Counter::C_pipe_3_1, 2}, {Counter::C_pipe_3_2, 1}, {Counter::C_pipe_3_3, 3},
+  };
+  for (const auto& t : turns) state.counters[static_cast<uint16_t>(t.first)] = t.second;
+}
+
+int mana_pixels(const Pixels& pixels, int x, int y, int w, int h) {
+  int count = 0;
+  for (int yy = y; yy < y + h; ++yy) {
+    for (int xx = x; xx < x + w; ++xx) count += pixels[yy * engine::Canvas::kWidth + xx] == swapped(0x4E7F);
+  }
+  return count;
+}
+
+void test_mana_lights_the_grid_and_reaches_the_eye_only_when_solved() {
+  engine::GameState state;
+  game::ObserverEffects effects;
+  effects.reset(false, false);
+  effects.set_pipes(state);
+  const Pixels scrambled = render(effects);
+  snapshot(scrambled, "observer_effects_pipes_scrambled");
+  // Il mana entra solo nella prima piastrella e schizza fuori; il condotto verso l'occhio resta secco.
+  TEST_ASSERT_GREATER_THAN(0, mana_pixels(scrambled, 32, 224, 32, 32));
+  TEST_ASSERT_EQUAL(0, mana_pixels(scrambled, 64, 128, 96, 96));
+  TEST_ASSERT_EQUAL(0, mana_pixels(scrambled, 160, 84, 6, 62));
+
+  solve(state);
+  effects.set_pipes(state);
+  TEST_ASSERT_TRUE(effects.mana_flowing());
+  // Il mana sale verso l'occhio un tick alla volta.
+  const Pixels starting = render(effects);
+  for (int i = 0; i < 16; ++i) effects.update();
+  const Pixels solved = render(effects);
+  snapshot(solved, "observer_effects_pipes_solved");
+  TEST_ASSERT_LESS_THAN(mana_pixels(solved, 160, 84, 6, 62), mana_pixels(starting, 160, 84, 6, 62));
+  TEST_ASSERT_GREATER_THAN(100, mana_pixels(solved, 160, 84, 6, 62));
+  for (int r = 0; r < 4; ++r) {
+    for (int c = 0; c < 4; ++c) {
+      const int pixels = mana_pixels(solved, 32 + c * 32, 128 + r * 32, 32, 32);
+      if (r == 0 && c == 0) TEST_ASSERT_EQUAL(0, pixels);
+      else TEST_ASSERT_GREATER_THAN(0, pixels);
+    }
+  }
+  // Monitor della scrivania: spenti senza mana, accesi con.
+  TEST_ASSERT_TRUE(region_differs(scrambled, solved, 184, 95, 100, 20));
+
+  // Rientrando nella stanza già risolta il mana è già arrivato, senza animazione.
+  game::ObserverEffects reentered;
+  reentered.reset(false, false);
+  reentered.set_pipes(state);
+  TEST_ASSERT_EQUAL(mana_pixels(solved, 160, 84, 6, 62), mana_pixels(render(reentered), 160, 84, 6, 62));
+}
+
+void test_pipe_states_render_identically_in_bands() {
+  engine::GameState state;
+  game::ObserverEffects effects;
+  for (int step = 0; step < 3; ++step) {
+    if (step == 1) state.counters[static_cast<uint16_t>(gen::story::Counter::C_pipe_3_0)] = 1;
+    if (step == 2) solve(state);
+    effects.reset(false, false);
+    effects.set_pipes(state);
+    for (int i = 0; i < 30; ++i) effects.update();
+    const Pixels full = render(effects, 320);
+    for (int band_height : {32, 64}) {
+      const Pixels bands = render(effects, band_height);
+      TEST_ASSERT_EQUAL_UINT16_ARRAY(full.data(), bands.data(), full.size());
+    }
+  }
+}
+
 int main(int, char**) {
   UNITY_BEGIN();
   RUN_TEST(test_reveal_narrows_the_eye_and_reentry_keeps_it_narrow);
@@ -173,5 +250,7 @@ int main(int, char**) {
   RUN_TEST(test_static_moves_but_repeated_draw_does_not_advance_animation);
   RUN_TEST(test_all_states_render_identically_in_full_frame_and_bands);
   RUN_TEST(test_eye_has_balanced_proportions_and_a_complete_blink);
+  RUN_TEST(test_mana_lights_the_grid_and_reaches_the_eye_only_when_solved);
+  RUN_TEST(test_pipe_states_render_identically_in_bands);
   return UNITY_END();
 }

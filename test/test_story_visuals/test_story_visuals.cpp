@@ -45,8 +45,8 @@ std::vector<uint16_t> g5_area(game::StoryRoom& room) {
     engine::Canvas canvas(band, top);
     room.draw(canvas);
     for (int y = top; y < top + 32 && y < 200; ++y) {
-      if (y < 24) continue;
-      for (int x = 128; x < 352; ++x) pixels.push_back(canvas.row(y)[x]);
+      if (y < 16 || y >= 160) continue;
+      for (int x = 304; x < 448; ++x) pixels.push_back(canvas.row(y)[x]);
     }
   }
   return pixels;
@@ -127,8 +127,8 @@ void test_g5_props_are_always_in_the_room_and_terminal_dialogue_has_no_popup() {
   scenes.start(&room);
   room.player().place(240, 184);
   TEST_ASSERT_NULL(gen::img::find("images/g5_gpus"));
-  image_visible(room, gen::img::images_hub_tower, 352, 64);
-  image_visible(room, gen::img::images_hub_gpus, 352, 112);
+  image_visible(room, gen::img::images_hub_tower, 384, 80);
+  image_visible(room, gen::img::images_hub_gpus, 352, 128);
   set(state, "memory_1");
   const auto before = g5_area(room);
   TEST_ASSERT_TRUE(room.run("hub_terminal"));
@@ -139,8 +139,8 @@ void test_g5_props_are_always_in_the_room_and_terminal_dialogue_has_no_popup() {
   for (int t = 0; t < 900 && room.script_running(); ++t) {
     const auto during = g5_area(room);
     TEST_ASSERT_EQUAL_UINT16_ARRAY(before.data(), during.data(), before.size());
-    image_visible(room, gen::img::images_hub_tower, 352, 64);
-    image_visible(room, gen::img::images_hub_gpus, 352, 112);
+    image_visible(room, gen::img::images_hub_tower, 384, 80);
+    image_visible(room, gen::img::images_hub_gpus, 352, 128);
     tick(room.dialog().is_open() ? (room.dialog().page_complete() ? platform::BTN_A : platform::BTN_B) : 0);
   }
   TEST_ASSERT_FALSE(room.script_running());
@@ -150,8 +150,8 @@ void test_g5_props_are_always_in_the_room_and_terminal_dialogue_has_no_popup() {
   snapshot(room, "hub_g5_room_props");
   set(state, "memory_2");
   set(state, "memory_3");
-  image_visible(room, gen::img::images_hub_tower, 352, 64);
-  image_visible(room, gen::img::images_hub_gpus, 352, 112);
+  image_visible(room, gen::img::images_hub_tower, 384, 80);
+  image_visible(room, gen::img::images_hub_gpus, 352, 128);
 }
 
 int main(int, char**) {

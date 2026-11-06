@@ -41,6 +41,11 @@ StoryRoom::StoryRoom(engine::SceneManager& scenes, engine::GameState& state, eng
   }
 }
 
+void StoryRoom::on_script(const char* script) {
+  const char* variant = object_barks_.choose(script, state_);
+  run(variant ? variant : script);
+}
+
 bool StoryRoom::run(const char* label) {
   led(0, 0, 0);
   waiting_ = Waiting::Nothing;
@@ -100,7 +105,10 @@ void StoryRoom::update(const engine::Input& input) {
     return;
   }
   if (visual_room_ == VisualRoom::Station) station_effects_.update();
-  if (visual_room_ == VisualRoom::Observer) observer_effects_.update();
+  if (visual_room_ == VisualRoom::Observer) {
+    observer_effects_.set_pipes(state_);
+    observer_effects_.update();
+  }
   RoomScene::update(input);
   play_voice();
   play_menu_sounds();
@@ -390,6 +398,7 @@ void StoryRoom::on_room_entered(const char* room, const char* spawn) {
   } else if (std::strcmp(room, "OBSERVER") == 0) {
     visual_room_ = VisualRoom::Observer;
     observer_effects_.reset(condition("memory_3"), condition("seen_observer_exit"));
+    observer_effects_.set_pipes(state_);
   }
   led(0, 0, 0);
   if (std::strcmp(room, "HUB") == 0) music("calm");

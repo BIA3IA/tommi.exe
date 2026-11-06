@@ -773,6 +773,17 @@
        "value": "observer_pipe_3_3"
       }
      ]
+    },
+    {
+     "height": 8,
+     "id": 32,
+     "name": "observer_desk_back",
+     "rotation": 0,
+     "type": "wall",
+     "visible": true,
+     "width": 128,
+     "x": 176,
+     "y": 88
     }
    ],
    "opacity": 1,
@@ -783,7 +794,7 @@
   }
  ],
  "nextlayerid": 3,
- "nextobjectid": 32,
+ "nextobjectid": 33,
  "orientation": "orthogonal",
  "renderorder": "right-down",
  "tiledversion": "1.12.2",

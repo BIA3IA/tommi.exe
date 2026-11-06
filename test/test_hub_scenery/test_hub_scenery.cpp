@@ -62,11 +62,12 @@ void tearDown() {}
 
 void test_each_seal_reflects_its_own_flag() {
   const auto initial = render(false, false, false, false);
-  const int seal_x[] = {194, 218, 242, 266};
+  const int seal_x[] = {194, 194, 268, 268};
+  const int seal_y[] = {3, 29, 3, 29};
   for (int i = 0; i < 4; ++i) {
     const auto single = render(i == 0, i == 1, i == 3, i == 2);
     for (int j = 0; j < 4; ++j) {
-      TEST_ASSERT_EQUAL(i == j, changed(initial, single, seal_x[j], 7, 20, 22));
+      TEST_ASSERT_EQUAL(i == j, changed(initial, single, seal_x[j], seal_y[j], 20, 22));
     }
   }
 }
@@ -87,13 +88,24 @@ void test_passages_follow_the_required_memory_and_main_door_needs_all_four() {
   TEST_ASSERT_FALSE(changed(initial, one, 224, 288, 32, 32));
   TEST_ASSERT_FALSE(changed(initial, three, 224, 288, 32, 32));
   const auto all = render(true, true, true, true);
-  TEST_ASSERT_TRUE(changed(initial, all, 224, 32, 32, 32));
-  // La cornice della porta resta identica al cambiare dei sigilli.
+  TEST_ASSERT_TRUE(changed(initial, all, 216, 0, 48, 80));
+  // La cornice alta resta identica al cambiare dei sigilli.
   for (const auto* frame : {&initial, &one, &two, &three, &all}) {
-    TEST_ASSERT_EQUAL_HEX16(initial[35 * 480 + 227], (*frame)[35 * 480 + 227]);
+    TEST_ASSERT_EQUAL_HEX16(initial[35 * 480 + 218], (*frame)[35 * 480 + 218]);
   }
   snapshot(initial, "hub_scenery_initial");
   snapshot(all, "hub_scenery_complete");
+}
+
+void test_unlocked_passages_are_continuous_floor_without_a_door_leaf() {
+  const auto open = render(true, true, true, true);
+  const auto locked = render(false, false, false, false);
+  TEST_ASSERT_EQUAL_HEX16(open[200 * 480 + 16], open[200 * 480 + 466]);
+  TEST_ASSERT_EQUAL_HEX16(open[250 * 480 + 240], open[302 * 480 + 240]);
+  TEST_ASSERT_EQUAL_HEX16(open[250 * 480 + 240], open[48 * 480 + 176]);
+  TEST_ASSERT_TRUE(changed(locked, open, 454, 164, 5, 56));
+  TEST_ASSERT_TRUE(changed(locked, open, 228, 296, 24, 5));
+  TEST_ASSERT_TRUE(changed(locked, open, 164, 45, 24, 5));
 }
 
 void test_memory_changes_leave_the_rest_of_the_room_untouched() {
@@ -102,7 +114,8 @@ void test_memory_changes_leave_the_rest_of_the_room_untouched() {
     const auto later = render(mask & 1, mask & 2, mask & 4, mask & 8);
     for (int y = 0; y < 320; ++y) {
       for (int x = 0; x < 480; ++x) {
-        if (inside(x, y, 194, 7, 92, 22) || inside(x, y, 224, 32, 32, 32) || inside(x, y, 160, 32, 32, 32) ||
+        if (inside(x, y, 194, 3, 20, 48) || inside(x, y, 268, 3, 20, 48) ||
+            inside(x, y, 216, 0, 48, 80) || inside(x, y, 160, 32, 32, 32) ||
             inside(x, y, 448, 160, 32, 64) || inside(x, y, 224, 288, 32, 32)) continue;
         TEST_ASSERT_EQUAL_HEX16(initial[y * 480 + x], later[y * 480 + x]);
       }
@@ -118,11 +131,11 @@ void test_counter_counts_all_four_flags_and_final_threshold_requires_every_seal(
     int count = 0;
     for (int i = 0; i < 4; ++i) count += (mask >> i) & 1;
     if (counts[count].empty()) counts[count] = frame;
-    TEST_ASSERT_FALSE(changed(counts[count], frame, 231, 52, 18, 8));
-    TEST_ASSERT_EQUAL(mask == 15, changed(initial, frame, 227, 61, 26, 3));
+    TEST_ASSERT_FALSE(changed(counts[count], frame, 231, 60, 18, 8));
+    TEST_ASSERT_EQUAL(mask == 15, changed(initial, frame, 220, 77, 40, 3));
   }
   for (int count = 1; count < 5; ++count) {
-    TEST_ASSERT_TRUE(changed(counts[count - 1], counts[count], 231, 52, 18, 8));
+    TEST_ASSERT_TRUE(changed(counts[count - 1], counts[count], 231, 60, 18, 8));
   }
 }
 
@@ -139,6 +152,7 @@ int main(int, char**) {
   UNITY_BEGIN();
   RUN_TEST(test_each_seal_reflects_its_own_flag);
   RUN_TEST(test_passages_follow_the_required_memory_and_main_door_needs_all_four);
+  RUN_TEST(test_unlocked_passages_are_continuous_floor_without_a_door_leaf);
   RUN_TEST(test_memory_changes_leave_the_rest_of_the_room_untouched);
   RUN_TEST(test_counter_counts_all_four_flags_and_final_threshold_requires_every_seal);
   RUN_TEST(test_drawing_is_pure_and_identical_across_band_sizes);

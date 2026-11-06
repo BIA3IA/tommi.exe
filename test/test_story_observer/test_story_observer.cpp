@@ -6,7 +6,9 @@
 #include <vector>
 
 #include "../support/story_harness.h"
+#include "engine/save.h"
 #include "engine/script_vm.h"
+#include "game/observer_effects.h"
 
 using namespace harness;
 
@@ -170,6 +172,7 @@ void test_characters_before_the_arrival_play_it_first() {
 void test_wrong_answers_count_and_help_appears_after_two() {
   engine::GameState state;
   set(state, "seen_observer_arrival");
+  set(state, "observer_mana");
 
   Reader first(state, "observer_monitors", {kRecognized});
   TEST_ASSERT_EQUAL_STRING(kPuzzle, first.menus[0].c_str());
@@ -204,6 +207,7 @@ void test_wrong_answers_count_and_help_appears_after_two() {
 void test_bia_help_follows_the_errors() {
   engine::GameState state;
   set(state, "seen_observer_arrival");
+  set(state, "observer_mana");
   const int help = 0, intruder = 1, bye = 2;
 
   Reader met(state, "observer_bia", {help, help, intruder, bye});
@@ -230,6 +234,7 @@ void test_bia_help_follows_the_errors() {
 void test_right_answer_reveals_the_subject_and_gives_the_fragment() {
   engine::GameState state;
   set(state, "seen_observer_arrival");
+  set(state, "observer_mana");
   game::StoryRoom room(scenes, state, synth);
   enter(room);
 
@@ -242,6 +247,7 @@ void test_right_answer_reveals_the_subject_and_gives_the_fragment() {
 
   engine::GameState fresh;
   set(fresh, "seen_observer_arrival");
+  set(fresh, "observer_mana");
   const int not_now = 1;
   Reader solve(fresh, "observer_monitors", {kTommiIncomplete, not_now});
   TEST_ASSERT_TRUE(solve.said("SOGGETTO: ENTITÀ SENZA NOME."));
@@ -425,10 +431,12 @@ void test_every_object_answers_from_where_you_stand() {
   };
   const Spot spots[] = {
       {"observer_eye", 200, 88, Facing::Up},          {"observer_monitors", 240, 150, Facing::Up},
-      {"observer_static", 80, 88, Facing::Up},        {"observer_static_east", 368, 88, Facing::Up},
+      {"observer_static", 80, 88, Facing::Up},        {"observer_pirate", 368, 88, Facing::Up},
       {"observer_cables", 48, 170, Facing::Left},     {"observer_log_terminal", 430, 182, Facing::Right},
-      {"observer_npc", 336, 150, Facing::Up},         {"observer_bia", 240, 212, Facing::Up},
+      {"observer_npc", 336, 150, Facing::Up},         {"observer_bia", 296, 214, Facing::Up},
       {"cat", 436, 130, Facing::Up},                  {"observer_apples", 80, 244, Facing::Down},
+      {"observer_monitors", 190, 172, Facing::Up},    {"observer_nairu", 48, 250, Facing::Left},
+      {"observer_pipe_1_1", 80, 214, Facing::Up},     {"observer_pipe_3_3", 176, 240, Facing::Left},
   };
   for (const Spot& s : spots) {
     engine::GameState state;
@@ -474,7 +482,7 @@ void test_apples_are_reachable_and_run_their_script() {
   for (int i = 0; i < 180 && room.player().x() > 80; ++i) hold(platform::BTN_LEFT);
   hold(0);
   TEST_ASSERT_EQUAL(79, room.player().x());
-  TEST_ASSERT_EQUAL(246, room.player().y());
+  TEST_ASSERT_EQUAL(244, room.player().y());
   room.player().face(engine::Facing::Down);
   tick(platform::BTN_A);
   TEST_ASSERT_TRUE(room.script_running());
@@ -490,6 +498,298 @@ void test_apples_are_reachable_and_run_their_script() {
   TEST_ASSERT_EQUAL_STRING("Un cestino di mele rosse. Lucidissime, quasi troppo.", first.lines[0].c_str());
   Reader again(fresh, "observer_apples");
   TEST_ASSERT_TRUE(again.said("Anche quella che hai mangiato."));
+}
+
+// La griglia del mana: quarti di giro dalla partenza per arrivare alla soluzione (unica, vedi STORIA §6).
+struct PipeTurns {
+  const char* name;
+  int turns;
+  int period;
+};
+constexpr PipeTurns kPipeSolution[] = {
+    {"0_1", 2, 4}, {"0_2", 1, 2}, {"0_3", 1, 4}, {"1_0", 3, 4}, {"1_1", 2, 4},
+    {"1_2", 2, 4}, {"1_3", 1, 4}, {"2_0", 3, 4}, {"2_1", 3, 4}, {"2_2", 3, 4},
+    {"2_3", 1, 4}, {"3_0", 1, 4}, {"3_1", 2, 4}, {"3_2", 1, 2}, {"3_3", 3, 4},
+};
+constexpr const char* kPipeHint1 = "Un tubo che guarda il muro perde. Spesso resta un solo verso possibile.";
+constexpr const char* kPipeHint2 = "Quella T non guarda l'occhio: tiene i rami in alto, a destra e a sinistra.";
+
+std::string pipe_label(const PipeTurns& p) { return std::string("observer_pipe_") + p.name; }
+std::string pipe_counter(const PipeTurns& p) { return std::string("pipe_") + p.name; }
+
+void turn(engine::GameState& state, const PipeTurns& p, int times) {
+  for (int i = 0; i < times; ++i) Reader(state, pipe_label(p).c_str());
+}
+
+void solve_pipes(engine::GameState& state) {
+  for (const PipeTurns& p : kPipeSolution) turn(state, p, p.turns);
+}
+
+game::ObserverEffects pipes_of(const engine::GameState& state) {
+  game::ObserverEffects effects;
+  effects.reset(false, false);
+  effects.set_pipes(state);
+  return effects;
+}
+
+void test_pipes_start_scrambled_and_the_solution_lets_the_mana_flow() {
+  engine::GameState state;
+  set(state, "seen_observer_arrival");
+  game::ObserverEffects start = pipes_of(state);
+  TEST_ASSERT_FALSE(start.mana_flowing());
+  TEST_ASSERT_TRUE_MESSAGE(start.pipe_lit(3, 0), "NAIRU entra nella prima piastrella");
+  TEST_ASSERT_FALSE(start.pipe_lit(0, 3));
+
+  // La prima piastrella toccata spiega le regole e gira comunque.
+  Reader first(state, "observer_pipe_0_1");
+  TEST_ASSERT_TRUE(first.said("Anche il mana, wireless. Ovviamente."));
+  TEST_ASSERT_TRUE(first.said("Senza perdite. Ogni tubo aperto deve finire in un altro tubo."));
+  TEST_ASSERT_EQUAL(1, counter(state, "pipe_0_1"));
+  Reader second(state, "observer_pipe_0_1");
+  TEST_ASSERT_EQUAL(0, second.lines.size());
+  TEST_ASSERT_EQUAL(2, counter(state, "pipe_0_1"));
+
+  for (const PipeTurns& p : kPipeSolution) {
+    if (std::strcmp(p.name, "0_1") != 0) turn(state, p, p.turns);
+  }
+  TEST_ASSERT_EQUAL(1, flag(state, "observer_mana"));
+  TEST_ASSERT_EQUAL_MESSAGE(0, flag(state, "memory_3"), "la griglia da sola non basta");
+  game::ObserverEffects solved = pipes_of(state);
+  TEST_ASSERT_TRUE(solved.mana_flowing());
+  for (int r = 0; r < 4; ++r) {
+    for (int c = 0; c < 4; ++c) TEST_ASSERT_EQUAL(r != 0 || c != 0, solved.pipe_lit(r, c));
+  }
+
+  // A griglia chiusa le piastrelle non girano più.
+  Reader locked(state, "observer_pipe_2_2");
+  TEST_ASSERT_TRUE(locked.said("Le piastrelle non girano più."));
+  TEST_ASSERT_EQUAL(3, counter(state, "pipe_2_2"));
+}
+
+void test_the_last_turn_plays_the_mana_scene_once() {
+  engine::GameState state;
+  set(state, "seen_observer_arrival");
+  set(state, "ex_observer_pipes");
+  for (const PipeTurns& p : kPipeSolution) turn(state, p, p.turns - (std::strcmp(p.name, "3_3") == 0));
+  TEST_ASSERT_EQUAL(0, flag(state, "observer_mana"));
+  Reader last(state, "observer_pipe_3_3");
+  TEST_ASSERT_TRUE(last.said("ALIMENTAZIONE: STABILE."));
+  TEST_ASSERT_EQUAL(1, flag(state, "observer_mana"));
+}
+
+// Ogni piastrella ha un solo stato giusto: un quarto di giro in più su una qualsiasi rompe tutto.
+// L'unicità sull'intero spazio degli stati è verificata a forza bruta fuori dai test.
+void test_every_single_turn_away_from_the_solution_leaks() {
+  engine::GameState solved;
+  for (const PipeTurns& p : kPipeSolution) set(solved, pipe_counter(p).c_str(), p.turns);
+  TEST_ASSERT_TRUE(pipes_of(solved).mana_flowing());
+  engine::GameState start;
+  TEST_ASSERT_FALSE(pipes_of(start).mana_flowing());
+  for (const PipeTurns& p : kPipeSolution) {
+    for (int extra = 1; extra < p.period; ++extra) {
+      engine::GameState state = solved;
+      set(state, pipe_counter(p).c_str(), (p.turns + extra) % p.period);
+      TEST_ASSERT_FALSE_MESSAGE(pipes_of(state).mana_flowing(), p.name);
+    }
+  }
+}
+
+void test_pipe_turns_wrap_around() {
+  engine::GameState state;
+  set(state, "ex_observer_pipes");
+  for (int i = 0; i < 4; ++i) Reader(state, "observer_pipe_1_1");
+  TEST_ASSERT_EQUAL(0, counter(state, "pipe_1_1"));
+  // Un dritto è uguale dopo mezzo giro: torna a zero dopo due.
+  for (int i = 0; i < 2; ++i) Reader(state, "observer_pipe_0_2");
+  TEST_ASSERT_EQUAL(0, counter(state, "pipe_0_2"));
+  Reader(state, "observer_pipe_0_2");
+  TEST_ASSERT_EQUAL(1, counter(state, "pipe_0_2"));
+}
+
+void test_pipes_survive_save_and_load_mid_puzzle() {
+  fake::clear_save();
+  engine::GameState state;
+  set(state, "seen_observer_arrival");
+  game::StoryRoom room(scenes, state, synth);
+  enter(room);
+  turn(state, kPipeSolution[0], 2);
+  turn(state, kPipeSolution[4], 1);
+  turn(state, kPipeSolution[14], 3);
+  // Ogni giro salva da solo: si chiude il gioco subito dopo.
+  TEST_ASSERT_TRUE(room.run("observer_pipe_3_2"));
+  TEST_ASSERT_GREATER_OR_EQUAL(0, play(room, nullptr, 0));
+
+  engine::GameState restored;
+  engine::SavePoint where;
+  TEST_ASSERT_TRUE(engine::load_game(restored, where));
+  TEST_ASSERT_EQUAL_STRING("OBSERVER", where.room);
+  for (const char* name : {"pipe_0_1", "pipe_1_1", "pipe_3_3", "pipe_3_2"}) {
+    TEST_ASSERT_EQUAL_MESSAGE(counter(state, name), counter(restored, name), name);
+  }
+  TEST_ASSERT_EQUAL(2, counter(restored, "pipe_0_1"));
+  TEST_ASSERT_EQUAL(1, counter(restored, "pipe_3_2"));
+  TEST_ASSERT_EQUAL(1, flag(restored, "ex_observer_pipes"));
+  game::ObserverEffects before = pipes_of(state), after = pipes_of(restored);
+  for (int r = 0; r < 4; ++r) {
+    for (int c = 0; c < 4; ++c) {
+      TEST_ASSERT_EQUAL(before.pipe_openings(r, c), after.pipe_openings(r, c));
+      TEST_ASSERT_EQUAL(before.pipe_lit(r, c), after.pipe_lit(r, c));
+    }
+  }
+
+  // Si riprende e si finisce dal punto salvato.
+  for (const PipeTurns& p : kPipeSolution) {
+    const int done = counter(restored, pipe_counter(p).c_str());
+    turn(restored, p, (p.turns - done + p.period) % p.period);
+  }
+  TEST_ASSERT_EQUAL(1, flag(restored, "observer_mana"));
+}
+
+void test_monitors_stay_dark_until_the_mana_flows() {
+  engine::GameState state;
+  set(state, "seen_observer_arrival");
+  Reader dark(state, "observer_monitors");
+  TEST_ASSERT_EQUAL(0, dark.menus.size());
+  TEST_ASSERT_TRUE(dark.said("Prima l'impianto. Poi le domande."));
+  TEST_ASSERT_FALSE(dark.said("MONITOR 1"));
+
+  solve_pipes(state);
+  TEST_ASSERT_EQUAL(0, flag(state, "memory_3"));
+  Reader lit(state, "observer_monitors", {kTommiIncomplete, 1});
+  TEST_ASSERT_EQUAL_STRING(kPuzzle, lit.menus[0].c_str());
+  TEST_ASSERT_TRUE(lit.said("CONTRADDIZIONE RISOLTA."));
+  TEST_ASSERT_EQUAL(1, flag(state, "memory_3"));
+}
+
+void test_bia_has_two_pipe_hints_that_survive_a_reload() {
+  engine::GameState state;
+  set(state, "seen_observer_arrival");
+  set(state, "bia_met_observer");
+  const int help = 0, bye = 2;
+  Reader first(state, "observer_bia", {help, bye});
+  TEST_ASSERT_TRUE(first.said(kPipeHint1));
+  TEST_ASSERT_FALSE(first.said(kPipeHint2));
+  TEST_ASSERT_FALSE(first.said(kHint1));
+  TEST_ASSERT_EQUAL(1, flag(state, "heard_observer_pipes_hint"));
+
+  // Il flag vive nel salvataggio: dopo il caricamento si parte dal secondo livello.
+  fake::clear_save();
+  engine::SavePoint where;
+  std::snprintf(where.room, sizeof(where.room), "OBSERVER");
+  TEST_ASSERT_TRUE(engine::save_game(state, where));
+  engine::GameState restored;
+  TEST_ASSERT_TRUE(engine::load_game(restored, where));
+  Reader second(restored, "observer_bia", {help, bye});
+  TEST_ASSERT_FALSE(second.said(kPipeHint1));
+  TEST_ASSERT_TRUE(second.said(kPipeHint2));
+
+  // Con il mana acceso l'aiuto torna a essere quello dei monitor.
+  set(restored, "observer_mana");
+  Reader monitors(restored, "observer_bia", {help, bye});
+  TEST_ASSERT_TRUE(monitors.said(kHint1));
+  TEST_ASSERT_FALSE(monitors.said(kPipeHint2));
+}
+
+void test_pirate_and_nairu_have_a_second_reading() {
+  engine::GameState state;
+  Reader pirate(state, "observer_pirate");
+  TEST_ASSERT_TRUE(pirate.said("Al posto della faccia, niente."));
+  Reader pirate_again(state, "observer_pirate");
+  TEST_ASSERT_TRUE(pirate_again.said("mondo distorto"));
+  Reader nairu(state, "observer_nairu");
+  TEST_ASSERT_TRUE(nairu.said("NAIRU, DINE, FARRA, HYLO."));
+  Reader nairu_again(state, "observer_nairu");
+  TEST_ASSERT_TRUE(nairu_again.said("Mi ricorda qualcuno."));
+}
+
+bool solid_at(const gen::map::Room& map, int x, int y) {
+  if (map.solid[(y / 32) * gen::map::kWidth + x / 32]) return true;
+  for (int i = 0; i < map.object_count; ++i) {
+    const auto& o = map.objects[i];
+    if (o.kind == gen::map::Kind::Wall && x >= o.x && x < o.x + o.w && y >= o.y && y < o.y + o.h) return true;
+  }
+  return false;
+}
+
+// Ogni arredo disegnato da observer_effects poggia su caselle non calpestabili.
+// Le piastrelle della griglia sono a pavimento per scelta: ci si cammina sopra.
+void test_props_are_not_walkable() {
+  engine::GameState state;
+  set(state, "seen_observer_arrival");
+  game::StoryRoom room(scenes, state, synth);
+  enter(room);
+  struct Prop {
+    const char* what;
+    int x, y, w, h;
+  };
+  // Le basi degli arredi; i monitor a muro e lo schermo dell'occhio stanno sulle caselle del muro.
+  const Prop props[] = {
+      {"scrivania e monitor", 176, 90, 128, 58}, {"sedia", 216, 148, 48, 48},  {"mele", 65, 260, 30, 26},
+      {"armadio DINE", 0, 32, 32, 80},          {"armadio FARRA", 448, 32, 32, 80},
+      {"armadio NAIRU", 0, 208, 32, 80},        {"armadio HYLO", 448, 208, 32, 80},
+      {"terminale", 448, 152, 32, 48},          {"cavi", 0, 64, 32, 128},
+      {"monitor a ovest", 32, 30, 96, 34},      {"monitor del pirata", 352, 30, 32, 34},
+      {"schermo dell'occhio", 156, 6, 168, 58},
+  };
+  for (const Prop& p : props) {
+    for (int y = p.y; y < p.y + p.h; y += 2) {
+      for (int x = p.x; x < p.x + p.w; x += 2) TEST_ASSERT_TRUE_MESSAGE(solid_at(*room.room(), x, y), p.what);
+    }
+  }
+  // Il giocatore che spinge contro le mele o la scrivania non ci sale sopra.
+  room.player().place(80, 244);
+  for (int i = 0; i < 20; ++i) hold(platform::BTN_DOWN);
+  TEST_ASSERT_LESS_OR_EQUAL(256, room.player().y());
+  room.player().place(190, 180);
+  for (int i = 0; i < 20; ++i) hold(platform::BTN_UP);
+  TEST_ASSERT_GREATER_OR_EQUAL(170, room.player().y());
+  room.player().place(240, 214);
+  for (int i = 0; i < 20; ++i) hold(platform::BTN_UP);
+  TEST_ASSERT_GREATER_OR_EQUAL(206, room.player().y());
+  hold(0);
+}
+
+void test_bia_stands_beside_the_empty_chair() {
+  engine::GameState state;
+  set(state, "seen_observer_arrival");
+  game::StoryRoom room(scenes, state, synth);
+  enter(room);
+  const engine::Actor* bia = room.find_actor("bia");
+  TEST_ASSERT_NOT_NULL(bia);
+  // La sedia occupa x 216..264: Bia sta in piedi alla sua destra, davanti alla scrivania.
+  TEST_ASSERT_GREATER_OR_EQUAL(264 + 14, bia->x());
+  TEST_ASSERT_GREATER_THAN(148, bia->y());
+  snapshot(room, "observer_bia_beside_chair");
+}
+
+void test_leaving_through_the_door_keeps_tommi_on_screen() {
+  engine::GameState state;
+  set(state, "seen_observer_arrival");
+  game::StoryRoom room(scenes, state, synth);
+  enter(room);
+  int last_y = room.player().y();
+  for (int t = 0; t < 60 && std::strcmp(room.room()->name, "OBSERVER") == 0; ++t) {
+    last_y = room.player().y();
+    TEST_ASSERT_GREATER_OR_EQUAL_MESSAGE(65, last_y, "la testa di Tommi esce dallo schermo");
+    if (last_y < 80) snapshot(room, "observer_door_threshold");
+    hold(platform::BTN_UP);
+  }
+  hold(0);
+  TEST_ASSERT_EQUAL_STRING("HUB", room.room()->name);
+}
+
+void test_pipe_grid_snapshots() {
+  engine::GameState state;
+  set(state, "seen_observer_arrival");
+  game::StoryRoom room(scenes, state, synth);
+  enter(room);
+  room.player().place(400, 200);
+  tick();
+  snapshot(room, "observer_pipes_scrambled");
+  set(state, "ex_observer_pipes");
+  solve_pipes(state);
+  for (int t = 0; t < 20; ++t) tick();
+  snapshot(room, "observer_pipes_solved");
 }
 
 int main(int, char**) {
@@ -510,5 +810,17 @@ int main(int, char**) {
   RUN_TEST(test_every_object_answers_from_where_you_stand);
   RUN_TEST(test_observer_room_snapshots);
   RUN_TEST(test_apples_are_reachable_and_run_their_script);
+  RUN_TEST(test_pipes_start_scrambled_and_the_solution_lets_the_mana_flow);
+  RUN_TEST(test_the_last_turn_plays_the_mana_scene_once);
+  RUN_TEST(test_every_single_turn_away_from_the_solution_leaks);
+  RUN_TEST(test_pipe_turns_wrap_around);
+  RUN_TEST(test_pipes_survive_save_and_load_mid_puzzle);
+  RUN_TEST(test_monitors_stay_dark_until_the_mana_flows);
+  RUN_TEST(test_bia_has_two_pipe_hints_that_survive_a_reload);
+  RUN_TEST(test_pirate_and_nairu_have_a_second_reading);
+  RUN_TEST(test_props_are_not_walkable);
+  RUN_TEST(test_bia_stands_beside_the_empty_chair);
+  RUN_TEST(test_leaving_through_the_door_keeps_tommi_on_screen);
+  RUN_TEST(test_pipe_grid_snapshots);
   return UNITY_END();
 }
