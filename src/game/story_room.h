@@ -92,6 +92,8 @@ class StoryRoom : public engine::RoomScene, private engine::ScriptHost {
   void draw_cat_purr(engine::Canvas& canvas);
   void play_voice();
   void play_menu_sounds();
+  void face_after_approach();
+  const gen::map::Object* bia_spot() const;
 
   enum class VisualRoom { None, Hub, Library, Aula, Station, Observer };
   VisualRoom visual_room_ = VisualRoom::None;
@@ -127,6 +129,10 @@ class StoryRoom : public engine::RoomScene, private engine::ScriptHost {
   int cat_pet_last_ = -1;
   uint32_t random_ = 0;
   char pending_label_[32] = {};
+  // Stanza in cui Bia si è fermata a fare le sue cose; nullptr se segue Tommi.
+  const char* stay_room_ = nullptr;
+  const char* approach_walker_ = nullptr;
+  const char* approach_target_ = nullptr;
   int cat_purr_ticks_ = 0;
   int fade_level_ = 256;  // 0 nero, 256 nessuna dissolvenza
   int fade_step_ = 0;

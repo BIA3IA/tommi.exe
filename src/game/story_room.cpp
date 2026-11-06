@@ -19,6 +19,15 @@ namespace {
 constexpr int kFadeStep = 32;  // 8 tick, come le dissolvenze tra scene
 constexpr int kHeartTicks = 45;
 constexpr int kCatPurrTicks = 30;
+// Distanza fra Tommi e chi gli viene incontro: vicini, ma senza pestarsi.
+constexpr int kBeside = 28;
+
+bool has_label(const char* name) {
+  for (std::size_t i = 0; i < gen::story::kLabelCount; ++i) {
+    if (std::strcmp(gen::story::kLabels[i].name, name) == 0) return true;
+  }
+  return false;
+}
 
 const gen::img::Image* portrait(const char* name, const char* expression) {
   if (!name) return nullptr;
@@ -110,6 +119,7 @@ void StoryRoom::update(const engine::Input& input) {
     observer_effects_.update();
   }
   RoomScene::update(input);
+  face_after_approach();
   play_voice();
   play_menu_sounds();
   if (timer_ticks_ > 0) --timer_ticks_;
@@ -322,13 +332,40 @@ void StoryRoom::move_to(const char* actor, const char* spawn) {
 }
 
 void StoryRoom::walk_to(const char* actor, const char* spawn) {
-  const gen::map::Object* target = find_spawn(spawn);
-  if (!target) {
-    char message[64];
-    std::snprintf(message, sizeof(message), "spawn inesistente per walk: %s", spawn);
-    platform::log(message);
+  if (const gen::map::Object* target = find_spawn(spawn)) {
+    waiting_ = walk(actor, target->x, target->y) ? Waiting::Walk : Waiting::Nothing;
+    return;
   }
-  waiting_ = target && walk(actor, target->x, target->y) ? Waiting::Walk : Waiting::Nothing;
+  // "walk bia to tommi": gli si mette accanto, dal lato da cui arriva.
+  engine::Actor* walker = find_actor(actor);
+  engine::Actor* other = find_actor(spawn);
+  if (walker && other && walker != other) {
+    const int x = other->x() + (walker->x() < other->x() ? -kBeside : kBeside);
+    waiting_ = walk(actor, x, other->y()) ? Waiting::Walk : Waiting::Nothing;
+    if (waiting_ == Waiting::Walk) {
+      approach_walker_ = actor;
+      approach_target_ = spawn;
+    }
+    return;
+  }
+  char message[64];
+  std::snprintf(message, sizeof(message), "spawn inesistente per walk: %s", spawn);
+  platform::log(message);
+  waiting_ = Waiting::Nothing;
+}
+
+// Arrivata di fianco, l'ultimo passo è in verticale: si girano uno verso l'altra.
+void StoryRoom::face_after_approach() {
+  if (!approach_walker_ || walking()) return;
+  engine::Actor* walker = find_actor(approach_walker_);
+  engine::Actor* other = find_actor(approach_target_);
+  if (walker && other) {
+    const bool left_of = walker->x() < other->x();
+    walker->face(left_of ? engine::Facing::Right : engine::Facing::Left);
+    other->face(left_of ? engine::Facing::Left : engine::Facing::Right);
+  }
+  approach_walker_ = nullptr;
+  approach_target_ = nullptr;
 }
 
 void StoryRoom::move_by(const char* actor, int16_t dx, int16_t dy) {
@@ -408,6 +445,18 @@ void StoryRoom::on_room_entered(const char* room, const char* spawn) {
     observer_effects_.set_pipes(state_);
   }
   led(0, 0, 0);
+  approach_walker_ = nullptr;
+  if (stay_room_ && std::strcmp(room, stay_room_) != 0) stay_room_ = nullptr;
+  // Se Bia è entrata con lui, la stanza può mandarla a fare le sue cose (bia_enter_<stanza>).
+  if (follower(room)) {
+    char label[sizeof(pending_label_)];
+    int n = std::snprintf(label, sizeof(label), "bia_enter_");
+    for (const char* c = room; *c && n + 1 < static_cast<int>(sizeof(label)); ++c) {
+      label[n++] = static_cast<char>(*c >= 'A' && *c <= 'Z' ? *c - 'A' + 'a' : *c);
+    }
+    label[n] = '\0';
+    if (has_label(label)) std::snprintf(pending_label_, sizeof(pending_label_), "%s", label);
+  }
   if (std::strcmp(room, "HUB") == 0) music("calm");
   else if (std::strcmp(room, "LIBRARY") == 0) music("library");
   else if (std::strcmp(room, "STATION") == 0) music("station");
@@ -430,13 +479,20 @@ void StoryRoom::save() {
 const char* StoryRoom::follower(const char* room) const {
   // Nel buio prologo e finale mettono in scena Bia da soli.
   if (!condition("bia_following") || std::strcmp(room, "VOID") == 0) return nullptr;
+  if (stay_room_ && std::strcmp(room, stay_room_) == 0) return nullptr;
   return "bia";
 }
 
 const char* StoryRoom::follower_script() const {
   // Senza l'etichetta, nelle stanze dove la mappa non le dà uno script semplicemente non parla.
-  for (std::size_t i = 0; i < gen::story::kLabelCount; ++i) {
-    if (std::strcmp(gen::story::kLabels[i].name, "bia_follow_talk") == 0) return "bia_follow_talk";
+  return has_label("bia_follow_talk") ? "bia_follow_talk" : nullptr;
+}
+
+const gen::map::Object* StoryRoom::bia_spot() const {
+  const gen::map::Room* current = room();
+  for (int i = 0; current && i < current->object_count; ++i) {
+    const auto& o = current->objects[i];
+    if (o.kind == gen::map::Kind::Npc && std::strcmp(o.actor, "bia") == 0) return &o;
   }
   return nullptr;
 }
@@ -476,11 +532,23 @@ void StoryRoom::special(const char* scene) {
     cat_purr_ticks_ = kCatPurrTicks;
     return;
   }
-  if (std::strcmp(scene, "bia_follow") == 0 || std::strcmp(scene, "bia_stay") == 0) {
+  if (std::strcmp(scene, "bia_follow") == 0) {
     // Il flag è salvato: così Bia continua a seguirlo anche dopo aver ricaricato la partita.
-    state_.flags[static_cast<std::size_t>(gen::story::Flag::F_bia_following)] =
-        std::strcmp(scene, "bia_follow") == 0;
+    state_.flags[static_cast<std::size_t>(gen::story::Flag::F_bia_following)] = true;
+    stay_room_ = nullptr;
     refresh_follower();
+    return;
+  }
+  if (std::strcmp(scene, "bia_stay") == 0 || std::strcmp(scene, "bia_to_spot") == 0) {
+    // Resta solo in questa stanza: uscendo torna a seguirlo, e non serve salvarlo
+    // perché rientrando (o ricaricando) è bia_enter_<stanza> a rimandarla al suo posto.
+    const gen::map::Room* current = room();
+    if (!current || !follower(current->name)) return;
+    stay_room_ = current->name;
+    refresh_follower();
+    // Senza aspettare: le scene d'arrivo vanno avanti mentre lei raggiunge il suo posto.
+    const gen::map::Object* spot = bia_spot();
+    if (std::strcmp(scene, "bia_to_spot") == 0 && spot) walk("bia", spot->x, spot->y);
     return;
   }
   if (std::strcmp(scene, "companion") == 0 && companion_) {

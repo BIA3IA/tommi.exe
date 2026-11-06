@@ -103,8 +103,9 @@ void hold(uint8_t buttons) {
 }
 
 // Menu del Clockkeeper: ORDINA LE SCHEDE / GLI OROLOGI? / LA PIOGGIA? / ALTRO…
+// Con le schede fatte e il sigillo ancora da prendere: CARICA GLI OROLOGI / GLI OROLOGI? / …
 // Menu delle schede: METTILE IN FILA / RILEGGI / (CHIEDI AIUTO A BIA) / LASCIA STARE
-constexpr int kCards = 0, kLineUp = 0, kReread = 1, kHelp = 2;
+constexpr int kCards = 0, kLineUp = 0, kReread = 1, kHelp = 2, kWind = 0;
 // C03: TIENILO / GUARDA MEGLIO, poi il bacino: SÌ / NON ORA
 constexpr int kKeep = 0, kLook = 1, kYes = 0, kNotNow = 1;
 // Ogni orologio: AVANTI / INDIETRO / LASCIA
@@ -130,7 +131,9 @@ std::vector<int> cards(const char* order, std::vector<int> before = {kCards, kLi
   return before;
 }
 
-// Soluzione degli orologi: sinistra 4 passi avanti, mezzo fermo, destra 3 indietro.
+// Soluzione degli orologi: sinistra 5 scatti avanti (le due), mezzo fermo, destra 4 avanti (le otto).
+constexpr int kLeftSteps = 5, kRightSteps = 4;
+
 std::vector<int> turn(int presses, int direction, std::vector<int> after = {kLeave}) {
   std::vector<int> out(presses, direction);
   out.insert(out.end(), after.begin(), after.end());
@@ -144,6 +147,52 @@ engine::GameState clocks_ready() {
   set(state, "ex_station_clock_middle");
   set(state, "ex_station_clock_right");
   return state;
+}
+
+engine::GameState clocks_set(int left, int middle, int right) {
+  engine::GameState state = clocks_ready();
+  set(state, "clock_left", left);
+  set(state, "clock_middle", middle);
+  set(state, "clock_right", right);
+  return state;
+}
+
+// Scatti in avanti dalla partenza perché l'orologio segni `hour` (0 = dodici).
+int steps_to(int clock, int hour) {
+  for (int steps = 0; steps < 12; ++steps) {
+    if (game::StationEffects::clock_hour(clock, steps) == hour) return steps;
+  }
+  TEST_FAIL_MESSAGE("ora irraggiungibile");
+  return -1;
+}
+
+std::string joined(const std::vector<std::string>& lines) {
+  std::string out;
+  for (const auto& line : lines) out += line + "\n";
+  return out;
+}
+
+// Le parole di un numero, intere: "due" sì, "dentro" no. Gli aiuti non devono contenerne.
+bool names_a_value(const std::vector<std::string>& lines) {
+  static const char* words[] = {"due", "tre", "quattro", "cinque", "sei", "sette", "otto", "nove",
+                                "dieci", "undici", "dodici", "tredici", "quattordici", "venti",
+                                "prima", "seconda", "terza", "ultima", "primo", "secondo", "terzo"};
+  for (const auto& line : lines) {
+    std::string word;
+    for (std::size_t i = 0; i <= line.size(); ++i) {
+      const char c = i < line.size() ? line[i] : ' ';
+      if (c >= '0' && c <= '9') return true;
+      if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')) {
+        word += static_cast<char>(c | 0x20);
+        continue;
+      }
+      for (const char* w : words) {
+        if (word == w) return true;
+      }
+      word.clear();
+    }
+  }
+  return false;
 }
 
 }  // namespace
@@ -210,20 +259,20 @@ void test_wrong_order_counts_and_help_appears_after_two() {
 
   Reader third(state, "station_clockkeeper", cards("PSB", {kCards, kHelp, kHelp, kLineUp}));
   TEST_ASSERT_EQUAL_STRING("METTILE IN FILA|RILEGGI|CHIEDI AIUTO A BIA|LASCIA STARE", third.menus[1].c_str());
-  TEST_ASSERT_TRUE(third.said("io partirei dalla pioggia"));
-  TEST_ASSERT_TRUE(third.said("Quindi la pioggia è seconda."));
+  TEST_ASSERT_TRUE(third.said("io partirei dal retro della pioggia"));
+  TEST_ASSERT_TRUE(third.said("la pioggia andava nell'altro posto"));
   TEST_ASSERT_EQUAL(3, counter(state, "clock_errors"));
 
   // Il primo aiuto, in una conversazione nuova, torna a essere quello vago.
   Reader fourth(state, "station_clockkeeper", cards("BPS", {kCards, kHelp, kLineUp}));
-  TEST_ASSERT_TRUE(fourth.said("io partirei dalla pioggia"));
-  TEST_ASSERT_FALSE(fourth.said("Quindi la pioggia è seconda."));
+  TEST_ASSERT_TRUE(fourth.said("io partirei dal retro della pioggia"));
+  TEST_ASSERT_FALSE(fourth.said("la pioggia andava nell'altro posto"));
   TEST_ASSERT_EQUAL(4, counter(state, "clock_errors"));
 
-  // Da 4 errori il primo aiuto è già quello esplicito.
+  // Da 4 errori il primo aiuto è già quello sul metodo.
   Reader fifth(state, "station_clockkeeper", {kCards, kHelp, 3});
-  TEST_ASSERT_FALSE(fifth.said("io partirei dalla pioggia"));
-  TEST_ASSERT_TRUE(fifth.said("Quindi la pioggia è seconda."));
+  TEST_ASSERT_FALSE(fifth.said("io partirei dal retro della pioggia"));
+  TEST_ASSERT_TRUE(fifth.said("la pioggia andava nell'altro posto"));
   TEST_ASSERT_EQUAL(0, flag(state, "station_cards_done"));
   TEST_ASSERT_EQUAL(0, flag(state, "cat_drawing"));
 }
@@ -260,14 +309,19 @@ void test_right_order_opens_the_clocks_but_not_the_seal() {
   TEST_ASSERT_EQUAL(0, flag(state, "memory_2"));
   TEST_ASSERT_EQUAL(0, flag(state, "cat_drawing"));
   TEST_ASSERT_TRUE(solve.said("Adesso gli orologi."));
-  TEST_ASSERT_TRUE(solve.said("un'ora per ogni treno delle schede"));
-  TEST_ASSERT_TRUE(solve.said("Il doppio di quanto l'altro è indietro."));
+  TEST_ASSERT_TRUE(solve.said("quanto uno corre, tanto l'altro resta indietro"));
+  TEST_ASSERT_TRUE(solve.said("io guardavo per terra"));
   TEST_ASSERT_FALSE(solve.said("DUE GATTINI"));
+  // Le regole dicono chi sbaglia e come, mai di quanto.
+  std::vector<std::string> rules_only(solve.lines.end() - 6, solve.lines.end());
+  TEST_ASSERT_TRUE(rules_only[0].find("Uno ricorda") != std::string::npos);
+  TEST_ASSERT_FALSE(names_a_value({rules_only.begin() + 3, rules_only.end()}));
 
-  // Le schede spariscono dal menu; gli orologi ripetono le regole.
-  Reader rules(state, "station_clockkeeper", {0, 2, 1});
-  TEST_ASSERT_EQUAL_STRING("GLI OROLOGI?|LA PIOGGIA?|ALTRO…", rules.menus[0].c_str());
+  // Le schede spariscono dal menu: al loro posto si caricano gli orologi.
+  Reader rules(state, "station_clockkeeper", {1, 3, 1});
+  TEST_ASSERT_EQUAL_STRING("CARICA GLI OROLOGI|GLI OROLOGI?|LA PIOGGIA?|ALTRO…", rules.menus[0].c_str());
   TEST_ASSERT_TRUE(rules.said("Quello che ricorda si è fermato nel momento giusto."));
+  TEST_ASSERT_EQUAL(0, flag(state, "memory_2"));
 }
 
 void test_clocks_stay_still_until_the_cards_are_done() {
@@ -315,42 +369,97 @@ void test_clock_words_match_the_drawn_hands() {
   }
 }
 
-// Ogni combinazione delle tre lancette: solo l'una, le cinque e l'una sciolgono il tempo.
+// Tutte le 1728 posizioni, caricate dal Clockkeeper: una sola scioglie il tempo, e ogni
+// configurazione sbagliata riceve le stesse identiche parole (nessun indizio su chi sbaglia).
 void test_only_the_agreed_time_solves_the_clocks() {
   int solved = 0;
+  std::string wrong_words;
   for (int l = 0; l < 12; ++l) {
     for (int m = 0; m < 12; ++m) {
       for (int r = 0; r < 12; ++r) {
-        engine::GameState state = clocks_ready();
-        set(state, "clock_left", l);
-        set(state, "clock_middle", (m + 11) % 12);
-        set(state, "clock_right", r);
-        const bool expected = l == 4 && m == 0 && r == 9;
-        std::vector<int> answers = expected ? std::vector<int>{kForward, kKeep, kYes} : turn(1, kForward);
-        Reader press(state, "station_clock_middle", answers);
+        engine::GameState state = clocks_set(l, m, r);
+        const bool expected = l == kLeftSteps && m == 0 && r == kRightSteps;
+        Reader wind(state, "station_clockkeeper",
+                    expected ? std::vector<int>{kWind, kKeep, kYes} : std::vector<int>{kWind});
         TEST_ASSERT_EQUAL(expected, flag(state, "memory_2"));
         solved += flag(state, "memory_2");
+        if (expected) continue;
+        TEST_ASSERT_EQUAL(1, counter(state, "clock_errors"));
+        // Le lancette restano dove sono: si riprova da lì.
+        TEST_ASSERT_EQUAL(l, counter(state, "clock_left"));
+        TEST_ASSERT_EQUAL(r, counter(state, "clock_right"));
+        if (wrong_words.empty()) wrong_words = joined(wind.lines);
+        TEST_ASSERT_EQUAL_STRING(wrong_words.c_str(), joined(wind.lines).c_str());
       }
     }
   }
   TEST_ASSERT_EQUAL(1, solved);
-  TEST_ASSERT_EQUAL_STRING("1:5:1", (std::to_string(game::StationEffects::clock_hour(0, 4)) + ":" +
+  TEST_ASSERT_TRUE(wrong_words.find("Il tempo non è d'accordo.") != std::string::npos);
+  TEST_ASSERT_TRUE(wrong_words.find("segnano") == std::string::npos);
+  TEST_ASSERT_EQUAL_STRING("2:5:8", (std::to_string(game::StationEffects::clock_hour(0, kLeftSteps)) + ":" +
                                      std::to_string(game::StationEffects::clock_hour(1, 0)) + ":" +
-                                     std::to_string(game::StationEffects::clock_hour(2, 9))).c_str());
+                                     std::to_string(game::StationEffects::clock_hour(2, kRightSteps))).c_str());
+}
+
+// Le tre regole, sulle ore del quadrante: insieme danno una sola configurazione, togliendone
+// una qualsiasi ne restano 12. Ricorda: il mezzo è sull'ora vera. Riflesso: la destra è quella
+// della pozzanghera. Dispetti: sinistra e destra simmetriche intorno al mezzo.
+void test_each_clock_rule_is_needed() {
+  const int truth = game::StationEffects::clock_hour(1, 0);
+  const int puddle = game::StationEffects::kPuddleHour;
+  auto count = [&](bool remembers, bool reflection, bool spite) {
+    int n = 0;
+    for (int l = 0; l < 12; ++l) {
+      for (int m = 0; m < 12; ++m) {
+        for (int r = 0; r < 12; ++r) {
+          if (remembers && m != truth) continue;
+          if (reflection && r != puddle) continue;
+          if (spite && (l + r) % 12 != (2 * m) % 12) continue;
+          ++n;
+        }
+      }
+    }
+    return n;
+  };
+  TEST_ASSERT_EQUAL(1, count(true, true, true));
+  TEST_ASSERT_EQUAL(12, count(false, true, true));
+  TEST_ASSERT_EQUAL(12, count(true, false, true));
+  TEST_ASSERT_EQUAL(12, count(true, true, false));
+  // E l'unica configurazione è proprio quella che lo script accetta.
+  TEST_ASSERT_EQUAL(kLeftSteps, steps_to(0, (2 * truth - puddle + 12) % 12));
+  TEST_ASSERT_EQUAL(kRightSteps, steps_to(2, puddle));
 }
 
 void test_tempting_wrong_answers_do_not_solve() {
-  // Tutti sulle cinque; i fusi orari (Zurigo ha la stessa ora di Milano); solo la sinistra giusta.
+  // Ore sul quadrante (sinistra, mezzo, destra): la soluzione vecchia, tutti d'accordo sulle cinque
+  // (Zurigo ha la stessa ora di Milano), il riflesso letto senza raddrizzarlo, il riflesso girato
+  // sinistra-destra invece che sopra-sotto, solo la destra giusta, e il mezzo spostato.
   struct Case { int left, middle, right; };
-  const Case cases[] = {{8, 0, 1}, {4, 0, 1}, {8, 0, 9}, {4, 0, 0}, {4, 1, 9}};
+  const Case cases[] = {{1, 5, 1}, {5, 5, 5}, {0, 5, 10}, {8, 5, 2}, {9, 5, 8}, {8, 5, 8}, {2, 6, 8}};
   for (const Case& c : cases) {
-    engine::GameState state = clocks_ready();
-    set(state, "clock_left", c.left);
-    set(state, "clock_middle", c.middle);
-    set(state, "clock_right", (c.right + 1) % 12);
-    Reader press(state, "station_clock_right", turn(1, kBack));
+    engine::GameState state = clocks_set(steps_to(0, c.left), steps_to(1, c.middle), steps_to(2, c.right));
+    Reader wind(state, "station_clockkeeper", {kWind});
     TEST_ASSERT_EQUAL(0, flag(state, "memory_2"));
+    TEST_ASSERT_TRUE(wind.said("Il tempo non è d'accordo."));
   }
+}
+
+// Girare le lancette non controlla niente: anche arrivando sulla soluzione si sente solo l'ora.
+void test_turning_never_tells_if_a_clock_is_right() {
+  engine::GameState state = clocks_set(kLeftSteps, 0, kRightSteps - 1);
+  Reader onto(state, "station_clock_right", turn(1, kForward));
+  TEST_ASSERT_EQUAL(kRightSteps, counter(state, "clock_right"));
+  TEST_ASSERT_EQUAL(0, flag(state, "memory_2"));
+  Reader past(state, "station_clock_right", turn(1, kForward));
+  TEST_ASSERT_EQUAL(0, flag(state, "memory_2"));
+  // Le due visite differiscono solo nell'ora letta.
+  TEST_ASSERT_EQUAL(onto.lines.size(), past.lines.size());
+  for (std::size_t i = 0; i < onto.lines.size(); ++i) {
+    if (onto.lines[i] == past.lines[i]) continue;
+    TEST_ASSERT_TRUE_MESSAGE(onto.lines[i].find("segnano") != std::string::npos, onto.lines[i].c_str());
+    TEST_ASSERT_TRUE_MESSAGE(past.lines[i].find("segnano") != std::string::npos, past.lines[i].c_str());
+  }
+  TEST_ASSERT_EQUAL(0, counter(state, "clock_errors"));
 }
 
 void test_right_clocks_give_the_drawing_and_the_second_seal() {
@@ -367,15 +476,22 @@ void test_right_clocks_give_the_drawing_and_the_second_seal() {
   for (int t = 0; t < 10; ++t) tick();
   snapshot(room, "station_clocks_before");
 
-  const auto right = turn(3, kBack);
+  const auto right = turn(kRightSteps, kForward);
   room.run("station_clock_right");
   TEST_ASSERT_GREATER_OR_EQUAL(0, play(room, right.data(), static_cast<int>(right.size()), "station_clock_turn"));
-  TEST_ASSERT_EQUAL(9, counter(state, "clock_right"));
+  TEST_ASSERT_EQUAL(kRightSteps, counter(state, "clock_right"));
   TEST_ASSERT_EQUAL(0, flag(state, "memory_2"));
 
-  const auto left = turn(4, kForward, {kKeep, kYes});
+  const auto left = turn(kLeftSteps, kForward);
   room.run("station_clock_left");
   TEST_ASSERT_GREATER_OR_EQUAL(0, play(room, left.data(), static_cast<int>(left.size())));
+  TEST_ASSERT_EQUAL(0, flag(state, "memory_2"));
+  for (int t = 0; t < 10; ++t) tick();
+  snapshot(room, "station_clocks_set");
+
+  const int wind[] = {kWind, kKeep, kYes};
+  room.run("station_clockkeeper");
+  TEST_ASSERT_GREATER_OR_EQUAL(0, play(room, wind, 3));
   TEST_ASSERT_EQUAL(1, flag(state, "memory_2"));
   TEST_ASSERT_EQUAL(1, flag(state, "cat_drawing"));
   TEST_ASSERT_EQUAL(0, flag(state, "saw_heart"));
@@ -389,13 +505,13 @@ void test_right_clocks_give_the_drawing_and_the_second_seal() {
   TEST_ASSERT_TRUE(engine::load_game(saved, where));
   TEST_ASSERT_EQUAL(1, flag(saved, "memory_2"));
 
-  engine::GameState fresh = clocks_ready();
-  set(fresh, "clock_right", 9);
-  Reader solve(fresh, "station_clock_left", turn(4, kForward, {kKeep, kYes}));
+  engine::GameState fresh = clocks_set(kLeftSteps, 0, kRightSteps);
+  Reader solve(fresh, "station_clockkeeper", {kWind, kKeep, kYes});
   TEST_ASSERT_TRUE(solve.said("gli orologi sono d'accordo"));
+  TEST_ASSERT_TRUE(solve.said("Le due e undici. Le cinque e undici. Le otto e undici."));
   TEST_ASSERT_TRUE(solve.said("Il tempo è un'opinione soggettiva."));
-  TEST_ASSERT_EQUAL_STRING("TIENILO|GUARDA MEGLIO", solve.menus[4].c_str());
-  TEST_ASSERT_EQUAL_STRING("SÌ|NON ORA", solve.menus[5].c_str());
+  TEST_ASSERT_EQUAL_STRING("TIENILO|GUARDA MEGLIO", solve.menus[1].c_str());
+  TEST_ASSERT_EQUAL_STRING("SÌ|NON ORA", solve.menus[2].c_str());
   TEST_ASSERT_TRUE(solve.said("OGGETTO TROVATO: DUE GATTINI SU POST-IT ROSA."));
   // Accenno a Kuromi, così viene voglia di tornare al tavolino dopo il sigillo.
   TEST_ASSERT_TRUE(solve.said("Boh, quella non la voglio. È brutta. L'ho lasciata lì."));
@@ -426,6 +542,10 @@ void test_clock_positions_survive_save_and_load() {
     const auto left = turn(3, kForward);
     room.run("station_clock_left");
     TEST_ASSERT_GREATER_OR_EQUAL(0, play(room, left.data(), static_cast<int>(left.size())));
+    const int wind = kWind;
+    room.run("station_clockkeeper");
+    TEST_ASSERT_GREATER_OR_EQUAL(0, play(room, &wind, 1));
+    TEST_ASSERT_EQUAL(1, counter(state, "clock_errors"));
   }
   engine::GameState saved;
   engine::SavePoint where;
@@ -436,16 +556,20 @@ void test_clock_positions_survive_save_and_load() {
   TEST_ASSERT_EQUAL(1, flag(saved, "station_cards_done"));
   TEST_ASSERT_EQUAL(0, flag(saved, "memory_2"));
 
-  // Si riparte da dove si era rimasti: mancano un passo a destra e uno a sinistra.
+  // Si riparte da dove si era rimasti: a destra si va avanti di sei, a sinistra di due.
   game::StoryRoom restarted(scenes, saved, synth);
   TEST_ASSERT_TRUE(restarted.start_in(where.room, where.spawn));
   scenes.start(&restarted);
-  const auto right = turn(1, kBack);
+  const auto right = turn(6, kForward);
   restarted.run("station_clock_right");
   TEST_ASSERT_GREATER_OR_EQUAL(0, play(restarted, right.data(), static_cast<int>(right.size())));
-  const auto left = turn(1, kForward, {kLook, kNotNow});
+  const auto left = turn(2, kForward);
   restarted.run("station_clock_left");
   TEST_ASSERT_GREATER_OR_EQUAL(0, play(restarted, left.data(), static_cast<int>(left.size())));
+  TEST_ASSERT_EQUAL(0, flag(saved, "memory_2"));
+  const int wind[] = {kWind, kLook, kNotNow};
+  restarted.run("station_clockkeeper");
+  TEST_ASSERT_GREATER_OR_EQUAL(0, play(restarted, wind, 3));
   TEST_ASSERT_EQUAL(1, flag(saved, "memory_2"));
   TEST_ASSERT_EQUAL(1, flag(saved, "saw_heart"));
 }
@@ -454,18 +578,48 @@ void test_bia_helps_with_the_clocks_in_two_steps() {
   engine::GameState state = clocks_ready();
   set(state, "bia_met_station");
   const int help = 0, bye = 2;
+  // Primo livello: dove guardare.
   Reader first(state, "station_bia", {help, bye});
-  TEST_ASSERT_TRUE(first.said("Quello di mezzo non mente"));
-  TEST_ASSERT_FALSE(first.said("Le 25 non esistono"));
+  TEST_ASSERT_TRUE(first.said("Sotto gli orologi"));
+  TEST_ASSERT_FALSE(first.said("testa in giù"));
   TEST_ASSERT_EQUAL(1, flag(state, "heard_clock_hint"));
-  // Il secondo livello resta anche in una conversazione nuova.
+  // Il secondo livello, il metodo, resta anche in una conversazione nuova.
   Reader second(state, "station_bia", {help, bye});
-  TEST_ASSERT_TRUE(second.said("Conta i treni delle schede"));
-  TEST_ASSERT_TRUE(second.said("nel verso opposto, del doppio"));
-  TEST_ASSERT_TRUE(second.said("dopo dodici si ricomincia"));
-  TEST_ASSERT_FALSE(second.said("quattro ore"));
-  TEST_ASSERT_FALSE(second.said("avanti di otto"));
-  TEST_ASSERT_FALSE(second.said("Quello di mezzo non mente"));
+  TEST_ASSERT_TRUE(second.said("testa in giù"));
+  TEST_ASSERT_TRUE(second.said("ZÜRICH sta in mezzo"));
+  TEST_ASSERT_FALSE(second.said("Sotto gli orologi"));
+  // Nessuno dei due nomina un'ora o un numero di scatti.
+  const std::vector<std::string> hints[] = {{first.lines.begin(), first.lines.end() - 2},
+                                            {second.lines.begin(), second.lines.end() - 2}};
+  for (const auto& lines : hints) {
+    TEST_ASSERT_FALSE_MESSAGE(lines.empty(), "aiuto vuoto");
+    TEST_ASSERT_FALSE_MESSAGE(names_a_value(lines), joined(lines).c_str());
+  }
+}
+
+void test_card_hints_never_name_a_place() {
+  engine::GameState state;
+  set(state, "seen_station_arrival");
+  set(state, "clock_errors", 2);
+  Reader help(state, "station_clockkeeper", {kCards, kHelp, kHelp, 3});
+  std::vector<std::string> bia;
+  for (const auto& line : help.lines) {
+    if (line.find("pioggia") != std::string::npos || line.find("retri") != std::string::npos) bia.push_back(line);
+  }
+  TEST_ASSERT_GREATER_OR_EQUAL(3, bia.size());
+  TEST_ASSERT_FALSE_MESSAGE(names_a_value({bia.end() - 3, bia.end()}), joined(bia).c_str());
+}
+
+// Il riflesso nella pozzanghera, raddrizzato, è l'orologio di destra della soluzione; quello di
+// sinistra gli fa il dispetto opposto intorno a quello di mezzo.
+void test_the_puddle_remembers_the_right_clock() {
+  TEST_ASSERT_EQUAL(game::StationEffects::kPuddleHour, game::StationEffects::clock_hour(2, kRightSteps));
+  const int left = game::StationEffects::clock_hour(0, kLeftSteps);
+  const int middle = game::StationEffects::clock_hour(1, 0);
+  TEST_ASSERT_EQUAL((2 * middle) % 12, (left + game::StationEffects::kPuddleHour) % 12);
+  // Tutte e tre le lancette vanno spostate o confermate: nessuna parte già giusta, tranne il mezzo.
+  TEST_ASSERT_NOT_EQUAL(0, kLeftSteps);
+  TEST_ASSERT_NOT_EQUAL(0, kRightSteps);
 }
 
 void test_the_middle_clock_has_a_blue_diamond() {
@@ -483,8 +637,9 @@ void test_looking_closer_shows_the_heart() {
   engine::GameState state;
   set(state, "seen_station_arrival");
   set(state, "station_cards_done");
-  set(state, "clock_right", 9);
-  Reader look(state, "station_clock_left", turn(4, kForward, {kLook, kNotNow}));
+  set(state, "clock_right", kRightSteps);
+  set(state, "clock_left", kLeftSteps);
+  Reader look(state, "station_clockkeeper", {kWind, kLook, kNotNow});
   TEST_ASSERT_TRUE(look.said("Sul retro c'è un piccolo cuore."));
   TEST_ASSERT_EQUAL(1, flag(state, "saw_heart"));
   TEST_ASSERT_EQUAL(1, flag(state, "cat_drawing"));
@@ -507,8 +662,9 @@ void test_postponed_kiss_waits_in_bias_menu() {
 
   Reader order(state, "station_clockkeeper", cards("SPB"));
   set(state, "ex_station_clock_right");
-  set(state, "clock_right", 9);
-  Reader clocks(state, "station_clock_left", turn(4, kForward, {kKeep, kNotNow}));
+  set(state, "clock_right", kRightSteps);
+  Reader clocks(state, "station_clock_left", turn(kLeftSteps, kForward));
+  Reader wind(state, "station_clockkeeper", {kWind, kKeep, kNotNow});
   TEST_ASSERT_EQUAL(1, flag(state, "memory_2"));
   TEST_ASSERT_EQUAL(0, flag(state, "kiss_2"));
 
@@ -533,17 +689,17 @@ void test_bia_help_follows_the_errors() {
   const int help = 0, bye = 2;
 
   Reader first(state, "station_bia", {help, help, bye});
-  TEST_ASSERT_TRUE(first.said("io partirei dalla pioggia"));
-  TEST_ASSERT_TRUE(first.said("Quindi la pioggia è seconda."));
+  TEST_ASSERT_TRUE(first.said("io partirei dal retro della pioggia"));
+  TEST_ASSERT_TRUE(first.said("la pioggia andava nell'altro posto"));
 
   Reader later(state, "station_bia", {help, bye});
-  TEST_ASSERT_TRUE(later.said("io partirei dalla pioggia"));
-  TEST_ASSERT_FALSE(later.said("Quindi la pioggia è seconda."));
+  TEST_ASSERT_TRUE(later.said("io partirei dal retro della pioggia"));
+  TEST_ASSERT_FALSE(later.said("la pioggia andava nell'altro posto"));
 
   set(state, "clock_errors", 4);
   Reader stuck(state, "station_bia", {help, bye});
-  TEST_ASSERT_FALSE(stuck.said("io partirei dalla pioggia"));
-  TEST_ASSERT_TRUE(stuck.said("Quindi la pioggia è seconda."));
+  TEST_ASSERT_FALSE(stuck.said("io partirei dal retro della pioggia"));
+  TEST_ASSERT_TRUE(stuck.said("la pioggia andava nell'altro posto"));
 
   set(state, "memory_2");
   set(state, "kiss_2");
@@ -764,8 +920,8 @@ void test_every_object_answers_from_where_you_stand() {
       {"station_bench", 80, 130, Facing::Left},          {"station_lost_property", 112, 245, Facing::Left},
       {"station_puddle", 112, 280, Facing::Left},        {"station_table", 240, 222, Facing::Down},
       {"station_weather_terminal", 368, 118, Facing::Right}, {"station_ticket_machine", 368, 150, Facing::Right},
-      {"station_vending", 368, 182, Facing::Right},      {"station_shop_window", 308, 256, Facing::Right},
-      {"station_clockkeeper", 240, 172, Facing::Up},     {"station_bia", 432, 220, Facing::Down},
+      {"station_vending", 368, 182, Facing::Right},      {"station_shop_window", 300, 224, Facing::Right},
+      {"station_clockkeeper", 240, 172, Facing::Up},     {"station_bia", 310, 280, Facing::Right},
       {"cat", 210, 250, Facing::Left},
   };
   for (const Spot& s : spots) {
@@ -779,14 +935,14 @@ void test_every_object_answers_from_where_you_stand() {
     TEST_ASSERT_TRUE_MESSAGE(room.script_running(), s.what);
   }
 
-  // Bia sta sul pavimento accanto al banco e compare dopo la scena d'arrivo.
+  // Bia sta sul pavimento davanti al banco e compare dopo la scena d'arrivo.
   for (int arrived = 0; arrived < 2; ++arrived) {
     engine::GameState state;
     set(state, "seen_station_arrival", arrived);
     game::StoryRoom room(scenes, state, synth);
     enter(room);
-    room.player().place(432, 220);
-    room.player().face(Facing::Down);
+    room.player().place(310, 280);
+    room.player().face(Facing::Right);
     tick(platform::BTN_A);
     const int bye = 2;
     TEST_ASSERT_GREATER_OR_EQUAL(0, play(room, &bye, 1));
@@ -852,10 +1008,14 @@ int main(int, char**) {
   RUN_TEST(test_clocks_turn_both_ways_and_wrap_around);
   RUN_TEST(test_clock_words_match_the_drawn_hands);
   RUN_TEST(test_only_the_agreed_time_solves_the_clocks);
+  RUN_TEST(test_each_clock_rule_is_needed);
   RUN_TEST(test_tempting_wrong_answers_do_not_solve);
+  RUN_TEST(test_turning_never_tells_if_a_clock_is_right);
   RUN_TEST(test_right_clocks_give_the_drawing_and_the_second_seal);
   RUN_TEST(test_clock_positions_survive_save_and_load);
   RUN_TEST(test_bia_helps_with_the_clocks_in_two_steps);
+  RUN_TEST(test_card_hints_never_name_a_place);
+  RUN_TEST(test_the_puddle_remembers_the_right_clock);
   RUN_TEST(test_the_middle_clock_has_a_blue_diamond);
   RUN_TEST(test_looking_closer_shows_the_heart);
   RUN_TEST(test_postponed_kiss_waits_in_bias_menu);

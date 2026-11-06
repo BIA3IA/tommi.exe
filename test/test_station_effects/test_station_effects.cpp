@@ -184,22 +184,72 @@ void test_hands_follow_the_clock_state_one_clock_at_a_time() {
   TEST_ASSERT_TRUE(clock_changed(start, left, 96));
   TEST_ASSERT_FALSE(clock_changed(start, left, 224));
   TEST_ASSERT_FALSE(clock_changed(start, left, 352));
-  effects.set_clocks(4, 0, 9);
+  effects.set_clocks(5, 0, 4);
   const auto solved = render(effects, 32);
   TEST_ASSERT_TRUE(clock_changed(left, solved, 352));
   TEST_ASSERT_FALSE(clock_changed(left, solved, 224));
-  // Sinistra e destra segnano la stessa ora: le lancette sono identiche.
-  for (int y = 64; y < 96; ++y) {
-    for (int x = 0; x < 32; ++x) TEST_ASSERT_EQUAL_HEX16(solved[y * 480 + 96 + x], solved[y * 480 + 352 + x]);
-  }
   TEST_ASSERT_TRUE(solved == render(effects, 64));
   snapshot(solved, "station_effects_clocks_agreed");
   // Un giro completo torna al punto di partenza.
   effects.set_clocks(12, 12, 12);
   TEST_ASSERT_TRUE(start == render(effects));
-  TEST_ASSERT_EQUAL(1, game::StationEffects::clock_hour(0, 4));
+  TEST_ASSERT_EQUAL(2, game::StationEffects::clock_hour(0, 5));
   TEST_ASSERT_EQUAL(5, game::StationEffects::clock_hour(1, 0));
-  TEST_ASSERT_EQUAL(1, game::StationEffects::clock_hour(2, 9));
+  TEST_ASSERT_EQUAL(8, game::StationEffects::clock_hour(2, 4));
+}
+
+constexpr uint16_t swapped(uint16_t color) { return static_cast<uint16_t>((color >> 8) | (color << 8)); }
+
+// I pixel di `color` attorno al centro del riflesso, per quadrante: 0 su-sinistra, 1 su-destra,
+// 2 giù-sinistra, 3 giù-destra. La riga e la colonna del perno non contano.
+std::vector<int> quadrants(const Frame& frame, uint16_t color) {
+  const int cx = game::StationEffects::kPuddleX, cy = game::StationEffects::kPuddleY;
+  std::vector<int> out(4);
+  for (int y = cy - 10; y <= cy + 10; ++y) {
+    for (int x = cx - 10; x <= cx + 11; ++x) {
+      if (frame[y * 480 + x] != swapped(color)) continue;
+      if (y >= cy && y <= cy + 1) continue;
+      if (x >= cx && x <= cx + 1) continue;
+      out[(y > cy ? 2 : 0) + (x > cx ? 1 : 0)]++;
+    }
+  }
+  return out;
+}
+
+// L'indizio da guardare: sotto l'orologio di destra la pozzanghera mostra un quadrante capovolto
+// (lancetta corta su-sinistra, minuti giù-destra, gancio in basso) che non segue le lancette vere.
+void test_the_puddle_shows_the_right_clock_upside_down() {
+  constexpr uint16_t kHand = 0x10E7;  // rgb(22, 30, 56)
+  constexpr uint16_t kFace = 0x84B5;  // rgb(132, 148, 172)
+  game::StationEffects effects;
+  effects.reset(true);
+  const auto dry = render(effects);
+  const auto hands = quadrants(dry, kHand);
+  TEST_ASSERT_GREATER_THAN(1, hands[0]);
+  TEST_ASSERT_EQUAL(0, hands[1]);
+  TEST_ASSERT_EQUAL(0, hands[2]);
+  TEST_ASSERT_GREATER_THAN(1, hands[3]);
+  int face = 0;
+  for (int count : quadrants(dry, kFace)) face += count;
+  TEST_ASSERT_GREATER_THAN(100, face);
+  // Il gancio sta sotto il quadrante, come in un riflesso vero.
+  const int cx = game::StationEffects::kPuddleX, cy = game::StationEffects::kPuddleY;
+  TEST_ASSERT_NOT_EQUAL(dry[(cy + 12) * 480 + cx], dry[(cy - 12) * 480 + cx]);
+  snapshot(dry, "station_effects_clock_puddle");
+
+  // Non è uno specchio dello stato: girare gli orologi non lo cambia, e c'è anche sotto la pioggia.
+  for (int steps = 0; steps < 12; ++steps) {
+    effects.set_clocks(steps, steps, steps);
+    const auto turned = render(effects);
+    for (int y = cy - 12; y <= cy + 16; ++y) {
+      for (int x = cx - 20; x <= cx + 20; ++x) TEST_ASSERT_EQUAL_HEX16(dry[y * 480 + x], turned[y * 480 + x]);
+    }
+  }
+  game::StationEffects raining;
+  raining.reset(false);
+  int wet_face = 0;
+  for (int count : quadrants(render(raining), kFace)) wet_face += count;
+  TEST_ASSERT_GREATER_THAN(80, wet_face);
 }
 
 void test_only_the_middle_clock_has_the_blue_diamond() {
@@ -228,5 +278,6 @@ int main(int, char**) {
   RUN_TEST(test_rendering_is_identical_across_band_sizes);
   RUN_TEST(test_hands_follow_the_clock_state_one_clock_at_a_time);
   RUN_TEST(test_only_the_middle_clock_has_the_blue_diamond);
+  RUN_TEST(test_the_puddle_shows_the_right_clock_upside_down);
   return UNITY_END();
 }

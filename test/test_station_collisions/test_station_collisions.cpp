@@ -17,10 +17,12 @@ const Prop kProps[] = {
     {"meteo", 384, 96, 64, 32, engine::Facing::Right},
     {"biglietteria", 384, 128, 64, 32, engine::Facing::Right},
     {"snack", 384, 160, 64, 32, engine::Facing::Right},
-    {"banco usato", 320, 208, 96, 80, engine::Facing::Right},
-    {"orologio Milano", 96, 64, 32, 32, engine::Facing::Up},
-    {"orologio Zurigo", 224, 64, 32, 32, engine::Facing::Up},
-    {"orologio Milano finale", 352, 64, 32, 32, engine::Facing::Up},
+    {"bancarella", 320, 200, 96, 50, engine::Facing::Right},
+    {"cartellone", 128, 136, 80, 48, engine::Facing::Left},
+    {"palo della pensilina 1", 42, 84, 12, 12, engine::Facing::Up},
+    {"palo della pensilina 2", 170, 84, 12, 12, engine::Facing::Up},
+    {"palo della pensilina 3", 298, 84, 12, 12, engine::Facing::Up},
+    {"palo della pensilina 4", 426, 84, 12, 12, engine::Facing::Up},
 };
 
 void set(engine::GameState& state, const char* name) {
@@ -63,7 +65,12 @@ void test_station_prop_footprints_are_solid_but_water_and_bias_standing_spot_are
     }
   }
   TEST_ASSERT_FALSE(solid_at(*room, 80, 272));  // pozzanghera piatta
-  TEST_ASSERT_FALSE(solid_at(*room, 432, 268)); // Bia accanto al banco, non sopra il mobile
+  TEST_ASSERT_FALSE(solid_at(*room, 334, 280)); // Bia in piedi davanti al banco
+  TEST_ASSERT_FALSE(solid_at(*room, 334, 255));
+  // Orologi e tabelloni pendono dalla trave: sotto c'è la banchina.
+  for (int x : {112, 240, 368}) TEST_ASSERT_FALSE(solid_at(*room, x, 90));
+  // Oltre la linea gialla non si va.
+  for (int x = 0; x < 480; x += 16) TEST_ASSERT_TRUE(solid_at(*room, x, 63));
 }
 
 void test_walking_cannot_climb_on_station_furniture() {
@@ -111,7 +118,7 @@ void test_every_station_interaction_has_a_floor_route_from_the_entrance() {
   const std::pair<int, int> targets[] = {
       {80, 80}, {208, 80}, {336, 80}, {112, 112}, {240, 112}, {368, 112},
       {80, 128}, {112, 240}, {112, 280}, {240, 216}, {368, 144}, {368, 176},
-      {304, 256}, {432, 216},
+      {300, 224}, {310, 280}, {400, 270},
   };
   for (const auto [x, y] : targets) {
     char message[80];
@@ -145,22 +152,35 @@ void test_market_stall_and_bia_are_separate_reachable_targets() {
   scenes.start(&room);
   engine::Actor* bia = room.find_actor("bia");
   TEST_ASSERT_NOT_NULL(bia);
-  TEST_ASSERT_EQUAL(432, bia->x());
-  TEST_ASSERT_EQUAL(268, bia->y());
-  room.player().place(308, 256);
+  TEST_ASSERT_EQUAL(334, bia->x());
+  TEST_ASSERT_EQUAL(280, bia->y());
+  room.player().place(300, 224);
   room.player().face(engine::Facing::Right);
   tick(platform::BTN_A);
   TEST_ASSERT_TRUE(room.script_running());
   TEST_ASSERT_GREATER_OR_EQUAL(0, play(room, nullptr, 0));
   TEST_ASSERT_EQUAL(0, flag(state, "bia_met_station"));
-  room.player().place(432, 220);
-  room.player().face(engine::Facing::Down);
+  room.player().place(310, 280);
+  room.player().face(engine::Facing::Right);
   tick(platform::BTN_A);
   TEST_ASSERT_TRUE(room.script_running());
   const int bye = 2;
   TEST_ASSERT_GREATER_OR_EQUAL(0, play(room, &bye, 1));
   TEST_ASSERT_EQUAL(1, flag(state, "bia_met_station"));
   snapshot(room, "station_redesign_room");
+}
+
+void test_polinetwork_billboard_is_read_from_below() {
+  engine::GameState state;
+  set(state, "seen_station_arrival");
+  game::StoryRoom room(scenes, state, synth);
+  room.start_in("STATION", "from_hub");
+  scenes.start(&room);
+  room.player().place(168, 200);
+  room.player().face(engine::Facing::Up);
+  tick(platform::BTN_A);
+  TEST_ASSERT_TRUE(room.script_running());
+  TEST_ASSERT_GREATER_OR_EQUAL(0, play(room, nullptr, 0));
 }
 
 int main(int, char**) {
@@ -170,5 +190,6 @@ int main(int, char**) {
   RUN_TEST(test_every_station_interaction_has_a_floor_route_from_the_entrance);
   RUN_TEST(test_west_exit_changes_room_before_tommi_crosses_the_screen_edge);
   RUN_TEST(test_market_stall_and_bia_are_separate_reachable_targets);
+  RUN_TEST(test_polinetwork_billboard_is_read_from_below);
   return UNITY_END();
 }

@@ -161,23 +161,25 @@ void test_accepted_kiss_shows_a_heart_above_bia() {
   const engine::Actor* bia = room.find_actor("bia");
   // Tommi accanto alla panchina, come quando le parla: il dialogo va in basso e non copre Bia.
   room.find_actor("tommi")->place(bia->x() + 64, bia->y() + 32);
-  const int top = bia->y() - bia->sheet()->anchor_y;
-  const uint32_t empty = render_hash(room, bia->x() - 6, top - 16, 12, 16);
 
   TEST_ASSERT_TRUE(room.run("bia_hub"));
   for (int t = 0; t < 600 && !room.choice_menu().is_open(); ++t) {
     tick(room.dialog().is_open() && room.dialog().page_complete() ? platform::BTN_A : platform::BTN_B);
   }
   TEST_ASSERT_TRUE(room.choice_menu().is_open());
+  // Prima della domanda è già scesa dalla panchina: il cuore va sopra di lei, dov'è adesso.
+  TEST_ASSERT_FALSE(room.walking());
+  const int x = bia->x(), top = bia->y() - bia->sheet()->anchor_y;
+  const uint32_t empty = render_hash(room, x - 6, top - 16, 12, 16);
   tick(platform::BTN_A);  // SÌ
   for (int t = 0; t < 30 && !room.dialog().is_open(); ++t) tick();
   TEST_ASSERT_EQUAL(1, flag(state, "kiss_1"));
-  TEST_ASSERT_NOT_EQUAL(empty, render_hash(room, bia->x() - 6, top - 16, 12, 16));
+  TEST_ASSERT_NOT_EQUAL(empty, render_hash(room, x - 6, top - 16, 12, 16));
   snapshot(room, "bia_heart");
 
-  finish(room);
   for (int t = 0; t < 60; ++t) tick();
-  TEST_ASSERT_EQUAL_HEX32(empty, render_hash(room, bia->x() - 6, top - 16, 12, 16));
+  TEST_ASSERT_EQUAL(x, bia->x());
+  TEST_ASSERT_EQUAL_HEX32(empty, render_hash(room, x - 6, top - 16, 12, 16));
 }
 
 int main(int, char**) {

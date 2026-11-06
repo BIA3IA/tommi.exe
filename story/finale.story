@@ -63,6 +63,7 @@ EYES: Tu l'hai fatto.
 EYES: ...Quindi tenerti ne vale la pena. I guess.
 wait 600
 show actor bia
+walk bia to tommi
 BIA: Non dovevi spaventarlo così tanto.
 EYES: Il copione l'hai approvato tu.
 BIA: Kind of.

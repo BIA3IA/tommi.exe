@@ -223,3 +223,39 @@ cambi stanza, che A funzioni prima/dopo lo sblocco e che terminale e specchio
 rispondano da pavimento libero. I test visuali G5 usano le nuove posizioni e
 confrontano l'intero angolo durante i dialoghi. Gli snapshot con gli stessi
 nomi in `after/` mostrano questa disposizione finale.
+
+## Secondo playtest: pareti, porte incassate e angolo G5
+
+Segnalazioni di Bia e correzioni, tutte disegnate a mano con PIL in
+`process_playtest.py` (nessun generatore di immagini):
+
+- Porta finale `hub_final_door.png`, 48×64 a (216,0): cornice a filo del muro,
+  mazzette in ombra (chiara a sinistra, scura a destra), sopraluce e anta presi
+  dall'originale generato, soglia di pietra sulla linea del battiscopa. Non
+  sporge più sul pavimento: tolta la collisione `final_door_base`. Il contatore
+  è una targhetta sull'anta (226,36); con 4/4 si accende la luce sotto l'anta.
+- Pareti laterali: faccia nello stesso tono della parete di fondo, cappello
+  scuro esterno e battiscopa interno (`side_wall`). Finestra e tacche stanno
+  dentro la faccia, non più sul bordo scuro dello schermo.
+- Finestra `hub_window.png` 18×32 a (454,96), dentro la parete est.
+- Tacche `hub_tally.png` 18×28 a (6,130), incise sulla parete ovest.
+- Aula: tolta la scritta, ora porta d'aula incassata `hub_aula_door.png`
+  32×64 a (160,0) con oblò in vetro armato, maniglia, battiscopa metallico e
+  targhetta "21.0.1". Bloccata: nastro a bande; dopo `memory_2` l'oblò e la
+  fessura sotto l'anta si accendono. `hub_passage_aula` è invariato.
+- Tolta l'applique accanto allo specchio; resta quella a sinistra.
+- Pianta a (416,250), nell'angolo sud-est, con ombra a terra; nuova collisione
+  `plant_collision` (416,248,32,8) che, con il tile solido, copre tutto il vaso.
+- Tower G5 `hub_tower.png` nell'angolo nord-est a (416,48), collisione
+  (416,64,32,32): alluminio, maniglie ad anello e griglia frontale a punti fitti
+  e chiari. GPU `hub_gpus.png` sempre a (352,128): rossa, rossa e nera,
+  nera e arancio scuro, nera e grigia.
+
+`process.py` e `process_redesign.py` non rigenerano più gli asset sostituiti.
+Ordine completo: `process.py`, `process_redesign.py`, `process_playtest.py`.
+
+`test_hub_collisions` ora elenca ogni prop disegnato con la sua immagine:
+ogni pixel opaco deve cadere su muro o collisione, i prop a terra devono
+fermare i piedi reali, e i punti di terminale, specchio, finestra, tacche,
+pianta, porta finale e aula devono essere raggiungibili a piedi dallo spawn.
+Snapshot: prima in `before/playtest_*.png`, dopo in `after/` con i nomi usuali.

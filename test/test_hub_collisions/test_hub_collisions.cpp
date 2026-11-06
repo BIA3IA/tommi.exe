@@ -1,6 +1,9 @@
 #include <unity.h>
 
+#include <cstring>
+#include <iterator>
 #include <utility>
+#include <vector>
 
 #include "../support/story_harness.h"
 
@@ -10,22 +13,45 @@ namespace {
 
 struct Prop {
   const char* name;
-  int x, y, w, h;
+  const gen::img::Image& image;
+  int x, y;
   engine::Facing approach;
 };
 
-// Impronte dei mobili, comprese le piccole cose che prima sembravano calpestabili.
-const Prop props[] = {
-    {"panca", 32, 64, 64, 32, engine::Facing::Up},
-    {"cuscino", 96, 64, 32, 32, engine::Facing::Up},
-    {"ciotola", 128, 64, 32, 32, engine::Facing::Up},
-    {"scrivania con monitor e tastiera", 304, 48, 64, 40, engine::Facing::Up},
-    {"tower G5", 384, 80, 32, 48, engine::Facing::Left},
-    {"quattro GPU", 352, 128, 64, 32, engine::Facing::Left},
-    {"tastiera e ciabatta a terra", 48, 256, 64, 24, engine::Facing::Down},
-    {"vaso della pianta", 416, 256, 32, 32, engine::Facing::Right},
-    {"porta finale alta", 216, 0, 48, 80, engine::Facing::Up},
+// Ogni prop disegnato in hub_scenery.cpp, alle stesse coordinate. Tappeto e cavi
+// sono piatti e restano calpestabili, quindi non compaiono.
+const Prop floor_props[] = {
+    {"panca", gen::img::images_hub_bench, 32, 64, engine::Facing::Up},
+    {"cuscino", gen::img::images_hub_cushion, 96, 64, engine::Facing::Up},
+    {"ciotola", gen::img::images_hub_empty_bowl, 128, 64, engine::Facing::Up},
+    {"scrivania", gen::img::images_hub_desk, 304, 48, engine::Facing::Up},
+    {"tower G5 nell'angolo", gen::img::images_hub_tower, 416, 48, engine::Facing::Up},
+    {"quattro GPU", gen::img::images_hub_gpus, 352, 128, engine::Facing::Left},
+    {"tastiera e ciabatta a terra", gen::img::images_hub_clutter, 48, 256, engine::Facing::Down},
+    {"pianta nell'angolo", gen::img::images_hub_plant, 416, 250, engine::Facing::Right},
 };
+
+// Appesi o incassati: devono stare interamente sopra muro o mobili solidi.
+const Prop wall_props[] = {
+    {"porta finale incassata", gen::img::images_hub_final_door, 216, 0, engine::Facing::Up},
+    {"porta dell'aula incassata", gen::img::images_hub_aula_door, 160, 0, engine::Facing::Up},
+    {"mensola", gen::img::images_hub_shelf, 48, 8, engine::Facing::Up},
+    {"applique", gen::img::images_hub_lamp, 32, 24, engine::Facing::Up},
+    {"specchio", gen::img::images_hub_mirror, 384, 16, engine::Facing::Up},
+    {"monitor sulla scrivania", gen::img::images_hub_terminal, 320, 24, engine::Facing::Up},
+    {"finestra nella parete est", gen::img::images_hub_window, 454, 96, engine::Facing::Right},
+    {"tacche sulla parete ovest", gen::img::images_hub_tally, 6, 130, engine::Facing::Left},
+};
+
+bool map_solid(const gen::map::Room* map, int x, int y) {
+  if (map->solid[y / 32 * 15 + x / 32]) return true;
+  for (int i = 0; i < map->object_count; ++i) {
+    const auto& wall = map->objects[i];
+    if (wall.kind == gen::map::Kind::Wall && x >= wall.x && x < wall.x + wall.w &&
+        y >= wall.y && y < wall.y + wall.h) return true;
+  }
+  return false;
+}
 
 void set(engine::GameState& state, const char* name) {
   for (std::size_t i = 0; i < gen::story::kFlagCount; ++i) {
@@ -50,49 +76,49 @@ void setUp() { input = engine::Input(); fake::set_buttons(0); }
 void tearDown() {}
 
 void test_every_solid_looking_floor_prop_blocks_the_actual_player_feet() {
-  for (const auto& prop : props) {
+  for (const auto& prop : floor_props) {
     engine::GameState state;
     set(state, "seen_hub_arrival");
     game::StoryRoom room(scenes, state, synth);
     TEST_ASSERT_TRUE(room.start_in("HUB", "start"));
     scenes.start(&room);
-    int x = prop.x + prop.w / 2;
-    int y = prop.y + prop.h / 2;
+    const int w = prop.image.width, h = prop.image.height;
+    int x = prop.x + w / 2;
+    int y = prop.y + h / 2;
     uint8_t button = 0;
     switch (prop.approach) {
-      case engine::Facing::Up: y = prop.y + prop.h + 12; button = platform::BTN_UP; break;
+      case engine::Facing::Up: y = prop.y + h + 12; button = platform::BTN_UP; break;
       case engine::Facing::Down: y = prop.y - 12; button = platform::BTN_DOWN; break;
-      case engine::Facing::Left: x = prop.x + prop.w + 12; button = platform::BTN_LEFT; break;
+      case engine::Facing::Left: x = prop.x + w + 12; button = platform::BTN_LEFT; break;
       case engine::Facing::Right: x = prop.x - 12; button = platform::BTN_RIGHT; break;
     }
     room.player().place(x, y);
     for (int t = 0; t < 20; ++t) hold(button);
     switch (prop.approach) {
       case engine::Facing::Up:
-        TEST_ASSERT_INT_WITHIN_MESSAGE(2, prop.y + prop.h + 10, room.player().y(), prop.name); break;
+        TEST_ASSERT_INT_WITHIN_MESSAGE(2, prop.y + h + 10, room.player().y(), prop.name); break;
       case engine::Facing::Down:
         TEST_ASSERT_INT_WITHIN_MESSAGE(2, prop.y, room.player().y(), prop.name); break;
       case engine::Facing::Left:
-        TEST_ASSERT_INT_WITHIN_MESSAGE(2, prop.x + prop.w + 10, room.player().x(), prop.name); break;
+        TEST_ASSERT_INT_WITHIN_MESSAGE(2, prop.x + w + 10, room.player().x(), prop.name); break;
       case engine::Facing::Right:
         TEST_ASSERT_INT_WITHIN_MESSAGE(2, prop.x - 10, room.player().x(), prop.name); break;
     }
   }
 }
 
-void test_every_pixel_of_the_listed_prop_footprints_has_map_collision() {
+void test_every_drawn_pixel_of_every_prop_has_map_collision() {
   const auto* map = gen::map::find("HUB");
   TEST_ASSERT_NOT_NULL(map);
-  for (const auto& prop : props) {
-    for (int y = prop.y; y < prop.y + prop.h; ++y) {
-      for (int x = prop.x; x < prop.x + prop.w; ++x) {
-        bool solid = map->solid[y / 32 * 15 + x / 32];
-        for (int i = 0; i < map->object_count && !solid; ++i) {
-          const auto& wall = map->objects[i];
-          if (wall.kind == gen::map::Kind::Wall && x >= wall.x && x < wall.x + wall.w &&
-              y >= wall.y && y < wall.y + wall.h) solid = true;
+  for (const auto& list : {std::begin(floor_props), std::begin(wall_props)}) {
+    const auto* end = list == std::begin(floor_props) ? std::end(floor_props) : std::end(wall_props);
+    for (const auto* it = list; it != end; ++it) {
+      const auto& prop = *it;
+      for (int py = 0; py < prop.image.height; ++py) {
+        for (int px = 0; px < prop.image.width; ++px) {
+          if (!prop.image.pixels[py * prop.image.width + px]) continue;
+          TEST_ASSERT_TRUE_MESSAGE(map_solid(map, prop.x + px, prop.y + py), prop.name);
         }
-        TEST_ASSERT_TRUE_MESSAGE(solid, prop.name);
       }
     }
   }
@@ -128,17 +154,56 @@ void test_all_three_interactive_openings_stop_walking_and_answer_with_a() {
   }
 }
 
-void test_terminal_and_wall_mirror_answer_from_free_floor() {
-  engine::GameState state;
-  set(state, "seen_hub_arrival");
-  game::StoryRoom room(scenes, state, synth);
-  TEST_ASSERT_TRUE(room.start_in("HUB", "start"));
-  scenes.start(&room);
-  for (const auto& point : {std::pair<int, int>{336, 108}, {400, 76}}) {
-    room.player().place(point.first, point.second);
-    room.player().face(engine::Facing::Up);
+bool feet_free(const std::vector<bool>& solid, int x, int y) {
+  if (x < 10 || y < 10 || x > 470) return false;
+  for (int py = y - 10; py < y; ++py) {
+    for (int px = x - 10; px < x + 10; ++px) if (solid[py * 480 + px]) return false;
+  }
+  return true;
+}
+
+void test_wall_and_corner_objects_answer_from_floor_reachable_on_foot() {
+  const auto* map = gen::map::find("HUB");
+  struct Spot { const char* script; int x, y; engine::Facing facing; };
+  const Spot spots[] = {
+      {"hub_terminal", 336, 108, engine::Facing::Up},
+      {"hub_mirror", 400, 76, engine::Facing::Up},
+      {"hub_window", 436, 112, engine::Facing::Right},
+      {"hub_tally", 44, 144, engine::Facing::Left},
+      {"hub_plant", 404, 270, engine::Facing::Right},
+      {"hub_door", 240, 76, engine::Facing::Up},
+      {"hub_passage_aula", 176, 88, engine::Facing::Up},
+  };
+  // Raggiungibilità a passi di 2 pixel dallo spawn, con la stessa impronta dei piedi.
+  std::vector<bool> solid(480 * 320);
+  for (int y = 0; y < 320; ++y) {
+    for (int x = 0; x < 480; ++x) solid[y * 480 + x] = map_solid(map, x, y);
+  }
+  static bool seen[320 / 2][480 / 2];
+  std::memset(seen, 0, sizeof(seen));
+  std::vector<std::pair<int, int>> queue{{240, 250}};
+  seen[125][120] = true;
+  for (std::size_t i = 0; i < queue.size(); ++i) {
+    const auto [x, y] = queue[i];
+    for (const auto& [dx, dy] : {std::pair<int, int>{2, 0}, {-2, 0}, {0, 2}, {0, -2}}) {
+      const int nx = x + dx, ny = y + dy;
+      if (nx < 0 || ny < 0 || nx >= 480 || ny >= 320 || seen[ny / 2][nx / 2]) continue;
+      if (!feet_free(solid, nx, ny)) continue;
+      seen[ny / 2][nx / 2] = true;
+      queue.push_back({nx, ny});
+    }
+  }
+  for (const auto& spot : spots) {
+    TEST_ASSERT_TRUE_MESSAGE(seen[spot.y / 2][spot.x / 2], spot.script);
+    engine::GameState state;
+    set(state, "seen_hub_arrival");
+    game::StoryRoom room(scenes, state, synth);
+    TEST_ASSERT_TRUE(room.start_in("HUB", "start"));
+    scenes.start(&room);
+    room.player().place(spot.x, spot.y);
+    room.player().face(spot.facing);
     tick(platform::BTN_A);
-    TEST_ASSERT_TRUE(room.script_running());
+    TEST_ASSERT_TRUE_MESSAGE(room.script_running(), spot.script);
     TEST_ASSERT_GREATER_OR_EQUAL(0, play(room, nullptr, 0));
   }
 }
@@ -159,9 +224,9 @@ void test_west_exit_changes_room_before_tommi_clips_offscreen() {
 int main(int, char**) {
   UNITY_BEGIN();
   RUN_TEST(test_every_solid_looking_floor_prop_blocks_the_actual_player_feet);
-  RUN_TEST(test_every_pixel_of_the_listed_prop_footprints_has_map_collision);
+  RUN_TEST(test_every_drawn_pixel_of_every_prop_has_map_collision);
   RUN_TEST(test_all_three_interactive_openings_stop_walking_and_answer_with_a);
-  RUN_TEST(test_terminal_and_wall_mirror_answer_from_free_floor);
+  RUN_TEST(test_wall_and_corner_objects_answer_from_floor_reachable_on_foot);
   RUN_TEST(test_west_exit_changes_room_before_tommi_clips_offscreen);
   return UNITY_END();
 }

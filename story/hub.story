@@ -185,7 +185,15 @@ goto bia_hub_kiss
 
 @bia_hub
 if not bia_met -> bia_hub_first
+# salvataggi di prima che lo seguisse: la prima volta che le si parla si aggrega
+if not bia_following -> bia_hub_join
 # dopo memory_3 niente menu (§7): la prima volta le battute della porta, poi "Vai, dai."
+if memory_3 -> bia_hub_three
+goto bia_hub_menu
+
+@bia_hub_join
+BIA: Vengo con te. Kind of.
+special bia_follow
 if memory_3 -> bia_hub_three
 goto bia_hub_menu
 
@@ -201,6 +209,8 @@ BIA: Boh.
 CAT: Non è una risposta.
 BIA: Kind of.
 CAT: ...
+# scende dalla panchina e gli va incontro
+walk bia to tommi
 BIA: Ciao amore. Vuoi un bacino?
 choice
   "SÌ" -> bia_hub_first_yes
@@ -211,10 +221,15 @@ set kiss_1
 sfx kiss
 special bia_heart
 BIA: Mwah.
-end
+goto bia_hub_first_follow
 
 @bia_hub_first_later
 BIA: Va bene. Te lo tengo da parte.
+
+@bia_hub_first_follow
+BIA: Vengo con te. Boh, da sola qui mi annoio.
+CAT: Fantastico. Una comitiva.
+special bia_follow
 end
 
 @bia_hub_door
@@ -304,8 +319,8 @@ CAT: Ce n'erano parecchi. Soprattutto le orecchie.
 goto bia_hub_menu
 
 @bia_hub_bye
-BIA: Vai, vai. Io sto qui.
-BIA: Non mi muovo. Forse.
+BIA: Vai, vai. Io ti vengo dietro.
+BIA: Non ti perdo. Forse.
 end
 
 # Il primo bacino mancante, nell'ordine kiss_1, kiss_2, kiss_3; se non ne manca nessuno, niente.
@@ -347,13 +362,27 @@ goto bia_hub_kiss_yes
 set kiss_3
 
 @bia_hub_kiss_yes
+walk bia to tommi
 sfx kiss
 special bia_heart
 BIA: Mwah.
 end
 
 @bia_hub_kiss_later
-BIA: Va bene. Sto qui.
+BIA: Va bene. Tanto ti seguo.
+end
+
+# Finito un ricordo torna a seguirlo, se nell'HUB si erano già incontrati.
+@bia_rejoin
+if not bia_met -> bia_rejoin_end
+special bia_follow
+
+@bia_rejoin_end
+return
+
+# Solo per le stanze senza una Bia sulla mappa: altrove parla con lo script del suo posto.
+@bia_follow_talk
+BIA: Sono qui. Kind of.
 end
 
 # Oggetti (§3.2)
@@ -547,8 +576,10 @@ end
 # Porta dell'aula (memoria nuova, dopo la Stazione).
 @hub_passage_aula
 if memory_2 -> hub_enter_aula
-: Una porta con una targhetta: AULA. È chiusa.
-CAT: Questa la conosco. Non ancora.
+: Una porta con una targhetta: 21.0.1.
+: Un foglio attaccato: LEZIONE IN CORSO — ELECTRIC SYSTEMS FOR TRANSPORTATION.
+CAT: Non è la vostra lezione.
+CAT: ...Non che la cosa vi abbia mai fermati.
 end
 
 @hub_enter_aula

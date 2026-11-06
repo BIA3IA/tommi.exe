@@ -36,7 +36,8 @@ class RoomScene : public Scene {
   const gen::map::Room* room() const { return room_; }
   Actor& player() { return player_; }
   const gen::map::Object* find_spawn(const char* name) const;
-  // Cammina fino a (x, y) senza guardare le collisioni, prima in orizzontale e poi in verticale.
+  // Cammina fino a (x, y) passando di casella libera in casella libera; se non c'è strada, dritto
+  // (prima in orizzontale, poi in verticale) senza guardare le collisioni.
   bool walk(const char* actor, int x, int y);
   // true finché una camminata chiesta con walk() non è arrivata.
   bool walking() const;
@@ -78,8 +79,10 @@ class RoomScene : public Scene {
   enum class Walk : uint8_t { None, Script, Wander };
   struct Walker {
     Walk mode = Walk::None;
-    int16_t x = 0;
+    int16_t x = 0;  // arrivo
     int16_t y = 0;
+    int16_t leg_x = 0;  // tappa corrente
+    int16_t leg_y = 0;
   };
   struct Npc {
     Actor actor;
@@ -99,6 +102,8 @@ class RoomScene : public Scene {
   bool load(const char* room, const char* spawn);
   bool visible(const gen::map::Object& o) const;
   bool blocked(int x, int y) const;
+  bool tile_free(int cx, int cy) const;
+  void next_leg(Walker& walker, const Actor& actor) const;
   bool shown(const Npc& npc) const;
   Npc* add_npc(const char* actor, const gen::map::Object* object);
   void start_following(int index);

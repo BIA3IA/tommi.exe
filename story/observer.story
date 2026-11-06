@@ -14,6 +14,9 @@ OBSERVER: {shake}BENVENUTO, UTENTE.{/shake}
 CAT: Tranquillo. È solo grande.
 CAT: E ci guarda.
 CAT: Grande e che ci guarda va benissimo.
+if not bia_following -> observer_accusation
+BIA: Io mi prendo la sedia girevole.
+special bia_to_spot
 
 @observer_accusation
 OBSERVER: UTENTE TOMMI: VERIFICATO.
@@ -183,6 +186,7 @@ BIA: Quale frase ci mette il tuo nome lo stesso?
 return
 
 @observer_kiss
+walk bia to tommi
 BIA: Ultimo enigma fatto.
 BIA: Ti sei meritato un bacino.
 choice
@@ -196,10 +200,19 @@ special bia_heart
 BIA: Mwah.
 CAT: Adesso è una meccanica di gioco?
 BIA: Sì.
+call bia_rejoin
 end
 
 @observer_kiss_later
 BIA: Va bene. Te lo tengo da parte.
+call bia_rejoin
+end
+
+# Rientrando prima del sigillo torna sulla sua sedia; la prima volta ci pensa l'arrivo.
+@bia_enter_observer
+if memory_3 -> observer_done
+if not seen_observer_arrival -> observer_done
+special bia_to_spot
 end
 
 # Bia sulla sedia girevole (§6, MENU bia_observer)

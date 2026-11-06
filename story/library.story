@@ -8,6 +8,9 @@ CAT: Nessuno ha detto niente.
 LIBRARIAN: Stavate pensando. Ad alta voce.
 CAT: Non può sentire i pensieri.
 LIBRARIAN: {shake}SHHHH.{/shake}
+if not bia_following -> librarian_intro
+BIA: Io mi metto sul tappeto. Boh, si legge meglio.
+special bia_to_spot
 
 @librarian_intro
 LIBRARIAN: Benvenuti nella Biblioteca dei Nomi.
@@ -218,10 +221,8 @@ return
 @library_bia
 if bia_met_library -> bia_library_menu
 set bia_met_library
-CAT: Come hai fatto ad arrivare LASSÙ?
-BIA: Boh.
-CAT: Non c'è una scala.
-BIA: Lo so. Era più comodo così.
+CAT: Leggi per terra?
+BIA: Boh. Il tappeto è comodo.
 CAT: Non è così che funziona "comodo".
 BIA: Fai il vocabolario, adesso?
 CAT: Imparo. Da voi due. Purtroppo.
@@ -230,7 +231,7 @@ CAT: Imparo. Da voi due. Purtroppo.
 choice
   "AIUTO" -> bia_library_help
   "COSA LEGGI?" -> bia_library_reading
-  "SCENDI?" -> bia_library_down
+  "COME VA?" -> bia_library_down
   "CIAO" -> bia_library_bye
 
 @bia_library_help
@@ -261,7 +262,7 @@ BIA: Sì. Finale aperto.
 goto bia_library_menu
 
 @bia_library_down
-BIA: No.
+BIA: Bene.
 BIA: Da qui vedo tutto.
 BIA: Anche te che leggi ogni cosa due volte.
 CAT: È scrupoloso.
@@ -269,7 +270,7 @@ BIA: Lo so. Mi piace.
 goto bia_library_menu
 
 @bia_library_bye
-BIA: Ciao. Io resto in alto.
+BIA: Ciao. Io resto a leggere.
 end
 
 @library_shelf_names
@@ -413,6 +414,13 @@ end
 @library_done
 end
 
+# Rientrando prima del sigillo torna sul suo tappeto; la prima volta ci pensa l'arrivo.
+@bia_enter_library
+if memory_1 -> library_done
+if not seen_library_arrival -> library_done
+special bia_to_spot
+end
+
 # Scaffale dei nomi (STORIA.md §4, espansione v2). Si apre dopo il "chi mente";
 # memory_1 arriva solo con i cinque libri in ordine: N, A, Y, R, U.
 @library_name_shelf
@@ -526,6 +534,10 @@ sfx item
 set memory_1
 : Hai trovato un FRAMMENTO DI MEMORIA: NOME.
 checkpoint
+if not bia_met -> library_done
+BIA: Chiudo il libro. Ormai è tutto in ordine. Kind of.
+walk bia to tommi
+call bia_rejoin
 end
 
 @library_instructions

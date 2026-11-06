@@ -4,6 +4,11 @@
 if seen_station_arrival -> station_done
 : Pioggia. Una piccola stazione. Tre orologi. Nessuno che aspetta.
 : La pioggia cade di traverso, come se fosse in ritardo.
+if not bia_following -> station_arrival_keeper
+BIA: Io vado al mercatino. C'è roba vecchia.
+special bia_to_spot
+
+@station_arrival_keeper
 CLOCKKEEPER: Arrivederci!
 CLOCKKEEPER: Oh. No. Scusa. Buongiorno.
 CLOCKKEEPER: Io comincio sempre dalla fine.
@@ -55,9 +60,21 @@ end
 @station_clockkeeper
 if not seen_station_arrival -> station_arrival
 
+# Tra le schede e il sigillo si caricano gli orologi: è l'unico punto in cui si controllano.
 @clockkeeper_menu
+if memory_2 -> clockkeeper_menu_talk
+if station_cards_done -> clockkeeper_menu_wind
+
+@clockkeeper_menu_talk
 choice
   "ORDINA LE SCHEDE" -> station_cards [if not station_cards_done]
+  "GLI OROLOGI?" -> clockkeeper_clocks
+  "LA PIOGGIA?" -> clockkeeper_rain
+  "ALTRO…" -> clockkeeper_menu_more
+
+@clockkeeper_menu_wind
+choice
+  "CARICA GLI OROLOGI" -> station_clocks_wind
   "GLI OROLOGI?" -> clockkeeper_clocks
   "LA PIOGGIA?" -> clockkeeper_rain
   "ALTRO…" -> clockkeeper_menu_more
@@ -79,13 +96,14 @@ goto clockkeeper_menu
 call clockkeeper_opinions
 goto clockkeeper_menu
 
-# L'indizio vero degli orologi: chi è chi lo dicono gli orologi stessi, quando li guardi.
+# Le regole senza numeri: di quanto sbagliano lo dice la pozzanghera sotto l'orologio di destra,
+# e solo a chi la guarda.
 @clockkeeper_opinions
 CLOCKKEEPER: Uno ricorda, uno dimentica, uno tira a indovinare. Ognuno ha la sua opinione.
 CLOCKKEEPER: Quello che ricorda si è fermato nel momento giusto. Ha ragione lui.
-CLOCKKEEPER: Quello che dimentica è indietro di un'ora per ogni treno delle schede.
-CLOCKKEEPER: Quello che tira a indovinare è avanti. Il doppio di quanto l'altro è indietro.
-CLOCKKEEPER: Girali finché tutti e tre, ognuno a modo suo, dicono la stessa ora.
+CLOCKKEEPER: Gli altri due si fanno i dispetti: quanto uno corre, tanto l'altro resta indietro.
+CLOCKKEEPER: Di quanto, non lo so. Quando si è fermato tutto, io guardavo per terra.
+CLOCKKEEPER: Mettili sull'ora che ognuno crede giusta. Poi dimmelo e li carico insieme.
 CAT: Quindi la regola è non fidarsi di nessuno. Finalmente una regola sensata.
 return
 
@@ -235,27 +253,35 @@ end
 if clock_errors >= 4 -> station_hint_second
 if tmp_b -> station_hint_second
 set tmp_b
-BIA: Boh, io partirei dalla pioggia. Ha solo due posti possibili.
-BIA: Provali tutti e due. Uno si rompe. Kind of.
+BIA: Boh, io partirei dal retro della pioggia. È quello che lascia meno posti.
 return
 
+# il metodo, mai i posti: la fila la mette Tommi
 @station_hint_second
-BIA: Se la pioggia è terza, il disegno è primo e StudyQuest ultima.
-BIA: E il badge, dopo StudyQuest, non ci sta più. Quindi la pioggia è seconda.
+BIA: Metti la pioggia in un posto che le resta, poi segui gli altri retri uno per uno.
+BIA: Se un retro non torna, la pioggia andava nell'altro posto. Kind of.
 return
 
-# C02, secondo passo: gli orologi. Ognuno va messo sull'ora che segnerebbe
-# alle 17:11 con la sua opinione: sinistra -4 (13:11), mezzo giusto, destra +8 (25:11).
-# Sul quadrante da 12 ore: sinistra l'una, mezzo le cinque, destra di nuovo l'una.
+# C02, secondo passo: ognuno va messo sull'ora che crede giusta alle 17:11.
+# Mezzo fermo sulle cinque; la pozzanghera mostra capovolto quello di destra sulle otto (+3);
+# quello di sinistra fa il dispetto opposto (-3), le due. Si controlla solo caricandoli tutti
+# insieme dal Clockkeeper: girare le lancette non dice mai se un orologio è giusto.
 
-@station_clocks_check
-if clock_left != 4 -> station_clocks_not_yet
-if clock_middle != 0 -> station_clocks_not_yet
-if clock_right != 9 -> station_clocks_not_yet
+@station_clocks_wind
+CLOCKKEEPER: Tutti e tre insieme. Tre chiavette, tre giri.
+: Tre scatti, uno per orologio.
+if clock_left != 5 -> station_clocks_wrong
+if clock_middle != 0 -> station_clocks_wrong
+if clock_right != 4 -> station_clocks_wrong
 goto station_clocks_solved
 
-@station_clocks_not_yet
-return
+# Stesse parole per ogni configurazione sbagliata: niente indizi su quale orologio non va.
+@station_clocks_wrong
+inc clock_errors
+: Le lancette tremano un secondo. Poi restano dove sono.
+CLOCKKEEPER: Il tempo non è d'accordo.
+CAT: Almeno uno mente. Non chiedermi quale: non lo so davvero.
+end
 
 @station_clocks_leave
 checkpoint
@@ -265,7 +291,7 @@ end
 : Le tre lancette scattano insieme. Per un secondo, gli orologi sono d'accordo.
 special station_calm
 : Il temporale si attenua. L'orologio di mezzo riparte.
-CLOCKKEEPER: L'una e undici. Le cinque e undici. L'una e undici.
+CLOCKKEEPER: Le due e undici. Le cinque e undici. Le otto e undici.
 CLOCKKEEPER: Tre opinioni, un'ora sola. Che bello.
 BIA: Il tempo è un'opinione soggettiva.
 CAT: Detto da due che arrivano sempre in ritardo.
@@ -308,12 +334,14 @@ sfx item
 set memory_2
 : Hai trovato un FRAMMENTO DI MEMORIA: TEMPO.
 checkpoint
+call bia_rejoin
 end
 
 # Bacino opzionale 2: anche dal menu di Bia, se rimandato
 @station_kiss
+walk bia to tommi
 BIA: Hai fatto tutto questo per un disegnino.
-BIA: Vieni qua. Bacino?
+BIA: Allora. Bacino?
 choice
   "SÌ" -> station_kiss_yes
   "NON ORA" -> station_kiss_later
@@ -330,17 +358,18 @@ BIA: Va bene. Te lo tengo da parte.
 return
 
 # Aiuto di Bia sugli orologi: il secondo livello resta sbloccato anche nelle conversazioni dopo
+# Primo livello: dove guardare. Secondo: il metodo. Mai le ore.
 @station_clock_hint
 if heard_clock_hint -> station_clock_hint_second
 set heard_clock_hint
-BIA: Boh. Quello di mezzo non mente: si è fermato e basta.
-BIA: Gli altri due sbagliano sempre di uguale. Conta di quanto, I guess.
+BIA: Boh. Il Clockkeeper ha detto che guardava per terra.
+BIA: Io guarderei per terra anch'io. Sotto gli orologi, I guess.
 return
 
 @station_clock_hint_second
-BIA: Parti dall'ora a cui si è fermato quello di mezzo. Conta i treni delle schede.
-BIA: Sono le ore perse da quello che dimentica. L'altro sbaglia nel verso opposto, del doppio.
-BIA: Sul quadrante, dopo dodici si ricomincia. I guess.
+BIA: Nell'acqua l'orologio sta a testa in giù. Raddrizzalo nella testa, poi fidati.
+BIA: Poi quelli di MILANO: quanto uno corre, l'altro resta indietro. ZÜRICH sta in mezzo.
+BIA: Quando ti torna tutto, li fai caricare. Kind of.
 return
 
 # Bia accanto al banco del mercatino
@@ -542,7 +571,6 @@ choice
 
 @station_clock_left_fwd
 call station_clock_left_step
-call station_clocks_check
 goto station_clock_left_turn
 
 # indietro di un'ora = avanti di undici, non c'è un'istruzione per scendere
@@ -558,7 +586,6 @@ call station_clock_left_step
 call station_clock_left_step
 call station_clock_left_step
 call station_clock_left_step
-call station_clocks_check
 goto station_clock_left_turn
 
 @station_clock_left_step
@@ -594,7 +621,6 @@ choice
 
 @station_clock_middle_fwd
 call station_clock_middle_step
-call station_clocks_check
 goto station_clock_middle_turn
 
 @station_clock_middle_back
@@ -609,7 +635,6 @@ call station_clock_middle_step
 call station_clock_middle_step
 call station_clock_middle_step
 call station_clock_middle_step
-call station_clocks_check
 goto station_clock_middle_turn
 
 @station_clock_middle_step
@@ -645,7 +670,6 @@ choice
 
 @station_clock_right_fwd
 call station_clock_right_step
-call station_clocks_check
 goto station_clock_right_turn
 
 @station_clock_right_back
@@ -660,7 +684,6 @@ call station_clock_right_step
 call station_clock_right_step
 call station_clock_right_step
 call station_clock_right_step
-call station_clocks_check
 goto station_clock_right_turn
 
 @station_clock_right_step
@@ -803,6 +826,12 @@ BIA: Decidi tu.
 CAT: Non è così che funzionano le domande.
 end
 
+@station_billboard
+: ENTRA NEL TEAM IT DI POLINETWORK. LINK IN BIO!
+CAT: Anche qui. Ci seguono.
+BIA: Ormai lo sai a memoria.
+end
+
 # C-OPT, la biglietteria: niente contatore di errori, l'aiuto è solo nel menu di Bia
 @station_ticket_machine
 SYSTEM: BIGLIETTERIA.
@@ -855,4 +884,11 @@ CAT: La odio lo stesso. Per principio.
 end
 
 @station_done
+end
+
+# Rientrando prima del sigillo torna al banco del mercatino; la prima volta ci pensa l'arrivo.
+@bia_enter_station
+if memory_2 -> station_done
+if not seen_station_arrival -> station_done
+special bia_to_spot
 end

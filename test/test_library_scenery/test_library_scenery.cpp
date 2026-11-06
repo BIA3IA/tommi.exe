@@ -116,12 +116,34 @@ void test_rendering_is_pure_and_identical_across_band_sizes() {
   }
 }
 
-void test_east_passage_stays_visibly_separate_from_wall_furniture() {
+void test_east_passage_is_open_floor_between_wall_signs() {
   const auto frame = render(false);
-  // Clear central doorway, the lower wood catalogue, and the northern wall are distinct.
-  TEST_ASSERT_NOT_EQUAL(frame[190 * 480 + 460], frame[238 * 480 + 460]);
-  TEST_ASSERT_NOT_EQUAL(frame[190 * 480 + 460], frame[85 * 480 + 452]);
-  TEST_ASSERT_EQUAL_HEX16(frame[190 * 480 + 459], frame[190 * 480 + 470]);
+  // Il pavimento della stanza continua identico nel varco, fino al bordo dello schermo.
+  TEST_ASSERT_EQUAL_HEX16(frame[170 * 480 + 440], frame[170 * 480 + 470]);
+  TEST_ASSERT_EQUAL_HEX16(frame[170 * 480 + 440], frame[214 * 480 + 476]);
+  // Sopra e sotto il varco c'è il muro, non pavimento.
+  TEST_ASSERT_NOT_EQUAL(frame[170 * 480 + 470], frame[300 * 480 + 470]);
+  TEST_ASSERT_NOT_EQUAL(frame[170 * 480 + 470], frame[85 * 480 + 463]);
+}
+
+// Oltre il bordo dei muri ovest, sud ed est (sotto il varco) non si disegna niente.
+void test_nothing_is_drawn_beyond_the_walls() {
+  for (bool solved : {false, true}) {
+    const auto frame = render(solved);
+    const uint16_t void_color = frame[0];
+    auto empty = [&](int x0, int y0, int x1, int y1) {
+      for (int y = y0; y < y1; ++y) {
+        for (int x = x0; x < x1; ++x) {
+          if (frame[y * 480 + x] != void_color) return false;
+        }
+      }
+      return true;
+    };
+    TEST_ASSERT_TRUE(empty(0, 0, 29, 320));
+    TEST_ASSERT_TRUE(empty(0, 291, 480, 320));
+    TEST_ASSERT_TRUE(empty(451, 224, 480, 320));
+    TEST_ASSERT_TRUE(empty(448, 0, 480, 64));
+  }
 }
 
 int main(int, char**) {
@@ -129,6 +151,7 @@ int main(int, char**) {
   RUN_TEST(test_memory_opens_the_ledger_without_changing_other_objects);
   RUN_TEST(test_name_shelf_shows_the_order_and_the_book_in_hand);
   RUN_TEST(test_rendering_is_pure_and_identical_across_band_sizes);
-  RUN_TEST(test_east_passage_stays_visibly_separate_from_wall_furniture);
+  RUN_TEST(test_east_passage_is_open_floor_between_wall_signs);
+  RUN_TEST(test_nothing_is_drawn_beyond_the_walls);
   return UNITY_END();
 }

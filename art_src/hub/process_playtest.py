@@ -214,13 +214,29 @@ def gpus():
     image.save(OUT / "hub_gpus.png", optimize=True)
 
 
+def tally():
+    """Tacche incise nell'intonaco della parete sinistra: chiaro inciso, ombra a destra."""
+    image = Image.new("RGBA", (18, 28))
+    draw = ImageDraw.Draw(image)
+    scratch, groove, fresh = (184, 166, 168), (22, 16, 24), (236, 222, 206)
+    for gx, gy in ((0, 0), (8, 15)):
+        for i in range(4):
+            x = gx + 1 + i * 2
+            draw.line((x + 1, gy + 1, x + 1, gy + 12), fill=groove)
+            draw.line((x, gy, x, gy + 11), fill=fresh if (gx, i) == (8, 3) else scratch)
+        draw.line((gx + 1, gy + 10, gx + 9, gy + 3), fill=groove)
+        draw.line((gx, gy + 10, gx + 9, gy + 2), fill=scratch)
+    image.save(OUT / "hub_tally.png", optimize=True)
+
+
 def main():
+    tally()
     final_door()
     aula_door()
     side_window()
     g5_tower()
     gpus()
-    for name in ("final_door", "aula_door", "window", "tower", "gpus"):
+    for name in ("tally", "final_door", "aula_door", "window", "tower", "gpus"):
         path = OUT / f"hub_{name}.png"
         finish(Image.open(path).convert("RGBA")).save(path, optimize=True)
 

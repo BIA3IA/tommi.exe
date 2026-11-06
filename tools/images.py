@@ -1,12 +1,16 @@
 """assets/<categoria>/*.png → src/generated/images.{h,cpp}
 
 Un byte per pixel, palette RGB565 con i byte già scambiati come li vuole il canvas.
+I fogli di sprite (PNG con .toml) tengono di ogni riga di fotogramma solo il tratto tra il primo e
+l'ultimo pixel opaco: più di metà del foglio è trasparente. images_check.h ha il CRC atteso di ogni
+fotogramma, per i test.
 "portraits/bia_smile.png" diventa gen::img::portraits_bia_smile, cercabile anche per nome.
 """
 
 from __future__ import annotations
 
 import tomllib
+import zlib
 from pathlib import Path
 
 from PIL import Image
@@ -90,6 +94,46 @@ def sprite_meta(png: Path, width: int, height: int) -> dict:
     return meta
 
 
+def encode_frames(path: Path, width: int, height: int, data: bytes, fw: int, fh: int) -> tuple[bytes, list[int]]:
+    """Per fotogramma: fh coppie (inizio, lunghezza) del tratto opaco di ogni riga, poi i pixel dei tratti.
+
+    I fotogrammi identici (la posa ferma ripetuta nell'animazione) condividono gli stessi byte.
+    """
+    if fw > 255:
+        raise BuildError(path, None, f"fotogramma largo {fw}: il massimo è 255")
+    stream = bytearray()
+    offsets: list[int] = []
+    seen: dict[bytes, int] = {}
+    for r in range(height // fh):
+        for c in range(width // fw):
+            spans, body = bytearray(), bytearray()
+            for y in range(fh):
+                start = (r * fh + y) * width + c * fw
+                row = data[start : start + fw]
+                opaque = [i for i, v in enumerate(row) if v]
+                first, end = (opaque[0], opaque[-1] + 1) if opaque else (0, 0)
+                spans += bytes((first, end - first))
+                body += row[first:end]
+            frame = bytes(spans + body)
+            if frame not in seen:
+                seen[frame] = len(stream)
+                stream += frame
+            offsets.append(seen[frame])
+    return bytes(stream), offsets
+
+
+def frame_crc(palette: list[int], data: bytes, width: int, x0: int, y0: int, fw: int, fh: int, flip: bool) -> int:
+    """CRC32 del fotogramma come appare a schermo: 0 per un pixel trasparente, 1 + colore little-endian per uno opaco."""
+    code = [b"\0"] + [bytes((1, c & 0xFF, c >> 8)) for c in palette[1:]]
+    crc = 0
+    for y in range(fh):
+        row = data[(y0 + y) * width + x0 : (y0 + y) * width + x0 + fw]
+        if flip:
+            row = row[::-1]
+        crc = zlib.crc32(b"".join(code[v] for v in row), crc)
+    return crc
+
+
 def build(root: Path, out_dir: Path) -> list[Path]:
     sources: list[Path] = []
     entries = []
@@ -101,8 +145,15 @@ def build(root: Path, out_dir: Path) -> list[Path]:
             sources.append(path)
             width, height, palette, data = convert(path)
             meta = sprite_meta(path, width, height)
-            if path.with_suffix(".toml").exists():
+            meta["sheet"] = path.with_suffix(".toml").exists()
+            if meta["sheet"]:
                 sources.append(path.with_suffix(".toml"))
+                fw, fh = meta["frame"]
+                meta["crcs"] = [
+                    (c, r, *(frame_crc(palette, data, width, c * fw, r * fh, fw, fh, flip) for flip in (False, True)))
+                    for r in range(height // fh)
+                    for c in range(width // fw)
+                ]
             name = f"{category}/{path.stem}"
             entries.append((name, c_identifier(f"{category}_{path.stem}"), width, height, meta, palette, data))
 
@@ -128,7 +179,8 @@ def build(root: Path, out_dir: Path) -> list[Path]:
         "  const Animation* animations;",
         "  uint8_t animation_count;",
         "  const uint16_t* palette;",
-        "  const uint8_t* pixels;",
+        "  const uint8_t* pixels;  // con frames: i fotogrammi a tratti, vedi tools/images.py",
+        "  const uint32_t* frames = nullptr;  // fogli di sprite: inizio di ogni fotogramma in pixels",
         "};\n",
         "struct NamedImage {",
         "  const char* name;",
@@ -147,8 +199,15 @@ def build(root: Path, out_dir: Path) -> list[Path]:
     ]
 
     source = [GENERATED_HEADER, '#include "images.h"\n', "#include <cstring>\n", "namespace gen::img {\n"]
-    for _, symbol, width, height, meta, palette, data in entries:
+    checks = []
+    for name, symbol, width, height, meta, palette, data in entries:
         (fw, fh), (ax, ay) = meta["frame"], meta["anchor"]
+        frames_ref = "nullptr"
+        if meta["sheet"]:
+            data, offsets = encode_frames(root / "assets" / f"{name}.png", width, height, data, fw, fh)
+            source.append(f"static const uint32_t {symbol}_frames[] = {{{', '.join(map(str, offsets))}}};")
+            frames_ref = f"{symbol}_frames"
+            checks.append((symbol, meta["crcs"]))
         anims = meta["animations"]
         anim_ref = "nullptr"
         if anims:
@@ -159,7 +218,7 @@ def build(root: Path, out_dir: Path) -> list[Path]:
             f"static const uint16_t {symbol}_palette[] = {{\n{c_u16(palette)}\n}};",
             f"static const uint8_t {symbol}_pixels[] = {{\n{c_bytes(data)}\n}};",
             f"const Image {symbol} = {{{width}, {height}, {fw}, {fh}, {ax}, {ay}, {meta['frame_ms']}, "
-            f"{anim_ref}, {len(anims)}, {symbol}_palette, {symbol}_pixels}};\n",
+            f"{anim_ref}, {len(anims)}, {symbol}_palette, {symbol}_pixels, {frames_ref}}};\n",
         ]
     source.append("const NamedImage kAll[] = {")
     for name, symbol, *_ in entries:
@@ -177,6 +236,30 @@ def build(root: Path, out_dir: Path) -> list[Path]:
         "}  // namespace gen::img\n",
     ]
 
+    check = [
+        GENERATED_HEADER,
+        "#pragma once\n",
+        '#include "images.h"\n',
+        "namespace gen::img::check {\n",
+        "struct FrameCrc {",
+        "  const Image* sheet;",
+        "  uint8_t column;",
+        "  uint8_t row;",
+        "  uint32_t crc;",
+        "  uint32_t crc_flipped;",
+        "};\n",
+        "inline const FrameCrc kFrames[] = {",
+    ]
+    for symbol, crcs in checks:
+        check += [f"  {{&{symbol}, {c}, {r}, 0x{a:08X}, 0x{b:08X}}}," for c, r, a, b in crcs]
+    check += [
+        "  {nullptr, 0, 0, 0, 0},  // evita un array vuoto",
+        "};",
+        f"inline constexpr size_t kFrameCount = {sum(len(c) for _, c in checks)};",
+        "\n}  // namespace gen::img::check\n",
+    ]
+
     write_if_changed(out_dir / "images.h", "\n".join(header))
     write_if_changed(out_dir / "images.cpp", "\n".join(source))
+    write_if_changed(out_dir / "images_check.h", "\n".join(check))
     return sources

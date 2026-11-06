@@ -6,14 +6,20 @@
 @aula_arrival
 if seen_aula_arrival -> aula_skip
 set seen_aula_arrival
-: Un'aula universitaria. La cattedra è davanti, l'ingresso alle tue spalle.
+: Aula 21.0.1. La cattedra è davanti, l'ingresso alle tue spalle.
 : Ogni banco ha un monitor. Il proiettore è già acceso.
 CAT: Questa non è nemmeno la vostra lezione.
-BIA: No.
+BIA: No. Electric systems for transportation.
 CAT: Però vi ricordate benissimo dove eravate.
 BIA: Più o meno. Quel giorno lui non dormiva da più di ventiquattr'ore.
 CAT: Ottimo. Un testimone lucidissimo.
-: La slide porta un titolo: RICOSTRUZIONE DI UN PERCORSO.
+if not bia_following -> aula_arrival_slide
+BIA: Io mi metto di lato. Come quel giorno, kind of.
+special bia_to_spot
+
+@aula_arrival_slide
+: La slide porta un titolo: ELECTRIC SYSTEMS FOR TRANSPORTATION.
+: Qualcuno ci ha scritto sopra, a pennarello: RICOSTRUZIONE DI UN PERCORSO.
 CAT: Proiettore, cattedra, cartello in fondo. Qualcuno ha lasciato le istruzioni.
 checkpoint
 end
@@ -21,8 +27,16 @@ end
 @aula_skip
 end
 
+# Rientrando prima del sigillo torna al suo banco; la prima volta ci pensa l'arrivo.
+@bia_enter_aula
+if memory_aula -> aula_skip
+if not seen_aula_arrival -> aula_skip
+special bia_to_spot
+end
+
 @aula_projector
-: LEZIONE 7 — RICOSTRUZIONE DI UN PERCORSO.
+: LEZIONE 7 — ELECTRIC SYSTEMS FOR TRANSPORTATION.
+: Sotto, a pennarello: RICOSTRUZIONE DI UN PERCORSO.
 : "Attivare tutti gli otto PC. Una fila alla volta: entrambi i PC prima di cambiare fila."
 : "Il percorso viene verificato soltanto a completamento. I frammenti restano nascosti fino ad allora."
 : "Il cerchio precede il triangolo. Tra le loro coppie passa esattamente un'altra coppia."
@@ -97,8 +111,10 @@ end
 
 @aula_memory
 : Ti fermi accanto al banco della terza fila, a destra del corridoio.
+walk bia to tommi
 BIA: Era qui.
 BIA: Il nostro primo bacio. Durante una lezione che non era nemmeno la nostra.
+BIA: Electric systems for transportation. Della lezione non ricordo niente.
 CAT: Un metodo discutibile per scegliere un'aula.
 BIA: Lui non dormiva da più di ventiquattr'ore.
 BIA: Però di questo ti ricordi.
@@ -114,6 +130,7 @@ sfx item
 set memory_aula
 : Hai trovato un FRAMMENTO DI MEMORIA: VICINO.
 checkpoint
+call bia_rejoin
 end
 
 @aula_memory_again

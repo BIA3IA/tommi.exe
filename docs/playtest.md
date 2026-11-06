@@ -108,16 +108,30 @@ gli occhi e fa le fusa (suono). Con 5 o più carezze c'è una riga in più nel f
 
 ### Memoria II — La stazione sotto la pioggia
 
-- [ ] Arrivo del Clockkeeper ("Arrivederci!"), poi Bia nella vetrina parla di IdP.
-- [ ] Clockkeeper: `GLI OROLOGI?`, `LA PIOGGIA?`, `ALTRO…` → `LA BIBLIOTECA?`.
+- [ ] Arrivo del Clockkeeper ("Arrivederci!"); Bia va al banco del MERCATINO e parla di IdP.
+- [ ] Clockkeeper: `ORDINA LE SCHEDE`, `GLI OROLOGI?`, `LA PIOGGIA?`, `ALTRO…` → `LA BIBLIOTECA?`.
 - [ ] Bia: `AIUTO`, `I MAC VECCHI?`.
 - [ ] Oggetti con seconda lettura: terminale meteo, orologio destro, cartelli, panchina,
       distributore, pozzanghera, oggetti smarriti, tavolino. Più orologi sinistro e
-      centrale (17:11), vetrina.
+      centrale (17:11), mercatino e cartellone di PoliNetwork.
 - [ ] Indizi: **pozzanghera** e **oggetti smarriti** (6 di 6).
-- [ ] Sbaglia due volte le schede: compare l'aiuto; un errore fa ricominciare da capo.
-- [ ] Soluzione: la pioggia si attenua, un orologio riparte, compare il disegno;
-      `GUARDA MEGLIO` mostra il cuore sul retro. **Bacino 2** subito dopo.
+- [ ] Schede (quattro, una per treno): la fila si controlla solo quando è completa; sbaglia
+      due volte e compare `CHIEDI AIUTO A BIA`. I due aiuti dicono da dove partire e come
+      ragionare, mai i posti.
+- [ ] Dopo le schede il Clockkeeper spiega gli orologi senza numeri e il primo argomento del
+      suo menu diventa `CARICA GLI OROLOGI`.
+- [ ] Girare un orologio dice solo l'ora («Le lancette segnano…»), mai se è giusta. Anche
+      sulla posizione giusta non succede niente finché non si carica.
+- [ ] `CARICA GLI OROLOGI` con una posizione sbagliata: sempre le stesse parole («Il tempo non
+      è d'accordo.»), le lancette restano dove sono.
+- [ ] Prova a risolverli **senza aiuto**, guardando la stanza. Annota quanto ci metti.
+- [ ] Aiuto di Bia sugli orologi: il primo dice dove guardare, il secondo (anche in una
+      conversazione dopo) il metodo. Nessuno dei due deve contenere un'ora.
+- [ ] Chiudi il gioco a metà degli orologi (dopo un `LASCIA`): riaprendo, le lancette sono dove
+      le avevi lasciate.
+- [ ] Soluzione: le lancette scattano insieme, la pioggia si attenua, l'orologio di mezzo
+      riparte, compare il disegno; `GUARDA MEGLIO` mostra il cuore sul retro. **Bacino 2**
+      subito dopo.
 - [ ] Facoltativo: biglietteria → **biglietto**.
 - [ ] Uscita: tornando verso sinistra arriva il treno con le porte animate, poi l'HUB.
 - [ ] **Kuromi**: dopo il treno torna in Stazione: sul tavolino c'è Kuromi → `PRENDILA`
@@ -125,7 +139,13 @@ gli occhi e fa le fusa (suono). Con 5 o più carezze c'è una riga in più nel f
 
 <details><summary>Soluzione</summary>
 
-- Schede: **`IL BADGE` → `IL DISEGNO DEL GATTO` → `LA PIOGGIA`**.
+- Schede: **`STUDYQUEST` → `LA PIOGGIA` → `IL BADGE` → `IL DISEGNO DEL GATTO`**
+  (nel gioco si scelgono le prime tre; il disegno va in fondo da solo).
+- Orologi: l'indizio è la **pozzanghera sotto l'orologio di destra**. Riflette un quadrante
+  capovolto (gancio in basso): raddrizzato segna **le otto e undici**. Quello di mezzo ha
+  ragione e resta sulle **cinque**; quello di sinistra fa il dispetto opposto intorno al mezzo:
+  **le due**. Dalla partenza: sinistra 5 volte `AVANTI`, destra 4 volte `AVANTI`, mezzo
+  fermo; poi `CARICA GLI OROLOGI` dal Clockkeeper.
 - Biglietteria: **`17:11`** (l'orologio fermo). `25:00` ha una battuta di Bia.
 
 </details>

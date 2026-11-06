@@ -9,22 +9,21 @@ namespace {
 constexpr uint16_t kFloor = 0x3945;
 constexpr uint16_t kSeam = 0x28E4;
 constexpr uint16_t kGrain = 0x4145;
-constexpr uint16_t kWall = 0x3105;
 constexpr uint16_t kInk = 0x18C3;
 constexpr uint16_t kWood = 0x59C6;
 constexpr uint16_t kWoodLight = 0x938B;
 constexpr uint16_t kWoodDark = 0x3944;
 constexpr uint16_t kBrass = 0xB40D;
 constexpr uint16_t kPaper = 0xE6D5;
+constexpr uint16_t kVoid = 0x18A3;
+constexpr uint16_t kMat = 0x3886;
 
 void witness(engine::Canvas& canvas, int x, const char* letter) {
   if (!canvas.touches(128, 32)) return;
   engine::draw_image(canvas, gen::img::images_library_witness, x, 128);
-  // Una targhetta pulita copre i segni del foglio dipinto, senza sovrapporre due alfabeti.
-  canvas.fill_rect(x + 7, 131, 18, 16, kPaper);
-  canvas.draw_rect(x + 7, 131, 18, 16, kBrass);
-  const int width = engine::Font::text_width(letter);
-  engine::Font::draw_text(canvas, x + 16 - width / 2, 135, letter, kInk);
+  // Il foglio pulito è 22×18 (x+5, y+6): la maiuscola a scala 2 è 10×14 e parte 2 px sotto `y`.
+  const int width = engine::Font::text_width(letter) * 2 - 2;
+  engine::Font::draw_text(canvas, x + 16 - width / 2, 134, letter, kInk, 2);
 }
 
 void ledger(engine::Canvas& canvas, bool open) {
@@ -38,7 +37,7 @@ void ledger(engine::Canvas& canvas, bool open) {
   }
 }
 
-// Colore del dorso e iniziale per ogni libro, nell'ordine giusto: N, A, I, R, U.
+// Colore del dorso e iniziale per ogni libro, nell'ordine giusto: N, A, Y, R, U.
 struct Spine {
   uint16_t color;
   uint16_t letter_color;
@@ -83,10 +82,21 @@ void lectern(engine::Canvas& canvas) {
   for (int y = 100; y < 105; y += 2) canvas.fill_rect(40, y, y == 104 ? 9 : 16, 1, kGrain);
 }
 
+// Lo zerbino sulla soglia dice dove porta il varco senza chiuderlo.
+void doormat(engine::Canvas& canvas) {
+  if (!canvas.touches(180, 26)) return;
+  canvas.fill_rect(452, 180, 25, 26, kMat);
+  canvas.draw_rect(452, 180, 25, 26, kBrass);
+  const int width = engine::Font::text_width("HUB") - 1;
+  engine::Font::draw_text(canvas, 464 - width / 2, 183, "HUB", kPaper);
+  canvas.fill_triangle(461, 195, 468, 198, 461, 201, kBrass);
+}
+
 }  // namespace
 
 void draw_library_background(engine::Canvas& canvas, bool memory_1, const LibraryShelf& shelf) {
-  canvas.fill(kFloor);
+  canvas.fill(kVoid);
+  canvas.fill_rect(32, 64, 416, 224, kFloor);
   for (int y = 64; y < 288; y += 32) {
     if (!canvas.touches(y, 32)) continue;
     canvas.fill_rect(32, y, 416, 1, kSeam);
@@ -100,32 +110,25 @@ void draw_library_background(engine::Canvas& canvas, bool memory_1, const Librar
     }
   }
 
-  canvas.fill_rect(0, 0, 480, 64, kWall);
-  canvas.fill_rect(0, 0, 32, 320, kWall);
-  canvas.fill_rect(0, 0, 480, 3, kInk);
-  canvas.fill_rect(29, 64, 3, 224, kWood);
-  canvas.fill_rect(448, 64, 32, 96, kWoodDark);
-  canvas.fill_rect(448, 224, 32, 96, kWoodDark);
-  canvas.fill_rect(448, 64, 2, 96, kWood);
-  canvas.fill_rect(448, 224, 2, 64, kWood);
-  canvas.fill_rect(32, 288, 416, 32, kWall);
-  canvas.fill_rect(32, 288, 416, 3, kWood);
-  canvas.fill_rect(32, 288, 416, 1, kWoodLight);
-  if (canvas.touches(296, 20)) {
-    for (int x = 48; x < 448; x += 64) {
-      canvas.draw_rect(x, 297, 48, 16, kWoodDark);
-      canvas.fill_rect(x + 4, 301, 40, 1, kWood);
-    }
-  }
+  // Come nel HUB: dei muri laterali e di quello sud si vede solo il bordo superiore,
+  // la faccia c'è solo a nord. Il varco est lascia passare il pavimento.
+  canvas.fill_rect(448, 160, 32, 64, kFloor);
+  canvas.fill_rect(448, 192, 32, 1, kSeam);
+  canvas.fill_rect(29, 64, 3, 227, kWood);
+  canvas.fill_rect(29, 288, 422, 3, kWood);
+  canvas.fill_rect(448, 64, 3, 96, kWood);
+  canvas.fill_rect(448, 224, 3, 67, kWood);
+  canvas.fill_rect(448, 160, 7, 4, kWoodLight);
+  canvas.fill_rect(448, 220, 7, 4, kWoodLight);
 
   engine::draw_image(canvas, gen::img::images_library_rug, 160, 192);
   engine::draw_image(canvas, gen::img::images_library_shelf, 32, 0);
   engine::draw_image(canvas, gen::img::images_library_shelf, 192, 0);
   // Risolto lo scaffale, i libri restano in ordine anche se i contatori sono di un salvataggio vecchio.
   name_shelf(canvas, memory_1 ? LibraryShelf{{1, 2, 3, 4, 5}, 0} : shelf);
+  // Il terzo scaffale è largo 96 px: inizio e fine del PNG, così chiude con la sua colonna.
   engine::draw_image(canvas, gen::img::images_library_shelf, 352, 0, {0, 0, 64, 64});
-  // Bia resta sul ripiano alto; la scala di servizio è dall'altra parte della stanza.
-  engine::draw_image(canvas, gen::img::images_library_high_shelf, 416, 0);
+  engine::draw_image(canvas, gen::img::images_library_shelf, 384, 0, {96, 0, 64, 64});
   engine::draw_image(canvas, gen::img::images_library_bookend, 352, 32);
   ledger(canvas, memory_1);
   witness(canvas, 96, "A");
@@ -133,29 +136,14 @@ void draw_library_background(engine::Canvas& canvas, bool memory_1, const Librar
   witness(canvas, 352, "C");
 
   engine::draw_image(canvas, gen::img::images_library_log, 448, 64);
-  canvas.fill_rect(452, 69, 24, 13, kPaper);
-  canvas.draw_rect(452, 69, 24, 13, kBrass);
-  engine::Font::draw_text(canvas, 455, 72, "LOG", kInk);
+  const int log_width = engine::Font::text_width("LOG") - 1;
+  engine::Font::draw_text(canvas, 464 - log_width / 2, 76, "LOG", kInk);
   engine::draw_image(canvas, gen::img::images_library_note, 448, 96);
   engine::draw_image(canvas, gen::img::images_library_return_slot, 448, 128);
-  engine::draw_image(canvas, gen::img::images_library_catalogue, 448, 224);
+  doormat(canvas);
+  engine::draw_image(canvas, gen::img::images_library_catalogue, 416, 224);
   engine::draw_image(canvas, gen::img::images_library_cart, 32, 192);
   lectern(canvas);
-
-  // Il pavimento attraversa il varco: nessuna anta o soglia sembra bloccare l'uscita.
-  canvas.fill_rect(448, 160, 32, 64, kFloor);
-  canvas.fill_rect(448, 192, 32, 1, kSeam);
-  engine::draw_image(canvas, gen::img::images_library_exit, 448, 160);
-  canvas.fill_rect(451, 161, 26, 13, kWoodDark);
-  canvas.draw_rect(451, 161, 26, 13, kBrass);
-  engine::Font::draw_text(canvas, 455, 164, "HUB", kPaper);
-  canvas.fill_triangle(465, 201, 471, 205, 465, 209, kBrass);
-
-  engine::draw_image(canvas, gen::img::images_library_lamp, 0, 96);
-  engine::draw_image(canvas, gen::img::images_library_lamp, 448, 24);
-  engine::draw_image(canvas, gen::img::images_library_ladder, 4, 216);
-  engine::draw_image(canvas, gen::img::images_library_books, 64, 256);
-  engine::draw_image(canvas, gen::img::images_library_books, 320, 256);
 
   const int motes[][2] = {{44, 109}, {53, 138}, {38, 158}, {169, 85}, {199, 111},
                          {308, 106}, {405, 122}, {412, 94}, {148, 235}, {337, 264}};

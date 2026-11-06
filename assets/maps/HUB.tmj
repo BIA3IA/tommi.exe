@@ -11,7 +11,7 @@
  "infinite": false,
  "compressionlevel": -1,
  "nextlayerid": 3,
- "nextobjectid": 911,
+ "nextobjectid": 912,
  "layers": [
   {
    "id": 1,
@@ -677,17 +677,6 @@
      ]
     },
     {
-     "id": 904,
-     "name": "final_door_base",
-     "type": "wall",
-     "x": 216,
-     "y": 64,
-     "width": 48,
-     "height": 16,
-     "rotation": 0,
-     "visible": true
-    },
-    {
      "id": 905,
      "name": "cushion_collision",
      "type": "wall",
@@ -724,10 +713,10 @@
      "id": 908,
      "name": "g5_tower_collision",
      "type": "wall",
-     "x": 384,
-     "y": 80,
+     "x": 416,
+     "y": 64,
      "width": 32,
-     "height": 48,
+     "height": 32,
      "rotation": 0,
      "visible": true
     },
@@ -750,6 +739,17 @@
      "y": 256,
      "width": 64,
      "height": 24,
+     "rotation": 0,
+     "visible": true
+    },
+    {
+     "id": 911,
+     "name": "plant_collision",
+     "type": "wall",
+     "x": 416,
+     "y": 248,
+     "width": 32,
+     "height": 8,
      "rotation": 0,
      "visible": true
     }

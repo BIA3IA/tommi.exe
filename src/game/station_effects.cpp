@@ -8,18 +8,37 @@
 namespace game {
 namespace {
 
+constexpr uint16_t rgb(int r, int g, int b) {
+  return static_cast<uint16_t>(((r & 0xF8) << 8) | ((g & 0xFC) << 3) | (b >> 3));
+}
+
 constexpr uint16_t kFloor = 0x2107;
-constexpr uint16_t kSeam = 0x2127;
+constexpr uint16_t kSeam = 0x18C5;
+constexpr uint16_t kSheen = 0x2949;
+constexpr uint16_t kStrip = rgb(44, 44, 66);
+constexpr uint16_t kCurb = rgb(132, 132, 140);
+constexpr uint16_t kCurbLight = rgb(176, 176, 184);
+constexpr uint16_t kBallast = rgb(36, 32, 38);
+constexpr uint16_t kStone = rgb(62, 56, 60);
+constexpr uint16_t kSleeper = rgb(74, 52, 40);
 constexpr uint16_t kWall = 0x1084;
-constexpr uint16_t kFrame = 0x52AD;
+constexpr uint16_t kWallTop = rgb(40, 34, 48);
+constexpr uint16_t kTrim = 0x6248;
+constexpr uint16_t kWoodLight = 0x9BD1;
+constexpr uint16_t kIron = rgb(52, 84, 72);
+constexpr uint16_t kIronLight = rgb(96, 136, 116);
+constexpr uint16_t kIronDark = rgb(26, 40, 36);
 constexpr uint16_t kMetal = 0x8410;
 constexpr uint16_t kCream = 0xCE57;
+constexpr uint16_t kInk = rgb(24, 20, 28);
 constexpr uint16_t kAmber = 0xED67;
 constexpr uint16_t kGlass = 0x19CD;
 constexpr uint16_t kRain = 0x6BD4;
+constexpr uint16_t kEnamel = rgb(24, 64, 140);
 constexpr int kClearTicks = 90;
 constexpr int kTrainArrivalTicks = 72;
 constexpr int kTrainDoorTicks = 18;
+constexpr int kPosts[] = {48, 176, 304, 432};
 
 void line(engine::Canvas& canvas, int x0, int y0, int x1, int y1, uint16_t color) {
   const int dx = x1 > x0 ? x1 - x0 : x0 - x1;
@@ -36,27 +55,113 @@ void line(engine::Canvas& canvas, int x0, int y0, int x1, int y1, uint16_t color
   }
 }
 
-void sign(engine::Canvas& canvas, int x, const char* destination) {
-  engine::draw_image(canvas, gen::img::images_station_board, x, 32);
-  const int width = engine::Font::text_width(destination);
-  engine::Font::draw_text(canvas, x + (96 - width) / 2, 45, destination, kCream);
+void centered(engine::Canvas& canvas, int x, int w, int y, const char* text, uint16_t color) {
+  engine::Font::draw_text(canvas, x + (w - engine::Font::text_width(text)) / 2, y, text, color);
 }
 
+void floor(engine::Canvas& canvas) {
+  canvas.fill_rect(0, 60, 480, 260, kFloor);
+  // Lastre sfalsate a passo 64: la fascia degli orologi resta identica a sinistra e a destra.
+  for (int y = 64; y < 288; y += 32) {
+    if (!canvas.touches(y, 32)) continue;
+    canvas.fill_rect(0, y, 480, 1, kSeam);
+    for (int x = 32 + (y / 32 % 2) * 32; x < 448; x += 64) canvas.fill_rect(x, y, 1, 32, kSeam);
+    if (y < 96) continue;
+    for (int x = 40 + (y * 7) % 48; x < 440; x += 96) {
+      canvas.fill_rect(x, y + 11, 22, 1, kSheen);
+      canvas.fill_rect(x + 6, y + 14, 12, 1, kSheen);
+    }
+  }
+}
+
+void tracks(engine::Canvas& canvas) {
+  if (!canvas.touches(0, 32)) return;
+  canvas.fill_rect(0, 0, 480, 28, kBallast);
+  for (int x = 3; x < 480; x += 7) canvas.fill_rect(x, (x * 5) % 26, 2, 1, kStone);
+  for (int x = 4; x < 480; x += 16) {
+    canvas.fill_rect(x, 3, 8, 23, kSleeper);
+    canvas.fill_rect(x, 3, 8, 1, 0x7B0C);
+  }
+  for (int y : {7, 21}) {
+    canvas.fill_rect(0, y, 480, 3, kMetal);
+    canvas.fill_rect(0, y, 480, 1, 0xBDF7);
+  }
+}
+
+void platform_edge(engine::Canvas& canvas) {
+  if (!canvas.touches(26, 38)) return;
+  canvas.fill_rect(0, 27, 480, 1, kInk);
+  canvas.fill_rect(0, 28, 480, 4, kCurb);
+  canvas.fill_rect(0, 28, 480, 1, kCurbLight);
+  canvas.fill_rect(0, 32, 480, 28, kStrip);
+  // Linea gialla di sicurezza con i rilievi tattili: oltre non si cammina.
+  canvas.fill_rect(0, 57, 480, 4, kAmber);
+  for (int x = 1; x < 480; x += 4) canvas.fill_rect(x, 58, 2, 2, 0xC4A4);
+  canvas.fill_rect(0, 61, 480, 1, kSeam);
+}
+
+void canopy(engine::Canvas& canvas) {
+  for (int x : kPosts) {
+    canvas.fill_rect(x - 3, 34, 6, 56, kIron);
+    canvas.fill_rect(x - 2, 34, 1, 56, kIronLight);
+    canvas.fill_rect(x + 2, 34, 1, 56, kIronDark);
+    canvas.fill_rect(x - 6, 89, 12, 6, kIronDark);
+    canvas.fill_rect(x - 6, 89, 12, 1, kIronLight);
+    line(canvas, x - 3, 40, x - 10, 35, kIron);
+    line(canvas, x + 2, 40, x + 9, 35, kIron);
+  }
+  canvas.fill_rect(36, 32, 408, 4, kIron);
+  canvas.fill_rect(36, 32, 408, 1, kIronLight);
+  canvas.fill_rect(36, 35, 408, 1, kIronDark);
+  for (int x = 40; x < 444; x += 12) canvas.fill_rect(x, 33, 1, 1, kIronDark);
+}
+
+void board(engine::Canvas& canvas, int x, const char* destination, bool doodle) {
+  if (!canvas.touches(36, 24)) return;
+  canvas.fill_rect(x + 16, 36, 2, 4, kIronDark);
+  canvas.fill_rect(x + 78, 36, 2, 4, kIronDark);
+  canvas.fill_rect(x + 4, 39, 88, 20, kIronDark);
+  canvas.fill_rect(x + 4, 39, 88, 1, kIronLight);
+  canvas.fill_rect(x + 6, 41, 84, 16, rgb(10, 10, 16));
+  centered(canvas, x + 4, 88, 45, destination, kAmber);
+  if (doodle) {
+    canvas.fill_rect(x + 82, 50, 1, 1, kMetal);
+    canvas.fill_rect(x + 85, 50, 1, 1, kMetal);
+    canvas.fill_rect(x + 82, 51, 4, 3, kMetal);
+  }
+}
+
+// Le ore sono sempre "e undici": la lancetta corta è un poco oltre l'ora, la lunga sugli 11 minuti.
+constexpr int kHourX[] = {0, 3, 5, 5, 4, 2, 0, -3, -5, -5, -4, -2};
+constexpr int kHourY[] = {-5, -4, -2, 0, 3, 5, 5, 4, 2, 0, -3, -5};
+
 void clock(engine::Canvas& canvas, int x, int hour, int phase, bool running, bool diamond) {
-  if (!canvas.touches(64, 32)) return;
-  engine::draw_image(canvas, gen::img::images_station_clock, x, 64);
+  if (!canvas.touches(58, 38)) return;
   const int cx = x + 16, cy = 80;
+  canvas.fill_rect(cx, 58, 2, 12, kIronDark);
+  // Mezza larghezza delle righe di un disco di raggio 11.
+  constexpr int half[] = {11, 11, 11, 11, 10, 10, 9, 9, 8, 7, 5, 3};
+  for (int dy = -11; dy <= 11; ++dy) {
+    const int h = half[dy < 0 ? -dy : dy];
+    canvas.fill_rect(cx + 1 - h, cy + dy, 2 * h, 1, kIronDark);
+    if (dy > -11 && dy < 11) {
+      const int face = half[dy < 0 ? -dy : dy] - 1;
+      canvas.fill_rect(cx + 1 - face, cy + dy, 2 * face, 1, kCream);
+    }
+  }
+  canvas.fill_rect(cx - 10, cy - 9, 1, 1, kIronLight);
+  canvas.fill_rect(cx, cy - 9, 2, 2, kMetal);
+  canvas.fill_rect(cx, cy + 8, 2, 2, kMetal);
+  canvas.fill_rect(cx - 8, cy, 2, 2, kMetal);
+  canvas.fill_rect(cx + 8, cy, 2, 2, kMetal);
   // Sotto il 12, dove nessuna lancetta arriva: così resta sempre visibile.
   if (diamond) {
     canvas.fill_rect(cx, cy - 10, 2, 1, 0x7DFF);
     canvas.fill_rect(cx - 1, cy - 9, 4, 1, 0x2B7F);
     canvas.fill_rect(cx, cy - 8, 2, 1, 0x1A5B);
   }
-  // Le ore sono sempre "e undici": la lancetta corta è un poco oltre l'ora, la lunga sugli 11 minuti.
-  constexpr int hour_x[] = {0, 3, 5, 5, 4, 2, 0, -3, -5, -5, -4, -2};
-  constexpr int hour_y[] = {-5, -4, -2, 0, 3, 5, 5, 4, 2, 0, -3, -5};
-  line(canvas, cx, cy, cx + hour_x[hour], cy + hour_y[hour], kWall);
-  line(canvas, cx + 1, cy, cx + 1 + hour_x[hour], cy + hour_y[hour], kWall);
+  line(canvas, cx, cy, cx + kHourX[hour], cy + kHourY[hour], kWall);
+  line(canvas, cx + 1, cy, cx + 1 + kHourX[hour], cy + kHourY[hour], kWall);
   line(canvas, cx, cy, cx + 8, cy - 4, kWall);
   if (running) {
     constexpr int hand_x[] = {0, 6, 9, 6, 0, -6, -9, -6};
@@ -66,79 +171,262 @@ void clock(engine::Canvas& canvas, int x, int hour, int phase, bool running, boo
   canvas.fill_rect(cx, cy, 2, 2, running ? kAmber : kWall);
 }
 
-void platform_machine(engine::Canvas& canvas, int y, const gen::img::Image& image,
-                      const char* label, int kind, bool solved) {
-  // Il mobile intero ha un'impronta di due tile, distinta dalla targhetta sul frontale.
-  canvas.fill_rect(384, y, 64, 32, kFrame);
-  canvas.fill_rect(386, y + 2, 60, 28, kWall);
-  engine::draw_image(canvas, image, 416, y);
-  canvas.fill_rect(384, y, 64, 10, 0x18C5);
-  canvas.fill_rect(384, y + 9, 64, 1, kAmber);
-  engine::Font::draw_text(canvas, 384 + (64 - engine::Font::text_width(label)) / 2, y + 1,
-                          label, kCream);
-  canvas.fill_rect(389, y + 13, 22, 13, kind == 0 ? kGlass : 0x10A4);
-  if (kind == 0) {
-    canvas.fill_rect(394, y + 16, 11, 3, 0xADB8);
-    canvas.fill_rect(391, y + 18, 17, 3, 0xADB8);
-    for (int x : {394, 400, 406}) canvas.fill_rect(x, y + 23, 1, 2, solved ? 0x6E57 : kRain);
-  } else if (kind == 1) {
-    canvas.fill_rect(393, y + 17, 14, 3, kWall);
-    canvas.fill_rect(395, y + 20, 10, 7, kCream);
-    canvas.fill_rect(397, y + 23, 6, 1, kAmber);
-  } else {
-    for (int i = 0; i < 3; ++i) {
-      canvas.fill_rect(391 + i * 6, y + 15, 4, 8, i == 1 ? 0xB50A : 0x9A68);
-      canvas.fill_rect(391 + i * 6, y + 16, 4, 1, kCream);
-    }
+// La pozzanghera sotto l'orologio di destra non lo riflette com'è adesso: ricorda che ora segnava
+// quando il tempo si è fermato. È l'indizio da guardare, quindi l'acqua lo mostra capovolto
+// come farebbe davvero (il gancio sotto, i minuti verso il basso) e non dipende dallo stato.
+void clock_puddle(engine::Canvas& canvas) {
+  if (!canvas.touches(100, 36)) return;
+  constexpr uint16_t kShore = rgb(52, 62, 96);
+  constexpr uint16_t kDeep = rgb(16, 24, 46);
+  constexpr uint16_t kWater = rgb(28, 44, 78);
+  constexpr uint16_t kFace = rgb(132, 148, 172);
+  constexpr uint16_t kRim = rgb(14, 22, 40);
+  constexpr uint16_t kHand = rgb(22, 30, 56);
+  constexpr int left[] = {360, 354, 350, 348, 347, 347, 348, 347, 346, 347, 349, 348, 350, 353, 357, 362};
+  constexpr int right[] = {376, 381, 384, 385, 385, 384, 385, 386, 386, 385, 384, 385, 383, 381, 377, 371};
+  for (int row = 0; row < 16; ++row) {
+    const int y = 101 + row * 2;
+    canvas.fill_rect(left[row], y, right[row] - left[row], 2, kWater);
+    canvas.fill_rect(left[row], y, 1, 2, kShore);
+    canvas.fill_rect(right[row] - 1, y, 1, 2, kDeep);
   }
+  constexpr int cx = StationEffects::kPuddleX, cy = StationEffects::kPuddleY;
+  constexpr int half[] = {9, 9, 9, 9, 8, 8, 7, 6, 5, 3};
+  for (int dy = -9; dy <= 9; ++dy) {
+    const int h = half[dy < 0 ? -dy : dy];
+    canvas.fill_rect(cx + 1 - h, cy + dy, 2 * h, 1, kRim);
+    if (dy > -9 && dy < 9) canvas.fill_rect(cx + 2 - h, cy + dy, 2 * h - 2, 1, kFace);
+  }
+  canvas.fill_rect(cx, cy + 10, 2, 6, kRim);
+  canvas.fill_rect(cx, cy + 6, 2, 2, kShore);
+  canvas.fill_rect(cx, cy - 7, 2, 2, kShore);
+  canvas.fill_rect(cx - 6, cy, 2, 2, kShore);
+  canvas.fill_rect(cx + 6, cy, 2, 2, kShore);
+  const int hour = StationEffects::kPuddleHour;
+  line(canvas, cx, cy, cx + kHourX[hour], cy - kHourY[hour], kHand);
+  line(canvas, cx + 1, cy, cx + 1 + kHourX[hour], cy - kHourY[hour], kHand);
+  line(canvas, cx, cy, cx + 7, cy + 3, kHand);
+  canvas.fill_rect(cx, cy, 2, 2, kHand);
+  // Riflessi spezzati sull'acqua, lontani dalle lancette.
+  canvas.fill_rect(351, 105, 5, 1, rgb(150, 172, 206));
+  canvas.fill_rect(378, 129, 4, 1, rgb(90, 120, 170));
+  canvas.fill_rect(352, 127, 3, 1, rgb(70, 96, 140));
+}
+
+void post_signs(engine::Canvas& canvas) {
+  if (!canvas.touches(44, 46)) return;
+  // Il numero del binario, avvitato ai pali di testa.
+  for (int x : {kPosts[0], kPosts[3]}) {
+    canvas.fill_rect(x - 6, 44, 12, 12, kCream);
+    canvas.fill_rect(x - 5, 45, 10, 10, kEnamel);
+    engine::Font::draw_text(canvas, x - 1, 46, "1", kCream);
+  }
+  // Fascette metalliche: poster e orario sono legati ai pali, non appesi al vuoto.
+  engine::draw_image(canvas, gen::img::images_station_poster, kPosts[1] - 12, 56);
+  engine::draw_image(canvas, gen::img::images_station_timetable, kPosts[2] - 12, 56);
+  for (int x : {kPosts[1], kPosts[2]}) {
+    canvas.fill_rect(x - 13, 60, 26, 2, kMetal);
+    canvas.fill_rect(x - 13, 83, 26, 2, kMetal);
+  }
+}
+
+void walls(engine::Canvas& canvas) {
+  canvas.fill_rect(0, 62, 32, 98, kWall);
+  canvas.fill_rect(0, 224, 32, 96, kWall);
+  canvas.fill_rect(448, 62, 32, 258, kWall);
+  canvas.fill_rect(0, 288, 480, 32, kWall);
+  canvas.fill_rect(0, 62, 32, 3, kWallTop);
+  canvas.fill_rect(448, 62, 32, 3, kWallTop);
+  canvas.fill_rect(26, 64, 3, 96, kTrim);
+  canvas.fill_rect(26, 224, 3, 64, kTrim);
+  canvas.fill_rect(451, 64, 3, 224, kTrim);
+  canvas.fill_rect(32, 288, 416, 3, kTrim);
+  canvas.fill_rect(32, 293, 416, 2, kWallTop);
+  // Il varco ovest è lo stesso passaggio dell'HUB: pavimento continuo, solo gli stipiti.
+  canvas.fill_rect(0, 160, 32, 64, kFloor);
+  canvas.fill_rect(0, 192, 32, 1, kSeam);
+  canvas.fill_rect(25, 160, 7, 4, kWoodLight);
+  canvas.fill_rect(25, 220, 7, 4, kWoodLight);
 }
 
 void lost_property(engine::Canvas& canvas) {
-  canvas.fill_rect(32, 224, 64, 32, 0x6248);
-  canvas.fill_rect(35, 226, 58, 27, kWall);
+  if (!canvas.touches(204, 52)) return;
+  // Armadio a vetri contro il muro, con la sua targa smaltata in cima.
+  canvas.fill_rect(32, 204, 64, 52, kInk);
+  canvas.fill_rect(33, 204, 62, 20, kEnamel);
+  canvas.draw_rect(34, 205, 60, 18, kCream);
+  centered(canvas, 33, 62, 206, "OGGETTI", kCream);
+  centered(canvas, 33, 62, 214, "SMARRITI", kCream);
+  canvas.fill_rect(33, 224, 62, 31, 0x6248);
+  canvas.fill_rect(36, 225, 56, 28, rgb(20, 26, 36));
   engine::draw_image(canvas, gen::img::images_station_lost_property, 48, 224);
-  canvas.fill_rect(32, 204, 64, 20, kFrame);
-  canvas.fill_rect(34, 206, 60, 16, kWall);
-  engine::Font::draw_text(canvas, 38, 207, "OGGETTI", kCream);
-  engine::Font::draw_text(canvas, 38, 215, "SMARRITI", kCream);
-  canvas.fill_rect(37, 253, 5, 3, kMetal);
-  canvas.fill_rect(86, 253, 5, 3, kMetal);
+  canvas.fill_rect(63, 225, 2, 28, 0x6248);
+  for (int x : {38, 67}) canvas.fill_rect(x, 227, 1, 9, rgb(120, 150, 170));
+  canvas.fill_rect(60, 238, 2, 4, kAmber);
+  canvas.fill_rect(66, 238, 2, 4, kAmber);
 }
 
-void puddle(engine::Canvas& canvas, uint32_t ticks) {
-  // Una chiazza piatta con bordi irregolari e riflessi, senza bordo da tappeto.
-  constexpr int left[] = {8, 4, 2, 0, 1, 3, 6, 9};
-  constexpr int right[] = {24, 29, 31, 32, 31, 28, 26, 22};
-  for (int row = 0; row < 8; ++row) {
-    canvas.fill_rect(64 + left[row], 264 + row * 2, right[row] - left[row], 2,
-                     row < 3 ? 0x19ED : 0x112A);
+void puddle(engine::Canvas& canvas, uint32_t ticks, bool raining) {
+  if (!canvas.touches(256, 32)) return;
+  // Acqua stesa sulle lastre: bordo frastagliato, riva più chiara, riflessi spezzati.
+  constexpr int left[] = {71, 66, 62, 60, 61, 64, 62, 60, 63, 69, 78};
+  constexpr int right[] = {82, 88, 94, 97, 96, 93, 95, 99, 100, 97, 89};
+  constexpr uint16_t kShore = rgb(52, 62, 96);
+  constexpr uint16_t kDeep = rgb(16, 24, 46);
+  constexpr uint16_t kWater = rgb(28, 44, 78);
+  for (int row = 0; row < 11; ++row) {
+    const int y = 261 + row * 2;
+    canvas.fill_rect(left[row], y, right[row] - left[row], 2, kWater);
+    canvas.fill_rect(left[row], y, 1, 2, kShore);
+    canvas.fill_rect(right[row] - 1, y, 1, 2, kDeep);
   }
-  canvas.fill_rect(71, 268, 12, 1, 0x6BD4);
-  canvas.fill_rect(76, 274, 13, 1, 0x3A91);
-  const int ripple = static_cast<int>((ticks / 8) % 3);
-  canvas.fill_rect(84 - ripple, 268, 3 + 2 * ripple, 1, kGlass);
+  canvas.fill_rect(72, 260, 9, 1, kShore);
+  canvas.fill_rect(66, 263, 5, 1, kShore);
+  canvas.fill_rect(78, 283, 10, 1, kDeep);
+  canvas.fill_rect(54, 278, 4, 2, kWater);
+  canvas.fill_rect(54, 278, 4, 1, kShore);
+  canvas.fill_rect(102, 268, 3, 2, kWater);
+  // Il palo della pensilina e il cielo si specchiano a pezzi.
+  canvas.fill_rect(77, 264, 2, 5, rgb(110, 140, 186));
+  canvas.fill_rect(77, 271, 2, 4, rgb(90, 118, 166));
+  canvas.fill_rect(77, 277, 2, 2, rgb(70, 96, 140));
+  canvas.fill_rect(84, 266, 8, 1, rgb(150, 172, 206));
+  canvas.fill_rect(67, 273, 5, 1, rgb(70, 96, 140));
+  canvas.fill_rect(88, 278, 6, 1, rgb(60, 84, 128));
+  canvas.fill_rect(90, 265, 2, 1, rgb(220, 232, 248));
+  canvas.fill_rect(65, 269, 1, 1, rgb(220, 232, 248));
+  if (!raining) return;
+  const int r = static_cast<int>((ticks / 6) % 4);
+  const int rx = 86, ry = 272;
+  canvas.fill_rect(rx - 1 - r * 2, ry - r, 2 + r * 4, 1, rgb(140, 170, 210));
+  canvas.fill_rect(rx - 1 - r * 2, ry + r + 1, 2 + r * 4, 1, rgb(90, 120, 170));
+  canvas.fill_rect(rx - 2 - r * 2, ry, 1, 1 + r, rgb(90, 120, 170));
+  canvas.fill_rect(rx + 1 + r * 2, ry, 1, 1 + r, rgb(90, 120, 170));
+}
+
+void billboard(engine::Canvas& canvas) {
+  if (!canvas.touches(136, 48)) return;
+  // Cartellone su due gambe, appoggiato sul pavimento.
+  for (int x : {138, 194}) {
+    canvas.fill_rect(x, 174, 4, 10, kMetal);
+    canvas.fill_rect(x - 2, 182, 8, 2, kInk);
+  }
+  canvas.fill_rect(128, 136, 80, 40, kInk);
+  canvas.fill_rect(129, 137, 78, 38, rgb(16, 90, 180));
+  canvas.fill_rect(129, 137, 78, 2, rgb(80, 150, 230));
+  canvas.fill_rect(129, 173, 78, 2, rgb(10, 56, 120));
+  centered(canvas, 128, 80, 139, "ENTRA NEL", kCream);
+  centered(canvas, 128, 80, 148, "TEAM IT DI", kCream);
+  centered(canvas, 128, 80, 157, "POLINETWORK.", kAmber);
+  centered(canvas, 128, 80, 166, "LINK IN BIO!", 0xFFFF);
+}
+
+enum class Machine { Weather, Ticket, Snack };
+
+void machine(engine::Canvas& canvas, int y, const char* label, Machine kind, bool solved) {
+  if (!canvas.touches(y, 32)) return;
+  constexpr uint16_t body[] = {rgb(40, 70, 104), rgb(150, 34, 40), rgb(196, 110, 30)};
+  constexpr uint16_t top[] = {rgb(70, 104, 140), rgb(196, 70, 70), rgb(232, 160, 70)};
+  constexpr uint16_t plate[] = {rgb(214, 228, 240), kCream, rgb(36, 24, 20)};
+  constexpr uint16_t text[] = {rgb(24, 52, 96), rgb(140, 24, 32), kAmber};
+  const int k = static_cast<int>(kind);
+  canvas.fill_rect(385, y + 4, 3, 27, kSeam);
+  canvas.fill_rect(388, y + 2, 58, 29, body[k]);
+  canvas.fill_rect(388, y + 2, 58, 2, top[k]);
+  canvas.fill_rect(388, y + 30, 58, 1, kInk);
+  canvas.fill_rect(390, y + 5, 54, 9, plate[k]);
+  centered(canvas, 390, 54, y + 5, label, text[k]);
+  if (kind == Machine::Weather) {
+    canvas.fill_rect(391, y + 15, 30, 14, kInk);
+    canvas.fill_rect(393, y + 16, 26, 12, kGlass);
+    if (solved) {
+      canvas.fill_rect(404, y + 19, 4, 6, kAmber);
+      canvas.fill_rect(403, y + 20, 6, 4, kAmber);
+      for (int d : {-1, 1}) {
+        canvas.fill_rect(405 + d * 6, y + 21, 2, 2, kAmber);
+        canvas.fill_rect(405, y + 21 + d * 5, 2, 1, kAmber);
+      }
+    } else {
+      canvas.fill_rect(399, y + 18, 13, 4, 0xADB8);
+      canvas.fill_rect(397, y + 19, 17, 3, 0xADB8);
+      for (int x : {400, 405, 410}) canvas.fill_rect(x, y + 23, 1, 3, kRain);
+    }
+    for (int i = 0; i < 3; ++i) canvas.fill_rect(426 + i * 6, y + 18, 4, 3, i == 0 ? kAmber : kCream);
+    canvas.fill_rect(426, y + 24, 16, 3, kInk);
+  } else if (kind == Machine::Ticket) {
+    canvas.fill_rect(391, y + 15, 20, 10, kInk);
+    canvas.fill_rect(392, y + 16, 18, 8, rgb(30, 70, 40));
+    engine::Font::draw_text(canvas, 393, y + 15, "--:--", rgb(120, 230, 140));
+    for (int r = 0; r < 2; ++r) {
+      for (int c = 0; c < 3; ++c) canvas.fill_rect(415 + c * 4, y + 16 + r * 4, 3, 3, kCream);
+    }
+    canvas.fill_rect(431, y + 16, 2, 6, kInk);
+    canvas.fill_rect(392, y + 27, 18, 2, kInk);
+    canvas.fill_rect(396, y + 26, 10, 4, kCream);
+    canvas.fill_rect(398, y + 27, 6, 1, kAmber);
+    canvas.fill_rect(436, y + 26, 8, 3, kInk);
+  } else {
+    canvas.fill_rect(391, y + 15, 36, 15, kInk);
+    canvas.fill_rect(392, y + 16, 34, 13, rgb(24, 40, 52));
+    constexpr uint16_t snacks[] = {rgb(220, 60, 60), rgb(240, 200, 60), rgb(80, 170, 90), rgb(90, 130, 220)};
+    for (int r = 0; r < 2; ++r) {
+      for (int c = 0; c < 5; ++c) {
+        canvas.fill_rect(394 + c * 6, y + 17 + r * 6, 4, 4, snacks[(c + r * 2) % 4]);
+      }
+      canvas.fill_rect(393, y + 21 + r * 6, 32, 1, kMetal);
+    }
+    canvas.fill_rect(392, y + 16, 2, 13, rgb(120, 160, 190));
+    for (int r = 0; r < 3; ++r) canvas.fill_rect(431, y + 16 + r * 4, 8, 3, kCream);
+    canvas.fill_rect(441, y + 16, 2, 6, kInk);
+  }
 }
 
 void market_stall(engine::Canvas& canvas) {
-  // Banco coperto dell'usato. Bia sta a destra del mobile, sul pavimento libero.
-  canvas.fill_rect(320, 210, 4, 45, 0x6248);
-  canvas.fill_rect(412, 210, 4, 45, 0x6248);
-  canvas.fill_rect(321, 210, 1, 45, 0x9BD1);
-  canvas.fill_rect(413, 210, 1, 45, 0x9BD1);
-  engine::draw_image(canvas, gen::img::images_station_shop, 320, 198, {0, 0, 96, 12});
-  canvas.fill_rect(334, 200, 68, 9, kWall);
-  engine::Font::draw_text(canvas, 334 + (68 - engine::Font::text_width("USATO")) / 2,
-                         201, "USATO", kCream);
-  engine::draw_image(canvas, gen::img::images_station_shop, 320, 236, {0, 12, 96, 52});
-  canvas.fill_rect(324, 232, 88, 7, 0x8B8F);
-  canvas.fill_rect(324, 232, 88, 2, 0xAC53);
-  // Due computer, una fila di RAM e una bobina di cavo sul bancone.
-  for (int x : {332, 366}) {
-    canvas.fill_rect(x, 216, 18, 16, kMetal);
-    canvas.fill_rect(x + 2, 218, 14, 10, kWall);
-    canvas.fill_rect(x + 7, 228, 4, 4, kMetal);
+  if (!canvas.touches(182, 70)) return;
+  // Bancarella del mercatino dell'usato: tenda a righe sopra, banco sotto, Bia davanti.
+  canvas.fill_rect(322, 196, 92, 24, rgb(26, 22, 34));
+  for (int x : {320, 413}) {
+    canvas.fill_rect(x, 192, 3, 56, 0x6248);
+    canvas.fill_rect(x, 192, 1, 56, kWoodLight);
   }
-  for (int x : {390, 396, 402}) canvas.fill_rect(x, 224, 4, 8, 0x3B6C);
+  for (int i = 0; i < 8; ++i) {
+    const uint16_t stripe = i % 2 ? kCream : rgb(170, 40, 44);
+    canvas.fill_rect(318 + i * 12, 184, 12, 9, stripe);
+    canvas.fill_rect(318 + i * 12 + 3, 193, 6, 2, stripe);
+  }
+  canvas.fill_rect(318, 184, 96, 1, kInk);
+  canvas.fill_rect(318, 192, 96, 1, rgb(110, 30, 34));
+  canvas.fill_rect(342, 195, 1, 3, kInk);
+  canvas.fill_rect(389, 195, 1, 3, kInk);
+  canvas.fill_rect(337, 197, 58, 11, rgb(70, 50, 34));
+  canvas.fill_rect(338, 198, 56, 9, rgb(206, 176, 124));
+  centered(canvas, 338, 56, 199, "MERCATINO", rgb(70, 40, 24));
+  // Piano del banco: due Power Mac G5 in alluminio, RAM e un cavo arrotolato.
+  canvas.fill_rect(320, 220, 96, 10, rgb(150, 100, 60));
+  canvas.fill_rect(320, 220, 96, 1, rgb(196, 140, 90));
+  for (int x = 330; x < 416; x += 24) canvas.fill_rect(x, 221, 1, 9, rgb(124, 82, 50));
+  for (int x : {354, 369}) {
+    canvas.fill_rect(x + 1, 226, 12, 2, rgb(80, 54, 34));
+    canvas.fill_rect(x, 210, 12, 16, rgb(176, 180, 190));
+    canvas.fill_rect(x, 210, 12, 1, rgb(220, 224, 230));
+    canvas.fill_rect(x + 1, 211, 1, 14, rgb(214, 218, 226));
+    canvas.fill_rect(x + 10, 211, 1, 14, rgb(214, 218, 226));
+    for (int gy = 213; gy < 224; gy += 2) {
+      for (int gx = x + 3; gx < x + 9; gx += 2) canvas.fill_rect(gx, gy, 1, 1, rgb(96, 100, 110));
+    }
+  }
+  for (int y : {222, 226}) {
+    canvas.fill_rect(388, y, 16, 3, rgb(40, 120, 60));
+    for (int x = 389; x < 403; x += 4) canvas.fill_rect(x, y + 1, 2, 1, kInk);
+    canvas.fill_rect(388, y + 2, 16, 1, kAmber);
+  }
+  canvas.draw_rect(327, 222, 10, 6, kInk);
+  canvas.draw_rect(328, 223, 8, 4, rgb(60, 56, 54));
+  canvas.fill_rect(337, 226, 4, 1, kInk);
+  canvas.fill_rect(320, 230, 96, 18, rgb(38, 78, 58));
+  for (int x = 326; x < 416; x += 12) canvas.fill_rect(x, 232, 1, 15, rgb(28, 58, 44));
+  canvas.fill_rect(320, 230, 96, 1, rgb(60, 110, 84));
+  canvas.fill_rect(320, 248, 96, 2, kInk);
 }
 
 void train(engine::Canvas& canvas, int ticks) {
@@ -170,8 +458,8 @@ void train(engine::Canvas& canvas, int ticks) {
   canvas.fill_rect(x + 5, 17, 3, 4, kAmber);
   canvas.fill_rect(x + 344, 17, 3, 4, 0xA945);
   for (int wheel : {26, 94, 254, 322}) {
-    canvas.fill_rect(x + wheel, 26, 10, 3, kWall);
-    canvas.fill_rect(x + wheel + 3, 26, 4, 2, kMetal);
+    canvas.fill_rect(x + wheel, 25, 10, 3, kWall);
+    canvas.fill_rect(x + wheel + 3, 25, 4, 2, kMetal);
   }
 }
 
@@ -216,81 +504,28 @@ bool StationEffects::train_ready() const {
 }
 
 void StationEffects::draw_background(engine::Canvas& canvas) const {
-  canvas.fill_rect(0, 0, 480, 320, kFloor);
-  for (int y = 112; y < 312; y += 32) {
-    if (!canvas.touches(y, 32)) continue;
-    canvas.fill_rect(32, y, 416, 1, kSeam);
-    for (int x = 32 + ((y / 32) % 2) * 32; x < 448; x += 64) {
-      canvas.fill_rect(x, y, 1, 32, kSeam);
-      canvas.fill_rect(x + 8, y + 17, 17, 1, 0x2948);
-    }
-  }
-  for (int y = 136; y < 300; y += 28) {
-    if (!canvas.touches(y, 6)) continue;
-    for (int x : {96, 304}) {
-      canvas.fill_rect(x + y % 17, y, 28, 1, 0x31AB);
-      canvas.fill_rect(x + 8 + y % 17, y + 3, 16, 1, 0x2949);
-    }
-  }
-
-  canvas.fill_rect(0, 0, 480, 32, 0x0842);
-  for (int x = 8; x < 480; x += 28) {
-    canvas.fill_rect(x, 5, 10, 21, 0x3947);
-    canvas.fill_rect(x + 1, 8, 8, 1, kFrame);
-    canvas.fill_rect(x + 1, 22, 8, 1, kFrame);
-  }
-  canvas.fill_rect(0, 4, 480, 2, kMetal);
-  canvas.fill_rect(0, 7, 480, 1, 0x2949);
-  canvas.fill_rect(0, 25, 480, 2, kMetal);
-  canvas.fill_rect(0, 28, 480, 2, 0x6A8C);
-  canvas.fill_rect(0, 30, 480, 2, kAmber);
+  floor(canvas);
+  tracks(canvas);
   if (train_started_) train(canvas, train_ticks_);
+  platform_edge(canvas);
+  walls(canvas);
 
-  // Binario sul terreno dietro la banchina; la pensilina è sostenuta dai pali laterali.
-  canvas.fill_rect(0, 32, 480, 64, 0x10A5);
-  canvas.fill_rect(0, 32, 480, 7, 0x6248);
-  canvas.fill_rect(0, 32, 480, 2, 0x938B);
-  canvas.fill_rect(0, 39, 480, 2, 0x3947);
-  for (int x : {12, 464}) {
-    canvas.fill_rect(x, 39, 5, 115, kMetal);
-    canvas.fill_rect(x + 1, 39, 1, 115, kCream);
-    canvas.fill_rect(x - 4, 151, 13, 5, 0x6248);
-  }
-  canvas.fill_rect(32, 94, 416, 3, kAmber);
-  canvas.fill_rect(32, 98, 416, 1, 0xB50A);
-  sign(canvas, 64, "MILANO");
-  sign(canvas, 192, "ZÜRICH");
-  sign(canvas, 320, "MILANO");
+  // Pensilina: la trave corre sopra la banchina, i pali scendono fino a terra
+  // e tabelloni e orologi pendono dalla trave.
+  canopy(canvas);
+  board(canvas, 64, "MILANO", false);
+  board(canvas, 192, "ZÜRICH", true);
+  board(canvas, 320, "MILANO", false);
   clock(canvas, 96, clock_hour(0, clock_steps_[0]), 0, false, false);
   clock(canvas, 224, clock_hour(1, clock_steps_[1]), static_cast<int>((ticks_ / 15) % 8), solved_, true);
   clock(canvas, 352, clock_hour(2, clock_steps_[2]), 0, false, false);
-
-  canvas.fill_rect(0, 96, 32, 64, kWall);
-  canvas.fill_rect(0, 224, 32, 96, kWall);
-  canvas.fill_rect(448, 96, 32, 224, kWall);
-  canvas.fill_rect(28, 96, 4, 64, 0x6248);
-  canvas.fill_rect(28, 224, 4, 88, 0x6248);
-  canvas.fill_rect(448, 96, 4, 216, 0x6248);
-  canvas.fill_rect(32, 288, 416, 32, kWall);
-  canvas.fill_rect(32, 288, 416, 2, 0x6248);
-  // Il corridoio continua quello dell'HUB: nessun dislivello o scala.
-  canvas.fill_rect(0, 160, 32, 64, 0x18C5);
-  canvas.fill_rect(0, 161, 32, 3, 0x6248);
-  canvas.fill_rect(0, 220, 32, 4, 0x6248);
-  canvas.fill_rect(28, 164, 4, 56, 0x62D0);
-  // Manifesti su bacheche appoggiate ai pilastri, non quadri sospesi nel vuoto.
-  canvas.fill_rect(7, 100, 4, 55, kMetal);
-  canvas.fill_rect(23, 100, 4, 55, kMetal);
-  canvas.fill_rect(4, 152, 26, 3, kFrame);
-  engine::draw_image(canvas, gen::img::images_station_poster, 3, 108);
-  canvas.fill_rect(457, 230, 4, 59, kMetal);
-  canvas.fill_rect(472, 230, 4, 59, kMetal);
-  canvas.fill_rect(454, 286, 24, 3, kFrame);
-  engine::draw_image(canvas, gen::img::images_station_poster, 453, 236);
+  post_signs(canvas);
+  clock_puddle(canvas);
 
   engine::draw_image(canvas, gen::img::images_station_bench, 32, 96);
   lost_property(canvas);
-  puddle(canvas, ticks_);
+  puddle(canvas, ticks_, clearing_ticks_ < kClearTicks);
+  billboard(canvas);
   engine::draw_image(canvas, gen::img::images_station_table, 224, 224);
   if (kuromi_waiting_) {
     canvas.fill_rect(235, 228, 11, 10, 0xF5D9);
@@ -305,9 +540,9 @@ void StationEffects::draw_background(engine::Canvas& canvas) const {
     canvas.fill_rect(235, 234, 4, 1, 0xF5DB);
     canvas.fill_rect(240, 234, 1, 7, 0xBD12);
   }
-  platform_machine(canvas, 96, gen::img::images_station_terminal, "METEO", 0, solved_);
-  platform_machine(canvas, 128, gen::img::images_station_ticket, "BIGLIETTI", 1, solved_);
-  platform_machine(canvas, 160, gen::img::images_station_vending, "SNACK", 2, solved_);
+  machine(canvas, 96, "METEO", Machine::Weather, solved_);
+  machine(canvas, 128, "BIGLIETTI", Machine::Ticket, solved_);
+  machine(canvas, 160, "SNACK", Machine::Snack, solved_);
   market_stall(canvas);
 }
 

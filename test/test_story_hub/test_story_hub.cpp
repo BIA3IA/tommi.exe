@@ -133,7 +133,7 @@ void test_bia_postponed_kiss_is_offered_again_from_the_menu() {
 
   std::string said = talk(room, "bia_hub", {0, 1});  // BACINO? → NON ORA
   expect(said, "Quello di prima? Te l'avevo tenuto da parte.");
-  expect(said, "Va bene. Sto qui.");
+  expect(said, "Va bene. Tanto ti seguo.");
   TEST_ASSERT_EQUAL(0, flag(state, "kiss_1"));
 
   expect(talk(room, "bia_hub", {0, 0}), "Mwah.");
@@ -142,7 +142,7 @@ void test_bia_postponed_kiss_is_offered_again_from_the_menu() {
   // senza bacini in sospeso il primo argomento torna COSA SUCCEDE?; il menu resta aperto fino a CIAO
   said = talk(room, "bia_hub", {0, 2});
   expect(said, "Lo sa.");
-  expect(said, "Non mi muovo. Forse.");
+  expect(said, "Non ti perdo. Forse.");
   expect_not(said, "tenuto da parte");
 }
 
@@ -445,6 +445,11 @@ void test_map_objects_answer_where_the_player_faces_them() {
   expect(press_a(room, 240, 80, Facing::Up), "0/4 MEMORIE");
   expect(press_a(room, 400, 80, Facing::Up), "STATO: RICONOSCIUTO");
   expect(press_a(room, 336, 80, Facing::Up), "README.TXT");
+  const std::string aula = press_a(room, 176, 88, Facing::Up);
+  expect(aula, "Una porta con una targhetta: 21.0.1.");
+  expect(aula, "LEZIONE IN CORSO — ELECTRIC SYSTEMS FOR TRANSPORTATION.");
+  expect(aula, "Non che la cosa vi abbia mai fermati.");
+  TEST_ASSERT_EQUAL_STRING("HUB", room.room()->name);
   const auto* bia = room.find_actor("bia");
   TEST_ASSERT_NOT_NULL(bia);
   expect(press_a(room, bia->x(), bia->y() + 24, Facing::Up, {1}), "Oh, eccoti.");

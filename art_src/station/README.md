@@ -4,46 +4,41 @@ Pixel art originale prodotta con la skill imagegen e il tool integrato. Gli
 originali trasparenti sono in `originals/`, i 14 prompt esatti in `prompts.json`;
 `props.png` mostra i PNG finali ingranditi. Nessuna API o dipendenza aggiunta.
 
-## Impronte e scena
+## La banchina
 
-`assets/maps/STATION.tmj` è invariata, così come tutti gli script, gli attori,
-le collisioni, gli spawn e i punti d'interazione. I PNG interattivi hanno le
-dimensioni dei rispettivi oggetti della mappa; le decorazioni non aggiungono
-solidi. Legno e rame riprendono il HUB, con ombre prugna e vetri teal. Il centro
-resta libero e scuro per dare contrasto ai personaggi.
+La stanza è una banchina vista dall'alto, una sola scena coerente:
 
-| PNG in `assets/images/` | Posizione x,y | Dimensioni | Contenuto |
-| --- | --- | --- | --- |
-| `station_board.png` | 64,32 / 192,32 / 320,32 | 96×32 | Tabellone in rame, riutilizzato per MILANO / ZÜRICH / MILANO |
-| `station_clock.png` | 96,64 / 224,64 / 352,64 | 32×32 | Quadrante chiaro e cornice in ottone; lancette nel codice |
-| `station_bench.png` | 32,96 | 32×64 | Panchina vuota verticale in legno e ferro |
-| `station_lost_property.png` | 32,224 | 32×32 | Scaffale con ombrello, guanto e collare con medaglietta |
-| `station_puddle.png` | 64,256 | 32×32 | Acqua con riflessi ambrati e increspature teal |
-| `station_table.png` | 224,224 | 32×32 | Tavolino vuoto; carta rosa disegnata sopra dal codice |
-| `station_terminal.png` | 416,96 | 32×32 | CRT meteo con nuvola/pioggia e pulsanti |
-| `station_ticket.png` | 416,128 | 32×32 | Biglietteria con fessura e biglietto |
-| `station_vending.png` | 416,160 | 32×32 | Distributore di snack, vetro e pulsante |
-| `station_shop.png` | 352,224, ingombro interattivo | 96×64 | Vetrina con due vecchi computer, RAM e SSD; centro libero |
-| `station_stairs.png` | 0,160 | 32×64 | Scala d'uscita senza barriera verticale |
-| `station_lamp.png` | 48,66 / 166,66 / 294,66 / 400,66 | 16×24 | Applique ambrata, riutilizzata quattro volte |
-| `station_poster.png` | 3,108 / 453,236 | 24×32 | Poster ferroviario con montagna e lago |
-| `station_timetable.png` | 453,112 | 24×32 | Orario cartaceo in cornice |
+- In alto, a livello del suolo: massicciata, traversine e due rotaie (il treno
+  arriva lì), poi il cordolo della banchina e la linea gialla con i rilievi
+  tattili. La fila di tile oltre la linea (y 32–64) è solida.
+- La pensilina: una trave che corre sopra la linea gialla e quattro pali a
+  x 48/176/304/432 che scendono fino a terra (solidi solo alla base, 12×12).
+  I tre tabelloni MILANO / ZÜRICH / MILANO pendono dalla trave e i tre
+  orologi pendono dai tabelloni: sotto si cammina. Le lancette restano
+  disegnate dallo stato (`clock_steps_`), il diamante blu solo al centro.
+- Sui pali: il numero del binario sui due di testa, il poster ferroviario e
+  l'orario legati con fascette a quelli centrali.
+- Uscita ovest: lo stesso varco dell'HUB, pavimento continuo e stipiti; niente scala.
+- Cartellone su due gambe (128,136 80×48, solido): «ENTRA NEL TEAM IT DI
+  POLINETWORK. LINK IN BIO!».
+- A destra, contro il muro: METEO, BIGLIETTI e SNACK, tre mobili distinti con
+  la targa leggibile in cima.
+- Bancarella del MERCATINO (320,200 96×50, solida): tenda a righe, cartello,
+  due Power Mac G5, RAM e un cavo sul banco. Bia è in piedi davanti al banco,
+  sul pavimento (334,280).
+- In basso a sinistra: armadio OGGETTI SMARRITI con targa smaltata; la
+  pozzanghera è acqua irregolare con riva chiara, riflessi spezzati e un
+  cerchio che si allarga finché piove.
+- Panchina e tavolino (post-it rosa e Kuromi) sono invariati.
 
-La vetrina conserva la sagoma visiva precedente, da y=198 a y=288, per includere
-la testa di Bia (i piedi restano a 400,262). Il PNG 96×64 viene diviso in una
-cimasa di 12 righe a y=198 e una base di 52 righe a y=236, col vetro intermedio
-disegnato con primitive. Il primo snapshot aveva una traversa sul corpo di Bia:
-questa disposizione la elimina senza ingrandire il PNG né cambiare la mappa.
-
-Pavimento bagnato, riflessi attenuati, rotaie, traversine e linea gialla sono
-primitive. Quattro coni di luce usano pochi gradini opachi. Le scritte dei
-cartelli restano font del gioco. Gli orologi mostrano 17:11; dopo la soluzione
-solo quello centrale muove la lancetta dei secondi, lasciando leggibile l'ora
-ricordata. Pioggia, attenuazione in 90 tick, arrivo del treno in 72 tick e apertura
-porte in 18 tick sono invariati. Il treno aggiunge ruote, giunti e riflessi ai
-finestrini; il suo disegno resta confinato nella striscia superiore.
+PNG ancora usati: `station_bench`, `station_table`, `station_lost_property`,
+`station_poster`, `station_timetable`. Tutto il resto è disegnato con primitive
+in `src/game/station_effects.cpp`; gli originali degli altri prop restano in
+`originals/` ma non vengono più convertiti. Snapshot della banchina in `banchina/`.
 
 ## Conversione e costo
+
+Le misure e le verifiche qui sotto sono della prima versione con 14 PNG.
 
 Dalla radice:
 

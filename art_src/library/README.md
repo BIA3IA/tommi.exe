@@ -6,43 +6,47 @@ I 18 prompt esatti sono in `prompts.json`, i 18 originali in `originals/`;
 nuova dipendenza o modifica ai file story. Palette noce, ottone, prugna,
 salvia e carta ingiallita, coerente con il HUB e più scura dei personaggi.
 
-`src/game/library_scenery.cpp` sostituisce i vecchi mobili rettangolari con
-prop separati. `assets/maps/LIBRARY.tmj` è invariata: collisioni, punti NPC,
-interazioni, trigger, spawn e uscita restano identici. Bia è ancora a (432,62)
-sul ripiano alto. La scala è sulla parete opposta, perché il dialogo chiede
-come sia arrivata lassù. I libri decorativi sono lungo il bordo inferiore;
-nessuna aggiunta occupa i punti da cui si leggono gli indizi.
+`src/game/library_scenery.cpp` disegna la stanza con prop separati.
+
+## Revisione del 6 novembre 2026 (feedback della proprietaria)
+
+Convenzione delle stanze viste dall'alto (Undertale/Deltarune, e il HUB di
+questo progetto): solo il muro nord mostra la faccia; dei muri ovest, est e sud
+si vede il bordo superiore, una riga di legno di 3 px, e oltre c'è il vuoto.
+Nel vuoto non si disegna niente.
+
+- Fuori stanza: tolte la scala e le due lampade che stavano oltre il muro ovest
+  e nell'angolo nord-est. Un test controlla che oltre i bordi sia tutto vuoto.
+- Muro est: non è più una fascia di legno scuro che sembrava uno scaffale.
+  LOG, avviso e fessura sono appesi al bordo del muro, come la finestra del
+  HUB; lo schedario sta sul pavimento contro il muro (416,224). Il varco verso
+  il HUB è un'apertura con due stipiti chiari e uno zerbino con «HUB ▸».
+- Muro sud: niente boiserie né faccia; tolte le due pile di libri che
+  sembravano galleggiare (e i loro muri invisibili).
+- Testi: A/B/C sono il font del gioco a scala 2 (10×14), centrati su un foglio
+  pulito di 22×18 rimontato da `process.py`; LOG e HUB sono a scala 1, centrati,
+  senza targhette incollate sopra al disegno.
+- Bia: era sul ripiano alto; ora è a terra sul tappeto (192,240). Tolta la
+  nicchia `high_shelf`: il terzo scaffale è largo 96 px e chiude con la sua
+  colonna (inizio e fine del PNG `shelf`).
+- Collisioni: ogni mobile disegnato e ogni oggetto interattivo ha l'impronta
+  solida (`test_library_collisions`).
+
+PNG eliminati: `exit`, `high_shelf`, `ladder`, `lamp`, `books` (gli originali
+restano in `originals/`).
 
 | Asset `library_*.png` | Posizione x,y | Dimensioni | Contenuto / impronta |
 | --- | --- | --- | --- |
-| `shelf` | 32,0; 192,0; 352,0 | 160×64 | Due file di libri; l'ultima istanza usa solo 64×64 pixel del PNG |
-| `high_shelf` | 416,0 | 32×64 | Nicchia e ripiano su cui resta Bia |
-| `witness` | 96,128; 224,128; 352,128 | 32×32 | Tre leggii con lettere A/B/C disegnate dal codice |
+| `shelf` | 32,0; 192,0; 352,0 + 384,0 | 160×64 | Due file di libri; il terzo usa i primi 64 e gli ultimi 64 px |
+| `witness` | 96,128; 224,128; 352,128 | 32×32 | Tre leggii, foglio 22×18 con A/B/C dal codice |
 | `ledger_closed` / `ledger_open` | 224,64 | 32×32 ciascuno | Registro nero con lucchetto / pagine aperte sul leggio |
 | `bookend` | 352,32 | 32×32 | Vecchio componente elettronico usato come fermalibri |
-| `log` | 448,64 | 32×32 | Registro accessi incorniciato; LOG disegnato dal codice |
+| `log` | 448,64 | 32×32 | Registro accessi appeso al muro est; LOG dal codice |
 | `note` | 448,96 | 32×32 | Avviso tecnico con sigillo di ceralacca |
 | `return_slot` | 448,128 | 32×32 | Fessura d'ottone con foglietto incastrato |
-| `catalogue` | 448,224 | 32×64 | Schedario in noce, otto cassettini con maniglie d'ottone |
+| `catalogue` | 416,224 | 32×64 | Schedario in noce contro il muro est |
 | `cart` | 32,192 | 32×32 | Carrello di libri su due ruote |
-| `exit` | 448,160 | 32×64 | Stipiti aperti e intestazione HUB disegnata dal codice |
-| `lamp` | 0,96; 448,24 | 32×32 | Due lampade da lettura, ottone e paralume verde |
-| `ladder` | 0,224 | 32×64 | Scala di servizio contro la parete sinistra |
-| `books` | 64,256; 320,256 | 64×32 | Pile di volumi con boccetta d'inchiostro |
 | `rug` | 160,192 | 160×64 | Tappeto prugna con bordo rame e motivo vegetale attenuato |
-
-L'interazione `library_shelf_names` copre 160×32 pixel a (32,32): il PNG
-si estende verso l'alto fino a y=0, mantenendo le due file di scaffali già
-presenti nel fondale originale. L'uscita usa gli stessi 32×64 pixel del vecchio
-disegno; il rettangolo di transizione resta largo 16 pixel, a x=464.
-Pavimento in legno, venature, boiserie e dieci particelle di polvere ferme
-sono primitive leggere. Il varco est conserva pavimento continuo, senza anta
-o soglia che lo facciano sembrare bloccato.
-
-Il registro sceglie il PNG a ogni disegno dal valore corrente di `memory_1`.
-Il lucchetto viene disegnato solo nello stato chiuso. Le lettere e le etichette
-usano il font del gioco per essere leggibili a 32 pixel. Non sono stati aggiunti
-stati o modificati dialoghi, salvataggi e comportamento degli oggetti.
 
 Rigenerazione dalla radice:
 

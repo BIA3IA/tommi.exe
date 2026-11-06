@@ -1,11 +1,11 @@
-"""Prepara solo i due nuovi prop: gli originali precedenti restano invariati."""
+"""Prepara la scrivania; la porta finale ora viene da process_playtest.py."""
 
 from pathlib import Path
 
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[2]
-PROPS = {"final_door": (48, 80), "desk": (64, 40)}
+PROPS = {"desk": (64, 40)}
 
 
 def main():

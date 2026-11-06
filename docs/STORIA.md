@@ -896,7 +896,7 @@ alzato) e quelli di lavoro `shelf_dest`, `shelf_tmp`, `shelf_tmp2`. I salvataggi
 
 **Ambiente:** piccola stazione con pioggia, tre orologi, cartelli `MILANO / ZÜRICH / MILANO`, un tavolino con un disegno piegato. I tre cartelli richiamano gli hackathon Google Milano, Zurigo e Fastweb Milano; non sono tre livelli separati.
 
-**Disposizione (v1.2, una schermata):** banchina orizzontale con il binario in alto; tre orologi appesi sopra la banchina, ognuno sotto il suo cartello; il Clockkeeper al centro; panchina bagnata e pozzanghera a ovest; tavolino col disegno al centro-sud; terminale meteo, biglietteria e distributore automatico a est; cassetta degli oggetti smarriti accanto all'ingresso; banco del mercatino in basso a destra, con Bia fuori dal banco.
+**Disposizione (v1.2, una schermata):** banchina orizzontale con il binario in alto; tre orologi appesi sopra la banchina, ognuno sotto il suo cartello; il Clockkeeper al centro; panchina bagnata e pozzanghera a ovest; tavolino col disegno al centro-sud; terminale meteo, biglietteria e distributore automatico a est; cassetta degli oggetti smarriti accanto all'ingresso; banco del mercatino in basso a destra, con Bia fuori dal banco. Sotto l'orologio di destra, una seconda pozzanghera con il riflesso capovolto di un orologio (indizio di C02, v2).
 
 ### Scena C00 — Arrivo (`station_arrival`, una volta sola)
 
@@ -1098,7 +1098,7 @@ CAT: Ho detto che non mi interessa.
 CAT: Sto solo qui vicino. Normalmente.
 ```
 
-**`station_shop_window` — La vetrina:** esaminandola parte l'easter egg del mercatino (in fondo a questo capitolo).
+**`station_shop_window` — La bancarella del mercatino:** esaminandola parte l'easter egg del mercatino (in fondo a questo capitolo).
 
 **Il gatto — PARLA** (stazione):
 ```text
@@ -1288,41 +1288,78 @@ dei ricordi: conta solo quello che c'è scritto sul retro.
   seconda o terza; se fosse terza il disegno andrebbe primo, StudyQuest ultima e il badge non
   avrebbe posto dopo StudyQuest. Il test prova tutte le 24 file e ne trova una sola; l'ordine
   "naturale" (badge, StudyQuest, disegno, pioggia) viola tutti e quattro i retri.
-- **Aiuto di Bia** (come prima: secondo livello nella stessa conversazione o da 4 errori):
-  «Boh, io partirei dalla pioggia. Ha solo due posti possibili.» → «Se la pioggia è terza, il
-  disegno è primo e StudyQuest ultima. […] Quindi la pioggia è seconda.»
+- **Aiuto di Bia** (come prima: secondo livello nella stessa conversazione o da 4 errori). Il primo
+  dice dove guardare, il secondo il metodo; nessuno dei due nomina un posto nella fila:
+  «Boh, io partirei dal retro della pioggia. È quello che lascia meno posti.» → «Metti la pioggia
+  in un posto che le resta, poi segui gli altri retri uno per uno. / Se un retro non torna, la
+  pioggia andava nell'altro posto. Kind of.»
 - **Successo:** `station_cards_done=true`, checkpoint, e il Clockkeeper spiega gli orologi.
 
 **Passo 2 — Gli orologi** (`station_clock_left/middle/right`, girabili solo con `station_cards_done`).
-Il Clockkeeper: «Uno ricorda, uno dimentica, uno tira a indovinare. Ognuno ha la sua opinione.»
-Chi è chi lo dicono gli orologi quando li guardi:
+Ogni orologio sbaglia sempre dello stesso tanto: va messo sull'ora che *lui* crede giusta alle
+17:11. Le regole del Clockkeeper non contengono numeri:
 
-- sinistra (MILANO) «si scorda le ore per strada» → **dimentica**: è indietro di un'ora per ogni
-  treno delle schede, cioè di 4;
-- mezzo (ZÜRICH) «si è fermato alle 17:11. Se lo ricorda benissimo» → **ricorda**: ha ragione lui;
-- destra (MILANO) «non sa che ore sono. Ci prova lo stesso» → **tira a indovinare**: è avanti il
-  doppio di quanto l'altro è indietro, cioè di 8.
+```text
+CLOCKKEEPER: Uno ricorda, uno dimentica, uno tira a indovinare. Ognuno ha la sua opinione.
+CLOCKKEEPER: Quello che ricorda si è fermato nel momento giusto. Ha ragione lui.
+CLOCKKEEPER: Gli altri due si fanno i dispetti: quanto uno corre, tanto l'altro resta indietro.
+CLOCKKEEPER: Di quanto, non lo so. Quando si è fermato tutto, io guardavo per terra.
+CLOCKKEEPER: Mettili sull'ora che ognuno crede giusta. Poi dimmelo e li carico insieme.
+CAT: Quindi la regola è non fidarsi di nessuno. Finalmente una regola sensata.
+```
 
-Bisogna girarli finché tutti e tre, ognuno a modo suo, dicono le 17:11: sinistra 13:11, mezzo
-17:11, destra 25:11. Sul quadrante da 12 ore: **l'una, le cinque, l'una**. Il tranello è che le
-due opinioni opposte finiscono sulla stessa posizione, e che Zurigo ha la stessa ora di Milano.
+Chi è chi lo dicono gli orologi quando li guardi: quello di mezzo (ZÜRICH, col diamante) «si è
+fermato alle 17:11. Se lo ricorda benissimo»; quello di sinistra «è indietro»; quello di destra
+«non sa che ore sono».
+
+**L'indizio da guardare (nessuna battuta lo dice).** Sotto l'orologio di destra c'è una
+pozzanghera che non lo riflette com'è adesso: ricorda l'ora che segnava quando il tempo si è
+fermato. Il riflesso è capovolto sopra-sotto, come in un'acqua vera: il gancio sta sotto il
+quadrante e la lancetta lunga punta in basso a destra invece che in alto. Letto così com'è
+sembra «le dieci e venti»; raddrizzato è **le otto e undici**. Il riflesso è disegnato in
+`station_effects.cpp` (`kPuddleHour`) e non segue le lancette: quando l'orologio vero arriva
+sulle otto, i due finalmente si somigliano.
+
+Soluzione, sul quadrante da 12 ore:
+- mezzo: ricorda, ha ragione → resta sulle **cinque** (17:11);
+- destra: il riflesso raddrizzato → **le otto** (20:11, avanti di tre);
+- sinistra: il dispetto opposto intorno al mezzo → **le due** (14:11, indietro di tre).
+
+Unicità (provate tutte le 1728 posizioni, anche nei test): le tre regole insieme
+lasciano una sola configurazione; togliendone una qualsiasi (mezzo giusto, riflesso, dispetti)
+ne restano 12. Le letture sbagliate tipiche non passano: riflesso letto senza raddrizzarlo
+(sinistra le dodici, destra le dieci), riflesso girato sinistra-destra (le otto e le due
+scambiate), tutti sulle cinque perché Zurigo ha la stessa ora di Milano, la soluzione vecchia.
 
 - Ogni orologio: `AVANTI` / `INDIETRO` (un'ora per volta) / `LASCIA`. I minuti restano sempre
-  sugli 11; dopo ogni scatto una riga dice l'ora in parole («Le lancette segnano le nove e undici.»).
-- Partenza: sinistra le nove, mezzo le cinque, destra le quattro. Servono 4 scatti avanti a
-  sinistra e 3 indietro a destra; il mezzo si lascia stare (o si rimette dov'era).
+  sugli 11; dopo ogni scatto una riga dice l'ora in parole («Le lancette segnano le nove e
+  undici.»), mai se è giusta. `LASCIA` salva un checkpoint: si può chiudere e riprendere a metà.
+- Partenza: sinistra le nove, mezzo le cinque, destra le quattro. Servono 5 scatti avanti a
+  sinistra e 4 a destra, 9 in tutto; il mezzo si lascia stare (o si rimette dov'era).
 - Lo stato sta nei contatori `clock_left/middle/right` (scatti in avanti dalla partenza, 0–11),
-  che la stanza disegna. `LASCIA` salva un checkpoint: si può chiudere e riprendere a metà.
-- Il controllo scatta dopo ogni giro e non dà indizi parziali: delle 1728 combinazioni ne funziona
-  una sola (verificato nei test).
-- **Aiuto di Bia** dal suo menu (`AIUTO`), persistente con `heard_clock_hint` come in biblioteca:
-  «Boh. Quello di mezzo non mente: si è fermato e basta. / Gli altri due sbagliano sempre di
-  uguale. Conta di quanto, I guess.» → «Parti dalle 17:11. Lo smemorato è indietro di quattro ore,
-  una per scheda. / L'altro avanti di otto. Le 25 non esistono, ma il quadrante non lo sa.»
+  che la stanza disegna.
+- **Controllo solo a configurazione intera:** girare le lancette non controlla niente. Si
+  controlla dal Clockkeeper, che dopo le schede ha `CARICA GLI OROLOGI` come prima voce del
+  menu (al posto di `ORDINA LE SCHEDE`). Se è sbagliata, `clock_errors +1` e sempre le stesse
+  parole, qualunque orologio sia sbagliato; le lancette restano dove sono:
+  ```text
+  CLOCKKEEPER: Tutti e tre insieme. Tre chiavette, tre giri.
+  : Tre scatti, uno per orologio.
+  : Le lancette tremano un secondo. Poi restano dove sono.
+  CLOCKKEEPER: Il tempo non è d'accordo.
+  CAT: Almeno uno mente. Non chiedermi quale: non lo so davvero.
+  ```
+  Provare tutto a caso vuol dire fino a 144 viaggi tra orologi e Clockkeeper: conviene pensare.
+- **Aiuto di Bia** dal suo menu (`AIUTO`), persistente con `heard_clock_hint` come in biblioteca.
+  Primo livello, dove guardare: «Boh. Il Clockkeeper ha detto che guardava per terra. / Io
+  guarderei per terra anch'io. Sotto gli orologi, I guess.» Secondo livello, il metodo: «Nell'acqua
+  l'orologio sta a testa in giù. Raddrizzalo nella testa, poi fidati. / Poi quelli di MILANO:
+  quanto uno corre, l'altro resta indietro. ZÜRICH sta in mezzo. / Quando ti torna tutto, li fai
+  caricare. Kind of.» Mai un'ora né un numero di scatti (verificato nei test).
 - **Successo:** le lancette scattano insieme, la pioggia si attenua (`station_calm`) e l'orologio di
   mezzo riparte. Poi:
   ```text
-  CLOCKKEEPER: L'una e undici. Le cinque e undici. L'una e undici.
+  CLOCKKEEPER: Le due e undici. Le cinque e undici. Le otto e undici.
   CLOCKKEEPER: Tre opinioni, un'ora sola. Che bello.
   BIA: Il tempo è un'opinione soggettiva.
   CAT: Detto da due che arrivano sempre in ritardo.
@@ -1339,7 +1376,9 @@ dice «ADESSO».
 
 **Stato nuovo:** flag `station_cards_done`, `heard_clock_hint`, `ex_station_clock_middle`; flag di
 lavoro `tmp_card_badge/quest/drawing/rain`, `tmp_cards_slip`; contatori `clock_left`,
-`clock_middle`, `clock_right` e quello di lavoro `station_card_slot`.
+`clock_middle`, `clock_right` e quello di lavoro `station_card_slot`. `clock_errors` conta sia le
+file sbagliate sia le cariche sbagliate: l'aiuto delle schede, che lo legge, a quel punto non
+serve più.
 
 ---
 

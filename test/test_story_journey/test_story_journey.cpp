@@ -47,6 +47,17 @@ void touch(game::StoryRoom& room, const char* name) {
   TEST_FAIL_MESSAGE(name);
 }
 
+// Bia è arrivata dove doveva andare: le sue camminate non bloccano gli script.
+bool bia_at_her_spot(game::StoryRoom& room) {
+  for (int i = 0; i < 400 && room.walking(); ++i) tick();
+  const engine::Actor* bia = room.find_actor("bia");
+  for (int i = 0; bia && i < room.room()->object_count; ++i) {
+    const auto& o = room.room()->objects[i];
+    if (o.kind == gen::map::Kind::Npc && std::strcmp(o.actor, "bia") == 0) return bia->x() == o.x && bia->y() == o.y;
+  }
+  return false;
+}
+
 void saved_in(const char* room_name, const char* memory) {
   engine::GameState saved;
   engine::SavePoint where;
@@ -93,11 +104,16 @@ void test_boot_to_companion_with_kuromi_and_a_saved_restart() {
   tick();
   finish(room);
   TEST_ASSERT_EQUAL(1, flag(state, "seen_hub_arrival"));
+  const int kiss = 0;
+  TEST_ASSERT_TRUE(room.run("bia_hub"));
+  finish(room, &kiss, 1);
+  TEST_ASSERT_EQUAL(1, flag(state, "bia_following"));
   touch(room, "to_library");
   TEST_ASSERT_EQUAL_STRING("LIBRARY", room.room()->name);
   tick();
   finish(room);
   TEST_ASSERT_EQUAL(1, flag(state, "seen_library_arrival"));
+  TEST_ASSERT_TRUE(bia_at_her_spot(room));
   const int wrong = 0;
   for (int i = 0; i < 2; ++i) {
     TEST_ASSERT_TRUE(room.run("library_accuse"));
@@ -113,6 +129,7 @@ void test_boot_to_companion_with_kuromi_and_a_saved_restart() {
   TEST_ASSERT_TRUE(room.run("library_name_shelf"));
   finish(room, shelf, 6);
   TEST_ASSERT_EQUAL(1, flag(state, "memory_1"));
+  TEST_ASSERT_FALSE(bia_at_her_spot(room));
   touch(room, "to_hub");
   TEST_ASSERT_EQUAL_STRING("HUB", room.room()->name);
   tick();
@@ -123,6 +140,7 @@ void test_boot_to_companion_with_kuromi_and_a_saved_restart() {
   tick();
   finish(room);
   TEST_ASSERT_EQUAL(1, flag(state, "seen_station_arrival"));
+  TEST_ASSERT_TRUE(bia_at_her_spot(room));
   saved_in("STATION", "memory_1");
   // Schede: METTILE IN FILA, poi STUDYQUEST, LA PIOGGIA, IL BADGE (il disegno va in fondo da solo).
   const int cards[] = {0, 1, 2, 0};
@@ -130,16 +148,22 @@ void test_boot_to_companion_with_kuromi_and_a_saved_restart() {
   finish(room, cards, 4);
   TEST_ASSERT_EQUAL(1, flag(state, "station_cards_done"));
   TEST_ASSERT_EQUAL(0, flag(state, "memory_2"));
-  // Orologi: destra tre volte INDIETRO e LASCIA, sinistra quattro volte AVANTI; poi GUARDA MEGLIO, SÌ.
-  const int right_clock[] = {1, 1, 1, 2};
+  // Orologi: destra quattro volte AVANTI (le otto), sinistra cinque (le due), ognuno con LASCIA;
+  // poi dal Clockkeeper CARICA GLI OROLOGI, GUARDA MEGLIO, SÌ.
+  const int right_clock[] = {0, 0, 0, 0, 2};
   TEST_ASSERT_TRUE(room.run("station_clock_right"));
-  finish(room, right_clock, 4);
-  const int left_clock[] = {0, 0, 0, 0, 1, 0};
+  finish(room, right_clock, 5);
+  const int left_clock[] = {0, 0, 0, 0, 0, 2};
   TEST_ASSERT_TRUE(room.run("station_clock_left"));
   finish(room, left_clock, 6);
+  TEST_ASSERT_EQUAL(0, flag(state, "memory_2"));
+  const int wind[] = {0, 1, 0};
+  TEST_ASSERT_TRUE(room.run("station_clockkeeper"));
+  finish(room, wind, 3);
   TEST_ASSERT_EQUAL(1, flag(state, "memory_2"));
   TEST_ASSERT_EQUAL(1, flag(state, "cat_drawing"));
   TEST_ASSERT_EQUAL(1, flag(state, "saw_heart"));
+  TEST_ASSERT_FALSE(bia_at_her_spot(room));
   saved_in("STATION", "memory_2");
   touch(room, "station_exit");
   TEST_ASSERT_EQUAL_STRING("HUB", room.room()->name);
@@ -161,6 +185,7 @@ void test_boot_to_companion_with_kuromi_and_a_saved_restart() {
   TEST_ASSERT_EQUAL_STRING("AULA", room.room()->name);
   tick();
   finish(room);
+  TEST_ASSERT_TRUE(bia_at_her_spot(room));
   for (const char* desk : {"aula_desk_2L", "aula_desk_2R", "aula_desk_4R", "aula_desk_4L",
                            "aula_desk_1L", "aula_desk_1R", "aula_desk_3R", "aula_desk_3L"}) {
     TEST_ASSERT_TRUE(room.run(desk));
@@ -169,6 +194,7 @@ void test_boot_to_companion_with_kuromi_and_a_saved_restart() {
   TEST_ASSERT_TRUE(room.run("aula_desk_3R"));
   finish(room);
   TEST_ASSERT_EQUAL(1, flag(state, "memory_aula"));
+  TEST_ASSERT_FALSE(bia_at_her_spot(room));
   saved_in("AULA", "memory_aula");
   touch(room, "to_hub");
   TEST_ASSERT_EQUAL_STRING("HUB", room.room()->name);
@@ -177,6 +203,7 @@ void test_boot_to_companion_with_kuromi_and_a_saved_restart() {
   tick();
   finish(room);
   TEST_ASSERT_EQUAL(1, flag(state, "seen_observer_arrival"));
+  TEST_ASSERT_TRUE(bia_at_her_spot(room));
   const struct { const char* label; int turns; } pipes[] = {
       {"observer_pipe_0_1", 2}, {"observer_pipe_0_2", 1}, {"observer_pipe_0_3", 1},
       {"observer_pipe_1_0", 3}, {"observer_pipe_1_1", 2}, {"observer_pipe_1_2", 2}, {"observer_pipe_1_3", 1},
@@ -195,6 +222,7 @@ void test_boot_to_companion_with_kuromi_and_a_saved_restart() {
   finish(room, monitors, 2);
   TEST_ASSERT_EQUAL(1, flag(state, "memory_3"));
   TEST_ASSERT_EQUAL(1, flag(state, "kiss_3"));
+  TEST_ASSERT_FALSE(bia_at_her_spot(room));
   saved_in("OBSERVER", "memory_3");
   touch(room, "observer_exit");
   touch(room, "to_hub");

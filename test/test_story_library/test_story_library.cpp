@@ -213,14 +213,14 @@ void test_bia_help_follows_the_errors() {
   const int help = 0, bye = 3;
 
   Reader met(state, "library_bia", {help, help, bye});
-  TEST_ASSERT_TRUE(met.said("Come hai fatto ad arrivare LASSÙ?"));
-  TEST_ASSERT_EQUAL_STRING("AIUTO|COSA LEGGI?|SCENDI?|CIAO", met.menus[0].c_str());
+  TEST_ASSERT_TRUE(met.said("Leggi per terra?"));
+  TEST_ASSERT_EQUAL_STRING("AIUTO|COSA LEGGI?|COME VA?|CIAO", met.menus[0].c_str());
   TEST_ASSERT_TRUE(met.said("Boh... io guarderei gli orari."));
   TEST_ASSERT_TRUE(met.said("cosa non torna alle 09:12?"));
   TEST_ASSERT_EQUAL(1, flag(state, "bia_met_library"));
 
   Reader later(state, "library_bia", {help, bye});
-  TEST_ASSERT_FALSE(later.said("LASSÙ"));
+  TEST_ASSERT_FALSE(later.said("Leggi per terra?"));
   TEST_ASSERT_FALSE(later.said("Boh... io guarderei gli orari."));
   TEST_ASSERT_TRUE(later.said("cosa non torna alle 09:12?"));
   TEST_ASSERT_EQUAL(1, flag(state, "heard_library_hint"));
@@ -583,9 +583,9 @@ void test_every_object_answers_from_where_you_stand() {
       {"library_witness_b", 240, 180, Facing::Up},    {"library_witness_c", 368, 180, Facing::Up},
       {"library_shelf_names", 100, 80, Facing::Up},   {"library_bookend", 368, 80, Facing::Up},
       {"library_log", 430, 84, Facing::Right},        {"library_note", 430, 118, Facing::Right},
-      {"library_return_slot", 430, 150, Facing::Right}, {"library_catalogue", 430, 250, Facing::Right},
+      {"library_return_slot", 430, 150, Facing::Right}, {"library_catalogue", 432, 216, Facing::Down},
       {"library_cart", 80, 215, Facing::Left},        {"library_librarian", 280, 115, Facing::Up},
-      {"library_bia", 432, 84, Facing::Up},           {"library_name_shelf", 330, 80, Facing::Up},
+      {"library_bia", 192, 264, Facing::Up},            {"library_name_shelf", 330, 80, Facing::Up},
       {"library_name_shelf", 208, 80, Facing::Up},    {"library_instructions", 78, 118, Facing::Left},
       {"library_instructions", 48, 150, Facing::Up},
   };
@@ -600,11 +600,11 @@ void test_every_object_answers_from_where_you_stand() {
     TEST_ASSERT_TRUE_MESSAGE(room.script_running(), s.what);
   }
 
-  // Bia sullo scaffale c'è solo dopo la scena d'arrivo.
+  // Bia c'è solo dopo la scena d'arrivo.
   engine::GameState state;
   game::StoryRoom room(scenes, state, synth);
   enter(room);
-  room.player().place(432, 84);
+  room.player().place(192, 264);
   room.player().face(Facing::Up);
   tick(platform::BTN_A);
   TEST_ASSERT_FALSE(room.script_running());

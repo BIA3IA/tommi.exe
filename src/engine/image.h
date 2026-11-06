@@ -13,6 +13,7 @@ struct ImageRect {
 };
 
 // L'indice 0 della palette è trasparente. scale ingrandisce ogni pixel scale×scale.
+// Non disegna i fogli di sprite (image.frames): per quelli c'è draw_frame.
 void draw_image(Canvas& canvas, const gen::img::Image& image, int x, int y, ImageRect src = {},
                 bool flip_h = false, int scale = 1);
 

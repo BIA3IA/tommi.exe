@@ -16,6 +16,11 @@ class StationEffects {
   void set_clocks(uint8_t left, uint8_t middle, uint8_t right);
   // Ora sul quadrante (0 = dodici) dell'orologio 0, 1 o 2 dopo `steps` passi: la stessa che legge lo script.
   static int clock_hour(int clock, int steps);
+  // La pozzanghera sotto l'orologio di destra mostra, capovolta, l'ora che lui crede giusta:
+  // deve combaciare con la soluzione in station.story.
+  static constexpr int kPuddleHour = 8;
+  static constexpr int kPuddleX = 368;
+  static constexpr int kPuddleY = 117;
   void update();
   void start_train();
   bool train_ready() const;

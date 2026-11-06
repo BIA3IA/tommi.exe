@@ -83,8 +83,8 @@ void test_passages_follow_the_required_memory_and_main_door_needs_all_four() {
   TEST_ASSERT_FALSE(changed(initial, two, 224, 288, 32, 32));
   const auto aula = render(false, false, false, true);
   TEST_ASSERT_TRUE(changed(initial, aula, 224, 288, 32, 32));
-  TEST_ASSERT_TRUE(changed(initial, two, 160, 32, 32, 32));
-  TEST_ASSERT_FALSE(changed(initial, aula, 160, 32, 32, 32));
+  TEST_ASSERT_TRUE(changed(initial, two, 160, 0, 32, 64));
+  TEST_ASSERT_FALSE(changed(initial, aula, 160, 0, 32, 64));
   TEST_ASSERT_FALSE(changed(initial, one, 224, 288, 32, 32));
   TEST_ASSERT_FALSE(changed(initial, three, 224, 288, 32, 32));
   const auto all = render(true, true, true, true);
@@ -102,10 +102,22 @@ void test_unlocked_passages_are_continuous_floor_without_a_door_leaf() {
   const auto locked = render(false, false, false, false);
   TEST_ASSERT_EQUAL_HEX16(open[200 * 480 + 16], open[200 * 480 + 466]);
   TEST_ASSERT_EQUAL_HEX16(open[250 * 480 + 240], open[302 * 480 + 240]);
-  TEST_ASSERT_EQUAL_HEX16(open[250 * 480 + 240], open[48 * 480 + 176]);
   TEST_ASSERT_TRUE(changed(locked, open, 454, 164, 5, 56));
   TEST_ASSERT_TRUE(changed(locked, open, 228, 296, 24, 5));
+}
+
+void test_aula_is_a_recessed_classroom_door_lit_only_after_memory_2() {
+  const auto locked = render(false, false, false, false);
+  const auto open = render(false, true, false, false);
+  const uint16_t floor = locked[250 * 480 + 240];
+  // L'anta resta un'anta anche da sbloccata: non è più un varco di pavimento.
+  for (const auto* frame : {&locked, &open}) {
+    TEST_ASSERT_NOT_EQUAL(floor, (*frame)[48 * 480 + 176]);
+    TEST_ASSERT_EQUAL_HEX16(locked[6 * 480 + 176], (*frame)[6 * 480 + 176]);
+  }
   TEST_ASSERT_TRUE(changed(locked, open, 164, 45, 24, 5));
+  TEST_ASSERT_TRUE(changed(locked, open, 170, 23, 4, 12));
+  TEST_ASSERT_FALSE(changed(locked, open, 160, 0, 32, 20));
 }
 
 void test_memory_changes_leave_the_rest_of_the_room_untouched() {
@@ -115,7 +127,7 @@ void test_memory_changes_leave_the_rest_of_the_room_untouched() {
     for (int y = 0; y < 320; ++y) {
       for (int x = 0; x < 480; ++x) {
         if (inside(x, y, 194, 3, 20, 48) || inside(x, y, 268, 3, 20, 48) ||
-            inside(x, y, 216, 0, 48, 80) || inside(x, y, 160, 32, 32, 32) ||
+            inside(x, y, 216, 0, 48, 80) || inside(x, y, 160, 0, 32, 64) ||
             inside(x, y, 448, 160, 32, 64) || inside(x, y, 224, 288, 32, 32)) continue;
         TEST_ASSERT_EQUAL_HEX16(initial[y * 480 + x], later[y * 480 + x]);
       }
@@ -131,11 +143,11 @@ void test_counter_counts_all_four_flags_and_final_threshold_requires_every_seal(
     int count = 0;
     for (int i = 0; i < 4; ++i) count += (mask >> i) & 1;
     if (counts[count].empty()) counts[count] = frame;
-    TEST_ASSERT_FALSE(changed(counts[count], frame, 231, 60, 18, 8));
-    TEST_ASSERT_EQUAL(mask == 15, changed(initial, frame, 220, 77, 40, 3));
+    TEST_ASSERT_FALSE(changed(counts[count], frame, 231, 38, 18, 8));
+    TEST_ASSERT_EQUAL(mask == 15, changed(initial, frame, 222, 61, 36, 4));
   }
   for (int count = 1; count < 5; ++count) {
-    TEST_ASSERT_TRUE(changed(counts[count - 1], counts[count], 231, 60, 18, 8));
+    TEST_ASSERT_TRUE(changed(counts[count - 1], counts[count], 231, 38, 18, 8));
   }
 }
 
@@ -153,6 +165,7 @@ int main(int, char**) {
   RUN_TEST(test_each_seal_reflects_its_own_flag);
   RUN_TEST(test_passages_follow_the_required_memory_and_main_door_needs_all_four);
   RUN_TEST(test_unlocked_passages_are_continuous_floor_without_a_door_leaf);
+  RUN_TEST(test_aula_is_a_recessed_classroom_door_lit_only_after_memory_2);
   RUN_TEST(test_memory_changes_leave_the_rest_of_the_room_untouched);
   RUN_TEST(test_counter_counts_all_four_flags_and_final_threshold_requires_every_seal);
   RUN_TEST(test_drawing_is_pure_and_identical_across_band_sizes);

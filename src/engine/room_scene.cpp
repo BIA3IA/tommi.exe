@@ -228,8 +228,70 @@ bool RoomScene::walk(const char* name, int x, int y) {
     }
   }
   if (!walker) return false;
-  *walker = {Walk::Script, static_cast<int16_t>(x), static_cast<int16_t>(y)};
+  const Actor* actor = find_actor(name);
+  *walker = {Walk::Script, static_cast<int16_t>(x), static_cast<int16_t>(y), 0, 0};
+  next_leg(*walker, *actor);
   return true;
+}
+
+// Una casella è di passaggio solo se nessun muro la tocca: così fra due centri liberi i piedi
+// restano sempre dentro le due caselle.
+bool RoomScene::tile_free(int cx, int cy) const {
+  if (cx < 0 || cy < 0 || cx >= gen::map::kWidth || cy >= gen::map::kHeight) return false;
+  if (room_->solid[cy * gen::map::kWidth + cx]) return false;
+  const int x0 = cx * kTile, y0 = cy * kTile;
+  for (int i = 0; i < room_->object_count; ++i) {
+    const auto& o = room_->objects[i];
+    if (o.kind == Kind::Wall && overlaps(x0, y0, x0 + kTile, y0 + kTile, o.x, o.y, o.x + o.w, o.y + o.h)) return false;
+  }
+  return true;
+}
+
+// Prossima tappa: il centro della casella vicina più corta verso l'arrivo (ricerca in ampiezza
+// a partire dall'arrivo), poi l'arrivo stesso dentro la sua casella.
+void RoomScene::next_leg(Walker& walker, const Actor& actor) const {
+  constexpr int kW = gen::map::kWidth, kH = gen::map::kHeight;
+  const int tx = walker.x / kTile, ty = (walker.y - 1) / kTile;
+  const int cx = actor.x() / kTile, cy = (actor.y() - 1) / kTile;
+  walker.leg_x = walker.x;
+  walker.leg_y = walker.y;
+  if (!room_ || (tx == cx && ty == cy) || !tile_free(tx, ty)) return;
+  // Il centro dei piedi: il riquadro dei piedi (largo 20, alto 10) sta tutto nella casella.
+  const auto center_x = [](int c) { return static_cast<int16_t>(c * kTile + kTile / 2); };
+  const auto center_y = [](int c) { return static_cast<int16_t>(c * kTile + kTile * 3 / 4); };
+  if (actor.x() != center_x(cx) || actor.y() != center_y(cy)) {
+    walker.leg_x = center_x(cx);
+    walker.leg_y = center_y(cy);
+    return;
+  }
+  uint8_t dist[kW * kH];
+  std::memset(dist, 0xFF, sizeof(dist));
+  uint8_t queue[kW * kH];
+  int head = 0, tail = 0;
+  dist[ty * kW + tx] = 0;
+  queue[tail++] = static_cast<uint8_t>(ty * kW + tx);
+  static constexpr int kDx[] = {1, -1, 0, 0}, kDy[] = {0, 0, 1, -1};
+  while (head < tail) {
+    const int at = queue[head++], ax = at % kW, ay = at / kW;
+    for (int d = 0; d < 4; ++d) {
+      const int nx = ax + kDx[d], ny = ay + kDy[d];
+      if (nx < 0 || ny < 0 || nx >= kW || ny >= kH || dist[ny * kW + nx] != 0xFF) continue;
+      // La casella di partenza può essere occupata (è lì che si trova): ci si esce lo stesso.
+      if (!tile_free(nx, ny) && !(nx == cx && ny == cy)) continue;
+      dist[ny * kW + nx] = static_cast<uint8_t>(dist[at] + 1);
+      queue[tail++] = static_cast<uint8_t>(ny * kW + nx);
+    }
+  }
+  const uint8_t here = dist[cy * kW + cx];
+  if (here == 0xFF) return;  // nessuna strada: dritto come prima
+  for (int d = 0; d < 4; ++d) {
+    const int nx = cx + kDx[d], ny = cy + kDy[d];
+    if (nx < 0 || ny < 0 || nx >= kW || ny >= kH || dist[ny * kW + nx] != here - 1) continue;
+    // Anche nella casella d'arrivo si passa dal centro, poi dritti al punto esatto.
+    walker.leg_x = center_x(nx);
+    walker.leg_y = center_y(ny);
+    return;
+  }
 }
 
 bool RoomScene::walking() const {
@@ -408,7 +470,8 @@ void RoomScene::pick_spot(Npc& npc) {
 
 void RoomScene::advance_walks(bool frozen) {
   if (player_walk_.mode != Walk::None) {
-    step(player_, player_walk_.x, player_walk_.y, kSpeed, true);
+    step(player_, player_walk_.leg_x, player_walk_.leg_y, kSpeed, true);
+    if (player_.x() == player_walk_.leg_x && player_.y() == player_walk_.leg_y) next_leg(player_walk_, player_);
     const bool there = player_.x() == player_walk_.x && player_.y() == player_walk_.y;
     if (there) player_walk_.mode = Walk::None;
     player_.set_walking(!there);
@@ -436,7 +499,8 @@ void RoomScene::advance_walks(bool frozen) {
         continue;
       }
     } else {
-      step(a, npc.walk.x, npc.walk.y, kSpeed, true);
+      step(a, npc.walk.leg_x, npc.walk.leg_y, kSpeed, true);
+      if (a.x() == npc.walk.leg_x && a.y() == npc.walk.leg_y) next_leg(npc.walk, a);
     }
     if (a.x() == npc.walk.x && a.y() == npc.walk.y) npc.walk.mode = Walk::None;
   }

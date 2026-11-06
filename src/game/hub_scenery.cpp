@@ -11,6 +11,7 @@ constexpr uint16_t kFloorSeam = 0x20C4;
 constexpr uint16_t kFloorGrain = 0x3945;
 constexpr uint16_t kWall = 0x3147;
 constexpr uint16_t kWallShade = 0x18C4;
+constexpr uint16_t kSideWall = 0x3127;
 constexpr uint16_t kTrim = 0x6248;
 constexpr uint16_t kWood = 0x6A8C;
 constexpr uint16_t kWoodLight = 0x9BD1;
@@ -74,6 +75,17 @@ void barrier(engine::Canvas& canvas, int x, int y, int w, int h) {
   }
 }
 
+// Le pareti laterali mostrano la faccia e lo spessore, così ciò che vi è appeso
+// sta dentro la stanza e non sul bordo scuro dello schermo.
+void side_wall(engine::Canvas& canvas, int x, bool right) {
+  canvas.fill_rect(x, 0, 32, 288, kSideWall);
+  canvas.fill_rect(right ? x + 27 : x, 0, 5, 288, kWallShade);
+  canvas.fill_rect(right ? x + 26 : x + 5, 0, 1, 288, kTrim);
+  canvas.fill_rect(right ? x : x + 26, 59, 6, 229, kWood);
+  canvas.fill_rect(right ? x + 6 : x + 25, 59, 1, 229, kTrim);
+  canvas.fill_rect(right ? x : x + 31, 0, 1, 59, kWallShade);
+}
+
 }  // namespace
 
 void draw_hub_background(engine::Canvas& canvas, bool memory_1, bool memory_2, bool memory_3, bool memory_aula) {
@@ -93,18 +105,13 @@ void draw_hub_background(engine::Canvas& canvas, bool memory_1, bool memory_2, b
   canvas.fill_rect(0, 0, 480, 64, kWall);
   canvas.fill_rect(0, 0, 480, 4, kWallShade);
   canvas.fill_rect(32, 59, 416, 5, kWood);
-  canvas.fill_rect(0, 0, 32, 160, kWallShade);
-  canvas.fill_rect(0, 224, 32, 96, kWallShade);
-  canvas.fill_rect(448, 0, 32, 320, kWallShade);
+  canvas.fill_rect(32, 5, 416, 2, kTrim);
+  canvas.fill_rect(32, 55, 416, 2, kWallShade);
+  side_wall(canvas, 0, false);
+  side_wall(canvas, 448, true);
   canvas.fill_rect(0, 288, 480, 32, kWallShade);
   canvas.fill_rect(32, 288, 192, 4, kWood);
   canvas.fill_rect(256, 288, 192, 4, kWood);
-
-  canvas.fill_rect(32, 5, 416, 2, kTrim);
-  canvas.fill_rect(32, 55, 416, 2, kWallShade);
-  canvas.fill_rect(26, 64, 3, 96, kTrim);
-  canvas.fill_rect(26, 224, 3, 64, kTrim);
-  canvas.fill_rect(451, 64, 3, 224, kTrim);
   canvas.fill_rect(32, 294, 192, 2, kTrim);
   canvas.fill_rect(256, 294, 192, 2, kTrim);
 
@@ -126,22 +133,30 @@ void draw_hub_background(engine::Canvas& canvas, bool memory_1, bool memory_2, b
   canvas.fill_rect(255, 288, 3, 32, kWoodLight);
   if (!memory_aula) barrier(canvas, 228, 296, 24, 5);
 
-  canvas.fill_rect(160, 0, 32, 64, kFloor);
-  canvas.fill_rect(158, 0, 3, 64, kWoodLight);
-  canvas.fill_rect(191, 0, 3, 64, kWoodLight);
-  engine::Font::draw_text(canvas, 164, 5, "AULA", kPaper);
-  if (!memory_2) barrier(canvas, 164, 45, 24, 5);
+  engine::draw_image(canvas, gen::img::images_hub_aula_door, 160, 0);
+  if (memory_2) {
+    // L'aula si sblocca accendendo la luce dietro l'oblò e sotto l'anta.
+    canvas.fill_rect(170, 23, 4, 12, kBookLit);
+    canvas.fill_rect(170, 27, 4, 1, kBrass);
+    canvas.fill_rect(170, 31, 4, 1, kBrass);
+    canvas.fill_rect(166, 61, 20, 1, kBookLit);
+  } else {
+    barrier(canvas, 164, 45, 24, 5);
+  }
 
   engine::draw_image(canvas, gen::img::images_hub_rug, 160, 128);
   engine::draw_image(canvas, gen::img::images_hub_final_door, 216, 0);
   const bool ready = memory_1 && memory_2 && memory_aula && memory_3;
-  canvas.fill_rect(220, 77, 40, 3, ready ? kEyeLit : kWallShade);
+  if (ready) {
+    canvas.fill_rect(222, 61, 36, 1, kEyeLit);
+    canvas.fill_rect(226, 64, 28, 1, kEyeLit);
+  }
   const int count = static_cast<int>(memory_1) + static_cast<int>(memory_2) +
                     static_cast<int>(memory_3) + static_cast<int>(memory_aula);
   const char* counts[] = {"0/4", "1/4", "2/4", "3/4", "4/4"};
-  canvas.fill_rect(226, 58, 28, 12, kWallShade);
-  canvas.draw_rect(226, 58, 28, 12, ready ? kBrass : kTrim);
-  engine::Font::draw_text(canvas, 231, 60, counts[count], kPaper);
+  canvas.fill_rect(226, 36, 28, 12, kWallShade);
+  canvas.draw_rect(226, 36, 28, 12, ready ? kBrass : kTrim);
+  engine::Font::draw_text(canvas, 231, 38, counts[count], kPaper);
   seal(canvas, 194, 3, 0, memory_1);
   seal(canvas, 194, 29, 1, memory_2);
   seal(canvas, 268, 3, 2, memory_aula);
@@ -149,7 +164,6 @@ void draw_hub_background(engine::Canvas& canvas, bool memory_1, bool memory_2, b
 
   engine::draw_image(canvas, gen::img::images_hub_shelf, 48, 8);
   engine::draw_image(canvas, gen::img::images_hub_lamp, 32, 24);
-  engine::draw_image(canvas, gen::img::images_hub_lamp, 416, 24);
   engine::draw_image(canvas, gen::img::images_hub_bench, 32, 64);
   engine::draw_image(canvas, gen::img::images_hub_cushion, 96, 64);
   engine::draw_image(canvas, gen::img::images_hub_empty_bowl, 128, 64);
@@ -158,18 +172,17 @@ void draw_hub_background(engine::Canvas& canvas, bool memory_1, bool memory_2, b
   engine::draw_image(canvas, gen::img::images_hub_mirror, 384, 16);
   engine::draw_image(canvas, gen::img::images_hub_desk, 304, 48);
   engine::draw_image(canvas, gen::img::images_hub_terminal, 320, 24);
-  engine::draw_image(canvas, gen::img::images_hub_window, 448, 96);
-  engine::draw_image(canvas, gen::img::images_hub_tally, 0, 128);
-  engine::draw_image(canvas, gen::img::images_hub_plant, 416, 256);
+  engine::draw_image(canvas, gen::img::images_hub_window, 454, 96);
+  engine::draw_image(canvas, gen::img::images_hub_tally, 6, 130);
+  canvas.fill_rect(426, 280, 14, 3, kFloorSeam);
+  engine::draw_image(canvas, gen::img::images_hub_plant, 416, 250);
 
   // I cavi sono piatti e seguono il battiscopa, senza attraversare i varchi.
   canvas.fill_rect(346, 55, 2, 7, kInk);
-  canvas.fill_rect(346, 60, 94, 2, kInk);
-  canvas.fill_rect(438, 60, 2, 87, kInk);
-  canvas.fill_rect(416, 145, 24, 2, kInk);
+  canvas.fill_rect(346, 60, 72, 2, kInk);
   canvas.fill_rect(32, 282, 80, 2, kInk);
   canvas.fill_rect(110, 276, 2, 8, kInk);
-  engine::draw_image(canvas, gen::img::images_hub_tower, 384, 80);
+  engine::draw_image(canvas, gen::img::images_hub_tower, 416, 48);
   engine::draw_image(canvas, gen::img::images_hub_gpus, 352, 128);
   engine::draw_image(canvas, gen::img::images_hub_clutter, 48, 256);
 }

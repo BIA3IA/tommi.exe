@@ -1,5 +1,6 @@
 import shutil
 import subprocess
+import zlib
 from pathlib import Path
 
 import pytest
@@ -123,3 +124,59 @@ def test_non_consecutive_animation_is_rejected(tmp_path):
     (tmp_path / "assets/sprites/cat.toml").write_text("frame = [10, 10]\n[animations]\nwalk = [1, 3]\n")
     with pytest.raises(BuildError, match="consecutivi"):
         images.build(tmp_path, tmp_path / "out")
+
+
+def decode_frame(stream: bytes, offset: int, fw: int, fh: int) -> list[int]:
+    spans = stream[offset : offset + 2 * fh]
+    src = offset + 2 * fh
+    pixels = []
+    for y in range(fh):
+        start, length = spans[2 * y], spans[2 * y + 1]
+        pixels += [0] * start + list(stream[src : src + length]) + [0] * (fw - start - length)
+        src += length
+    return pixels
+
+
+def test_sheet_frames_round_trip_and_identical_frames_are_shared(tmp_path):
+    img = Image.new("RGBA", (30, 8), (0, 0, 0, 0))
+    for c in (0, 2):  # il primo e il terzo fotogramma sono uguali
+        img.putpixel((c * 10 + 3, 1), (255, 0, 0, 255))
+        img.putpixel((c * 10 + 7, 1), (0, 255, 0, 255))
+        img.putpixel((c * 10 + 5, 6), (0, 0, 255, 255))
+    img.putpixel((19, 7), (255, 255, 0, 255))
+    width, height, _, data = images.convert(save(tmp_path / "s.png", img))
+
+    stream, offsets = images.encode_frames(tmp_path / "s.png", width, height, data, 10, 8)
+
+    assert offsets[0] == offsets[2] != offsets[1]
+    for c, offset in enumerate(offsets):
+        expected = [data[y * width + c * 10 + x] for y in range(8) for x in range(10)]
+        assert decode_frame(stream, offset, 10, 8) == expected
+    # Fotogramma 0: tratti di 5 e 1 pixel invece di 80 byte.
+    assert offsets[1] == 2 * 8 + 6
+
+
+def test_frame_wider_than_255_is_rejected(tmp_path):
+    with pytest.raises(BuildError, match="largo 256"):
+        images.encode_frames(tmp_path / "w.png", 256, 1, bytes(256), 256, 1)
+
+
+def test_sheet_is_emitted_with_frames_and_crc_check(tmp_path):
+    img = Image.new("RGBA", (4, 2), (0, 0, 0, 0))
+    img.putpixel((0, 0), (255, 0, 0, 255))
+    save(tmp_path / "assets/sprites/dot.png", img)
+    (tmp_path / "assets/sprites/dot.toml").write_text("frame = [2, 2]\n")
+    out = tmp_path / "out"
+    images.build(tmp_path, out)
+
+    cpp = (out / "images.cpp").read_text()
+    assert "static const uint32_t sprites_dot_frames[] = {0, 5};" in cpp
+    assert "sprites_dot_palette, sprites_dot_pixels, sprites_dot_frames};" in cpp
+    red = images.rgb565_swapped(255, 0, 0)
+    lit = zlib.crc32(bytes((1, red & 0xFF, red >> 8, 0, 0, 0)))
+    mirrored = zlib.crc32(bytes((0, 1, red & 0xFF, red >> 8, 0, 0)))
+    check = (out / "images_check.h").read_text()
+    assert f"{{&sprites_dot, 0, 0, 0x{lit:08X}, 0x{mirrored:08X}}}," in check
+    assert "kFrameCount = 2;" in check
+    if shutil.which("g++"):
+        subprocess.run(["g++", "-std=c++17", "-fsyntax-only", "-x", "c++", str(out / "images_check.h")], check=True)
