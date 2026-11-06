@@ -19,7 +19,7 @@ pio run -e native -t exec -a --fresh   # parte dal prologo ignorando il salvatag
 | Z / Spazio | A | interagire, far avanzare il testo, confermare |
 | X / Backspace | B | mostrare subito tutto il testo; indietro nei menu; cancellare una lettera nel nome |
 | Invio / Esc | MENU | pausa nelle stanze; menu del gatto nel companion |
-| Clic sinistro | pennino | solo nel companion: toccare gli occhi del gatto |
+| Clic sinistro | pennino | companion (occhi del gatto) e tasti della tastiera del nome |
 | Ctrl+1…6 | — | zoom della finestra (Ctrl+L / Ctrl+R ruotano la finestra: evitali) |
 
 - All'avvio c'è sempre la schermata `TOMMI.exe` / `premi A`.
@@ -172,7 +172,7 @@ gli occhi e fa le fusa (suono). Con 5 o più carezze c'è una riga in più nel f
   - fiducia/dubbio → riga di Bia;
   - Kuromi presa → compare il disegno di Kuromi.
 - [ ] `NON ANCORA` fa aspettare il gatto e ripete la domanda.
-- [ ] Tastiera del nome (solo tasti, il pennino qui non serve): massimo 10 caratteri,
+- [ ] Tastiera del nome (tasti o clic sui tasti a schermo): massimo 10 caratteri,
       `SPAZIO`, `CANC`, `FATTO`; B cancella. Nome vuoto o solo spazi → suono d'errore.
 - [ ] `MODIFICA` torna alla tastiera; `CONFERMA` registra il nome.
 - [ ] Biglietto preso → `BIGLIETTO CONVALIDATO. PASSEGGERO: <nome>`.

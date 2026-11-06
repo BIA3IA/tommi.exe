@@ -179,6 +179,9 @@ BIA: E te ne ho fatto un altro felice.
 CAT: Quindi c'è stata una revisione.
 BIA: Sì. Su post-it rosa.
 CAT: Un formato professionale.
+BIA: Poi avevo fatto anche Kuromi.
+BIA: Boh, quella non la voglio. È brutta. L'ho lasciata lì.
+CAT: "Lì" non è un posto.
 CAT: Perché fate gli strani tutti e due per un foglio?
 choice
   "TIENILO" -> station_drawing_keep

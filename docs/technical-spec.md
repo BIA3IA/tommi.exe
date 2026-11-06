@@ -149,7 +149,7 @@ test/                         test Unity nativi (pio test -e test)
 ### Gioco (`src/game/`)
 - **Contenuti**: legano lo script ai contenuti generati: tabelle di stanze, personaggi, voci, ritratti.
 - **`NameEntryScene`**:
-  - griglia A–Z, a–z, 0–9, spazio, `⌫`, `DONE`;
+  - griglia A–Z, a–z, 0–9, spazio, `⌫`, `DONE`; i tasti si toccano anche col pennino;
   - validazione secondo FR-10;
   - alla conferma: una sola `save_write` con `cat_name` e `companion_unlocked`, e verifica rileggendo. Poi ritorna allo script.
 - **Schermate dei crediti**: script con immagini (`show`).

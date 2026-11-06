@@ -55,6 +55,16 @@ int key_x(const NameEntryScene::Key& k) { return kLeft + k.col * kPitch; }
 int key_y(const NameEntryScene::Key& k) { return kTop + k.row * kPitch; }
 int key_w(const NameEntryScene::Key& k) { return k.width * kPitch - (kPitch - kKeySize); }
 
+// Il tasto disegnato sotto il punto, -1 se il tocco cade tra un tasto e l'altro.
+int key_at(int x, int y) {
+  const Layout& l = layout();
+  for (int i = 0; i < l.count; ++i) {
+    const NameEntryScene::Key& k = l.keys[i];
+    if (x >= key_x(k) && x < key_x(k) + key_w(k) && y >= key_y(k) && y < key_y(k) + kKeySize) return i;
+  }
+  return -1;
+}
+
 void draw_centered(Canvas& c, const char* text, int cx, int y, uint16_t color, int scale) {
   Font::draw_text(c, cx - Font::text_width(text) * scale / 2, y, text, color, scale);
 }
@@ -144,6 +154,15 @@ void NameEntryScene::press(const Key& key) {
 void NameEntryScene::update(const engine::Input& input) {
   ++ticks_;
   if (finished_) return;
+  int tx = 0, ty = 0;
+  if (input.tapped(tx, ty)) {
+    const int hit = key_at(tx, ty);
+    if (hit >= 0) {
+      key_ = hit;
+      press(selected());
+      return;
+    }
+  }
   const int before = key_;
   if (input.pressed(platform::BTN_LEFT)) move(-1, 0);
   if (input.pressed(platform::BTN_RIGHT)) move(1, 0);

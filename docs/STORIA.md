@@ -578,7 +578,7 @@ CAT: Imparo. Da voi due. Purtroppo.
 ```
 
 **`[MENU bia_library]`**
-- `AIUTO` → i due livelli di aiuto qui sopra (il secondo dopo il primo, o dopo 4 errori). Dopo `memory_1`: l'aiuto del carrello (L-OPT) se non è ancora risolto, altrimenti `BIA: Hai già fatto. Bravo.`
+- `AIUTO` → i due livelli di aiuto qui sopra (il secondo dopo il primo, anche tornando a chiedere più tardi: `heard_library_hint`; oppure subito dopo 4 errori). Dopo `memory_1`: l'aiuto del carrello (L-OPT) se non è ancora risolto, altrimenti `BIA: Hai già fatto. Bravo.`
 - `COSA LEGGI?`
   ```text
   BIA: Un libro senza titolo.
@@ -1093,6 +1093,9 @@ BIA: E te ne ho fatto un altro felice.
 CAT: Quindi c'è stata una revisione.
 BIA: Sì. Su post-it rosa.
 CAT: Un formato professionale.
+BIA: Poi avevo fatto anche Kuromi.
+BIA: Boh, quella non la voglio. È brutta. L'ho lasciata lì.
+CAT: "Lì" non è un posto.
 CAT: Perché fate gli strani tutti e due per un foglio?
 ```
 
@@ -1784,6 +1787,7 @@ Tutti persistenti. Aggiungerli non rovina i salvataggi esistenti, perché i flag
 | `bia_met_station` | Prima battuta di Bia nella vetrina |
 | `bia_met_observer` | Prima battuta di Bia sulla sedia girevole |
 | `heard_witness_c` | Commento del Bibliotecario dopo il testimone C, una volta sola |
+| `heard_library_hint` | Bia ha già dato il primo aiuto in Biblioteca: alla richiesta successiva dà subito il secondo |
 
 **Ricompense e scelte facoltative**
 

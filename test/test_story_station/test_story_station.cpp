@@ -205,6 +205,8 @@ void test_right_order_gives_the_drawing_and_the_second_seal() {
   TEST_ASSERT_EQUAL_STRING("TIENILO|GUARDA MEGLIO", solve.menus[4].c_str());
   TEST_ASSERT_EQUAL_STRING("SÌ|NON ORA", solve.menus[5].c_str());
   TEST_ASSERT_TRUE(solve.said("OGGETTO TROVATO: DUE GATTINI SU POST-IT ROSA."));
+  // Accenno a Kuromi, così viene voglia di tornare al tavolino dopo il sigillo.
+  TEST_ASSERT_TRUE(solve.said("Boh, quella non la voglio. È brutta. L'ho lasciata lì."));
   TEST_ASSERT_TRUE(solve.said("Perché fate gli strani tutti e due per un foglio?"));
   TEST_ASSERT_TRUE(solve.said("Mwah. Bravo, scemo."));
   TEST_ASSERT_TRUE(solve.said("FRAMMENTO DI MEMORIA: TEMPO"));

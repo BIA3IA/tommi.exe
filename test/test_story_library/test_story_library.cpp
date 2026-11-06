@@ -156,9 +156,10 @@ void test_wrong_answers_count_and_help_appears_after_two() {
   TEST_ASSERT_TRUE(third.said("cosa non torna alle 09:12?"));
   TEST_ASSERT_EQUAL(3, counter(state, "library_errors"));
 
+  // Il primo aiuto è già stato dato: tornando a chiedere arriva subito il secondo.
   Reader fourth(state, "library_librarian", {kAccuse, kHelp, kC});
-  TEST_ASSERT_TRUE(fourth.said("Boh... io guarderei gli orari."));
-  TEST_ASSERT_FALSE(fourth.said("cosa non torna alle 09:12?"));
+  TEST_ASSERT_FALSE(fourth.said("Boh... io guarderei gli orari."));
+  TEST_ASSERT_TRUE(fourth.said("cosa non torna alle 09:12?"));
   TEST_ASSERT_EQUAL(4, counter(state, "library_errors"));
 
   // Da 4 errori il primo aiuto è già quello esplicito.
@@ -181,8 +182,9 @@ void test_bia_help_follows_the_errors() {
 
   Reader later(state, "library_bia", {help, bye});
   TEST_ASSERT_FALSE(later.said("LASSÙ"));
-  TEST_ASSERT_TRUE(later.said("Boh... io guarderei gli orari."));
-  TEST_ASSERT_FALSE(later.said("cosa non torna alle 09:12?"));
+  TEST_ASSERT_FALSE(later.said("Boh... io guarderei gli orari."));
+  TEST_ASSERT_TRUE(later.said("cosa non torna alle 09:12?"));
+  TEST_ASSERT_EQUAL(1, flag(state, "heard_library_hint"));
 
   set(state, "library_errors", 4);
   Reader stuck(state, "library_bia", {help, bye});

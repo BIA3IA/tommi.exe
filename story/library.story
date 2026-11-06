@@ -115,7 +115,6 @@ LIBRARIAN: Shhh. Arrivederci. Shhh.
 end
 
 @library_accuse
-clear tmp_b
 LIBRARIAN: Quale dichiarazione è impossibile?
 # tmp_a: "almeno 2 errori", per far comparire l'aiuto (STORIA §12)
 clear tmp_a
@@ -152,12 +151,12 @@ set memory_1
 checkpoint
 end
 
-# Aiuto di Bia a due livelli: il secondo dopo il primo (tmp_b, nella stessa conversazione)
+# Aiuto di Bia a due livelli: il secondo dopo il primo (anche in una conversazione successiva)
 # oppure subito dopo 4 errori
 @library_hint
 if library_errors >= 4 -> library_hint_second
-if tmp_b -> library_hint_second
-set tmp_b
+if heard_library_hint -> library_hint_second
+set heard_library_hint
 BIA: Boh... io guarderei gli orari.
 return
 
@@ -187,7 +186,6 @@ CAT: ...Possiamo andare?
 return
 
 @library_bia
-clear tmp_b
 if bia_met_library -> bia_library_menu
 set bia_met_library
 CAT: Come hai fatto ad arrivare LASSÙ?

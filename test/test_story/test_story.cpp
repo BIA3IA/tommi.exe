@@ -2,6 +2,7 @@
 
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 
 #include "engine/save.h"
 #include "game/birthday_scene.h"
@@ -11,7 +12,10 @@
 
 using namespace harness;
 
-void setUp() { input = engine::Input(); }
+void setUp() {
+  input = engine::Input();
+  fake::set_touch(false);
+}
 void tearDown() {}
 
 void test_boot_the_second_no_reaches_the_hub() {
@@ -195,6 +199,92 @@ void test_name_normalization() {
   TEST_ASSERT_EQUAL_STRING("Gatto Nero", c);
 }
 
+namespace {
+
+struct Blank : engine::Scene {
+  void update(const engine::Input&) override {}
+  void draw(engine::Canvas&) override {}
+};
+
+// La tastiera aperta e pronta a ricevere input, con `start` già scritto.
+struct Keyboard {
+  engine::GameState state;
+  Blank back;
+  game::NameEntryScene scene{scenes, state, synth};
+
+  explicit Keyboard(const char* start) {
+    std::strcpy(state.cat_name, start);
+    scenes.start(&back);
+    scene.open(&back);
+    for (int i = 0; i < 40 && scenes.transitioning(); ++i) tick();
+    TEST_ASSERT_TRUE(scenes.current() == &scene);
+  }
+};
+
+void tap(int x, int y) {
+  fake::set_touch(true, x, y);
+  for (int ms = 0; ms < 33; ++ms) input.poll(++now);
+  fake::set_touch(false);
+  for (int ms = 0; ms < 10; ++ms) input.poll(++now);
+  input.update();
+  scenes.update(input);
+}
+
+// Centro del tasto in riga/colonna, con la geometria della tastiera disegnata (tasti 28 px, passo 32).
+void tap_key(int row, int col, int width = 1) { tap(18 + col * 32 + (width * 32 - 4) / 2, 118 + row * 32 + 14); }
+
+constexpr int kSpecialRow = 5;
+void tap_space() { tap_key(kSpecialRow, 0, 4); }
+void tap_delete() { tap_key(kSpecialRow, 5, 4); }
+void tap_done() { tap_key(kSpecialRow, 10, 4); }
+
+}  // namespace
+
+void test_name_entry_stylus_types_and_confirms() {
+  Keyboard k("");
+  tap_key(1, 1);  // P
+  tap_key(2, 8);  // i
+  tap_key(3, 9);  // x
+  tap_space();
+  tap_key(4, 7);  // 7
+  tap_done();
+  TEST_ASSERT_TRUE(k.scene.finished());
+  TEST_ASSERT_EQUAL_STRING("Pix 7", k.state.cat_name);
+}
+
+void test_name_entry_stylus_deletes_and_moves_the_cursor() {
+  Keyboard k("Ab");
+  tap_delete();
+  tap_key(0, 1);  // B: il cursore resta lì, A lo ripete
+  tick(platform::BTN_A);
+  tick();
+  tap_done();
+  TEST_ASSERT_TRUE(k.scene.finished());
+  TEST_ASSERT_EQUAL_STRING("ABB", k.state.cat_name);
+}
+
+void test_name_entry_stylus_ignores_taps_outside_the_keys() {
+  Keyboard k("");
+  tap(47, 132);   // tra A e B
+  tap(240, 20);   // titolo
+  tap(240, 76);   // campo del nome
+  tap(470, 292);  // a destra di FATTO
+  // Niente scritto e cursore fermo su A.
+  tick(platform::BTN_A);
+  tick();
+  tap_done();
+  TEST_ASSERT_TRUE(k.scene.finished());
+  TEST_ASSERT_EQUAL_STRING("A", k.state.cat_name);
+}
+
+void test_name_entry_stylus_rejects_a_blank_name() {
+  Keyboard k("");
+  tap_space();
+  tap_done();
+  TEST_ASSERT_FALSE(k.scene.finished());
+  TEST_ASSERT_TRUE(scenes.current() == &k.scene);
+}
+
 // Con TOMMI_FRAMES=<cartella> scrive un WAV per ogni voce: una frase al ritmo dei dialoghi.
 void test_dump_voice_samples() {
   const char* dir = std::getenv("TOMMI_FRAMES");
@@ -238,6 +328,10 @@ int main(int, char**) {
   RUN_TEST(test_chapter_one_from_boot_to_the_first_interlude);
   RUN_TEST(test_finale_names_the_cat_and_unlocks_the_companion);
   RUN_TEST(test_name_normalization);
+  RUN_TEST(test_name_entry_stylus_types_and_confirms);
+  RUN_TEST(test_name_entry_stylus_deletes_and_moves_the_cursor);
+  RUN_TEST(test_name_entry_stylus_ignores_taps_outside_the_keys);
+  RUN_TEST(test_name_entry_stylus_rejects_a_blank_name);
   RUN_TEST(test_dump_voice_samples);
   return UNITY_END();
 }
