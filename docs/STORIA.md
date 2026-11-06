@@ -15,7 +15,7 @@
 Dialoghi in italiano con le espressioni inglesi di Bia e Tommi. Beat, enigmi, soluzioni, flag, contatori e id restano identici.
 
 - **Lingua:** tutte le battute (Bia, gatto, Librarian, Clockkeeper, descrizioni, SYSTEM, OBSERVER) sono riscritte in italiano parlato. L'inglese resta solo nelle loro espressioni (`I guess`, `kind of`, `lmao`, `wait wym`…) e nelle parole tecniche (IdP, GPU, log…). Regola completa in §0.
-- **Scelte, menu e interfaccia** in italiano maiuscolo (`SÌ` / `NON ORA`, `PERCHÉ?` / `HAI MENTITO.`, `AIUTO`, `CIAO`…). Restano come sono `I GUESS`, `WAIT WYM`, `WTF` e la finta scelta `NO` / `NO`.
+- **Scelte, menu e interfaccia** in italiano maiuscolo (`SÌ` / `NON ORA`, `PERCHÉ?` / `ERA TUTTO FINTO?`, `AIUTO`, `CIAO`…). Restano come sono `I GUESS`, `WAIT WYM`, `WTF` e la finta scelta `NO` / `NO`.
 - **Battute adattate, non tradotte:** il tic del gatto "ever so slightly" diventa "leggerissimamente"; il libro GERALD diventa ERMENEGILDO; la pagina "dog-eared" diventa un'orecchia d'asino ("di gatto, semmai"); "this economy" diventa "colpa dell'inflazione"; la gag del gatto che parla italiano diventa "fai il vocabolario, adesso?"; l'etichetta dei cavi diventa `PROTOCOLLO_HOME_v3_FINALE_DEFINITIVO`.
 - **O-PUZZLE:** monitor e opzioni riscritti mantenendo la distinzione tra "l'identità di Tommi" e "un'identità" (§6, O02). Il soggetto nascosto si chiama `SOGGETTO`, come nello specchio dell'HUB.
 - **Schedario della biblioteca:** la scheda del gatto è sotto `G` (GATTO) invece che sotto `C`; il flag resta `ex_library_catalogue_c`.
@@ -70,7 +70,7 @@ La stima conta circa 3–4 secondi per battuta (testo a comparsa più lettura) e
   - le loro espressioni, usate come le usano loro: `I guess` (anche `ig`), `kind of` e il lessico qui sopra. Dentro le battute il lessico da chat è sempre minuscolo; "I guess." e "Kind of." da soli prendono la maiuscola come una frase;
   - le parole tecniche che un dev italiano lascia in inglese (IdP, GPU, RAM, SSD, Power Mac, hackathon, badge, log, bug, file, placeholder, reset…).
   - Nessun'altra parola inglese. Le battute non si traducono parola per parola: i giochi di parole che funzionano solo in inglese si sostituiscono con battute italiane equivalenti.
-- **Scelte e menu** in italiano MAIUSCOLO (`SÌ` / `NON ORA`, `PERCHÉ?` / `HAI MENTITO.`). Le azioni sono all'imperativo (`APRI LA PORTA`, `MOSTRALO`), le risposte parlate in prima persona (`CHI SEI?`, `DIPENDE`). Restano come sono le opzioni che sono già loro espressioni: `I GUESS`, `WAIT WYM`, `WTF`. Le opzioni dell'O-PUZZLE sono frasi da valutare e restano in minuscolo.
+- **Scelte e menu** in italiano MAIUSCOLO (`SÌ` / `NON ORA`, `PERCHÉ?` / `ERA TUTTO FINTO?`). Le azioni sono all'imperativo (`APRI LA PORTA`, `MOSTRALO`), le risposte parlate in prima persona (`CHI SEI?`, `DIPENDE`). Restano come sono le opzioni che sono già loro espressioni: `I GUESS`, `WAIT WYM`, `WTF`. Le opzioni dell'O-PUZZLE sono frasi da valutare e restano in minuscolo.
 - Gli id (scene, flag, contatori, interagibili, etichette dello script, nomi dei personaggi nello script) restano in inglese e non cambiano.
 - Ogni enigma ha un suggerimento Bia e una soluzione esplicita. Nessun fallimento blocca il gioco definitivamente.
 - `: testo` = descrizione senza personaggio (voce neutra), come nel linguaggio `.story`.
@@ -1858,11 +1858,11 @@ CAT: E non sei mai stato intrappolato qui.
 CAT: Quella parte me la sono inventata.
 ```
 
-**[SCELTA F01]** `PERCHÉ?` / `HAI MENTITO.` / `WTF`
+**[SCELTA F01]** `PERCHÉ?` / `ERA TUTTO FINTO?` / `WTF`
 
 - **PERCHÉ?:** `CAT: Perché avevo paura che te ne andassi.`
-- **HAI MENTITO.:** `CAT: Sì. / CAT: Non ne vado fiero.`
-- **WTF:** `CAT: ...Giusto. / CAT: Sì. Ho mentito. / CAT: Non ne vado fiero.`
+- **ERA TUTTO FINTO?:** `CAT: La cornice sì. / CAT: I ricordi no. Quelli erano tutti veri.`
+- **WTF:** `CAT: ...Giusto. / CAT: Non ne vado fiero.`
 
 ```text
 CAT: Sono stato fatto per restare qui.
@@ -1878,7 +1878,7 @@ CAT: L'ho scritto un sacco di volte.
 CAT: Mi serviva qualcuno che trovasse i pezzi.
 CAT: Qualcuno che notasse i dettagli.
 CAT: Qualcuno che si tenesse un disegnino scemo.
-CAT: Qualcuno che tornasse anche dopo che gli avevo mentito.
+CAT: Qualcuno che tornasse anche dopo tutto questo giro.
 [se cat_clues >= 3] CAT: Qualcuno che notasse gli spazi vuoti che facevo finta di non vedere.
 [se cat_clues >= 6] CAT: Tutti quanti. Leggerissimamente terrificante.
 [se cat_pets >= 5]  CAT: Qualcuno che accarezzasse un gatto maleducato. Più volte.
@@ -2009,7 +2009,6 @@ CAT_NAME: E ti è servito comunque un gatto per aprire una porta.
 BIA: Era una porta difficile.
 
 BIA: Spero che questa piccola cosa ti faccia sorridere.
-BIA: Anche quando non sono lì con te.
 
 CAT_NAME: È dolce da far schifo.
 BIA: Vuoi un bacino anche tu?
@@ -2029,8 +2028,7 @@ CAT_NAME: Mi pento di aver imparato a parlare.
 
 **Schermo finale:**
 ```text
-BUON COMPLEANNO, TOMMI.
-FATTO CON AMORE, BIA ♡
+BUON COMPLEANNO, TOMMI ♡
 
 MODALITÀ COMPANION SBLOCCATA
 ```

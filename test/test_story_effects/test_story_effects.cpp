@@ -98,11 +98,33 @@ void test_reveal_stays_red_through_bias_lines_then_releases_the_override() {
   TEST_ASSERT_EQUAL_HEX32(0, fake::led_rgb());
 }
 
+// Nel finale Bia sta accanto agli occhi del gatto e ai post-it, mai sopra.
+void test_finale_bia_stands_beside_the_eyes_and_the_drawings() {
+  World w;
+  TEST_ASSERT_TRUE(w.room.run("finale"));
+  const engine::Actor* bia = w.room.find_actor("bia");
+  TEST_ASSERT_NOT_NULL(bia);
+  for (int t = 0; t < 3000 && !(bia->visible && w.room.dialog().is_open()); ++t) {
+    const bool next = w.room.choice_menu().is_open() || (w.room.dialog().is_open() && w.room.dialog().page_complete());
+    tick(next ? platform::BTN_A : 0);
+    bia = w.room.find_actor("bia");
+  }
+  TEST_ASSERT_TRUE(bia->visible);
+  snapshot(w.room, "finale_bia");
+  const int left = bia->x() - bia->sheet()->anchor_x, top = bia->y() - bia->sheet()->anchor_y;
+  const int right = left + bia->sheet()->frame_w;
+  // occhi 176..304, post-it 128..352, kuromi 176..304; tutti sopra y 160
+  TEST_ASSERT_GREATER_OR_EQUAL(352, left);
+  TEST_ASSERT_LESS_OR_EQUAL(engine::Canvas::kWidth, right);
+  TEST_ASSERT_GREATER_OR_EQUAL(0, top);
+}
+
 int main(int, char**) {
   UNITY_BEGIN();
   RUN_TEST(test_room_music_starts_and_finale_stops_it);
   RUN_TEST(test_each_room_plays_its_own_theme);
   RUN_TEST(test_bia_lights_purple_and_the_led_clears_after_dialogue);
   RUN_TEST(test_reveal_stays_red_through_bias_lines_then_releases_the_override);
+  RUN_TEST(test_finale_bia_stands_beside_the_eyes_and_the_drawings);
   return UNITY_END();
 }

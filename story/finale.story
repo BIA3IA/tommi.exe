@@ -17,7 +17,7 @@ wait 800
 EYES: Quella parte me la sono inventata.
 choice
   "PERCHÉ?" -> finale_why
-  "HAI MENTITO." -> finale_lied
+  "ERA TUTTO FINTO?" -> finale_fake
   "WTF" -> finale_wtf
 
 @finale_why
@@ -26,13 +26,12 @@ goto finale_truth
 
 @finale_wtf
 EYES: ...Giusto.
-EYES: Sì. Ho mentito.
 EYES: Non ne vado fiero.
 goto finale_truth
 
-@finale_lied
-EYES: Sì.
-EYES: Non ne vado fiero.
+@finale_fake
+EYES: La cornice sì.
+EYES: I ricordi no. Quelli erano tutti veri.
 
 @finale_truth
 EYES: Sono stato fatto per restare qui.
@@ -48,7 +47,7 @@ EYES: L'ho scritto un sacco di volte.
 EYES: Mi serviva qualcuno che trovasse i pezzi.
 EYES: Qualcuno che notasse i dettagli.
 EYES: Qualcuno che si tenesse un disegnino scemo.
-EYES: Qualcuno che tornasse anche dopo che gli avevo mentito.
+EYES: Qualcuno che tornasse anche dopo tutto questo giro.
 if cat_clues < 3 -> finale_pets
 EYES: Qualcuno che notasse gli spazi vuoti che facevo finta di non vedere.
 if cat_clues < 6 -> finale_pets
@@ -63,7 +62,6 @@ EYES: Tu l'hai fatto.
 EYES: ...Quindi tenerti ne vale la pena. I guess.
 wait 600
 show actor bia
-walk bia to tommi
 BIA: Non dovevi spaventarlo così tanto.
 EYES: Il copione l'hai approvato tu.
 BIA: Kind of.
@@ -177,7 +175,6 @@ BIA: Venticinque. Un quarto di secolo.
 EYES: E ti è servito comunque un gatto per aprire una porta.
 BIA: Era una porta difficile.
 BIA: Spero che questa piccola cosa ti faccia sorridere.
-BIA: Anche quando non sono lì con te.
 EYES: È dolce da far schifo.
 BIA: Vuoi un bacino anche tu?
 EYES: ...

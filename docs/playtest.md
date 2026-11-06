@@ -240,7 +240,7 @@ gli occhi e fa le fusa (suono). Con 5 o più carezze c'è una riga in più nel f
       `ENTITÀ SENZA NOME`, tacche "ho smesso di aggiungerle".
 - [ ] Porta: `TRE MEMORIE RIPRISTINATE`, poi `APRI LA PORTA` / `PARLA CON BIA`.
       `PARLA CON BIA` recupera un bacino rimandato alla volta: riparla per il successivo.
-- [ ] Finale nel buio, in silenzio. Scelta `PERCHÉ?` / `HAI MENTITO.` / `WTF`.
+- [ ] Finale nel buio, in silenzio. Scelta `PERCHÉ?` / `ERA TUTTO FINTO?` / `WTF`.
 - [ ] Righe condizionali da verificare con quello che hai fatto:
   - registro letto → "Magari la prossima volta";
   - almeno 3 indizi → "spazi vuoti", tutti e 6 → "Tutti quanti";
@@ -254,7 +254,7 @@ gli occhi e fa le fusa (suono). Con 5 o più carezze c'è una riga in più nel f
 - [ ] Biglietto preso → `BIGLIETTO CONVALIDATO. PASSEGGERO: <nome>`.
 - [ ] Epilogo: con **tutti e 3 i bacini** compare `SEGRETO TROVATO — TUTTI I BACINI
       RACCOLTI` e il bacino bonus.
-- [ ] Schermata `BUON COMPLEANNO, TOMMI.`; dopo 2 secondi `MODALITÀ COMPANION SBLOCCATA`,
+- [ ] Schermata `BUON COMPLEANNO, TOMMI ♡`; dopo 2 secondi `MODALITÀ COMPANION SBLOCCATA`,
       A per proseguire.
 
 ### Companion

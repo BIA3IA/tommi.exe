@@ -35,8 +35,11 @@ void BirthdayScene::update(const engine::Input& input) {
 
 void BirthdayScene::draw(Canvas& c) {
   c.fill(TFT_BLACK);
-  draw_centered(c, "BUON COMPLEANNO, TOMMI.", 96, TFT_WHITE, 3);
-  draw_centered(c, "FATTO CON AMORE, BIA \xE2\x99\xA1", 150, kPink, 2);
+  static const char kWish[] = "BUON COMPLEANNO, TOMMI ";
+  static const char kHeart[] = "\xE2\x99\xA1";
+  const int x = (Canvas::kWidth - (Font::text_width(kWish) + Font::text_width(kHeart)) * 3) / 2;
+  Font::draw_text(c, x, 120, kWish, TFT_WHITE, 3);
+  Font::draw_text(c, x + Font::text_width(kWish) * 3, 120, kHeart, kPink, 3);
   if (ticks_ >= kUnlockTicks && (ticks_ / 20) % 3 != 0) {
     draw_centered(c, "MODALIT\xC3\x80 COMPANION SBLOCCATA", 232, 0xFFE0, 2);
   }
