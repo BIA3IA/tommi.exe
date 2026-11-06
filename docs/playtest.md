@@ -1,0 +1,236 @@
+# Playtest nel simulatore PC
+
+Guida per la partita completa nel simulatore, prima di provare sulla scheda.
+Le soluzioni sono nascoste nei blocchi "Soluzione": aprili solo per verificare.
+
+## 1. Avvio, comandi e salvataggio
+
+Servono SDL2 (trovato con `pkg-config`) e `uv`: prima di compilare, `scripts/prebuild.py`
+converte le risorse con `uv run ... tools/build_assets.py`.
+
+```sh
+pio run -e native -t exec              # compila e apre la finestra
+pio run -e native -t exec -a --fresh   # parte dal prologo ignorando il salvataggio
+```
+
+| Tasto PC | Console | Uso |
+|---|---|---|
+| Frecce | D-pad | muoversi, scegliere |
+| Z / Spazio | A | interagire, far avanzare il testo, confermare |
+| X / Backspace | B | mostrare subito tutto il testo; indietro nei menu; cancellare una lettera nel nome |
+| Invio / Esc | MENU | pausa nelle stanze; menu del gatto nel companion |
+| Clic sinistro | pennino | solo nel companion: toccare gli occhi del gatto |
+| Ctrl+1…6 | — | zoom della finestra (Ctrl+L / Ctrl+R ruotano la finestra: evitali) |
+
+- All'avvio c'è sempre la schermata `TOMMI.exe` / `premi A`.
+- In alto a sinistra c'è il contatore `fps / ms`: è solo diagnostica.
+- Il LED della scheda compare come un **quadratino colorato in alto a destra**.
+- Per interagire con oggetti e personaggi ci si mette accanto e si preme A.
+
+**Salvataggio.** Il file è `save.bin` nella cartella da cui parte il programma. Con
+`pio run` è la radice del repo (`tommi-exe/save.bin`, ignorato da git). Se lanci
+direttamente `.pio/build/native/program`, fallo dalla radice del repo.
+Il gioco salva quando entri in una stanza e ai `checkpoint` (enigmi risolti, Kuromi
+presa, nome confermato, fine dell'epilogo). Chiudere la finestra **non** salva.
+
+Per ricominciare da zero:
+
+```sh
+rm -f save.bin save.bin.tmp   # dalla radice del repo
+```
+
+`--fresh` non legge il salvataggio ma non lo protegge: alla prima stanza vera
+(l'HUB dopo il prologo) lo sovrascrive. Se vuoi conservarne uno, copialo prima.
+
+## 2. Percorso completo
+
+Prima di ogni capitolo segna l'ora: la durata prevista va da 30 a 45 minuti in tutto.
+
+### Prologo (buio, solo occhi)
+
+- [ ] Testo SYSTEM con `ERRORE.` che trema, poi gli occhi si aprono.
+- [ ] "Premi A se riesci a leggere": la battuta dopo deve arrivare naturale.
+- [ ] Scelta `NO` / `NO`: prova il secondo ("Hai scelto l'altro no").
+- [ ] Scelta `CHI SEI?` / `DOVE SONO?` / `WAIT WYM`: ne vedi solo una per partita.
+- [ ] MENU qui **non** apre la pausa (è voluto).
+
+### HUB, la Stanza di Mezzo (primo giro)
+
+Mappa: porta in alto al centro, specchio e terminale in alto a destra, Bia sulla
+panchina in alto a sinistra con cuscino e ciotola, tacche sul muro a sinistra,
+finestra a destra, pianta in basso a destra. Uscite: Biblioteca a sinistra,
+Stazione a destra, Osservatorio in basso.
+
+- [ ] Scena d'arrivo appena fai un passo.
+- [ ] Porta: `0/3 MEMORIE RIPRISTINATE.`
+- [ ] Passaggi destra e basso: "chiuso" con battuta del gatto.
+- [ ] Bia: primo incontro e **bacino 1** (`SÌ` → cuore sopra Bia). Prova anche `NON ORA`
+      in una seconda partita: dopo compare `BACINO?` nel suo menu.
+- [ ] Menu di Bia: `COSA SUCCEDE?`, `IL GATTO?`, `CIAO`.
+- [ ] Gatto: `PARLA` e `ACCAREZZA`.
+- [ ] Oggetti, ognuno **due volte** (la seconda lettura cambia): ciotola, tacche,
+      cuscino, finestra, pianta (la seconda volta parla Bia), specchio, terminale.
+- [ ] Indizi del gatto qui: **ciotola** e **tacche** (2 di 6).
+
+**Carezze (vale in tutte le stanze, il contatore è unico):** 1–2 "Accettabile",
+3–5 "abitudine", 6–9 "VA BENE", dalla **10ª** il gatto si gira verso di te, chiude
+gli occhi e fa le fusa (suono). Con 5 o più carezze c'è una riga in più nel finale.
+
+### Memoria I — Biblioteca dei Nomi
+
+- [ ] Scena d'arrivo col Bibliotecario (`SHHHH`), poi Bia compare in cima allo scaffale.
+- [ ] Leggi registro accessi, nota tecnica e i tre testimoni (A, B, C a metà stanza;
+      il C fa parlare il Bibliotecario la prima volta).
+- [ ] Bibliotecario: `SO CHI MENTE.`, `I NOMI?`, `ALTRO…` → `IL GATTO?`, `IL REGISTRO?`.
+- [ ] Sbaglia apposta due volte: deve comparire `CHIEDI AIUTO A BIA` (due livelli di aiuto).
+- [ ] Bia: `AIUTO`, `COSA LEGGI?`, `SCENDI?`. Nessun bacino in biblioteca (è giusto così).
+- [ ] Oggetti con seconda lettura: scaffale dei nomi, fermalibri, registro nero.
+- [ ] Schedario: cassetti `T`, `B`, `G`.
+- [ ] Indizi: **schedario `G`** e **fessura dei nomi restituiti** (4 di 6).
+- [ ] Facoltativo: carrello dei libri → **segnalibro**.
+- [ ] Dopo il sigillo: scena d'uscita del Bibliotecario quando esci a destra.
+
+<details><summary>Soluzione</summary>
+
+- Enigma: **`B: L'OROLOGIAIA`** (alle 09:12 manca la corrente, la porta non può aprirsi).
+- Carrello: **`BREVE STORIA DEGLI OROLOGI`** → segnalibro.
+
+</details>
+
+### Interludio H1 (HUB)
+
+- [ ] Rientrando, il simbolo del libro sopra la porta si accende; domanda del gatto
+      con 4 risposte (`I GUESS` → "È quello che dice LEI").
+- [ ] **Terminale G5**: ora mostra le GPU e l'immagine del Power Mac; la seconda volta
+      `GPU RILEVATE: 5`. Si vede solo tra la memoria 1 e la 3: se lo salti, lo perdi.
+- [ ] Menu di Bia cambia (`IL BIBLIOTECARIO?`); specchio e porta `1/3`.
+- [ ] Il passaggio a destra ora porta alla Stazione.
+
+### Memoria II — La stazione sotto la pioggia
+
+- [ ] Arrivo del Clockkeeper ("Arrivederci!"), poi Bia nella vetrina parla di IdP.
+- [ ] Clockkeeper: `GLI OROLOGI?`, `LA PIOGGIA?`, `ALTRO…` → `LA BIBLIOTECA?`.
+- [ ] Bia: `AIUTO`, `I MAC VECCHI?`.
+- [ ] Oggetti con seconda lettura: terminale meteo, orologio destro, cartelli, panchina,
+      distributore, pozzanghera, oggetti smarriti, tavolino. Più orologi sinistro e
+      centrale (17:11), vetrina.
+- [ ] Indizi: **pozzanghera** e **oggetti smarriti** (6 di 6).
+- [ ] Sbaglia due volte le schede: compare l'aiuto; un errore fa ricominciare da capo.
+- [ ] Soluzione: la pioggia si attenua, un orologio riparte, compare il disegno;
+      `GUARDA MEGLIO` mostra il cuore sul retro. **Bacino 2** subito dopo.
+- [ ] Facoltativo: biglietteria → **biglietto**.
+- [ ] Uscita: tornando verso sinistra arriva il treno con le porte animate, poi l'HUB.
+- [ ] **Kuromi**: dopo il treno torna in Stazione: sul tavolino c'è Kuromi → `PRENDILA`
+      (salva subito). Si può fare fino all'apertura della porta.
+
+<details><summary>Soluzione</summary>
+
+- Schede: **`IL BADGE` → `IL DISEGNO DEL GATTO` → `LA PIOGGIA`**.
+- Biglietteria: **`17:11`** (l'orologio fermo). `25:00` ha una battuta di Bia.
+
+</details>
+
+### Interludio H2 e H3 (HUB)
+
+- [ ] Simbolo dell'orologio acceso; il gatto chiede di rivedere il disegno:
+      prova `MOSTRALO` (abilita una battuta nel companion).
+- [ ] Specchio: `PICCOLO. SCURO. FA IL MUSO.`; porta `2/3`; menu di Bia con `IL DISEGNO?`
+      e `BACINO?` se il 2 è stato rimandato.
+- [ ] Vicino al passaggio in basso: spiffero freddo e scelta del gatto.
+
+### Memoria III — L'Osservatorio
+
+- [ ] Arrivo: la musica si ferma e riparte due volte (voluto), poi l'occhio parla.
+- [ ] **Scelta `FIDATI DI BIA` / `DUBITA DI BIA`**: annota quale scegli, cambia una
+      riga di Bia nel finale ("Grazie per esserti fidato" / "hai fatto bene a dubitare").
+- [ ] Observer: `CHI SEI?`, `PERCHÉ ACCUSI BIA?`. Bia sulla sedia che gira: `AIUTO`,
+      `SEI UN'INTRUSA?`.
+- [ ] Oggetti con seconda lettura: occhio, monitor piccoli (due punti), cavi.
+- [ ] Monitor centrali: sbaglia due volte → aiuto; soluzione → **LED rosso**, occhio
+      che si restringe, **bacino 3**.
+- [ ] Facoltativo, solo dopo l'enigma: terminale a destra (registro accessi).
+- [ ] Uscendo dall'alto: l'occhio si chiude piano, battuta "Ci vediamo alla porta".
+
+<details><summary>Soluzione</summary>
+
+- Monitor: **"L'identità di Tommi è incompleta."** (non è mai stato scritto).
+- Registro: **`VIOLA`** (prova anche le altre, hanno battute).
+
+</details>
+
+### Porta, finale, nome, epilogo
+
+- [ ] HUB dopo il terzo sigillo: il gatto si sposta davanti alla porta, specchio
+      `ENTITÀ SENZA NOME`, tacche "ho smesso di aggiungerle".
+- [ ] Porta: `TRE MEMORIE RIPRISTINATE`, poi `APRI LA PORTA` / `PARLA CON BIA`.
+      `PARLA CON BIA` recupera un bacino rimandato alla volta: riparla per il successivo.
+- [ ] Finale nel buio, in silenzio. Scelta `PERCHÉ?` / `HAI MENTITO.` / `WTF`.
+- [ ] Righe condizionali da verificare con quello che hai fatto:
+  - registro letto → "Magari la prossima volta";
+  - almeno 3 indizi → "spazi vuoti", tutti e 6 → "Tutti quanti";
+  - almeno 5 carezze → "accarezzasse un gatto maleducato";
+  - fiducia/dubbio → riga di Bia;
+  - Kuromi presa → compare il disegno di Kuromi.
+- [ ] `NON ANCORA` fa aspettare il gatto e ripete la domanda.
+- [ ] Tastiera del nome (solo tasti, il pennino qui non serve): massimo 10 caratteri,
+      `SPAZIO`, `CANC`, `FATTO`; B cancella. Nome vuoto o solo spazi → suono d'errore.
+- [ ] `MODIFICA` torna alla tastiera; `CONFERMA` registra il nome.
+- [ ] Biglietto preso → `BIGLIETTO CONVALIDATO. PASSEGGERO: <nome>`.
+- [ ] Epilogo: con **tutti e 3 i bacini** compare `SEGRETO TROVATO — TUTTI I BACINI
+      RACCOLTI` e il bacino bonus.
+- [ ] Schermata `BUON COMPLEANNO, TOMMI.`; dopo 2 secondi `MODALITÀ COMPANION SBLOCCATA`,
+      A per proseguire.
+
+### Companion
+
+- [ ] Occhi grandi; A = curioso poi contento, B = contento, sinistra/destra = guarda.
+- [ ] **Clic sugli occhi** = carezza (occhi felici).
+- [ ] MENU: `PARLA`, `BIA` → `CHIEDI UN BACINO`, `MEMORIE`, `ALTRO…` → `AUDIO`,
+      `RIGIOCA`, `CHIUDI`.
+- [ ] `MEMORIE` elenca solo ciò che hai raccolto (post-it, Kuromi, segnalibro, biglietto).
+- [ ] Senza tasti: dopo 1 minuto assonnato, dopo 2 dorme con le "z"; un tasto lo
+      fa sobbalzare, un clic sugli occhi lo sveglia piano.
+- [ ] Chiudi e riapri: dopo `premi A` si torna dritti al companion.
+- [ ] `RIGIOCA`: riparte dal prologo, nella tastiera del nome c'è già il nome scelto,
+      l'audio resta com'era. Se chiudi a metà della replay, riapri nella storia.
+
+## 3. Cosa giudicare a occhio e a orecchio
+
+Per ogni capitolo:
+
+- [ ] **Ritmo**: dialoghi troppo lunghi o battute che si trascinano? Pause `{p:…}` giuste?
+- [ ] **Leggibilità**: righe che vanno a capo male, pagine del box tagliate, testo sopra
+      le immagini, accenti e simboli (`♡`, `—`, `…`) visibili.
+- [ ] **Dove andare**: dopo ogni sigillo è chiaro qual è il prossimo passaggio?
+      Gli oggetti si trovano senza tentativi a caso?
+- [ ] **Musica**: HUB calma, Biblioteca e Stazione "memory", Osservatorio inquietante,
+      finale muto. Volume delle voci a lettere, suoni di scelta, bacino, fusa.
+- [ ] **LED**: quadratino viola in alto a destra quando parla Bia, rosso nella
+      rivelazione dell'Osservatorio, spento altrimenti.
+- [ ] **Pausa (MENU)**: si apre anche a metà dialogo o durante una scelta; la storia e le
+      animazioni restano ferme; `RIPRENDI` o MENU per tornare.
+  - `OGGETTI`: "Non hai ancora raccolto niente." all'inizio; poi `POST-IT ROSA`,
+    `KUROMI`, `SEGNALIBRO`, `BIGLIETTO` con immagine o descrizione; A o B indietro.
+  - `AUDIO: ATTIVO` / `AUDIO: SPENTO`: cambia subito e resta dopo la riapertura.
+- [ ] **Salva e riprendi**: almeno una volta per capitolo chiudi la finestra subito dopo
+      un checkpoint (sigillo, Kuromi, cambio stanza) e riapri. Devi trovarti all'ingresso
+      dell'ultima stanza con tutto quello che avevi; le scene già viste non si ripetono.
+- [ ] **Scenografie**: simboli sopra la porta che si accendono, registro della biblioteca
+      dopo il sigillo, pioggia/orologio/treno, occhio e monitor.
+
+## 4. Come segnalarmi un problema
+
+Per ogni problema scrivi una riga così:
+
+```text
+[stanza] cosa c'era a schermo (testo esatto o personaggio) → cosa hai premuto → cosa è successo / cosa ti aspettavi
+```
+
+Esempio: `[STAZIONE] tavolino dopo il treno, "Il tavolino è vuoto." → A → mi aspettavo Kuromi`.
+
+- Se è un testo: copia la frase così com'è, anche solo l'inizio.
+- Se è grafico: uno screenshot della finestra.
+- Se il gioco si blocca o si chiude: copia le ultime righe del terminale da cui l'hai
+  lanciato (lì finiscono i messaggi come `salvataggio non riuscito`).
+- Se dipende dal salvataggio: tieni da parte una copia di `save.bin` in quel momento.
+- Segna anche quanto tempo hai impiegato per capitolo.

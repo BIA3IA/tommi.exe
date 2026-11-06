@@ -392,14 +392,15 @@ CAT: File noioso. Noiosissimo.
 CAT: Non aprirlo. Ti addormenteresti.
 end
 
-# easter egg G5 (§4): manca l'immagine del Power Mac con la pila di schede video
 @hub_terminal_g5
 set ex_hub_terminal
+show image g5_gpus 128 24
 SYSTEM: GPU RILEVATE: 1... 2... 3... 4...
 SYSTEM: ANCORA NESSUN SEGNALE VIDEO.
 BIA: Non lo so più.
 CAT: Hai pensato a una quinta GPU?
 BIA: Non provocarmi.
+hide image
 end
 
 @hub_terminal_again

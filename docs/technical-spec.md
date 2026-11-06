@@ -47,7 +47,7 @@ test/                         test Unity nativi (pio test -e test)
   - **PC**: dispositivo audio SDL (`SDL_InitSubSystem(SDL_INIT_AUDIO)`, callback).
   - **ESP32**: DAC integrato su IO26 attraverso il driver I2S legacy in modalità `I2S_MODE_DAC_BUILT_IN`, con l'amplificatore abilitato su IO4 (attivo basso) solo mentre c'è suono. **Da verificare sulla scheda**: se il driver I2S dà problemi, si ripiega su un timer a 11025 Hz con `dacWrite`.
 - **`save_read(buf, len)` / `save_write(buf, len)`**:
-  - **PC**: file `save.bin` accanto all'eseguibile, scritto su un file temporaneo e poi rinominato (rinomina atomica);
+  - **PC**: file `save.bin` nella cartella da cui si avvia il programma (con `pio`, la radice del repository), scritto su un file temporaneo e poi rinominato (rinomina atomica);
   - **ESP32**: `Preferences`, una sola chiave binaria. In NVS la scrittura di una chiave è atomica: dopo uno spegnimento resta il valore vecchio o quello nuovo.
 - **`set_led(r, g, b)`** e **`set_backlight(0..255)`**. Sul PC il LED è un quadratino nell'angolo della finestra.
 - **`args()`** (solo PC): argomenti da riga di comando per gli strumenti di sviluppo.
@@ -266,10 +266,9 @@ Il mixer resta a quattro voci: la musica occupa il canale triangolare quando non
 - `uv` è già installato. Pillow viene fissato in `tools/uv.lock`.
 
 ## Strumenti di sviluppo (solo `native`)
-Dopo `pio run -e native` si avvia il programma direttamente:
-- `.pio/build/native/program --label library_intro`: avvia lo script da un'etichetta.
-- `--room HUB --set memory_1,kiss_1 --fresh`: avvia in una stanza con dei flag, senza leggere né scrivere `save.bin`.
-- **F1** mostra le collisioni e gli oggetti; **F2** mostra flag e contatori sullo schermo.
+Avvio: `pio run -e native -t exec`; per gli argomenti, `pio run -e native -t exec -a --fresh`.
+- `--fresh`: parte dal prologo senza caricare `save.bin`. Il file non viene cancellato, ma il primo salvataggio della nuova partita lo sovrascrive.
+- Non ancora implementati (erano previsti): `--label`, `--room`, `--set`, F1 (collisioni) e F2 (flag a schermo).
 
 ## Prestazioni e memoria
 - **RAM**:

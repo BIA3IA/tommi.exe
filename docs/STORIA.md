@@ -1676,7 +1676,7 @@ CAT_NAME: Quindi adesso siamo coinquilini. I guess.
 **Interazioni:**
 - **A breve:** il gatto guarda verso il pulsante, poi reagisce con occhi felici o curiosi.
 - **B breve:** il gatto chiude gli occhi soddisfatto per un attimo; nei menu torna indietro.
-- **MENU:** apre il menu `PARLA / BIA / MEMORIE / IMPOSTAZIONI / RIGIOCA`.
+- **MENU:** apre il menu `PARLA / BIA / MEMORIE / ALTRO…`; sotto `ALTRO…` ci sono `AUDIO / RIGIOCA / CHIUDI` (le scelte sono al massimo quattro).
 - **Tocco sugli occhi (pennino):** carezza → stato `HAPPY`. Facoltativo.
 - **Inattività:** occhi lenti → sonno → risveglio al pulsante. Durante il sonno si può abbassare la retroilluminazione per non stancare il display.
 - **BIA:** `CHIEDI UN BACINO` → compare un cuore e una mini battuta di Bia. Nessuna connessione al PC necessaria.

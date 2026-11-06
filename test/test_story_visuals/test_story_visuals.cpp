@@ -1,6 +1,7 @@
 #include <unity.h>
 
 #include <cstring>
+#include <vector>
 
 #include "../support/story_harness.h"
 
@@ -33,6 +34,22 @@ void image_visible(game::StoryRoom& room, const gen::img::Image& image, int x, i
       }
     }
   }
+}
+
+std::vector<uint16_t> g5_area(game::StoryRoom& room) {
+  std::vector<uint16_t> pixels;
+  LGFX_Sprite band;
+  band.setColorDepth(16);
+  band.createSprite(engine::Canvas::kWidth, 32);
+  for (int top = 0; top < 200; top += 32) {
+    engine::Canvas canvas(band, top);
+    room.draw(canvas);
+    for (int y = top; y < top + 32 && y < 200; ++y) {
+      if (y < 24) continue;
+      for (int x = 128; x < 352; ++x) pixels.push_back(canvas.row(y)[x]);
+    }
+  }
+  return pixels;
 }
 
 }  // namespace
@@ -102,8 +119,30 @@ void test_observer_closure_finishes_before_the_farewell() {
   snapshot(room, "observer_closed");
 }
 
+void test_g5_image_is_shown_with_dialogue_and_hidden_afterwards() {
+  engine::GameState state;
+  set(state, "seen_hub_arrival");
+  set(state, "memory_1");
+  game::StoryRoom room(scenes, state, synth);
+  TEST_ASSERT_TRUE(room.start_in("HUB", "start"));
+  scenes.start(&room);
+  const auto before = g5_area(room);
+  TEST_ASSERT_TRUE(room.run("hub_terminal"));
+  tick();
+  TEST_ASSERT_TRUE(room.dialog().is_open());
+  image_visible(room, gen::img::images_g5_gpus, 128, 24);
+  tick(platform::BTN_B);
+  snapshot(room, "hub_g5_dialogue");
+  TEST_ASSERT_GREATER_OR_EQUAL(0, play(room, nullptr, 0));
+  TEST_ASSERT_EQUAL(1, flag(state, "ex_hub_terminal"));
+  const auto after = g5_area(room);
+  TEST_ASSERT_EQUAL_UINT16_ARRAY(before.data(), after.data(), before.size());
+  snapshot(room, "hub_g5_hidden");
+}
+
 int main(int, char**) {
   UNITY_BEGIN();
+  RUN_TEST(test_g5_image_is_shown_with_dialogue_and_hidden_afterwards);
   RUN_TEST(test_kuromi_stays_visible_above_dialogues_and_choices_at_the_table);
   RUN_TEST(test_station_train_blocks_the_exit_and_freezes_during_pause);
   RUN_TEST(test_observer_closure_finishes_before_the_farewell);
