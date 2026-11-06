@@ -64,6 +64,10 @@ bool = [
   # osservatore: la griglia del mana
   "observer_mana", "heard_observer_pipes_hint", "ex_observer_pipes", "ex_observer_nairu", "ex_observer_pirate",
   "seen_door_open", "seen_hub_door_bia",
+  # aula: PC accesi, sequenza ricostruita e aiuto gia ricevuto
+  "aula_sequence_done", "heard_aula_hint",
+  "aula_pc_1L", "aula_pc_1R", "aula_pc_2L", "aula_pc_2R",
+  "aula_pc_3L", "aula_pc_3R", "aula_pc_4L", "aula_pc_4R",
   # ricompense e scelte facoltative
   "library_bookmark", "station_ticket", "read_access_log", "showed_drawing", "kuromi_kept",
   # seconda lettura degli oggetti
@@ -77,7 +81,7 @@ bool = [
   # si impostano subito prima della scelta, non hanno significato salvato
   "tmp_a", "tmp_b",
 ]
-counter = ["library_errors", "clock_errors", "observer_errors", "cat_clues", "cat_pets",
+counter = ["aula_step", "aula_errors", "library_errors", "clock_errors", "observer_errors", "cat_clues", "cat_pets",
   # orologi della stazione: passi in avanti dalla posizione iniziale (0..11); station_card_slot è di lavoro
   "clock_left", "clock_middle", "clock_right", "station_card_slot",
   # scaffale dei nomi: shelf_N è il libro al posto N (1..5 = N, A, I, R, U); gli altri sono di lavoro

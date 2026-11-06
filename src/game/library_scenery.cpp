@@ -20,8 +20,11 @@ constexpr uint16_t kPaper = 0xE6D5;
 void witness(engine::Canvas& canvas, int x, const char* letter) {
   if (!canvas.touches(128, 32)) return;
   engine::draw_image(canvas, gen::img::images_library_witness, x, 128);
-  // La lettera resta nitida alla risoluzione del display.
-  engine::Font::draw_text(canvas, x + 10, 134, letter, kInk, 2);
+  // Una targhetta pulita copre i segni del foglio dipinto, senza sovrapporre due alfabeti.
+  canvas.fill_rect(x + 7, 131, 18, 16, kPaper);
+  canvas.draw_rect(x + 7, 131, 18, 16, kBrass);
+  const int width = engine::Font::text_width(letter);
+  engine::Font::draw_text(canvas, x + 16 - width / 2, 135, letter, kInk);
 }
 
 void ledger(engine::Canvas& canvas, bool open) {
@@ -52,17 +55,18 @@ void name_shelf(engine::Canvas& canvas, const LibraryShelf& shelf) {
   for (uint8_t book : shelf.books) {
     if (book < 1 || book > 5) return;
   }
-  canvas.fill_rect(206, 15, 135, 18, kWoodDark);
+  canvas.fill_rect(206, 12, 135, 20, kInk);
+  canvas.fill_rect(206, 32, 135, 2, kWoodLight);
   for (int i = 0; i < 5; ++i) {
     const Spine& spine = kSpines[shelf.books[i] - 1];
-    const int x = 208 + i * 27;
+    const int x = 214 + i * 27;
     // Il libro sfilato sporge un po' verso l'alto, così si vede quale si sta spostando.
-    const int y = shelf.held == i + 1 ? 13 : 16;
-    canvas.fill_rect(x, y, 24, 17, spine.color);
-    canvas.fill_rect(x + 22, y, 2, 17, kInk);
-    canvas.fill_rect(x, y, 22, 1, kBrass);
-    const int width = engine::Font::text_width(spine.letter) * 2;
-    engine::Font::draw_text(canvas, x + (22 - width) / 2 + 1, y - 2, spine.letter, spine.letter_color, 2);
+    const int y = shelf.held == i + 1 ? 12 : 15;
+    canvas.fill_rect(x, y, 12, 17, spine.color);
+    canvas.fill_rect(x + 10, y, 2, 17, kInk);
+    canvas.fill_rect(x, y, 10, 1, kBrass);
+    const int width = engine::Font::text_width(spine.letter);
+    engine::Font::draw_text(canvas, x + (10 - width) / 2, y + 4, spine.letter, spine.letter_color);
   }
 }
 
@@ -129,7 +133,9 @@ void draw_library_background(engine::Canvas& canvas, bool memory_1, const Librar
   witness(canvas, 352, "C");
 
   engine::draw_image(canvas, gen::img::images_library_log, 448, 64);
-  if (canvas.touches(72, 8)) engine::Font::draw_text(canvas, 455, 72, "LOG", kInk);
+  canvas.fill_rect(452, 69, 24, 13, kPaper);
+  canvas.draw_rect(452, 69, 24, 13, kBrass);
+  engine::Font::draw_text(canvas, 455, 72, "LOG", kInk);
   engine::draw_image(canvas, gen::img::images_library_note, 448, 96);
   engine::draw_image(canvas, gen::img::images_library_return_slot, 448, 128);
   engine::draw_image(canvas, gen::img::images_library_catalogue, 448, 224);
@@ -140,12 +146,14 @@ void draw_library_background(engine::Canvas& canvas, bool memory_1, const Librar
   canvas.fill_rect(448, 160, 32, 64, kFloor);
   canvas.fill_rect(448, 192, 32, 1, kSeam);
   engine::draw_image(canvas, gen::img::images_library_exit, 448, 160);
-  if (canvas.touches(164, 8)) engine::Font::draw_text(canvas, 455, 164, "HUB", kPaper);
+  canvas.fill_rect(451, 161, 26, 13, kWoodDark);
+  canvas.draw_rect(451, 161, 26, 13, kBrass);
+  engine::Font::draw_text(canvas, 455, 164, "HUB", kPaper);
   canvas.fill_triangle(465, 201, 471, 205, 465, 209, kBrass);
 
   engine::draw_image(canvas, gen::img::images_library_lamp, 0, 96);
   engine::draw_image(canvas, gen::img::images_library_lamp, 448, 24);
-  engine::draw_image(canvas, gen::img::images_library_ladder, 0, 224);
+  engine::draw_image(canvas, gen::img::images_library_ladder, 4, 216);
   engine::draw_image(canvas, gen::img::images_library_books, 64, 256);
   engine::draw_image(canvas, gen::img::images_library_books, 320, 256);
 

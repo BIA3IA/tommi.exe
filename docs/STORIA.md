@@ -30,7 +30,7 @@ La v1.1 si giocava in 15–20 minuti. La v1.2 aggiunge profondità facoltativa s
 - **Indizi del segreto del gatto:** sei "spazi vuoti" sparsi nelle stanze (ciotola, tacche sul muro, nome restituito, scheda del catalogo, pozzanghera, medaglietta). Contano in `cat_clues` e vengono ripagati da una battuta nel finale.
 - **Memory I (Biblioteca):** arrivo, Bia in cima allo scaffale, 7 nuovi oggetti, dialoghi extra col Librarian, un mini-enigma facoltativo (il carrello dei libri), scena d'uscita.
 - **Interludio H1:** ritorno all'HUB con la domanda del gatto ("would you still notice it?").
-- **Memory II (Stazione):** arrivo del Clockkeeper "dalla fine", Bia nella vetrina del mercatino, 9 nuovi oggetti, un mini-enigma facoltativo (la biglietteria, 17:11), scena d'uscita col treno.
+- **Memory II (Stazione):** arrivo del Clockkeeper "dalla fine", Bia accanto al banco del mercatino, 9 nuovi oggetti, un mini-enigma facoltativo (la biglietteria, 17:11), scena d'uscita col treno.
 - **Interludio H2:** il gatto chiede di rivedere il disegno.
 - **Interludio H3 + Memory III (Observer):** la soglia fredda, Bia sulla sedia girevole, 4 nuovi oggetti, dialoghi con l'Observer, un registro facoltativo che si sblocca dopo l'enigma, scena d'uscita.
 - **Porta / finale / nome:** il menu di Bia recupera i bacini rimandati; tre battute condizionali nel finale (`cat_clues`, `cat_pets`, `read_access_log`) e una nella scena del nome (`station_ticket`). Nessuna riga esistente rimossa.
@@ -119,7 +119,7 @@ Sprite riconoscibile, palette viola. Appare in ogni capitolo in luoghi in cui no
 
 **Segreto:** ha costruito il dispositivo e affidato al gatto una parte della sorpresa. È presente come NPC perché voleva accompagnare Tommi anche dentro il gioco. La sua presenza non deve far sembrare che Tommi sia sotto esame sentimentale.
 
-**Posti impossibili (v1.2):** una gag che si ripete. Nell'HUB è su una panchina in una stanza dove prima non c'era nessuno; nella biblioteca è seduta in cima allo scaffale più alto, senza scala; nella stazione è *dentro* la vetrina del mercatino, tra i computer vecchi; nella stanza dell'Observer è sulla sedia girevole davanti ai monitor. Il gatto chiede ogni volta come ci sia arrivata; lei risponde ogni volta in modo diverso, e mai davvero.
+**Posti impossibili (v1.2):** una gag che si ripete. Nell'HUB è su una panchina in una stanza dove prima non c'era nessuno; nella biblioteca è seduta in cima allo scaffale più alto, senza scala; nella stazione è in piedi accanto al banco del mercatino, tra i computer vecchi; nella stanza dell'Observer è in piedi accanto alla sedia girevole davanti ai monitor. Il gatto chiede ogni volta come ci sia arrivata; lei risponde ogni volta in modo diverso, e mai davvero.
 
 ### SYSTEM — The Archive
 
@@ -896,7 +896,7 @@ alzato) e quelli di lavoro `shelf_dest`, `shelf_tmp`, `shelf_tmp2`. I salvataggi
 
 **Ambiente:** piccola stazione con pioggia, tre orologi, cartelli `MILANO / ZÜRICH / MILANO`, un tavolino con un disegno piegato. I tre cartelli richiamano gli hackathon Google Milano, Zurigo e Fastweb Milano; non sono tre livelli separati.
 
-**Disposizione (v1.2, una schermata):** banchina orizzontale con il binario in alto; tre orologi appesi sopra la banchina, ognuno sotto il suo cartello; il Clockkeeper al centro; panchina bagnata e pozzanghera a ovest; tavolino col disegno al centro-sud; terminale meteo, biglietteria e distributore automatico a est; cassetta degli oggetti smarriti accanto all'ingresso; vetrina del mercatino in basso a destra, con Bia dentro.
+**Disposizione (v1.2, una schermata):** banchina orizzontale con il binario in alto; tre orologi appesi sopra la banchina, ognuno sotto il suo cartello; il Clockkeeper al centro; panchina bagnata e pozzanghera a ovest; tavolino col disegno al centro-sud; terminale meteo, biglietteria e distributore automatico a est; cassetta degli oggetti smarriti accanto all'ingresso; banco del mercatino in basso a destra, con Bia fuori dal banco.
 
 ### Scena C00 — Arrivo (`station_arrival`, una volta sola)
 
@@ -941,14 +941,14 @@ CAT: L'ultima volta che qualcuno l'ha fatto, è venuta la grandine.
 
 ### Esplorazione della stazione (v1.2, facoltativa)
 
-**Bia nella vetrina — primo incontro** (`bia_met_station`):
+**Bia accanto al banco — primo incontro** (`bia_met_station`):
 ```text
-CAT: Sei DENTRO la vetrina.
-BIA: Sì.
+CAT: Hai aperto un banco al mercatino?
+BIA: Sto solo guardando.
 CAT: Con i computer rotti.
 BIA: Mi trovo bene.
 CAT: Sei in VENDITA?
-BIA: No. Sono in esposizione.
+BIA: No. Faccio assistenza morale.
 ```
 
 **`[MENU bia_station]`**
@@ -1207,7 +1207,7 @@ BIA: Mwah. Bravo, scemo.
 
 **[EVENTO]** `memory_2=true`; secondo sigillo acceso, `FRAMMENTO DI MEMORIA: TEMPO`. Pioggia cessata. Il gatto guarda il disegno un secondo più del necessario.
 
-**Easter egg mercatino:** in una vetrina `VECCHIA RAM / SSD / CAVO MISTERIOSO / DUE MAC VECCHISSIMI`. Interazione:
+**Easter egg mercatino:** sul banco `VECCHIA RAM / SSD / CAVO MISTERIOSO / DUE MAC VECCHISSIMI`. Interazione:
 ```text
 CAT: Voi due collezionate computer rotti?
 BIA: Decidi tu.
@@ -1953,7 +1953,7 @@ Tutti persistenti. Aggiungerli non rovina i salvataggi esistenti, perché i flag
 | `seen_observer_arrival` | Scena O00 |
 | `seen_observer_exit` | Scena O03 |
 | `bia_met_library` | Prima battuta di Bia sullo scaffale |
-| `bia_met_station` | Prima battuta di Bia nella vetrina |
+| `bia_met_station` | Prima battuta di Bia accanto al banco |
 | `bia_met_observer` | Prima battuta di Bia sulla sedia girevole |
 | `heard_witness_c` | Commento del Bibliotecario dopo il testimone C, una volta sola |
 | `heard_library_hint` | Bia ha già dato il primo aiuto in Biblioteca: alla richiesta successiva dà subito il secondo |
@@ -2057,3 +2057,12 @@ Le battute aggiunte non affermano fatti biografici su Tommi o su Bia: parlano so
 La storia è “Tommi entra in un posto strano, ritrova piccole tracce di cose condivise, e sceglie liberamente di dare casa a qualcuno che non sa ancora come chiamarsi”. Bia è una presenza affettuosa, ironica, a volte inspiegabile, che lo accompagna. Il regalo vero non è la schermata di compleanno: è il gatto che rimane lì, con il nome scelto da Tommi.
 
 **Fine della sceneggiatura v1.3.**
+
+## Repertorio delle ispezioni ripetute
+
+Gli oggetti decorativi elencati in `docs/object-dialogue.md` hanno quattro varianti
+ciascuno, selezionate dopo le prime due letture. Ogni mazzo viene esaurito prima di
+ricominciare e non ripete subito l'ultima battuta. Le varianti seguono lo stato della
+stanza; indizi, controlli degli enigmi, G5 e raccolta di Kuromi restano nei loro script.
+L'ordine delle varianti vale per la sessione di gioco; la progressione usa i salvataggi
+esistenti, senza aggiungere contatori solo per le battute.

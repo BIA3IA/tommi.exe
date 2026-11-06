@@ -496,7 +496,7 @@ void test_postponed_kiss_waits_in_bias_menu() {
   const int help = 0, macs = 1;
 
   Reader met(state, "station_bia", {macs, 2});
-  TEST_ASSERT_TRUE(met.said("Sei DENTRO la vetrina."));
+  TEST_ASSERT_TRUE(met.said("Hai aperto un banco al mercatino?"));
   TEST_ASSERT_EQUAL_STRING("AIUTO|I MAC VECCHI?|CIAO", met.menus[0].c_str());
   TEST_ASSERT_TRUE(met.said("È un \"non chiedere\"."));
   TEST_ASSERT_TRUE(met.said("È finta, quindi non bagna."));
@@ -510,7 +510,7 @@ void test_postponed_kiss_waits_in_bias_menu() {
   TEST_ASSERT_EQUAL(0, flag(state, "kiss_2"));
 
   Reader later(state, "station_bia", {help, 2, kNotNow});
-  TEST_ASSERT_FALSE(later.said("DENTRO la vetrina"));
+  TEST_ASSERT_FALSE(later.said("Hai aperto un banco al mercatino"));
   TEST_ASSERT_EQUAL_STRING("AIUTO|I MAC VECCHI?|BACINO?|CIAO", later.menus[0].c_str());
   TEST_ASSERT_TRUE(later.said("Quello che si è fermato."));
   TEST_ASSERT_EQUAL(0, flag(state, "kiss_2"));
@@ -758,11 +758,11 @@ void test_every_object_answers_from_where_you_stand() {
       {"station_signs (MILANO)", 80, 80, Facing::Up},   {"station_signs (ZÜRICH)", 208, 80, Facing::Up},
       {"station_signs (MILANO 2)", 336, 80, Facing::Up}, {"station_clock_left", 112, 110, Facing::Up},
       {"station_clock_middle", 240, 110, Facing::Up},    {"station_clock_right", 368, 110, Facing::Up},
-      {"station_bench", 80, 130, Facing::Left},          {"station_lost_property", 80, 245, Facing::Left},
+      {"station_bench", 80, 130, Facing::Left},          {"station_lost_property", 112, 245, Facing::Left},
       {"station_puddle", 112, 280, Facing::Left},        {"station_table", 240, 222, Facing::Down},
-      {"station_weather_terminal", 400, 118, Facing::Right}, {"station_ticket_machine", 400, 150, Facing::Right},
-      {"station_vending", 400, 182, Facing::Right},      {"station_shop_window", 368, 220, Facing::Down},
-      {"station_clockkeeper", 240, 172, Facing::Up},     {"station_bia", 400, 220, Facing::Down},
+      {"station_weather_terminal", 368, 118, Facing::Right}, {"station_ticket_machine", 368, 150, Facing::Right},
+      {"station_vending", 368, 182, Facing::Right},      {"station_shop_window", 308, 256, Facing::Right},
+      {"station_clockkeeper", 240, 172, Facing::Up},     {"station_bia", 432, 220, Facing::Down},
       {"cat", 210, 250, Facing::Left},
   };
   for (const Spot& s : spots) {
@@ -776,13 +776,13 @@ void test_every_object_answers_from_where_you_stand() {
     TEST_ASSERT_TRUE_MESSAGE(room.script_running(), s.what);
   }
 
-  // Bia nella vetrina c'è solo dopo la scena d'arrivo: prima, lì davanti c'è solo la vetrina.
+  // Bia sta sul pavimento accanto al banco e compare dopo la scena d'arrivo.
   for (int arrived = 0; arrived < 2; ++arrived) {
     engine::GameState state;
     set(state, "seen_station_arrival", arrived);
     game::StoryRoom room(scenes, state, synth);
     enter(room);
-    room.player().place(400, 220);
+    room.player().place(432, 220);
     room.player().face(Facing::Down);
     tick(platform::BTN_A);
     const int bye = 2;

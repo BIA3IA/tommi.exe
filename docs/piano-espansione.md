@@ -1,6 +1,6 @@
 # Piano di espansione della storia (v2)
 
-Bozza da approvare. Nasce dalla prima partita di prova di Bia: l'inizio non spiega l'obiettivo,
+Piano approvato durante la conversazione. Nasce dalla prima partita di prova di Bia: l'inizio non spiega l'obiettivo,
 la storia è breve, gli enigmi sono troppo facili e servono più ricordi veri (`docs/ricordi.md`).
 Durata obiettivo: **da ~30 a ~60 minuti**.
 
@@ -111,3 +111,13 @@ Gli altri Pokémon della creazione restano allusioni: tempo nella Stazione, spaz
 - Nessun vicolo cieco: chiudere e riaprire il gioco a metà di un enigma non lo rompe.
 - Tutti i test passano, le build PC ed ESP32 riescono, la memoria della scheda resta sotto il 60%.
 - Durata della partita completa tra 45 e 60 minuti esplorando, circa 35 andando dritti.
+
+## Aula: soluzione implementata e verifica
+
+La sequenza derivata dagli indizi è `2L → 2R → 4R → 4L → 1L → 1R → 3R → 3L`.
+Le file si contano dalla cattedra; sinistra e destra guardano la cattedra. Ogni coppia
+viene completata prima di cambiare fila, la fila 3 è ultima, la fila 2 precede la 1
+con una fila intermedia, e non si attraversa il corridoio nei cambi di fila.
+Dopo gli otto PC si torna al banco `3R`, fermandosi accanto: non si usa una posa seduta.
+Il percorso completo nei test gioca anche questa memoria e la griglia del mana.
+Il flag della memoria dell'Aula non viene più inserito artificialmente dal test.

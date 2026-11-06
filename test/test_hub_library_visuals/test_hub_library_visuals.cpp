@@ -188,6 +188,27 @@ void test_bia_stands_off_the_bench_and_can_be_reached_without_blocking_the_libra
   TEST_ASSERT_EQUAL_STRING("LIBRARY", room.room()->name);
 }
 
+void test_aula_monitor_lights_after_the_actual_first_pc_and_after_reload() {
+  engine::GameState state;
+  set(state, "seen_aula_arrival");
+  game::StoryRoom room(scenes, state, synth);
+  TEST_ASSERT_TRUE(room.start_in("AULA", "from_hub"));
+  scenes.start(&room);
+  const uint32_t off = render_hash(room, 89, 147, 52, 9);
+  TEST_ASSERT_TRUE(room.run("aula_desk_2L"));
+  TEST_ASSERT_GREATER_OR_EQUAL(0, play(room, nullptr, 0));
+  TEST_ASSERT_EQUAL(1, flag(state, "aula_pc_2L"));
+  const uint32_t on = render_hash(room, 89, 147, 52, 9);
+  TEST_ASSERT_NOT_EQUAL(off, on);
+  engine::GameState loaded;
+  engine::SavePoint where;
+  TEST_ASSERT_TRUE(engine::load_game(loaded, where));
+  game::StoryRoom restarted(scenes, loaded, synth);
+  TEST_ASSERT_TRUE(restarted.start_in(where.room, where.spawn));
+  scenes.start(&restarted);
+  TEST_ASSERT_EQUAL_HEX32(on, render_hash(restarted, 89, 147, 52, 9));
+}
+
 int main(int, char**) {
   UNITY_BEGIN();
   RUN_TEST(test_hub_seals_update_live_and_scenery_survives_pause_and_room_switches);
@@ -195,5 +216,6 @@ int main(int, char**) {
   RUN_TEST(test_library_dialogue_preserves_the_shelves_and_both_ledger_states);
   RUN_TEST(test_hub_dialogue_keeps_the_room_visible_at_zero_and_four_memories);
   RUN_TEST(test_bia_stands_off_the_bench_and_can_be_reached_without_blocking_the_library);
+  RUN_TEST(test_aula_monitor_lights_after_the_actual_first_pc_and_after_reload);
   return UNITY_END();
 }

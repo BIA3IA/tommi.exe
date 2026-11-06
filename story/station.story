@@ -342,18 +342,18 @@ BIA: Parti dalle 17:11. Lo smemorato è indietro di quattro ore, una per scheda.
 BIA: L'altro avanti di otto. Le 25 non esistono, ma il quadrante non lo sa.
 return
 
-# Bia nella vetrina
+# Bia accanto al banco del mercatino
 
 @station_bia
 clear tmp_b
 if bia_met_station -> station_bia_menu
 set bia_met_station
-CAT: Sei DENTRO la vetrina.
-BIA: Sì.
+CAT: Hai aperto un banco al mercatino?
+BIA: Sto solo guardando.
 CAT: Con i computer rotti.
 BIA: Mi trovo bene.
 CAT: Sei in VENDITA?
-BIA: No. Sono in esposizione.
+BIA: No. Faccio assistenza morale.
 
 # tmp_a: c'è il bacino del disegnino da recuperare
 @station_bia_menu
@@ -796,7 +796,7 @@ checkpoint
 end
 
 @station_shop_window
-: Nella vetrina: VECCHIA RAM. SSD. CAVO MISTERIOSO. DUE MAC VECCHISSIMI.
+: Sul banco del mercatino: VECCHIA RAM. SSD. CAVO MISTERIOSO. DUE MAC VECCHISSIMI.
 CAT: Voi due collezionate computer rotti?
 BIA: Decidi tu.
 CAT: Non è così che funzionano le domande.

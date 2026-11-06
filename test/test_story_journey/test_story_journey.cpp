@@ -157,13 +157,39 @@ void test_boot_to_companion_with_kuromi_and_a_saved_restart() {
   tick();
   finish(room);
 
-  // TODO(aula): sostituire con la memoria dell'aula giocata davvero, quando l'enigma esiste.
-  set_flag(state, "memory_aula");
+  passage(room, 176, 88, engine::Facing::Up);
+  TEST_ASSERT_EQUAL_STRING("AULA", room.room()->name);
+  tick();
+  finish(room);
+  for (const char* desk : {"aula_desk_2L", "aula_desk_2R", "aula_desk_4R", "aula_desk_4L",
+                           "aula_desk_1L", "aula_desk_1R", "aula_desk_3R", "aula_desk_3L"}) {
+    TEST_ASSERT_TRUE(room.run(desk));
+    finish(room);
+  }
+  TEST_ASSERT_TRUE(room.run("aula_desk_3R"));
+  finish(room);
+  TEST_ASSERT_EQUAL(1, flag(state, "memory_aula"));
+  saved_in("AULA", "memory_aula");
+  touch(room, "to_hub");
+  TEST_ASSERT_EQUAL_STRING("HUB", room.room()->name);
   passage(room, 240, 286, engine::Facing::Down);
   TEST_ASSERT_EQUAL_STRING("OBSERVER", room.room()->name);
   tick();
   finish(room);
   TEST_ASSERT_EQUAL(1, flag(state, "seen_observer_arrival"));
+  const struct { const char* label; int turns; } pipes[] = {
+      {"observer_pipe_0_1", 2}, {"observer_pipe_0_2", 1}, {"observer_pipe_0_3", 1},
+      {"observer_pipe_1_0", 3}, {"observer_pipe_1_1", 2}, {"observer_pipe_1_2", 2}, {"observer_pipe_1_3", 1},
+      {"observer_pipe_2_0", 3}, {"observer_pipe_2_1", 3}, {"observer_pipe_2_2", 3}, {"observer_pipe_2_3", 1},
+      {"observer_pipe_3_0", 1}, {"observer_pipe_3_1", 2}, {"observer_pipe_3_2", 1}, {"observer_pipe_3_3", 3},
+  };
+  for (const auto& pipe : pipes) {
+    for (int i = 0; i < pipe.turns; ++i) {
+      TEST_ASSERT_TRUE(room.run(pipe.label));
+      finish(room);
+    }
+  }
+  TEST_ASSERT_EQUAL(1, flag(state, "observer_mana"));
   const int monitors[] = {1, 0};
   TEST_ASSERT_TRUE(room.run("observer_monitors"));
   finish(room, monitors, 2);

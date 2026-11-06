@@ -200,7 +200,14 @@ void StoryRoom::draw_background(engine::Canvas& canvas) {
     shelf.held = count(Counter::C_shelf_hand);
     draw_library_background(canvas, condition("memory_1"), shelf);
   }
-  if (visual_room_ == VisualRoom::Aula) draw_aula_background(canvas, AulaState{});
+  if (visual_room_ == VisualRoom::Aula) {
+    AulaState aula;
+    const char* flags[] = {"aula_pc_1L", "aula_pc_1R", "aula_pc_2L", "aula_pc_2R",
+                           "aula_pc_3L", "aula_pc_3R", "aula_pc_4L", "aula_pc_4R"};
+    const bool completed = condition("memory_aula");
+    for (int i = 0; i < 8; ++i) aula.pc_on[i] = completed || condition(flags[i]);
+    draw_aula_background(canvas, aula);
+  }
   if (visual_room_ == VisualRoom::Station) {
     station_effects_.set_kuromi_waiting(condition("seen_station_exit") && !condition("kuromi_kept"));
     using gen::story::Counter;

@@ -97,8 +97,8 @@ void test_name_shelf_shows_the_order_and_the_book_in_hand() {
   TEST_ASSERT_TRUE(only_in_name_shelf(shuffled, sorted, changed));
   TEST_ASSERT_GREATER_THAN(0, changed);
   // Ogni dorso ha il suo colore: il primo posto passa dal rosso di A al blu di N.
-  TEST_ASSERT_NOT_EQUAL(shuffled[28 * 480 + 210], sorted[28 * 480 + 210]);
-  TEST_ASSERT_EQUAL_HEX16(sorted[28 * 480 + 210], render(true, 32, alphabetical)[28 * 480 + 210]);
+  TEST_ASSERT_NOT_EQUAL(shuffled[30 * 480 + 216], sorted[30 * 480 + 216]);
+  TEST_ASSERT_EQUAL_HEX16(sorted[30 * 480 + 216], render(true, 32, alphabetical)[30 * 480 + 216]);
   // Un contatore fuori scala (salvataggio rovinato) lascia il disegno originale.
   TEST_ASSERT_TRUE(before == render(false, 32, game::LibraryShelf{{2, 3, 9, 4, 5}, 0}));
   snapshot(shuffled, "library_shelf_alphabetical");

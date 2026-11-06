@@ -32,3 +32,12 @@ pioggia che si attenua dopo l'enigma, orologio che riparte, treno in arrivo con
 porte animate, grande occhio che si restringe e si chiude, monitor e cavi.
 Le animazioni si fermano durante la pausa. I disegni restano visibili sopra
 l'ambiente, con dialoghi e scelte in basso quando c'è un'immagine da guardare.
+
+Le ispezioni ripetute degli oggetti decorativi hanno un repertorio di battute coerenti
+con lo stato della storia. Dopo le due letture iniziali, le varianti vengono alternate
+senza ripetizioni consecutive, usando tutte quelle dell'oggetto prima di ricominciare.
+Gli indizi e i comandi degli enigmi restano sempre consultabili.
+
+L'Aula comprende l'enigma degli otto PC, con indizi su ordine delle file e attraversamenti
+del corridoio, suggerimenti progressivi di Bia e salvataggio dei PC già accesi.
+Dopo la sequenza si cerca il banco del ricordo, restando in piedi accanto ad esso.

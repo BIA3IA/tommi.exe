@@ -66,15 +66,79 @@ void clock(engine::Canvas& canvas, int x, int hour, int phase, bool running, boo
   canvas.fill_rect(cx, cy, 2, 2, running ? kAmber : kWall);
 }
 
-void lamp(engine::Canvas& canvas, int x, int y) {
-  engine::draw_image(canvas, gen::img::images_station_lamp, x, y);
-  if (!canvas.touches(y + 24, 24)) return;
-  // Gradini di luce opachi: nessun blending o buffer aggiuntivo sul display.
-  for (int row = 4; row < 28; ++row) {
-    const int half = 4 + row / 2;
-    const uint16_t color = row < 10 ? 0x3948 : row < 20 ? 0x3147 : 0x2947;
-    canvas.fill_rect(x + 8 - half, y + 20 + row, half * 2, 1, color);
+void platform_machine(engine::Canvas& canvas, int y, const gen::img::Image& image,
+                      const char* label, int kind, bool solved) {
+  // Il mobile intero ha un'impronta di due tile, distinta dalla targhetta sul frontale.
+  canvas.fill_rect(384, y, 64, 32, kFrame);
+  canvas.fill_rect(386, y + 2, 60, 28, kWall);
+  engine::draw_image(canvas, image, 416, y);
+  canvas.fill_rect(384, y, 64, 10, 0x18C5);
+  canvas.fill_rect(384, y + 9, 64, 1, kAmber);
+  engine::Font::draw_text(canvas, 384 + (64 - engine::Font::text_width(label)) / 2, y + 1,
+                          label, kCream);
+  canvas.fill_rect(389, y + 13, 22, 13, kind == 0 ? kGlass : 0x10A4);
+  if (kind == 0) {
+    canvas.fill_rect(394, y + 16, 11, 3, 0xADB8);
+    canvas.fill_rect(391, y + 18, 17, 3, 0xADB8);
+    for (int x : {394, 400, 406}) canvas.fill_rect(x, y + 23, 1, 2, solved ? 0x6E57 : kRain);
+  } else if (kind == 1) {
+    canvas.fill_rect(393, y + 17, 14, 3, kWall);
+    canvas.fill_rect(395, y + 20, 10, 7, kCream);
+    canvas.fill_rect(397, y + 23, 6, 1, kAmber);
+  } else {
+    for (int i = 0; i < 3; ++i) {
+      canvas.fill_rect(391 + i * 6, y + 15, 4, 8, i == 1 ? 0xB50A : 0x9A68);
+      canvas.fill_rect(391 + i * 6, y + 16, 4, 1, kCream);
+    }
   }
+}
+
+void lost_property(engine::Canvas& canvas) {
+  canvas.fill_rect(32, 224, 64, 32, 0x6248);
+  canvas.fill_rect(35, 226, 58, 27, kWall);
+  engine::draw_image(canvas, gen::img::images_station_lost_property, 48, 224);
+  canvas.fill_rect(32, 204, 64, 20, kFrame);
+  canvas.fill_rect(34, 206, 60, 16, kWall);
+  engine::Font::draw_text(canvas, 38, 207, "OGGETTI", kCream);
+  engine::Font::draw_text(canvas, 38, 215, "SMARRITI", kCream);
+  canvas.fill_rect(37, 253, 5, 3, kMetal);
+  canvas.fill_rect(86, 253, 5, 3, kMetal);
+}
+
+void puddle(engine::Canvas& canvas, uint32_t ticks) {
+  // Una chiazza piatta con bordi irregolari e riflessi, senza bordo da tappeto.
+  constexpr int left[] = {8, 4, 2, 0, 1, 3, 6, 9};
+  constexpr int right[] = {24, 29, 31, 32, 31, 28, 26, 22};
+  for (int row = 0; row < 8; ++row) {
+    canvas.fill_rect(64 + left[row], 264 + row * 2, right[row] - left[row], 2,
+                     row < 3 ? 0x19ED : 0x112A);
+  }
+  canvas.fill_rect(71, 268, 12, 1, 0x6BD4);
+  canvas.fill_rect(76, 274, 13, 1, 0x3A91);
+  const int ripple = static_cast<int>((ticks / 8) % 3);
+  canvas.fill_rect(84 - ripple, 268, 3 + 2 * ripple, 1, kGlass);
+}
+
+void market_stall(engine::Canvas& canvas) {
+  // Banco coperto dell'usato. Bia sta a destra del mobile, sul pavimento libero.
+  canvas.fill_rect(320, 210, 4, 45, 0x6248);
+  canvas.fill_rect(412, 210, 4, 45, 0x6248);
+  canvas.fill_rect(321, 210, 1, 45, 0x9BD1);
+  canvas.fill_rect(413, 210, 1, 45, 0x9BD1);
+  engine::draw_image(canvas, gen::img::images_station_shop, 320, 198, {0, 0, 96, 12});
+  canvas.fill_rect(334, 200, 68, 9, kWall);
+  engine::Font::draw_text(canvas, 334 + (68 - engine::Font::text_width("USATO")) / 2,
+                         201, "USATO", kCream);
+  engine::draw_image(canvas, gen::img::images_station_shop, 320, 236, {0, 12, 96, 52});
+  canvas.fill_rect(324, 232, 88, 7, 0x8B8F);
+  canvas.fill_rect(324, 232, 88, 2, 0xAC53);
+  // Due computer, una fila di RAM e una bobina di cavo sul bancone.
+  for (int x : {332, 366}) {
+    canvas.fill_rect(x, 216, 18, 16, kMetal);
+    canvas.fill_rect(x + 2, 218, 14, 10, kWall);
+    canvas.fill_rect(x + 7, 228, 4, 4, kMetal);
+  }
+  for (int x : {390, 396, 402}) canvas.fill_rect(x, 224, 4, 8, 0x3B6C);
 }
 
 void train(engine::Canvas& canvas, int ticks) {
@@ -182,17 +246,18 @@ void StationEffects::draw_background(engine::Canvas& canvas) const {
   canvas.fill_rect(0, 30, 480, 2, kAmber);
   if (train_started_) train(canvas, train_ticks_);
 
-  canvas.fill_rect(0, 32, 480, 64, kWall);
-  canvas.fill_rect(0, 32, 480, 2, 0x6248);
-  for (int x : {32, 176, 304, 448}) {
-    canvas.fill_rect(x, 34, 3, 60, 0x3147);
-    canvas.fill_rect(x + 3, 34, 1, 60, 0x6248);
+  // Binario sul terreno dietro la banchina; la pensilina è sostenuta dai pali laterali.
+  canvas.fill_rect(0, 32, 480, 64, 0x10A5);
+  canvas.fill_rect(0, 32, 480, 7, 0x6248);
+  canvas.fill_rect(0, 32, 480, 2, 0x938B);
+  canvas.fill_rect(0, 39, 480, 2, 0x3947);
+  for (int x : {12, 464}) {
+    canvas.fill_rect(x, 39, 5, 115, kMetal);
+    canvas.fill_rect(x + 1, 39, 1, 115, kCream);
+    canvas.fill_rect(x - 4, 151, 13, 5, 0x6248);
   }
-  canvas.fill_rect(0, 94, 480, 3, 0x6A8C);
-  lamp(canvas, 48, 66);
-  lamp(canvas, 166, 66);
-  lamp(canvas, 294, 66);
-  lamp(canvas, 400, 66);
+  canvas.fill_rect(32, 94, 416, 3, kAmber);
+  canvas.fill_rect(32, 98, 416, 1, 0xB50A);
   sign(canvas, 64, "MILANO");
   sign(canvas, 192, "ZÜRICH");
   sign(canvas, 320, "MILANO");
@@ -206,16 +271,26 @@ void StationEffects::draw_background(engine::Canvas& canvas) const {
   canvas.fill_rect(28, 96, 4, 64, 0x6248);
   canvas.fill_rect(28, 224, 4, 88, 0x6248);
   canvas.fill_rect(448, 96, 4, 216, 0x6248);
-  canvas.fill_rect(32, 312, 416, 8, kWall);
-  canvas.fill_rect(32, 310, 416, 2, 0x6248);
-  engine::draw_image(canvas, gen::img::images_station_stairs, 0, 160);
+  canvas.fill_rect(32, 288, 416, 32, kWall);
+  canvas.fill_rect(32, 288, 416, 2, 0x6248);
+  // Il corridoio continua quello dell'HUB: nessun dislivello o scala.
+  canvas.fill_rect(0, 160, 32, 64, 0x18C5);
+  canvas.fill_rect(0, 161, 32, 3, 0x6248);
+  canvas.fill_rect(0, 220, 32, 4, 0x6248);
+  canvas.fill_rect(28, 164, 4, 56, 0x62D0);
+  // Manifesti su bacheche appoggiate ai pilastri, non quadri sospesi nel vuoto.
+  canvas.fill_rect(7, 100, 4, 55, kMetal);
+  canvas.fill_rect(23, 100, 4, 55, kMetal);
+  canvas.fill_rect(4, 152, 26, 3, kFrame);
   engine::draw_image(canvas, gen::img::images_station_poster, 3, 108);
-  engine::draw_image(canvas, gen::img::images_station_timetable, 453, 112);
+  canvas.fill_rect(457, 230, 4, 59, kMetal);
+  canvas.fill_rect(472, 230, 4, 59, kMetal);
+  canvas.fill_rect(454, 286, 24, 3, kFrame);
   engine::draw_image(canvas, gen::img::images_station_poster, 453, 236);
 
   engine::draw_image(canvas, gen::img::images_station_bench, 32, 96);
-  engine::draw_image(canvas, gen::img::images_station_lost_property, 32, 224);
-  engine::draw_image(canvas, gen::img::images_station_puddle, 64, 256);
+  lost_property(canvas);
+  puddle(canvas, ticks_);
   engine::draw_image(canvas, gen::img::images_station_table, 224, 224);
   if (kuromi_waiting_) {
     canvas.fill_rect(235, 228, 11, 10, 0xF5D9);
@@ -230,19 +305,10 @@ void StationEffects::draw_background(engine::Canvas& canvas) const {
     canvas.fill_rect(235, 234, 4, 1, 0xF5DB);
     canvas.fill_rect(240, 234, 1, 7, 0xBD12);
   }
-  engine::draw_image(canvas, gen::img::images_station_terminal, 416, 96);
-  canvas.fill_rect(429, 105, 6, 2, solved_ ? 0x6E57 : kRain);
-  engine::draw_image(canvas, gen::img::images_station_ticket, 416, 128);
-  engine::draw_image(canvas, gen::img::images_station_vending, 416, 160);
-
-  // Separare la cimasa evita una traversa sul corpo di Bia, senza spostare il solido.
-  canvas.fill_rect(354, 209, 92, 29, 0x08C5);
-  canvas.fill_rect(354, 209, 3, 29, 0x6248);
-  canvas.fill_rect(357, 209, 1, 29, 0x9BD1);
-  canvas.fill_rect(442, 209, 3, 29, 0x6248);
-  canvas.fill_rect(441, 209, 1, 29, 0x9BD1);
-  engine::draw_image(canvas, gen::img::images_station_shop, 352, 198, {0, 0, 96, 12});
-  engine::draw_image(canvas, gen::img::images_station_shop, 352, 236, {0, 12, 96, 52});
+  platform_machine(canvas, 96, gen::img::images_station_terminal, "METEO", 0, solved_);
+  platform_machine(canvas, 128, gen::img::images_station_ticket, "BIGLIETTI", 1, solved_);
+  platform_machine(canvas, 160, gen::img::images_station_vending, "SNACK", 2, solved_);
+  market_stall(canvas);
 }
 
 void StationEffects::draw_foreground(engine::Canvas& canvas) const {

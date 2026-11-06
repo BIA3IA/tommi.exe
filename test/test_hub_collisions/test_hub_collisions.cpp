@@ -143,11 +143,25 @@ void test_terminal_and_wall_mirror_answer_from_free_floor() {
   }
 }
 
+void test_west_exit_changes_room_before_tommi_clips_offscreen() {
+  engine::GameState state;
+  set(state, "seen_hub_arrival");
+  game::StoryRoom room(scenes, state, synth);
+  TEST_ASSERT_TRUE(room.start_in("HUB", "from_library"));
+  scenes.start(&room);
+  for (int i = 0; i < 60 && std::strcmp(room.room()->name, "HUB") == 0; ++i) {
+    TEST_ASSERT_GREATER_OR_EQUAL(0, room.player().x() - room.player().sheet()->anchor_x);
+    hold(platform::BTN_LEFT);
+  }
+  TEST_ASSERT_EQUAL_STRING("LIBRARY", room.room()->name);
+}
+
 int main(int, char**) {
   UNITY_BEGIN();
   RUN_TEST(test_every_solid_looking_floor_prop_blocks_the_actual_player_feet);
   RUN_TEST(test_every_pixel_of_the_listed_prop_footprints_has_map_collision);
   RUN_TEST(test_all_three_interactive_openings_stop_walking_and_answer_with_a);
   RUN_TEST(test_terminal_and_wall_mirror_answer_from_free_floor);
+  RUN_TEST(test_west_exit_changes_room_before_tommi_clips_offscreen);
   return UNITY_END();
 }

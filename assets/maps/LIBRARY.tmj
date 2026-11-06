@@ -11,7 +11,7 @@
  "infinite": false,
  "compressionlevel": -1,
  "nextlayerid": 3,
- "nextobjectid": 21,
+ "nextobjectid": 24,
  "layers": [
   {
    "id": 1,
@@ -202,9 +202,9 @@
      "id": 2,
      "name": "to_hub",
      "type": "exit",
-     "x": 464,
+     "x": 448,
      "y": 160,
-     "width": 16,
+     "width": 32,
      "height": 64,
      "rotation": 0,
      "visible": true,
@@ -248,7 +248,7 @@
      "id": 4,
      "name": "library_exit",
      "type": "trigger",
-     "x": 448,
+     "x": 432,
      "y": 160,
      "width": 16,
      "height": 64,
@@ -587,6 +587,39 @@
        "value": "library_instructions"
       }
      ]
+    },
+    {
+     "id": 21,
+     "name": "library_ladder_collision",
+     "type": "wall",
+     "x": 4,
+     "y": 216,
+     "width": 32,
+     "height": 64,
+     "rotation": 0,
+     "visible": true
+    },
+    {
+     "id": 22,
+     "name": "library_books_west_collision",
+     "type": "wall",
+     "x": 64,
+     "y": 256,
+     "width": 64,
+     "height": 32,
+     "rotation": 0,
+     "visible": true
+    },
+    {
+     "id": 23,
+     "name": "library_books_east_collision",
+     "type": "wall",
+     "x": 320,
+     "y": 256,
+     "width": 64,
+     "height": 32,
+     "rotation": 0,
+     "visible": true
     }
    ]
   }

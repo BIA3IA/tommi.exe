@@ -279,7 +279,7 @@
      "id": 6,
      "name": "to_library",
      "type": "exit",
-     "x": 0,
+     "x": 16,
      "y": 160,
      "width": 16,
      "height": 64,
