@@ -773,6 +773,29 @@
        "value": "observer_pipe_3_3"
       }
      ]
+    },
+    {
+     "id": 33,
+     "name": "bia_card",
+     "type": "interact",
+     "x": 300,
+     "y": 216,
+     "width": 24,
+     "height": 16,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "script",
+       "type": "string",
+       "value": "bia_card"
+      },
+      {
+       "name": "visible_if",
+       "type": "string",
+       "value": "!bia_card_found"
+      }
+     ]
     }
    ],
    "opacity": 1,
@@ -783,7 +806,7 @@
   }
  ],
  "nextlayerid": 3,
- "nextobjectid": 33,
+ "nextobjectid": 34,
  "orientation": "orthogonal",
  "renderorder": "right-down",
  "tiledversion": "1.12.2",

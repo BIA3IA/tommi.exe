@@ -24,7 +24,7 @@ Durata obiettivo: **da ~30 a ~60 minuti**.
 4. **Memoria II — Stazione** → sigillo TEMPO.
 5. **Memoria III — L'aula** (nuova) → sigillo VICINO.
 6. **Memoria IV — Osservatore** (era la III) → sigillo VERITÀ, la rivelazione.
-7. Porta, finale, nome, epilogo, companion. L'apparizione resta da implementare.
+7. Apparizione nello specchio dell'HUB, porta, finale, nome, epilogo, companion.
 
 La nuova aula si apre da una **quarta porta nell'HUB**, sul muro in alto a sinistra, che si sblocca
 dopo la Stazione. L'Osservatore si sblocca dopo l'aula.
@@ -67,7 +67,7 @@ dopo la Stazione. L'Osservatore si sblocca dopo l'aula.
 - L'enigma logico attuale resta come secondo passo.
 - Un monitor mostra un capitano pirata senza volto (Gaster pirata), che parla per simboli.
 
-## L'apparizione (prevista, non ancora implementata)
+## L'apparizione
 Dopo il quarto sigillo, tornando nell'HUB, la stanza si oscura. Nello specchio appare per un attimo
 un **grande anello dorato** di luce (Arceus, disegno originale). Il gatto: «...Non hai visto niente.
 Questo non era nel copione.» Più tardi, riguardando lo specchio, si trova una battuta in più.
@@ -105,7 +105,7 @@ Gli altri Pokémon della creazione restano allusioni: tempo nella Stazione, spaz
 3. Enigmi di Biblioteca, Stazione e Osservatore, in parallelo.
 4. L'aula: mappa, grafica, enigma, scene.
 5. Ricordi sparsi, apparizione, finale aggiornato.
-6. Controllo di qualità completo, poi una nuova partita di prova di Bia.
+6. Controllo di qualità completo. Bia ha già svolto una partita completa.
 
 ## Criteri di accettazione
 - Nel primo minuto si capisce cosa si cerca e perché.
@@ -139,4 +139,37 @@ Il flag della memoria dell'Aula non viene più inserito artificialmente dal test
 
 Gli aiuti avanzati di Biblioteca, Aula e orologi richiamano le fonti e il metodo:
 non elencano le posizioni finali, il percorso o i valori numerici da impostare.
-La difficoltà effettiva e la durata richiedono ancora una partita di prova umana.
+Bia ha già svolto una partita completa; i test automatici non misurano la durata dell'esperienza.
+
+## Chiusura degli extra approvati (7 novembre 2026)
+
+Bia ha approvato anello ed extra e ha già svolto una partita completa. Questa
+fase completa gli extra locali del gioco; Wi-Fi e Bluetooth del companion
+restano per un lavoro successivo. Le modifiche parziali già presenti per HUB,
+specchio e luci vengono conservate e verificate.
+
+- **HUB:** apparizione una sola volta dopo tutti e quattro i sigilli, anello
+  originale dorato nello specchio, breve oscuramento e suono. Pausa ferma il
+  tempo; rientro e caricamento rispettano il flag salvato. Seconda lettura dello
+  specchio dopo la prima memoria mostra il trucco di Halloween. Alberello con
+  luci a cubetti, collocato sul pavimento e raggiungibile senza bloccare i varchi.
+- **Oggetti di Bia:** un oggetto visibile e facoltativo in ogni memoria
+  (occhiali, caricabatterie, borraccia, tessera). Si possono lasciare o raccogliere;
+  quando si parla a Bia le vengono restituiti. Raccolta e restituzione si salvano,
+  ogni premio si ottiene una volta sola e quattro restituzioni aggiungono una
+  breve battuta al finale senza influire sui sigilli o sul nome del gatto.
+- **Libro Art Nouveau:** volume facoltativo in Biblioteca, raggiungibile e
+  riconoscibile; leggerlo o provare un incantesimo produce una piccola gag visiva
+  con mana e gatto. Nessun effetto sulla soluzione degli enigmi. Richiami a tempo,
+  spazio e mondo distorto restano brevi allusioni in oggetti facoltativi.
+
+Approccio: script `.story`, flag booleani aggiunti in coda e disegno con le
+primitive già usate negli effetti delle stanze. Nessuna nuova dipendenza,
+connessione di rete o modifica del formato dei salvataggi. Gli ID esistenti
+restano stabili; il replay azzera gli extra insieme alla storia.
+
+Verifica prevista: scene reali tramite A, oggetti raggiungibili, visibilità prima
+e dopo raccolta, salvataggio e ricaricamento intermedi, bonus con zero/tre/quattro
+restituzioni, pausa degli effetti, parità fra rendering intero e fasce da 32/64 px,
+regressioni del viaggio completo e build PC/ESP32. Immagini finali ispezionate.
+La compilazione non sostituisce la misura sul dispositivo fisico.

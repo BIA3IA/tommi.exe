@@ -239,6 +239,7 @@ CAT: ...Possiamo andare?
 return
 
 @library_bia
+call bia_return_things
 if bia_met_library -> bia_library_menu
 set bia_met_library
 CAT: Leggi per terra?

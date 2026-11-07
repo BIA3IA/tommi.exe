@@ -2,6 +2,34 @@
 
 Guida per la partita completa nel simulatore, prima di provare sulla scheda.
 Le soluzioni sono nascoste nei blocchi "Soluzione": aprili solo per verificare.
+La partita completa di Bia è già stata svolta; questa guida resta il riferimento
+dei percorsi e delle verifiche, senza richiedere di ricominciarla per gli extra.
+
+### Extra del 7 novembre: verifiche automatiche
+
+- Anello nello specchio al ritorno dall'Osservatore con tutti e quattro i sigilli,
+  una sola volta anche se Bia sta ancora raggiungendo Tommi. Ricaricare conserva
+  la scena già vista. Il dialogo resta in basso per lasciare visibile lo specchio.
+- Halloween alla seconda lettura dello specchio dopo la prima memoria; il
+  riflesso temporaneo finisce con il dialogo e la visita viene salvata.
+- Alberello con luci animate, collisione e passaggio libero intorno. Alberello e
+  libro hanno quattro varianti di rilettura senza ripetizioni nel loro mazzo.
+- Occhiali sul tappeto della Biblioteca, caricabatterie accanto agli oggetti
+  smarriti in Stazione, borraccia nel corridoio laterale dell'Aula, tessera sul
+  pavimento dell'Osservatore: LASCIA mantiene l'oggetto, PRENDI lo rimuove e salva.
+  Parlando a Bia si restituiscono gli oggetti raccolti, anche in un'altra stanza.
+- Quattro restituzioni danno una breve battuta bonus nel finale. Zero o tre
+  restituzioni, oppure quattro raccolte senza restituzione, non la sbloccano.
+- Libro Art Nouveau sul tappeto della Biblioteca: LEGGI contiene il richiamo a
+  Palkia; PROVA UN INCANTESIMO fa levitare un gatto di carta tra scintille di mana.
+  La pausa ferma l'effetto; la sua conclusione e il cambio stanza lo eliminano.
+  Gli enigmi non cambiano stato. Dialga e Giratina restano nelle letture esistenti.
+- RIGIOCA azzera raccolte e restituzioni conservando nome e sblocco del gatto.
+
+Questi casi sono coperti dalle suite `test_hub_extras`, `test_bia_things`,
+`test_library_magic`, `test_object_barks` e dai controlli di salvataggio e
+collisione. Immagini ispezionate in `art_src/verification/extras-2026-11-07/`.
+FPS, audio e leggibilità sul dispositivo fisico restano da misurare.
 
 ## 1. Avvio, comandi e salvataggio
 
@@ -58,18 +86,18 @@ Prima di ogni capitolo segna l'ora: la durata prevista va da 30 a 45 minuti in t
 
 Mappa: porta in alto al centro, specchio e terminale in alto a destra, Bia sulla
 panchina in alto a sinistra con cuscino e ciotola, tacche sul muro a sinistra,
-finestra a destra, pianta in basso a destra. Uscite: Biblioteca a sinistra,
-Stazione a destra, Osservatorio in basso.
+pianta in basso a destra e alberello in basso a sinistra. Uscite: Biblioteca a
+sinistra, Stazione a destra, Aula dalla porta 21.0.1, Osservatore in basso.
 
 - [ ] Scena d'arrivo appena fai un passo.
-- [ ] Porta: `0/3 MEMORIE RIPRISTINATE.`
+- [ ] Porta: `0/4 MEMORIE RIPRISTINATE.`
 - [ ] Passaggi destra e basso: "chiuso" con battuta del gatto.
 - [ ] Bia: primo incontro e **bacino 1** (`SÌ` → cuore sopra Bia). Prova anche `NON ORA`
       in una seconda partita: dopo compare `BACINO?` nel suo menu.
 - [ ] Menu di Bia: `COSA SUCCEDE?`, `IL GATTO?`, `CIAO`.
 - [ ] Gatto: `PARLA` e `ACCAREZZA`.
 - [ ] Oggetti, ognuno **due volte** (la seconda lettura cambia): ciotola, tacche,
-      cuscino, finestra, pianta (la seconda volta parla Bia), specchio, terminale.
+      cuscino, pianta (la seconda volta parla Bia), specchio, terminale, alberello.
 - [ ] Indizi del gatto qui: **ciotola** e **tacche** (2 di 6).
 
 **Carezze (vale in tutte le stanze, il contatore è unico):** a ogni carezza una battuta a caso fra 16, senza ripetizioni;

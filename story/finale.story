@@ -76,6 +76,7 @@ goto finale_gift
 BIA: E hai fatto bene a dubitare. Un pochino.
 
 @finale_gift
+call bia_things_finale
 BIA: Tommi, in realtà volevo farti un regalo.
 BIA: Qualcosa che potessi tenere sulla scrivania.
 BIA: Una cosa un po' strana.

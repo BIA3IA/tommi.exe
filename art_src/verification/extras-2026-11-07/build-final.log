@@ -1,0 +1,72 @@
+Processing native (platform: native)
+--------------------------------------------------------------------------------
+Verbose mode can be enabled via `-v, --verbose` option
+LDF: Library Dependency Finder -> https://bit.ly/configure-pio-ldf
+LDF Modes: Finder ~ chain, Compatibility ~ soft
+Found 2 compatible libraries
+Scanning dependencies...
+Dependency Graph
+|-- LovyanGFX @ 1.2.33
+Building in release mode
+Compiling /tmp/tommi-root-current-build/native/src/engine/save.o
+Compiling /tmp/tommi-root-current-build/native/src/engine/script_vm.o
+Compiling /tmp/tommi-root-current-build/native/src/game/bia_things.o
+Compiling /tmp/tommi-root-current-build/native/src/game/companion_room.o
+Compiling /tmp/tommi-root-current-build/native/src/game/name_entry_scene.o
+Compiling /tmp/tommi-root-current-build/native/src/game/object_barks.o
+Compiling /tmp/tommi-root-current-build/native/src/game/observer_effects.o
+Compiling /tmp/tommi-root-current-build/native/src/game/pause_menu.o
+Compiling /tmp/tommi-root-current-build/native/src/game/story_room.o
+Compiling /tmp/tommi-root-current-build/native/src/generated/story.o
+Compiling /tmp/tommi-root-current-build/native/src/main.o
+Linking /tmp/tommi-root-current-build/native/program
+========================= [SUCCESS] Took 9.91 seconds =========================
+
+Processing esp32 (platform: espressif32@7.1.3; board: esp32dev; framework: arduino)
+--------------------------------------------------------------------------------
+Verbose mode can be enabled via `-v, --verbose` option
+CONFIGURATION: https://docs.platformio.org/page/boards/espressif32/esp32dev.html
+PLATFORM: Espressif 32 (7.1.3) > Espressif ESP32 Dev Module
+HARDWARE: ESP32 240MHz, 320KB RAM, 4MB Flash
+DEBUG: Current (cmsis-dap) External (cmsis-dap, esp-bridge, esp-prog, iot-bus-jtag, jlink, minimodule, olimex-arm-usb-ocd, olimex-arm-usb-ocd-h, olimex-arm-usb-tiny-h, olimex-jtag-tiny, tumpa)
+PACKAGES: 
+ - framework-arduinoespressif32 @ 4.20017.260907+sha.dcc1105b 
+ - tool-esptoolpy @ 2.41100.260830 (4.11.0) 
+ - toolchain-xtensa-esp32 @ 8.4.0+2021r2-patch5
+LDF: Library Dependency Finder -> https://bit.ly/configure-pio-ldf
+LDF Modes: Finder ~ chain, Compatibility ~ soft
+Found 35 compatible libraries
+Scanning dependencies...
+Dependency Graph
+|-- LovyanGFX @ 1.2.33
+|-- Preferences @ 2.0.0
+Building in release mode
+Compiling /tmp/tommi-root-current-build/esp32/src/engine/save.cpp.o
+Compiling /tmp/tommi-root-current-build/esp32/src/engine/script_vm.cpp.o
+Compiling /tmp/tommi-root-current-build/esp32/src/game/bia_things.cpp.o
+Compiling /tmp/tommi-root-current-build/esp32/src/game/companion_room.cpp.o
+Compiling /tmp/tommi-root-current-build/esp32/src/game/name_entry_scene.cpp.o
+Compiling /tmp/tommi-root-current-build/esp32/src/game/object_barks.cpp.o
+Compiling /tmp/tommi-root-current-build/esp32/src/game/observer_effects.cpp.o
+Compiling /tmp/tommi-root-current-build/esp32/src/game/pause_menu.cpp.o
+Compiling /tmp/tommi-root-current-build/esp32/src/game/story_room.cpp.o
+Compiling /tmp/tommi-root-current-build/esp32/src/generated/story.cpp.o
+Compiling /tmp/tommi-root-current-build/esp32/src/main.cpp.o
+Linking /tmp/tommi-root-current-build/esp32/firmware.elf
+Retrieving maximum program size /tmp/tommi-root-current-build/esp32/firmware.elf
+Checking size /tmp/tommi-root-current-build/esp32/firmware.elf
+Advanced Memory Usage is available via "PlatformIO Home > Project Inspect"
+RAM:   [==        ]  17.0% (used 55712 bytes from 327680 bytes)
+Flash: [====      ]  37.1% (used 1168209 bytes from 3145728 bytes)
+Building /tmp/tommi-root-current-build/esp32/firmware.bin
+esptool.py v4.11.0
+Creating esp32 image...
+Merged 2 ELF sections
+Successfully created esp32 image.
+========================= [SUCCESS] Took 11.40 seconds =========================
+
+Environment    Status    Duration
+-------------  --------  ------------
+native         SUCCESS   00:00:09.912
+esp32          SUCCESS   00:00:11.398
+========================= 2 succeeded in 00:00:21.310 =========================

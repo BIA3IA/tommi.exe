@@ -1,5 +1,7 @@
 #include <unity.h>
 
+#include <string>
+
 #include "../support/story_harness.h"
 
 using namespace harness;
@@ -16,6 +18,22 @@ void hold(uint8_t buttons) {
   input.update();
   scenes.update(input);
 }
+
+bool lies_on_the_floor(const gen::map::Object& object) {
+  return std::strcmp(object.name, "bia_glasses") == 0 || std::strcmp(object.name, "library_spellbook") == 0;
+}
+
+class Probe : public game::StoryRoom {
+ public:
+  using StoryRoom::StoryRoom;
+  std::string last_script;
+
+ protected:
+  void on_script(const char* script) override {
+    last_script = script;
+    StoryRoom::on_script(script);
+  }
+};
 }
 void setUp() { input = engine::Input(); fake::set_buttons(0); }
 void tearDown() {}
@@ -45,13 +63,50 @@ void test_every_drawn_prop_has_a_solid_footprint() {
       for (int x = prop.x; x < prop.x + prop.w; ++x) TEST_ASSERT_TRUE_MESSAGE(solid_at(map, x, y), prop.name);
     }
   }
-  // Anche ogni oggetto con cui si parla è un mobile: niente interazioni sul pavimento libero.
+  // I mobili interattivi restano solidi. Occhiali e libro sono invece appoggiati sul pavimento.
+  int floor_objects = 0;
   for (int i = 0; i < map->object_count; ++i) {
     const auto& o = map->objects[i];
     if (o.kind != gen::map::Kind::Interact) continue;
+    if (lies_on_the_floor(o)) {
+      ++floor_objects;
+      continue;
+    }
     for (int y = o.y; y < o.y + o.h; ++y) {
       for (int x = o.x; x < o.x + o.w; ++x) TEST_ASSERT_TRUE_MESSAGE(solid_at(map, x, y), o.script);
     }
+  }
+  TEST_ASSERT_EQUAL(2, floor_objects);
+}
+
+void test_glasses_and_spellbook_can_be_walked_over_and_read_from_beside_them() {
+  const auto* map = gen::map::find("LIBRARY");
+  struct Approach { const char* name; int x, y, steps; };
+  const Approach approaches[] = {{"bia_glasses", 136, 268, 15}, {"library_spellbook", 218, 250, 23}};
+  for (const auto& approach : approaches) {
+    const gen::map::Object* prop = nullptr;
+    for (int i = 0; i < map->object_count; ++i) {
+      if (std::strcmp(map->objects[i].name, approach.name) == 0) prop = &map->objects[i];
+    }
+    TEST_ASSERT_NOT_NULL_MESSAGE(prop, approach.name);
+    for (int y = prop->y; y < prop->y + prop->h; ++y) {
+      for (int x = prop->x; x < prop->x + prop->w; ++x) {
+        TEST_ASSERT_FALSE_MESSAGE(solid_at(map, x, y), approach.name);
+      }
+    }
+    engine::GameState state;
+    set(state, "seen_library_arrival");
+    Probe room(scenes, state, synth);
+    TEST_ASSERT_TRUE(room.start_in("LIBRARY", "from_hub"));
+    scenes.start(&room);
+    room.player().place(approach.x, approach.y);
+    for (int tick = 0; tick < approach.steps; ++tick) hold(platform::BTN_RIGHT);
+    TEST_ASSERT_EQUAL(approach.x + approach.steps * engine::RoomScene::kSpeed, room.player().x());
+    TEST_ASSERT_EQUAL(approach.y, room.player().y());
+    room.player().face(engine::Facing::Left);
+    tick(platform::BTN_A);
+    TEST_ASSERT_EQUAL_STRING(prop->script, room.last_script.c_str());
+    TEST_ASSERT_TRUE(room.script_running());
   }
 }
 
@@ -109,6 +164,7 @@ void test_exit_farewell_fires_before_the_visible_threshold() {
 int main(int,char**) {
   UNITY_BEGIN();
   RUN_TEST(test_every_drawn_prop_has_a_solid_footprint);
+  RUN_TEST(test_glasses_and_spellbook_can_be_walked_over_and_read_from_beside_them);
   RUN_TEST(test_south_edge_is_free_up_to_the_wall);
   RUN_TEST(test_catalogue_stands_free_of_the_east_wall);
   RUN_TEST(test_exit_farewell_fires_before_the_visible_threshold);

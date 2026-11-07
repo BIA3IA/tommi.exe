@@ -11,7 +11,7 @@
  "infinite": false,
  "compressionlevel": -1,
  "nextlayerid": 3,
- "nextobjectid": 44,
+ "nextobjectid": 45,
  "layers": [
   {
    "id": 1,
@@ -918,6 +918,29 @@
        "name": "script",
        "type": "string",
        "value": "aula_unplugged_pc"
+      }
+     ]
+    },
+    {
+     "id": 44,
+     "name": "bia_bottle",
+     "type": "interact",
+     "x": 40,
+     "y": 176,
+     "width": 16,
+     "height": 18,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "script",
+       "type": "string",
+       "value": "bia_bottle"
+      },
+      {
+       "name": "visible_if",
+       "type": "string",
+       "value": "!bia_bottle_found"
       }
      ]
     }

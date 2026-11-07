@@ -133,6 +133,35 @@ void test_state_at_room_change_survives_a_restart() {
   TEST_ASSERT_EQUAL_STRING("LIBRARY", where.room);
 }
 
+void test_all_optional_progress_fits_and_survives_a_save() {
+  engine::GameState state;
+  for (std::size_t i = 0; i < gen::story::kFlagCount; ++i) state.flags[gen::story::kFlagNames[i].id] = true;
+  for (std::size_t i = 0; i < gen::story::kCounterCount; ++i) {
+    const auto& count = gen::story::kCounterNames[i];
+    state.counters[count.id] = count.id % 254 + 1;
+  }
+  std::strcpy(state.cat_name, "MicioNero9");
+  engine::SavePoint where;
+  std::strcpy(where.room, "OBSERVER");
+  std::strcpy(where.spawn, "from_hub");
+  TEST_ASSERT_TRUE(engine::save_game(state, where));
+
+  engine::GameState loaded;
+  engine::SavePoint at;
+  TEST_ASSERT_TRUE(engine::load_game(loaded, at));
+  for (std::size_t i = 0; i < gen::story::kFlagCount; ++i) {
+    const auto& flag = gen::story::kFlagNames[i];
+    TEST_ASSERT_TRUE_MESSAGE(loaded.flags[flag.id], flag.name);
+  }
+  for (std::size_t i = 0; i < gen::story::kCounterCount; ++i) {
+    const auto& count = gen::story::kCounterNames[i];
+    TEST_ASSERT_EQUAL_MESSAGE(state.counters[count.id], loaded.counters[count.id], count.name);
+  }
+  TEST_ASSERT_EQUAL_STRING(state.cat_name, loaded.cat_name);
+  TEST_ASSERT_EQUAL_STRING(where.room, at.room);
+  TEST_ASSERT_EQUAL_STRING(where.spawn, at.spawn);
+}
+
 int main(int, char**) {
   UNITY_BEGIN();
   RUN_TEST(test_round_trip_keeps_flags_counters_name_and_place);
@@ -140,5 +169,6 @@ int main(int, char**) {
   RUN_TEST(test_unknown_names_from_an_older_story_are_ignored);
   RUN_TEST(test_entering_a_room_saves_but_the_prologue_dark_does_not);
   RUN_TEST(test_state_at_room_change_survives_a_restart);
+  RUN_TEST(test_all_optional_progress_fits_and_survives_a_save);
   return UNITY_END();
 }

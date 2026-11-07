@@ -256,6 +256,7 @@ end
 # Bia sulla sedia girevole (§6, MENU bia_observer)
 
 @observer_bia
+call bia_return_things
 if not seen_observer_arrival -> observer_arrival
 clear tmp_b
 if bia_met_observer -> bia_observer_menu

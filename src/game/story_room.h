@@ -12,6 +12,7 @@
 #include "object_barks.h"
 #include "station_effects.h"
 #include "observer_effects.h"
+#include "library_magic.h"
 
 namespace game {
 
@@ -99,6 +100,7 @@ class StoryRoom : public engine::RoomScene, private engine::ScriptHost {
   VisualRoom visual_room_ = VisualRoom::None;
   StationEffects station_effects_;
   ObserverEffects observer_effects_;
+  LibraryMagic library_magic_;
   const engine::Music* desired_music_ = nullptr;
   bool music_pending_ = false;
   uint32_t led_rgb_ = 0;
@@ -134,6 +136,11 @@ class StoryRoom : public engine::RoomScene, private engine::ScriptHost {
   const char* approach_walker_ = nullptr;
   const char* approach_target_ = nullptr;
   int cat_purr_ticks_ = 0;
+  // HUB: orologio delle luci dell'albero, l'anello nello specchio (0..256) e il riflesso di Halloween.
+  uint32_t hub_ticks_ = 0;
+  int ring_level_ = 0;
+  int ring_step_ = 0;
+  bool mirror_halloween_ = false;
   int fade_level_ = 256;  // 0 nero, 256 nessuna dissolvenza
   int fade_step_ = 0;
   uint16_t choice_index_[engine::ChoiceMenu::kMaxOptions] = {};

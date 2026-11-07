@@ -11,7 +11,7 @@
  "infinite": false,
  "compressionlevel": -1,
  "nextlayerid": 3,
- "nextobjectid": 26,
+ "nextobjectid": 28,
  "layers": [
   {
    "id": 1,
@@ -616,6 +616,47 @@
      "width": 32,
      "x": 352,
      "y": 192
+    },
+    {
+     "id": 26,
+     "name": "bia_glasses",
+     "type": "interact",
+     "x": 154,
+     "y": 252,
+     "width": 24,
+     "height": 16,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "script",
+       "type": "string",
+       "value": "bia_glasses"
+      },
+      {
+       "name": "visible_if",
+       "type": "string",
+       "value": "!bia_glasses_found"
+      }
+     ]
+    },
+    {
+     "id": 27,
+     "name": "library_spellbook",
+     "type": "interact",
+     "x": 238,
+     "y": 222,
+     "width": 32,
+     "height": 26,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "script",
+       "type": "string",
+       "value": "library_spellbook"
+      }
+     ]
     }
    ]
   }

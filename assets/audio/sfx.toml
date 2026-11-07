@@ -129,3 +129,13 @@ duration = 240
 attack = 6
 release = 170
 volume = 52
+
+# L'anello nello specchio: sale piano e resta nell'aria, sotto la stanza che si spegne.
+[sfx.apparition]
+waveform = "triangle"
+frequency = 440
+end_frequency = 1320
+duration = 900
+attack = 260
+release = 600
+volume = 40

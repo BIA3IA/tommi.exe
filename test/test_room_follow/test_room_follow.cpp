@@ -103,7 +103,7 @@ void tearDown() {}
 void test_follower_leaves_her_map_spot_and_trails_tommi() {
   ProbeRoom room;
   room.companion = "bia";
-  start(room, "HUB", "start");
+  start(room, "HUB", "from_library");
   const auto* bench = npc_object("HUB", "bia");
   TEST_ASSERT_NOT_NULL(bench);
   engine::Actor* bia = room.find_actor("bia");
@@ -131,7 +131,7 @@ void test_follower_leaves_her_map_spot_and_trails_tommi() {
 void test_follower_never_blocks_tommi() {
   ProbeRoom room;
   room.companion = "bia";
-  start(room, "HUB", "start");
+  start(room, "HUB", "from_library");
   const uint8_t dir = open_direction(room);
   engine::Actor* bia = room.find_actor("bia");
   int dx = 0, dy = 0;
@@ -148,7 +148,7 @@ void test_follower_never_blocks_tommi() {
 void test_talking_to_the_follower_runs_her_map_script_and_freezes_her() {
   ProbeRoom room;
   room.companion = "bia";
-  start(room, "HUB", "start");
+  start(room, "HUB", "from_library");
   const uint8_t dir = open_direction(room);
   hold(dir, 20);
   hold(0, 5);
@@ -207,7 +207,7 @@ void test_the_follower_comes_along_to_the_next_room() {
 void test_stopping_the_follower_leaves_her_where_she_is() {
   ProbeRoom room;
   room.companion = "bia";
-  start(room, "HUB", "start");
+  start(room, "HUB", "from_library");
   const uint8_t dir = open_direction(room);
   hold(dir, 10);
   hold(0, 5);

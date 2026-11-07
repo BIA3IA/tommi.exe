@@ -1,5 +1,8 @@
 #include "hub_scenery.h"
 
+#include <cmath>
+#include <cstdlib>
+
 #include "../engine/font.h"
 #include "../engine/image.h"
 
@@ -120,9 +123,117 @@ void power_mac(engine::Canvas& canvas) {
   canvas.fill_rect(x + 14, y + 21, 2, 2, edge);
 }
 
+
+constexpr uint16_t kNeedleEdge = 0x1143;
+constexpr uint16_t kNeedle = 0x22A6;
+constexpr uint16_t kNeedleLight = 0x3BC8;
+constexpr uint16_t kGold = 0xFE60;
+constexpr uint16_t kGoldDim = 0x9300;
+constexpr uint16_t kGoldPale = 0xFF96;
+constexpr int kMirrorX = 384, kMirrorY = 16;
+constexpr int kGlassX = 400, kGlassY = 32;
+
+uint16_t half(uint16_t color) { return (color >> 1) & 0x7BEF; }
+
+// Il vetro sono i pixel azzurri o chiari dentro l'ovale della cornice: le gemme blu stanno fuori.
+bool glass(int px, int py) {
+  const auto& image = gen::img::images_hub_mirror;
+  if (px < 0 || py < 0 || px >= image.width || py >= image.height) return false;
+  const uint8_t index = image.pixels[py * image.width + px];
+  if (!index) return false;
+  const int dx = 2 * px - 33, dy = 2 * py - 32;
+  if (dx * dx * 361 + dy * dy * 400 > 400 * 361) return false;
+  const uint16_t swapped = image.palette[index];
+  const uint16_t color = static_cast<uint16_t>((swapped >> 8) | (swapped << 8));
+  return (color & 0x1F) >= 20;
+}
+
+// Come fill_rect, ma solo sul vetro: il riflesso non sborda sulla cornice.
+void glass_rect(engine::Canvas& canvas, int x, int y, int w, int h, uint16_t color) {
+  for (int py = y; py < y + h; ++py) {
+    for (int px = x; px < x + w; ++px) {
+      if (glass(px - kMirrorX, py - kMirrorY)) canvas.fill_rect(px, py, 1, 1, color);
+    }
+  }
+}
+
+void fill_glass(engine::Canvas& canvas, uint16_t color) { glass_rect(canvas, kMirrorX, kMirrorY, 32, 32, color); }
+
+void ring_band(engine::Canvas& canvas, int cx, int cy, int r_in, int r_out, uint16_t color) {
+  if (r_out <= 0 || !canvas.touches(cy - r_out, 2 * r_out + 1)) return;
+  for (int dy = -r_out; dy <= r_out; ++dy) {
+    for (int dx = -r_out; dx <= r_out; ++dx) {
+      const int d = 4 * (dx * dx + dy * dy);
+      if (d >= (2 * r_in - 1) * (2 * r_in - 1) && d < (2 * r_out + 1) * (2 * r_out + 1)) {
+        canvas.fill_rect(cx + dx, cy + dy, 1, 1, color);
+      }
+    }
+  }
+}
+
+void sparkle(engine::Canvas& canvas, int x, int y, int arm, uint16_t core, uint16_t color) {
+  canvas.fill_rect(x - arm, y, 2 * arm + 1, 1, color);
+  canvas.fill_rect(x, y - arm, 1, 2 * arm + 1, color);
+  canvas.fill_rect(x, y, 1, 1, core);
+}
+
+// Luci fatte a mano: cubetti 2×2 con lo spigolo chiaro, nei colori dei sigilli, che si accendono
+// a onda lungo il filo. Accese hanno un alone, così sembrano avere un volume.
+void tree(engine::Canvas& canvas, uint32_t ticks) {
+  constexpr int x = kHubTreeX, y = kHubTreeY, cx = x + 16;
+  if (!canvas.touches(y, kHubTreeH)) return;
+  canvas.fill_rect(112, 282, x + 10 - 112, 2, kInk);
+  struct Tier { int top, bottom, from, to; };
+  for (const Tier& tier : {Tier{19, 35, 5, 14}, Tier{11, 25, 3, 10}, Tier{4, 15, 1, 6}}) {
+    for (int row = tier.top; row < tier.bottom; ++row) {
+      const int hw = tier.from + (row - tier.top) * (tier.to - tier.from) / (tier.bottom - tier.top - 1);
+      canvas.fill_rect(cx - hw - 1, y + row, 2 * hw + 2, 1, kNeedleEdge);
+      if (row == tier.bottom - 1) {
+        for (int px = -hw; px < hw; px += 2) canvas.fill_rect(cx + px, y + row, 1, 1, kNeedle);
+        continue;
+      }
+      canvas.fill_rect(cx - hw, y + row, 2 * hw, 1, kNeedle);
+      canvas.fill_rect(cx - hw, y + row, hw * 2 / 3, 1, kNeedleLight);
+    }
+  }
+  canvas.fill_rect(cx - 2, y + 35, 4, 4, kWood);
+  canvas.fill_rect(cx - 7, y + 39, 14, 9, kInk);
+  canvas.fill_rect(cx - 6, y + 40, 12, 7, kWood);
+  canvas.fill_rect(cx - 6, y + 40, 12, 1, kWoodLight);
+  canvas.fill_rect(cx - 6, y + 43, 12, 1, kTrim);
+  sparkle(canvas, cx, y + 2, 2, kPaper, kBookLit);
+
+  struct Strand { int x0, y0, x1, y1; };
+  const Strand strands[] = {{-4, 9, 4, 14}, {6, 16, -7, 23}, {-9, 26, 10, 33}};
+  for (const auto& s : strands) {
+    const int steps = std::abs(s.x1 - s.x0);
+    for (int i = 0; i <= steps; ++i) {
+      canvas.fill_rect(cx + s.x0 + (s.x1 > s.x0 ? i : -i), y + s.y0 + (s.y1 - s.y0) * i / steps, 1, 1, kNeedleEdge);
+    }
+  }
+  struct Bulb { int dx, dy; };
+  const Bulb bulbs[] = {{-3, 9}, {2, 12}, {4, 16}, {-1, 19}, {-6, 22}, {-8, 26}, {-3, 28}, {2, 30}, {7, 32}};
+  const uint16_t colors[] = {kBookLit, kClockLit, kHeartLit, kEyeLit};
+  const int wave = static_cast<int>(ticks / 6);
+  for (int i = 0; i < static_cast<int>(sizeof(bulbs) / sizeof(bulbs[0])); ++i) {
+    const int bx = cx + bulbs[i].dx, by = y + bulbs[i].dy;
+    const uint16_t color = colors[i % 4];
+    if ((wave - i + 900) % 9 < 4) {
+      canvas.fill_rect(bx - 1, by, 4, 2, half(color));
+      canvas.fill_rect(bx, by - 1, 2, 4, half(color));
+      canvas.fill_rect(bx, by, 2, 2, color);
+      canvas.fill_rect(bx, by, 1, 1, kPaper);
+    } else {
+      canvas.fill_rect(bx, by, 2, 2, half(color));
+      canvas.fill_rect(bx, by, 1, 1, color);
+    }
+  }
+}
+
 }  // namespace
 
-void draw_hub_background(engine::Canvas& canvas, bool memory_1, bool memory_2, bool memory_3, bool memory_aula) {
+void draw_hub_background(engine::Canvas& canvas, bool memory_1, bool memory_2, bool memory_3, bool memory_aula,
+                         bool ring_seen, uint32_t ticks) {
   canvas.fill_rect(0, 0, 480, 320, kFloor);
   for (int y = 96; y < 288; y += 32) {
     if (!canvas.touches(y, 32)) continue;
@@ -203,7 +314,8 @@ void draw_hub_background(engine::Canvas& canvas, bool memory_1, bool memory_2, b
   engine::draw_image(canvas, gen::img::images_hub_empty_bowl, 128, 64);
   canvas.fill_rect(399, 8, 2, 10, kBrass);
   canvas.fill_rect(398, 7, 4, 2, kWoodLight);
-  engine::draw_image(canvas, gen::img::images_hub_mirror, 384, 16);
+  engine::draw_image(canvas, gen::img::images_hub_mirror, kMirrorX, kMirrorY);
+  if (ring_seen) sparkle(canvas, 395, 36, 1, kGoldPale, kGoldDim);
   engine::draw_image(canvas, gen::img::images_hub_desk, 304, 48);
   engine::draw_image(canvas, gen::img::images_hub_terminal, 320, 24);
   engine::draw_image(canvas, gen::img::images_hub_tally, 6, 130);
@@ -221,6 +333,65 @@ void draw_hub_background(engine::Canvas& canvas, bool memory_1, bool memory_2, b
   engine::draw_image(canvas, gen::img::images_hub_gpus, 372, 138, {0, 16, 32, 16});
   engine::draw_image(canvas, gen::img::images_hub_gpus, 412, 144, {32, 16, 32, 16});
   engine::draw_image(canvas, gen::img::images_hub_clutter, 48, 256);
+  tree(canvas, ticks);
+}
+
+void draw_hub_ring(engine::Canvas& canvas, int level, uint32_t ticks) {
+  if (level <= 0 || !canvas.touches(0, 64)) return;
+  fill_glass(canvas, level < 128 ? kGoldDim : kGold);
+  const int r = 3 + 19 * level / 256;
+  if (level >= 96) {
+    ring_band(canvas, kGlassX, kGlassY, r - 2, r + 2, kGoldDim);
+    ring_band(canvas, kGlassX, kGlassY, r - 1, r + 1, kGold);
+  } else {
+    ring_band(canvas, kGlassX, kGlassY, r, r, kGoldDim);
+  }
+  if (level >= 192) {
+    ring_band(canvas, kGlassX, kGlassY, r, r, kGoldPale);
+    ring_band(canvas, kGlassX, kGlassY, 0, 2, kGoldPale);
+  }
+  if (level < 128) return;
+  // Otto punti di luce attorno all'anello, che gira piano.
+  const float base = static_cast<float>(ticks % 1024) * 0.02f;
+  for (int k = 0; k < 8; ++k) {
+    const float angle = base + static_cast<float>(k) * 0.785398f;
+    const int px = kGlassX + static_cast<int>(std::lround(std::cos(angle) * (r + 5)));
+    const int py = kGlassY + static_cast<int>(std::lround(std::sin(angle) * (r + 5)));
+    if (k % 2) canvas.fill_rect(px, py, 1, 1, kGold);
+    else sparkle(canvas, px, py, level >= 192 ? 2 : 1, kGoldPale, kGold);
+  }
+}
+
+void draw_mirror_halloween(engine::Canvas& canvas) {
+  if (!canvas.touches(kMirrorY, 32)) return;
+  constexpr uint16_t kReflection = 0x5A8F;
+  constexpr uint16_t kHair = 0x6A25;
+  constexpr uint16_t kHairDark = 0x4183;
+  constexpr uint16_t kPaint = 0xEF7C;
+  constexpr uint16_t kGlassShine = 0xFF9B;
+  constexpr int x = kGlassX, y = kGlassY;
+  fill_glass(canvas, kReflection);
+  glass_rect(canvas, x - 7, y + 8, 14, 3, kInk);
+  glass_rect(canvas, x - 2, y + 6, 4, 2, kPaint);
+  glass_rect(canvas, x - 6, y - 9, 12, 5, kHair);
+  glass_rect(canvas, x - 7, y - 6, 2, 6, kHairDark);
+  glass_rect(canvas, x + 5, y - 6, 2, 6, kHairDark);
+  glass_rect(canvas, x - 4, y - 10, 8, 1, kHairDark);
+  glass_rect(canvas, x - 5, y - 4, 10, 10, kPaint);
+  glass_rect(canvas, x - 4, y + 6, 8, 1, kPaint);
+  // Ciuffo sulla fronte, come nello sprite di Tommi.
+  glass_rect(canvas, x - 5, y - 4, 6, 1, kHair);
+  glass_rect(canvas, x - 5, y - 3, 3, 1, kHair);
+  glass_rect(canvas, x - 5, y - 4, 1, 3, kHairDark);
+  // Il trucco: orbite, naso a cuore rovesciato, denti cuciti sulle labbra.
+  glass_rect(canvas, x - 4, y - 1, 3, 3, kInk);
+  glass_rect(canvas, x + 1, y - 1, 3, 3, kInk);
+  glass_rect(canvas, x - 1, y + 2, 2, 1, kInk);
+  glass_rect(canvas, x - 1, y + 3, 1, 1, kInk);
+  glass_rect(canvas, x - 3, y + 4, 6, 1, kInk);
+  for (int tooth = -3; tooth <= 2; tooth += 2) glass_rect(canvas, x + tooth, y + 3, 1, 3, kInk);
+  glass_rect(canvas, x + 7, y - 5, 1, 1, kGlassShine);
+  glass_rect(canvas, x + 8, y - 4, 1, 1, kGlassShine);
 }
 
 }  // namespace game

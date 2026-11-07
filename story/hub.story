@@ -124,6 +124,26 @@ CAT: Allettante.
 CAT: Ma no. Andiamo.
 end
 
+# Quarto sigillo: la prima volta che si rientra dall'Osservatore (trigger hub_apparition).
+@hub_apparition
+if seen_hub_apparition -> hub_skip
+if not memory_1 -> hub_skip
+if not memory_2 -> hub_skip
+if not memory_aula -> hub_skip
+if not memory_3 -> hub_skip
+set seen_hub_apparition
+checkpoint
+wait 300
+special hub_ring
+sfx apparition
+wait 1400
+: Nello specchio, per un attimo, un grande anello di luce dorata.
+special hub_ring_end
+wait 700
+CAT: {p:400}...Non hai visto niente.
+CAT: Questo non era nel copione.
+end
+
 # Porta (§3.2 e §7)
 
 @hub_door
@@ -184,6 +204,7 @@ goto bia_hub_kiss
 # Bia sulla panchina (§3.1)
 
 @bia_hub
+call bia_return_things
 if not bia_met -> bia_hub_first
 # salvataggi di prima che lo seguisse: la prima volta che le si parla si aggrega
 if not bia_following -> bia_hub_join
@@ -388,15 +409,26 @@ return
 
 # Solo per le stanze senza una Bia sulla mappa: altrove parla con lo script del suo posto.
 @bia_follow_talk
+call bia_return_things
 BIA: Sono qui. Kind of.
 end
 
 # Oggetti (§3.2)
 
+# Dopo il primo ricordo la seconda lettura è Halloween, una volta sola; poi di nuovo lo stato.
 @hub_mirror
+if not memory_1 -> hub_mirror_0
+if seen_mirror_halloween -> hub_mirror_now
+if ex_hub_mirror -> hub_mirror_halloween
+set ex_hub_mirror
+checkpoint
+
+@hub_mirror_now
 if memory_3 -> hub_mirror_3
 if memory_2 -> hub_mirror_2
-if memory_1 -> hub_mirror_1
+goto hub_mirror_1
+
+@hub_mirror_0
 SYSTEM: UTENTE: TOMMI
 SYSTEM: STATO: RICONOSCIUTO
 SYSTEM: SOGGETTO: {shake}[OSCURATO]{/shake}
@@ -420,8 +452,46 @@ end
 
 @hub_mirror_3
 SYSTEM: SOGGETTO: ENTITÀ SENZA NOME
+if not seen_hub_apparition -> hub_mirror_3_end
+: In basso, nel vetro, è rimasto un puntino di luce dorata.
+CAT: Polvere. Polvere molto luccicante.
+CAT: Tempo, spazio, l'altro lato degli specchi. Li ha fatti qualcun altro.
+CAT: Io faccio solo le tacche.
+
+@hub_mirror_3_end
 CAT: Non farlo.
 CAT: Non ancora. Per favore.
+end
+
+@hub_mirror_halloween
+set seen_mirror_halloween
+checkpoint
+special mirror_halloween
+SYSTEM: RIFLESSO: TOMMI. DATA: 31 OTTOBRE.
+: Nel riflesso hai la faccia dipinta da scheletro. Orbite nere, denti disegnati sulle labbra.
+BIA: Te l'avevo disegnato io. Ti stava benissimo.
+BIA: Spaventoso. Kind of.
+CAT: Sembri un teschio molto educato.
+CAT: ...Ok, ti stava bene. Lo ammetto solo perché è un riflesso.
+special mirror_clear
+end
+
+# L'alberello con le luci volumetriche di Tommi (ricordi.md, Natale).
+@hub_tree
+if ex_hub_tree -> hub_tree_again
+set ex_hub_tree
+: Un alberello di Natale, fuori stagione. Le luci non sono comprate.
+: Ogni lucina è un cubetto saldato a mano. Accesa, sembra avere un volume.
+CAT: Luci di Natale volumetriche. Progetto di Tommi.
+BIA: Le vuole fare tutte custom. Per l'albero vero.
+CAT: Questo è il prototipo. Funziona, purtroppo.
+BIA: Kind of bellissime.
+end
+
+@hub_tree_again
+: Le luci si accendono a onda: giallo, azzurro, rosa, viola. Come i sigilli.
+CAT: L'anno prossimo vorrà metterle anche a me.
+CAT: Sul collare. Che non ho. E che non voglio.
 end
 
 @hub_terminal

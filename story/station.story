@@ -379,6 +379,7 @@ return
 # Bia accanto al banco del mercatino
 
 @station_bia
+call bia_return_things
 clear tmp_b
 if bia_met_station -> station_bia_menu
 set bia_met_station

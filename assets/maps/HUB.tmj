@@ -11,7 +11,7 @@
  "infinite": false,
  "compressionlevel": -1,
  "nextlayerid": 3,
- "nextobjectid": 921,
+ "nextobjectid": 924,
  "layers": [
   {
    "id": 1,
@@ -918,6 +918,63 @@
        "name": "visible_if",
        "type": "string",
        "value": "!memory_2"
+      }
+     ]
+    },
+    {
+     "id": 921,
+     "name": "hub_tree",
+     "type": "interact",
+     "x": 144,
+     "y": 236,
+     "width": 32,
+     "height": 48,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "script",
+       "type": "string",
+       "value": "hub_tree"
+      }
+     ]
+    },
+    {
+     "id": 922,
+     "name": "tree_collision",
+     "type": "wall",
+     "x": 144,
+     "y": 236,
+     "width": 32,
+     "height": 48,
+     "rotation": 0,
+     "visible": true
+    },
+    {
+     "id": 923,
+     "name": "hub_apparition",
+     "type": "trigger",
+     "x": 192,
+     "y": 256,
+     "width": 96,
+     "height": 32,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "once",
+       "type": "bool",
+       "value": true
+      },
+      {
+       "name": "script",
+       "type": "string",
+       "value": "hub_apparition"
+      },
+      {
+       "name": "visible_if",
+       "type": "string",
+       "value": "memory_3"
       }
      ]
     }

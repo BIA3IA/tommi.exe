@@ -143,6 +143,7 @@ BIA: Non serve rifare il percorso. Questo ce lo teniamo.
 end
 
 @bia_aula
+call bia_return_things
 choice
   "AIUTO" -> aula_bia_help
   "NOI DUE?" -> aula_bia_memory

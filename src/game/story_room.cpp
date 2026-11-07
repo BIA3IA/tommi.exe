@@ -3,6 +3,7 @@
 #include "hub_scenery.h"
 #include "library_scenery.h"
 #include "aula_scenery.h"
+#include "bia_things.h"
 
 #include <algorithm>
 #include <cstdio>
@@ -116,9 +117,19 @@ void StoryRoom::update(const engine::Input& input) {
     return;
   }
   if (visual_room_ == VisualRoom::Station) station_effects_.update();
+  if (visual_room_ == VisualRoom::Library) library_magic_.update();
   if (visual_room_ == VisualRoom::Observer) {
     observer_effects_.set_pipes(state_);
     observer_effects_.update();
+  }
+  if (visual_room_ == VisualRoom::Hub) {
+    ++hub_ticks_;
+    ring_level_ = std::clamp(ring_level_ + ring_step_, 0, 256);
+    // A script finito niente resta appeso nello specchio, anche se una scena dimentica di chiudere.
+    if (!vm_.running()) {
+      mirror_halloween_ = false;
+      if (ring_level_ > 0) ring_step_ = -6;
+    }
   }
   RoomScene::update(input);
   face_after_approach();
@@ -200,7 +211,8 @@ bool StoryRoom::condition(const char* flag) const {
 void StoryRoom::draw_background(engine::Canvas& canvas) {
   if (visual_room_ == VisualRoom::Hub) {
     draw_hub_background(canvas, condition("memory_1"), condition("memory_2"), condition("memory_3"),
-                        condition("memory_aula"));
+                        condition("memory_aula"), condition("seen_hub_apparition"), hub_ticks_);
+    if (mirror_halloween_) draw_mirror_halloween(canvas);
   }
   if (visual_room_ == VisualRoom::Library) {
     using gen::story::Counter;
@@ -211,6 +223,7 @@ void StoryRoom::draw_background(engine::Canvas& canvas) {
     for (int i = 0; i < 5; ++i) shelf.books[i] = count(books[i]);
     shelf.held = count(Counter::C_shelf_hand);
     draw_library_background(canvas, condition("memory_1"), shelf);
+    library_magic_.draw_background(canvas);
   }
   if (visual_room_ == VisualRoom::Aula) {
     AulaState aula;
@@ -229,12 +242,18 @@ void StoryRoom::draw_background(engine::Canvas& canvas) {
     station_effects_.draw_background(canvas);
   }
   if (visual_room_ == VisualRoom::Observer) observer_effects_.draw_background(canvas);
+  if (room()) draw_bia_things(canvas, room()->name, state_);
 }
 
 void StoryRoom::draw_overlay(engine::Canvas& canvas) {
   if (visual_room_ == VisualRoom::Station) station_effects_.draw_foreground(canvas);
+  if (visual_room_ == VisualRoom::Library) library_magic_.draw_foreground(canvas);
   draw_cat_purr(canvas);
   draw_heart(canvas);
+  if (visual_room_ == VisualRoom::Hub && ring_level_ > 0) {
+    engine::darken(canvas, 256 - ring_level_ * 5 / 8);
+    draw_hub_ring(canvas, ring_level_, hub_ticks_);
+  }
   if (image_) engine::draw_image(canvas, *image_, image_x_, image_y_);
   draw_led_indicator(canvas);
   engine::darken(canvas, fade_level_);
@@ -291,7 +310,9 @@ void StoryRoom::dialogue(const engine::ScriptSpeaker* speaker, const char* expre
     line.speed = speaker->speed;
   }
   say(line);
-  if (image_) dialog().set_on_top(false);
+  if (image_ || (visual_room_ == VisualRoom::Hub && (ring_level_ > 0 || mirror_halloween_))) {
+    dialog().set_on_top(false);
+  }
   waiting_ = Waiting::Dialogue;
 }
 
@@ -432,6 +453,10 @@ void StoryRoom::on_room_entered(const char* room, const char* spawn) {
   visual_room_ = VisualRoom::None;
   heart_ticks_ = 0;
   cat_purr_ticks_ = 0;
+  library_magic_.reset();
+  ring_level_ = 0;
+  ring_step_ = 0;
+  mirror_halloween_ = false;
   if (std::strcmp(room, "HUB") == 0) {
     visual_room_ = VisualRoom::Hub;
   } else if (std::strcmp(room, "LIBRARY") == 0) {
@@ -508,6 +533,10 @@ const gen::map::Object* StoryRoom::bia_spot() const {
 }
 
 void StoryRoom::special(const char* scene) {
+  if (visual_room_ == VisualRoom::Library && std::strcmp(scene, "library_spell") == 0) {
+    library_magic_.start();
+    return;
+  }
   side_ = nullptr;
   if (handle_special(scene)) return;
   if (visual_room_ == VisualRoom::Station && std::strcmp(scene, "station_calm") == 0) {
@@ -526,6 +555,22 @@ void StoryRoom::special(const char* scene) {
   if (visual_room_ == VisualRoom::Observer && std::strcmp(scene, "observer_close") == 0) {
     observer_effects_.close_eye();
     waiting_ = Waiting::ObserverEye;
+    return;
+  }
+  if (visual_room_ == VisualRoom::Hub && std::strcmp(scene, "hub_ring") == 0) {
+    ring_step_ = 8;
+    return;
+  }
+  if (visual_room_ == VisualRoom::Hub && std::strcmp(scene, "hub_ring_end") == 0) {
+    ring_step_ = -6;
+    return;
+  }
+  if (visual_room_ == VisualRoom::Hub && std::strcmp(scene, "mirror_halloween") == 0) {
+    mirror_halloween_ = true;
+    return;
+  }
+  if (visual_room_ == VisualRoom::Hub && std::strcmp(scene, "mirror_clear") == 0) {
+    mirror_halloween_ = false;
     return;
   }
   if (std::strcmp(scene, "cat_heart") == 0 || std::strcmp(scene, "bia_heart") == 0) {

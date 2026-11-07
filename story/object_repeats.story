@@ -94,6 +94,51 @@ end
 CAT: Magari era una persona riservata.
 end
 
+@repeat_hub_tree_1
+: Un cubetto si accende un istante dopo quello accanto. L'onda continua lungo il filo.
+BIA: Tommi voleva che facessero proprio così.
+CAT: Naturalmente aveva un'opinione anche sull'ordine delle lucine.
+end
+
+@repeat_hub_tree_2
+: Il filo gira dietro il tronco e raggiunge il battiscopa.
+CAT: Anche un albero di Natale ha una gestione dei cavi migliore della mia.
+CAT: Io non ho cavi. Sono molto organizzato.
+end
+
+@repeat_hub_tree_3
+: Da vicino, ogni lucina ha uno spigolo chiaro e due facce di colore diverso.
+BIA: Vedi? Non sono piatte.
+CAT: Una preoccupazione che non avevo. Adesso sì.
+end
+
+@repeat_hub_tree_4
+: L'alberello è piccolo. Il progetto delle luci, evidentemente, no.
+BIA: Questo è solo il prototipo.
+CAT: Le parole che precedono sempre un altro scatolone in casa.
+end
+
+@repeat_library_spellbook_1
+: Tra le formule e i piccoli steli dorati, qualcuno ha scritto: "compra il pane".
+CAT: Finalmente un incantesimo con un obiettivo chiaro.
+goto library_spellbook_menu
+
+@repeat_library_spellbook_2
+: Un segnalibro viola spunta da una pagina piena di baffi e orecchie disegnate.
+CAT: Il livello scientifico di questo manuale continua a migliorare.
+goto library_spellbook_menu
+
+@repeat_library_spellbook_3
+: Sul risvolto: "Non smontare il libro per automatizzare gli incantesimi."
+BIA: Quella nota è per Tommi.
+CAT: Era incredibilmente specifica, sì.
+goto library_spellbook_menu
+
+@repeat_library_spellbook_4
+: La copertina è tiepida. Le foglie dorate sembrano quasi cercare la luce.
+CAT: Se comincia anche a chiedere acqua, lo riportiamo alla pianta.
+goto library_spellbook_menu
+
 @repeat_library_shelf_names_2
 : Su uno scaffale ci sono due nomi uguali, in grafie diverse.
 CAT: Succede. Per questo hanno inventato i cognomi.

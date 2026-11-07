@@ -359,6 +359,7 @@ void test_mirror_and_terminal_follow_the_seals() {
   expect(talk(room, "hub_terminal"), "CORREZIONE. ERA IL GATTO.");
 
   set(state, "memory_2");
+  expect(talk(room, "hub_mirror"), "31 OTTOBRE");
   expect(talk(room, "hub_mirror"), "FA IL MUSO.");
   set(state, "memory_3");
   expect(talk(room, "hub_mirror"), "ENTITÀ SENZA NOME");

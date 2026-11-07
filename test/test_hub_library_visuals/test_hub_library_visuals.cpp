@@ -171,10 +171,12 @@ void test_bia_stands_off_the_bench_and_can_be_reached_without_blocking_the_libra
   TEST_ASSERT_NOT_NULL(bia);
   TEST_ASSERT_GREATER_OR_EQUAL(96, bia->y() - bia->sheet()->anchor_y);
   TEST_ASSERT_FALSE(room.room()->solid[(bia->y() - 1) / 32 * 15 + bia->x() / 32]);
-  for (int t = 0; t < 80 && room.player().x() > bia->x(); ++t) walk(platform::BTN_LEFT);
+  // L'alberello occupa la strada diretta a ovest: si passa prima sopra, poi verso la panca.
   for (int t = 0; t < 40 && room.player().y() > bia->y() + 24; ++t) walk(platform::BTN_UP);
+  for (int t = 0; t < 80 && room.player().x() > bia->x(); ++t) walk(platform::BTN_LEFT);
   TEST_ASSERT_INT_WITHIN(3, bia->x(), room.player().x());
   TEST_ASSERT_INT_WITHIN(3, bia->y() + 24, room.player().y());
+  room.player().face(engine::Facing::Up);
   tick(platform::BTN_A);
   for (int t = 0; t < 60 && !room.dialog().is_open(); ++t) tick();
   TEST_ASSERT_TRUE(room.dialog().is_open());
