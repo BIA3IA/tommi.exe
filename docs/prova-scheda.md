@@ -80,7 +80,7 @@ CH340 `1a86:7523` su `/dev/ttyUSB0`, con percorso stabile
 ESP32-D0WD-V3 revisione 3.1, verifica degli hash della Flash riuscita e riavvio.
 Il log seriale conferma l'avvio con comandi USB attivi; `save NOT_FOUND` è il
 salvataggio assente al primo avvio. Bia ha confermato sul display la schermata
-`TOMMI.exe / premi A`, l'inizio del prologo premendo Z e la risposta dei comandi
+`tommi.exe / premi A`, l'inizio del prologo premendo Z e la risposta dei comandi
 dalla finestra PC. La finestra è stata lasciata aperta per giocare.
 
 Audio, calibrazione touch, leggibilità di tutti gli indizi e misure FPS sulla

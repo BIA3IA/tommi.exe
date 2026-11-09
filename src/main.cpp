@@ -42,7 +42,7 @@ class TitleScene : public engine::Scene {
   }
   void draw(Canvas& c) override {
     c.fill(TFT_BLACK);
-    draw_centered(c, "TOMMI.exe", 120, 4);
+    draw_centered(c, "tommi.exe", 120, 4);
     if ((blink_ / 15) % 2 == 0) draw_centered(c, "premi A", 190, 2);
   }
 

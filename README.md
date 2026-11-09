@@ -2,7 +2,7 @@
 
 # TOMMI.exe
 
-Mini console ESP32 con un'avventura pixel art. Piano: [`docs/PIANO.md`](docs/PIANO.md) · Storia: [`docs/STORIA.md`](docs/STORIA.md)
+Mini console ESP32 con un'avventura pixel art. Piano: [`docs/PIANO.md`](docs/PIANO.md) · Storia: [`docs/STORIA.md`](docs/STORIA.md) · Scocca 3D: [`hardware/case/`](hardware/case/README.md)
 
 ## Avvio
 
