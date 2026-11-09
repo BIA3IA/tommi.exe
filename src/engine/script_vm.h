@@ -71,6 +71,7 @@ class ScriptVM {
  public:
   static constexpr std::size_t kStackDepth = 8;
   static constexpr std::size_t kInstructionsPerTick = 256;
+  static constexpr uint16_t kMaxChoices = 4;
 
   ScriptVM(const ScriptProgram& program, GameState& state, ScriptHost& host);
   bool start(const char* label_name);
@@ -100,8 +101,8 @@ class ScriptVM {
   bool running_ = false;
   Pending pending_ = Pending::None;
   ScriptSpeaker speaker_ = {};
-  ScriptChoice choices_[4] = {};
-  uint16_t choice_targets_[4] = {};
+  ScriptChoice choices_[kMaxChoices] = {};
+  uint16_t choice_targets_[kMaxChoices] = {};
   uint16_t choice_count_ = 0;
 };
 

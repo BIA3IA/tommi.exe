@@ -1,6 +1,6 @@
 """Anteprime PNG della scocca, senza GPU: rasterizzazione con matplotlib.
 
-    uv run render [--scheda ref/E32R40T_3D.step] [--out cartella]
+uv run render [--scheda ref/E32R40T_3D.step] [--out cartella]
 """
 
 from __future__ import annotations
@@ -95,7 +95,11 @@ def keycaps(posa: Location | None = None):
         cap, legenda = tasti.tasto(nome)
         corpo = Pos(x, y, tasti.MX_ALLOGGIO_ALTEZZA / 2) * Box(14.5, 14.5, tasti.MX_ALLOGGIO_ALTEZZA)
         # la legenda riempie l'incisione: leggermente sollevata per vincere il pareggio di profondità
-        parti += [(corpo, "switch"), (Pos(x, y) * cap, colore_tasto(nome)), (Pos(x, y, 0.01) * legenda, colore_legenda(nome))]
+        parti += [
+            (corpo, "switch"),
+            (Pos(x, y) * cap, colore_tasto(nome)),
+            (Pos(x, y, 0.01) * legenda, colore_legenda(nome)),
+        ]
     if posa is not None:
         parti = [(posa * p, c) for p, c in parti]
     return parti
@@ -107,7 +111,6 @@ def scheda_parti(scheda, posa: Location | None = None):
         x0 = case.SCHEDA_X0 + case.TOUCH_ESTERNO_DAL_BORDO + w / 2
         p = [(Pos(x0, 0, case.Z_TOUCH - 1) * Box(w, h, 2), "schermo")]
     else:
-        p = []
         schermo, pcb, altro = [], [], []
         for s in scheda.solids():
             bb = s.bounding_box()
@@ -163,7 +166,9 @@ def disegna(oggetti, vista, su, file, titolo="", dimensione=(12, 7), luce=None, 
     fig, ax = plt.subplots(figsize=dimensione, dpi=140)
     fig.patch.set_facecolor(sfondo)
     ax.set_facecolor(sfondo)
-    ax.add_collection(PolyCollection(P[ordine], facecolors=C[ordine], edgecolors="none", linewidths=0, antialiased=False))
+    ax.add_collection(
+        PolyCollection(P[ordine], facecolors=C[ordine], edgecolors="none", linewidths=0, antialiased=False)
+    )
     xy = P.reshape(-1, 2)
     m = 6
     ax.set_xlim(xy[:, 0].min() - m, xy[:, 0].max() + m)
@@ -188,21 +193,54 @@ def main(argv: list[str] | None = None) -> int:
 
     parti = case.costruisci()
     scheda = case.carica_scheda(step)
-    fr, re = parti["frontale"], parti["posteriore"]
+    fr, retro = parti["frontale"], parti["posteriore"]
     caps = keycaps()
     orecchie = orecchie_interno()
     sch = scheda_parti(scheda)
 
     viste = []
-    viste.append(("fronte", [(fr, "frontale"), (re, "posteriore"), *sch, *caps, *orecchie], (0, 0, 1), (0, 1, 0), "Fronte"))
-    viste.append(("retro", [(fr, "frontale"), (re, "posteriore"), *interni(), *[(Pos(0, 0, -0.01) * p, c) for p, c in segni_retro()]], (0, 0, -1), (0, 1, 0), "Retro"))
-    viste.append(("isometrica", [(fr, "frontale"), (re, "posteriore"), *sch, *caps, *orecchie], (0.45, 0.5, 1.0), (0, 1, 0), "Isometrica"))
+    viste.append(
+        ("fronte", [(fr, "frontale"), (retro, "posteriore"), *sch, *caps, *orecchie], (0, 0, 1), (0, 1, 0), "Fronte")
+    )
+    viste.append(
+        (
+            "retro",
+            [
+                (fr, "frontale"),
+                (retro, "posteriore"),
+                *interni(),
+                *[(Pos(0, 0, -0.01) * p, c) for p, c in segni_retro()],
+            ],
+            (0, 0, -1),
+            (0, 1, 0),
+            "Retro",
+        )
+    )
+    viste.append(
+        (
+            "isometrica",
+            [(fr, "frontale"), (retro, "posteriore"), *sch, *caps, *orecchie],
+            (0.45, 0.5, 1.0),
+            (0, 1, 0),
+            "Isometrica",
+        )
+    )
     viste.append(("interno_frontale", [(fr, "frontale")], (0.25, 0.35, -1), (0, 1, 0), "Guscio frontale, interno"))
-    viste.append(("interno_posteriore", [(re, "posteriore")], (0.25, 0.45, 1), (0, 1, 0), "Guscio posteriore, interno"))
+    viste.append(
+        ("interno_posteriore", [(retro, "posteriore")], (0.25, 0.45, 1), (0, 1, 0), "Guscio posteriore, interno")
+    )
 
     posa = case.posa_su_supporto()
     sup = parti["supporto"]
-    su_supporto = [(sup, "supporto"), (posa * fr, "frontale"), (posa * re, "posteriore"), *scheda_parti(scheda, posa), *keycaps(posa), *[(posa * p, c) for p, c in orecchie], (posa * cavo(), "cavo")]
+    su_supporto = [
+        (sup, "supporto"),
+        (posa * fr, "frontale"),
+        (posa * retro, "posteriore"),
+        *scheda_parti(scheda, posa),
+        *keycaps(posa),
+        *[(posa * p, c) for p, c in orecchie],
+        (posa * cavo(), "cavo"),
+    ]
     viste.append(("supporto", su_supporto, (0.55, -1.0, 0.45), (0, 0, 1), "Sul supporto da scrivania"))
     viste.append(("supporto_lato", su_supporto, (1, 0, 0), (0, 0, 1), "Supporto, di lato"))
 
@@ -210,21 +248,39 @@ def main(argv: list[str] | None = None) -> int:
         *[(Pos(0, 0, 45) * k, c) for k, c in caps],
         (Pos(0, 0, 22) * fr, "frontale"),
         *sch,
-        (Pos(0, 0, -30) * re, "posteriore"),
+        (Pos(0, 0, -30) * retro, "posteriore"),
         *[(Pos(0, 0, -30) * s, c) for s, c in interni()],
     ]
     viste.append(("esplosa", esplosa, (0.5, -0.9, 0.55), (0, 0, 1), "Vista esplosa"))
 
     pezzi = tasti.piatto_pezzi()
-    viste.append(("tasti_piatto", [(t, colore_tasto(n)) for n, t, _ in pezzi], (0.35, -0.6, 1.0), (0, 1, 0), "Keycap sul piatto di stampa (a testa in giù)"))
-    sopra = [(t, colore_tasto(n)) for n, t, _ in pezzi] + [(Pos(0, 0, -0.01) * l, colore_legenda(n)) for n, _, l in pezzi]
+    viste.append(
+        (
+            "tasti_piatto",
+            [(t, colore_tasto(n)) for n, t, _ in pezzi],
+            (0.35, -0.6, 1.0),
+            (0, 1, 0),
+            "Keycap sul piatto di stampa (a testa in giù)",
+        )
+    )
+    sopra = [(t, colore_tasto(n)) for n, t, _ in pezzi] + [
+        (Pos(0, 0, -0.01) * l, colore_legenda(n)) for n, _, l in pezzi
+    ]
     viste.append(("tasti_sopra", sopra, (0, 0, -1), (0, -1, 0), "Keycap dal lato delle legende"))
     vicino = [(fr, "frontale"), *caps, *orecchie]
     viste.append(("tasti_console", vicino, (0.55, -0.55, 1.0), (0, 1, 0), "Keycap montati"))
 
     # primo piano delle orecchie: solo la parte alta della console
     alto = Pos(0, case.ALTEZZA / 2 + 6, -case.PROFONDITA / 2) * Box(150, 50, case.PROFONDITA + 2)
-    viste.append(("orecchie", [(fr & alto, "frontale"), (re & alto, "posteriore"), *orecchie], (0.35, 0.25, 1.0), (0, 1, 0), "Orecchie con l'interno rosa"))
+    viste.append(
+        (
+            "orecchie",
+            [(fr & alto, "frontale"), (retro & alto, "posteriore"), *orecchie],
+            (0.35, 0.25, 1.0),
+            (0, 1, 0),
+            "Orecchie con l'interno rosa",
+        )
+    )
 
     for nome, oggetti, vista, su, titolo in viste:
         disegna(oggetti, vista, su, cartelle[0] / f"{nome}.png", titolo)

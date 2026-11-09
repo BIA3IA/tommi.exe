@@ -1,9 +1,7 @@
 #include <unity.h>
 
-#include <algorithm>
 #include <cstring>
 #include <string>
-#include <vector>
 
 #include "../support/story_harness.h"
 #include "engine/image.h"
@@ -13,18 +11,6 @@
 using namespace harness;
 
 namespace {
-
-using Frame = std::vector<uint16_t>;
-
-void set(engine::GameState& state, const char* name, bool value = true) {
-  for (std::size_t i = 0; i < gen::story::kFlagCount; ++i) {
-    if (std::strcmp(gen::story::kFlagNames[i].name, name) == 0) {
-      state.flags[gen::story::kFlagNames[i].id] = value;
-      return;
-    }
-  }
-  TEST_FAIL_MESSAGE(name);
-}
 
 void ready(engine::GameState& state) {
   for (const char* name : {"seen_hub_arrival", "seen_hub_return_1", "seen_hub_return_2",
@@ -42,27 +28,6 @@ class Transcript : public game::StoryRoom {
     said += '\n';
   }
 };
-
-template <typename Draw>
-Frame render(Draw draw, int band_height = 32) {
-  Frame result(480 * 320);
-  LGFX_Sprite band;
-  band.setColorDepth(16);
-  band.createSprite(480, band_height);
-  for (int top = 0; top < 320; top += band_height) {
-    engine::Canvas canvas(band, top);
-    canvas.fill(TFT_BLACK);
-    draw(canvas);
-    for (int y = top; y < top + band_height; ++y) {
-      std::copy(canvas.row(y), canvas.row(y) + 480, result.begin() + y * 480);
-    }
-  }
-  return result;
-}
-
-Frame room_frame(game::StoryRoom& room) {
-  return render([&](engine::Canvas& canvas) { room.draw(canvas); });
-}
 
 void finish(game::StoryRoom& room) {
   TEST_ASSERT_GREATER_OR_EQUAL(0, play(room, nullptr, 0));
@@ -128,17 +93,17 @@ void test_ring_and_tree_stop_during_pause_and_ring_clears_after_the_scene() {
   scenes.start(&room);
   TEST_ASSERT_TRUE(room.run("hub_apparition"));
   for (int i = 0; i < 48; ++i) tick();
-  const Frame lit = room_frame(room);
+  const Frame lit = capture(room);
   snapshot(room, "hub_ring_peak");
   tick(platform::BTN_MENU);
   TEST_ASSERT_TRUE(room.paused());
   for (int i = 0; i < 120; ++i) tick();
   tick(platform::BTN_MENU);
   TEST_ASSERT_FALSE(room.paused());
-  TEST_ASSERT_TRUE(lit == room_frame(room));
+  TEST_ASSERT_TRUE(lit == capture(room));
   for (int i = 0; i < 30 && !room.dialog().is_open(); ++i) tick();
   TEST_ASSERT_TRUE(room.dialog().is_open());
-  const auto narrated = room_frame(room);
+  const auto narrated = capture(room);
   for (int y = 26; y < 38; ++y) {
     for (int x = 394; x < 406; ++x) TEST_ASSERT_EQUAL_HEX16(lit[y * 480 + x], narrated[y * 480 + x]);
   }
@@ -147,7 +112,7 @@ void test_ring_and_tree_stop_during_pause_and_ring_clears_after_the_scene() {
   finish(room);
   for (int i = 0; i < 60; ++i) tick();
   snapshot(room, "hub_ring_finished");
-  TEST_ASSERT_FALSE(lit == room_frame(room));
+  TEST_ASSERT_FALSE(lit == capture(room));
   TEST_ASSERT_FALSE(room.script_running());
 }
 
@@ -203,11 +168,11 @@ void test_tree_is_reachable_and_solid_and_mirror_art_stays_in_the_glass() {
     TEST_ASSERT_EQUAL(game::kHubTreeBaseH, object.h);
   }
   TEST_ASSERT_TRUE(wall_found);
-  const auto plain = render([](engine::Canvas& c) {
+  const auto plain = capture([](engine::Canvas& c) {
     game::draw_hub_background(c, true, false, false, false);
     game::draw_hub_objects(c, 0, 321);
   });
-  const auto skull = render([](engine::Canvas& c) {
+  const auto skull = capture([](engine::Canvas& c) {
     game::draw_hub_background(c, true, false, false, false);
     game::draw_hub_objects(c, 0, 321);
     game::draw_mirror_halloween(c);
@@ -231,12 +196,12 @@ void test_halloween_is_visible_during_its_dialogue_and_clears_afterwards() {
   game::StoryRoom room(scenes, state, synth);
   TEST_ASSERT_TRUE(room.start_in("HUB", "start"));
   scenes.start(&room);
-  const auto before = room_frame(room);
+  const auto before = capture(room);
   TEST_ASSERT_TRUE(room.run("hub_mirror"));
   for (int i = 0; i < 10 && !room.dialog().is_open(); ++i) tick();
   TEST_ASSERT_TRUE(room.dialog().is_open());
-  const auto reflection = room_frame(room);
-  const auto expected = render([](engine::Canvas& c) {
+  const auto reflection = capture(room);
+  const auto expected = capture([](engine::Canvas& c) {
     game::draw_hub_background(c, true, false, false, false);
     game::draw_hub_objects(c, 0, 321);
     game::draw_mirror_halloween(c);
@@ -253,7 +218,7 @@ void test_halloween_is_visible_during_its_dialogue_and_clears_afterwards() {
   TEST_ASSERT_GREATER_THAN(50, changed);
   finish(room);
   tick();
-  const auto after = room_frame(room);
+  const auto after = capture(room);
   for (int y = 16; y < 48; ++y) {
     for (int x = 384; x < 416; ++x) TEST_ASSERT_EQUAL_HEX16(before[y * 480 + x], after[y * 480 + x]);
   }
@@ -267,10 +232,10 @@ void test_all_effect_levels_are_pure_and_identical_in_full_and_banded_rendering(
         game::draw_hub_objects(c, 0, 321, time);
         game::draw_hub_ring(c, level, time);
       };
-      const Frame whole = render(draw, 320);
-      TEST_ASSERT_TRUE(whole == render(draw, 32));
-      TEST_ASSERT_TRUE(whole == render(draw, 64));
-      TEST_ASSERT_TRUE(whole == render(draw, 320));
+      const Frame whole = capture(draw, 320);
+      TEST_ASSERT_TRUE(whole == capture(draw, 32));
+      TEST_ASSERT_TRUE(whole == capture(draw, 64));
+      TEST_ASSERT_TRUE(whole == capture(draw, 320));
     }
   }
   const auto skull = [](engine::Canvas& c) {
@@ -278,8 +243,8 @@ void test_all_effect_levels_are_pure_and_identical_in_full_and_banded_rendering(
     game::draw_hub_objects(c, 0, 321, 42);
     game::draw_mirror_halloween(c);
   };
-  TEST_ASSERT_TRUE(render(skull, 320) == render(skull, 32));
-  TEST_ASSERT_TRUE(render(skull, 320) == render(skull, 64));
+  TEST_ASSERT_TRUE(capture(skull, 320) == capture(skull, 32));
+  TEST_ASSERT_TRUE(capture(skull, 320) == capture(skull, 64));
 }
 
 int main(int, char**) {

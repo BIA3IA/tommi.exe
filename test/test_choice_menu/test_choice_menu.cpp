@@ -1,16 +1,16 @@
 #include <unity.h>
 
-#include <vector>
-
+#include "../support/frame_harness.h"
 #include "engine/choice_menu.h"
 #include "engine/dialog_box.h"
 #include "engine/font.h"
 #include "platform/fake/fake_control.h"
 
+using harness::Frame;
+
 namespace {
 
 namespace fake = platform::fake;
-using Frame = std::vector<uint16_t>;
 engine::Input input;
 
 void press(engine::ChoiceMenu& menu, platform::Button button) {
@@ -29,19 +29,7 @@ void press(engine::ChoiceMenu& menu, platform::Button button) {
 }
 
 Frame render(const engine::ChoiceMenu& menu) {
-  Frame frame(engine::Canvas::kWidth * engine::Canvas::kHeight);
-  LGFX_Sprite band;
-  band.setColorDepth(16);
-  band.createSprite(engine::Canvas::kWidth, 32);
-  for (int top = 0; top < engine::Canvas::kHeight; top += 32) {
-    engine::Canvas canvas(band, top);
-    canvas.fill(TFT_BLACK);
-    menu.draw(canvas);
-    for (int y = top; y < top + 32; ++y) {
-      for (int x = 0; x < engine::Canvas::kWidth; ++x) frame[y * engine::Canvas::kWidth + x] = canvas.row(y)[x];
-    }
-  }
-  return frame;
+  return harness::capture([&](engine::Canvas& canvas) { menu.draw(canvas); });
 }
 
 int glyph_pixels(const char* text) {

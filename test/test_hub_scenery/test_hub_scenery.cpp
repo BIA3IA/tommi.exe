@@ -1,31 +1,18 @@
 #include <unity.h>
 
-#include <cstdio>
-#include <cstdlib>
-#include <vector>
-
+#include "../support/frame_harness.h"
 #include "game/hub_scenery.h"
 #include "engine/image.h"
 
+using namespace harness;
+
 namespace {
 
-using Frame = std::vector<uint16_t>;
-
 Frame render(bool one, bool two, bool three, bool aula, int height = 32) {
-  Frame result(engine::Canvas::kWidth * engine::Canvas::kHeight);
-  LGFX_Sprite band;
-  band.setColorDepth(16);
-  band.createSprite(engine::Canvas::kWidth, height);
-  for (int top = 0; top < engine::Canvas::kHeight; top += height) {
-    engine::Canvas canvas(band, top);
-    canvas.fill(TFT_BLACK);
+  return capture([&](engine::Canvas& canvas) {
     game::draw_hub_background(canvas, one, two, three, aula);
     game::draw_hub_objects(canvas, 0, 321);
-    for (int y = top; y < top + height; ++y) {
-      for (int x = 0; x < engine::Canvas::kWidth; ++x) result[y * engine::Canvas::kWidth + x] = canvas.row(y)[x];
-    }
-  }
-  return result;
+  }, height);
 }
 
 bool changed(const Frame& a, const Frame& b, int x, int y, int w, int h) {
@@ -37,24 +24,6 @@ bool changed(const Frame& a, const Frame& b, int x, int y, int w, int h) {
 
 bool inside(int x, int y, int rx, int ry, int w, int h) {
   return x >= rx && x < rx + w && y >= ry && y < ry + h;
-}
-
-void snapshot(const Frame& frame, const char* name) {
-  const char* dir = std::getenv("TOMMI_FRAMES");
-  if (!dir) return;
-  char path[256];
-  std::snprintf(path, sizeof(path), "%s/%s.ppm", dir, name);
-  FILE* file = std::fopen(path, "wb");
-  TEST_ASSERT_NOT_NULL(file);
-  std::fprintf(file, "P6\n480 320\n255\n");
-  for (uint16_t pixel : frame) {
-    const uint16_t rgb565 = (pixel >> 8) | (pixel << 8);
-    const unsigned char rgb[] = {static_cast<unsigned char>((rgb565 >> 11) << 3),
-                                 static_cast<unsigned char>(((rgb565 >> 5) & 63) << 2),
-                                 static_cast<unsigned char>((rgb565 & 31) << 3)};
-    std::fwrite(rgb, 1, 3, file);
-  }
-  std::fclose(file);
 }
 
 }  // namespace
@@ -161,7 +130,6 @@ void test_drawing_is_pure_and_identical_across_band_sizes() {
     TEST_ASSERT_TRUE(frame == render(mask & 1, mask & 2, mask & 4, mask & 8, 320));
   }
 }
-
 
 void test_east_wall_is_continuous_where_the_window_was_removed() {
   const auto frame = render(false, false, false, false);

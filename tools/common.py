@@ -33,7 +33,7 @@ def c_identifier(name: str) -> str:
 def c_bytes(data: bytes, per_line: int = 24) -> str:
     lines = []
     for i in range(0, len(data), per_line):
-        lines.append("  " + ",".join(str(b) for b in data[i : i + per_line]) + ",")
+        lines.append("  " + ",".join(map(str, data[i : i + per_line])) + ",")
     return "\n".join(lines)
 
 

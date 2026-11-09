@@ -1,37 +1,25 @@
 #include <unity.h>
 
-#include <cstdio>
-#include <cstdlib>
-#include <cstring>
 #include <utility>
-#include <vector>
 
+#include "../support/frame_harness.h"
 #include "game/observer_effects.h"
 #include "generated/story.h"
 
+using namespace harness;
+
 namespace {
 
-using Pixels = std::vector<uint16_t>;
-
-Pixels render(const game::ObserverEffects& effects, int band_height = 32) {
-  Pixels pixels(engine::Canvas::kWidth * engine::Canvas::kHeight);
-  LGFX_Sprite band;
-  band.setColorDepth(16);
-  band.createSprite(engine::Canvas::kWidth, band_height);
-  for (int top = 0; top < engine::Canvas::kHeight; top += band_height) {
-    engine::Canvas canvas(band, top);
-    canvas.fill(0);
+Frame render(const game::ObserverEffects& effects, int band_height = 32) {
+  return capture([&](engine::Canvas& canvas) {
     effects.draw_background(canvas);
     effects.draw_objects(canvas, 0, 321);
-    std::memcpy(pixels.data() + top * engine::Canvas::kWidth, band.getBuffer(),
-                engine::Canvas::kWidth * band_height * sizeof(uint16_t));
-  }
-  return pixels;
+  }, band_height);
 }
 
 uint16_t swapped(uint16_t color) { return static_cast<uint16_t>((color >> 8) | (color << 8)); }
 
-int eye_pixels(const Pixels& pixels) {
+int eye_pixels(const Frame& pixels) {
   int count = 0;
   for (int y = 26; y < 74; ++y) {
     for (int x = 164; x < 316; ++x) {
@@ -42,7 +30,7 @@ int eye_pixels(const Pixels& pixels) {
   return count;
 }
 
-bool region_differs(const Pixels& a, const Pixels& b, int x, int y, int w, int h) {
+bool region_differs(const Frame& a, const Frame& b, int x, int y, int w, int h) {
   for (int yy = y; yy < y + h; ++yy) {
     for (int xx = x; xx < x + w; ++xx) {
       const int index = yy * engine::Canvas::kWidth + xx;
@@ -50,24 +38,6 @@ bool region_differs(const Pixels& a, const Pixels& b, int x, int y, int w, int h
     }
   }
   return false;
-}
-
-void snapshot(const Pixels& pixels, const char* name) {
-  const char* dir = std::getenv("TOMMI_FRAMES");
-  if (!dir) return;
-  char path[256];
-  std::snprintf(path, sizeof(path), "%s/%s.ppm", dir, name);
-  FILE* f = std::fopen(path, "wb");
-  TEST_ASSERT_NOT_NULL(f);
-  std::fprintf(f, "P6\n480 320\n255\n");
-  for (uint16_t stored : pixels) {
-    const uint16_t p = swapped(stored);
-    const unsigned char rgb[] = {static_cast<unsigned char>((p >> 11) << 3),
-                                 static_cast<unsigned char>(((p >> 5) & 63) << 2),
-                                 static_cast<unsigned char>((p & 31) << 3)};
-    std::fwrite(rgb, 1, 3, f);
-  }
-  std::fclose(f);
 }
 
 }  // namespace
@@ -78,12 +48,12 @@ void tearDown() {}
 void test_reveal_narrows_the_eye_and_reentry_keeps_it_narrow() {
   game::ObserverEffects effects;
   effects.reset(false, false);
-  const Pixels open = render(effects);
+  const Frame open = render(effects);
   TEST_ASSERT_GREATER_THAN(1000, eye_pixels(open));
   snapshot(open, "observer_effects_open");
   effects.reveal();
   for (int i = 0; i < 24; ++i) effects.update();
-  const Pixels narrow = render(effects);
+  const Frame narrow = render(effects);
   TEST_ASSERT_GREATER_THAN(0, eye_pixels(narrow));
   TEST_ASSERT_LESS_THAN(eye_pixels(open), eye_pixels(narrow));
   TEST_ASSERT_TRUE(region_differs(open, narrow, 256, 90, 36, 38));
@@ -98,15 +68,15 @@ void test_reveal_narrows_the_eye_and_reentry_keeps_it_narrow() {
 void test_eye_closes_over_time_and_stays_closed_after_reentry() {
   game::ObserverEffects effects;
   effects.reset(true, false);
-  const Pixels before = render(effects);
+  const Frame before = render(effects);
   effects.close_eye();
   for (int i = 0; i < 30; ++i) effects.update();
   TEST_ASSERT_FALSE(effects.eye_closed());
-  const Pixels middle = render(effects);
+  const Frame middle = render(effects);
   TEST_ASSERT_LESS_THAN(eye_pixels(before), eye_pixels(middle));
   for (int i = 0; i < 30; ++i) effects.update();
   TEST_ASSERT_TRUE(effects.eye_closed());
-  const Pixels closed = render(effects);
+  const Frame closed = render(effects);
   TEST_ASSERT_TRUE(region_differs(before, closed, 164, 26, 152, 48));
   TEST_ASSERT_LESS_THAN(eye_pixels(middle), eye_pixels(closed));
   snapshot(closed, "observer_effects_closed");
@@ -119,11 +89,11 @@ void test_eye_closes_over_time_and_stays_closed_after_reentry() {
 void test_static_moves_but_repeated_draw_does_not_advance_animation() {
   game::ObserverEffects effects;
   effects.reset(false, false);
-  const Pixels before = render(effects);
-  const Pixels same = render(effects);
+  const Frame before = render(effects);
+  const Frame same = render(effects);
   TEST_ASSERT_EQUAL_UINT16_ARRAY(before.data(), same.data(), before.size());
   for (int i = 0; i < 8; ++i) effects.update();
-  const Pixels after = render(effects);
+  const Frame after = render(effects);
   TEST_ASSERT_TRUE(region_differs(before, after, 32, 34, 92, 30));
   TEST_ASSERT_FALSE(region_differs(before, after, 164, 26, 152, 48));
 }
@@ -134,9 +104,9 @@ void test_all_states_render_identically_in_full_frame_and_bands() {
     for (int tick : {0, 24, 151, 153, 158}) {
       effects.reset(state > 0, state == 2);
       for (int i = 0; i < tick; ++i) effects.update();
-      const Pixels full = render(effects, 320);
+      const Frame full = render(effects, 320);
       for (int band_height : {32, 64}) {
-        const Pixels bands = render(effects, band_height);
+        const Frame bands = render(effects, band_height);
         TEST_ASSERT_EQUAL_UINT16_ARRAY(full.data(), bands.data(), full.size());
       }
     }
@@ -146,7 +116,7 @@ void test_all_states_render_identically_in_full_frame_and_bands() {
 void test_eye_has_balanced_proportions_and_a_complete_blink() {
   game::ObserverEffects effects;
   effects.reset(false, false);
-  const Pixels open = render(effects);
+  const Frame open = render(effects);
   int min_x = 480, min_y = 320, max_x = 0, max_y = 0;
   for (int y = 16; y < 80; ++y) {
     for (int x = 164; x < 316; ++x) {
@@ -161,7 +131,7 @@ void test_eye_has_balanced_proportions_and_a_complete_blink() {
   TEST_ASSERT_GREATER_THAN(30, max_y - min_y + 1);
   TEST_ASSERT_LESS_OR_EQUAL((max_y - min_y + 1) * 5 / 2, max_x - min_x + 1);
   for (int i = 0; i < 80; ++i) effects.update();
-  const Pixels looking = render(effects);
+  const Frame looking = render(effects);
   for (int i = 80; i < 153; ++i) effects.update();
   TEST_ASSERT_LESS_THAN(eye_pixels(open), eye_pixels(render(effects)));
   TEST_ASSERT_FALSE(effects.eye_closed());
@@ -178,7 +148,7 @@ void solve(engine::GameState& state) {
   for (const auto& t : turns) state.counters[static_cast<uint16_t>(t.first)] = t.second;
 }
 
-int color_pixels(const Pixels& pixels, uint16_t color, int x, int y, int w, int h) {
+int color_pixels(const Frame& pixels, uint16_t color, int x, int y, int w, int h) {
   int count = 0;
   for (int yy = y; yy < y + h; ++yy) {
     for (int xx = x; xx < x + w; ++xx) count += pixels[yy * engine::Canvas::kWidth + xx] == swapped(color);
@@ -186,10 +156,10 @@ int color_pixels(const Pixels& pixels, uint16_t color, int x, int y, int w, int 
   return count;
 }
 
-int mana_pixels(const Pixels& pixels, int x, int y, int w, int h) { return color_pixels(pixels, 0x4E7F, x, y, w, h); }
+int mana_pixels(const Frame& pixels, int x, int y, int w, int h) { return color_pixels(pixels, 0x4E7F, x, y, w, h); }
 
 // Quante barre separate attraversano una riga: i quadratini del registro.
-int runs(const Pixels& pixels, uint16_t color, int x, int y, int w) {
+int runs(const Frame& pixels, uint16_t color, int x, int y, int w) {
   int count = 0;
   bool inside = false;
   for (int xx = x; xx < x + w; ++xx) {
@@ -205,7 +175,7 @@ void test_mana_shows_only_when_the_whole_network_is_right() {
   game::ObserverEffects effects;
   effects.reset(false, false);
   effects.set_pipes(state);
-  const Pixels scrambled = render(effects);
+  const Frame scrambled = render(effects);
   snapshot(scrambled, "observer_effects_pipes_scrambled");
   // Niente spie: sulla griglia il mana non si vede (il bollino blu di NAYRU è fuori dai canali).
   TEST_ASSERT_EQUAL(0, mana_pixels(scrambled, 64, 128, 96, 128));
@@ -216,16 +186,16 @@ void test_mana_shows_only_when_the_whole_network_is_right() {
   state.counters[static_cast<uint16_t>(gen::story::Counter::C_pipe_3_1)] = 1;
   effects.set_pipes(state);
   TEST_ASSERT_FALSE(effects.mana_flowing());
-  const Pixels almost = render(effects);
+  const Frame almost = render(effects);
   TEST_ASSERT_EQUAL(0, mana_pixels(almost, 64, 128, 96, 128));
 
   solve(state);
   effects.set_pipes(state);
   TEST_ASSERT_TRUE(effects.mana_flowing());
   // Il mana avanza piastrella dopo piastrella, poi sale verso l'occhio.
-  const Pixels starting = render(effects);
+  const Frame starting = render(effects);
   for (int i = 0; i < 40; ++i) effects.update();
-  const Pixels solved = render(effects);
+  const Frame solved = render(effects);
   snapshot(solved, "observer_effects_pipes_solved");
   TEST_ASSERT_LESS_THAN(mana_pixels(solved, 64, 128, 96, 128), mana_pixels(starting, 64, 128, 96, 128));
   TEST_ASSERT_GREATER_THAN(100, mana_pixels(solved, 160, 84, 6, 62));
@@ -254,7 +224,7 @@ void test_visual_clues_are_drawn() {
   effects.reset(false, false);
   effects.set_pipes(state);
   for (int i = 0; i < 40; ++i) effects.update();
-  const Pixels lit = render(effects);
+  const Frame lit = render(effects);
   snapshot(lit, "observer_effects_registry");
   const uint16_t signal = 0x6D76;
   TEST_ASSERT_EQUAL(5, runs(lit, signal, 189, 108, 22));
@@ -309,9 +279,9 @@ void test_pipe_states_render_identically_in_bands() {
     effects.reset(false, false);
     effects.set_pipes(state);
     for (int i = 0; i < 30; ++i) effects.update();
-    const Pixels full = render(effects, 320);
+    const Frame full = render(effects, 320);
     for (int band_height : {32, 64}) {
-      const Pixels bands = render(effects, band_height);
+      const Frame bands = render(effects, band_height);
       TEST_ASSERT_EQUAL_UINT16_ARRAY(full.data(), bands.data(), full.size());
     }
   }

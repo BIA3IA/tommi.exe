@@ -17,6 +17,11 @@ class DialogBox {
   static constexpr int kHeight = 100;
   static constexpr int kBottomY = 208;
   static constexpr int kTopY = 12;
+  static constexpr int kBorder = 4;
+
+  // Il riquadro vuoto, condiviso con ChoiceMenu.
+  static int box_y(bool on_top) { return on_top ? kTopY : kBottomY; }
+  static void draw_frame(Canvas& canvas, int y);
 
   struct Line {
     const char* text = "";

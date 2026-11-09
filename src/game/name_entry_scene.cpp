@@ -79,7 +79,7 @@ bool NameEntryScene::normalize(char* name) {
   while (*start == ' ') ++start;
   int n = static_cast<int>(std::strlen(start));
   while (n > 0 && start[n - 1] == ' ') --n;
-  std::memmove(name, start, n);
+  std::memmove(name, start, static_cast<std::size_t>(n));
   name[n] = '\0';
   return n >= 1 && n <= kMaxLength;
 }
@@ -180,7 +180,7 @@ void NameEntryScene::draw(Canvas& c) {
   c.fill_rect(120, 52, 240, 48, TFT_WHITE);
   c.fill_rect(124, 56, 232, 40, TFT_BLACK);
   char shown[kMaxLength + 2];
-  std::memcpy(shown, text_, length_);
+  std::memcpy(shown, text_, static_cast<std::size_t>(length_));
   const bool cursor = length_ < kMaxLength && (ticks_ / 15) % 2 == 0;
   shown[length_] = cursor ? '_' : '\0';
   shown[length_ + 1] = '\0';

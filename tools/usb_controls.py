@@ -1,35 +1,40 @@
-#!/usr/bin/env python3
 """Tastiera e pulsanti PC per il firmware esp32_usb, su Linux. Solo libreria standard."""
 
 import argparse
 import errno
 import fcntl
 import os
-from pathlib import Path
 import struct
 import termios
-
+from pathlib import Path
 
 KEYS = {
-    "up": 1, "w": 1,
-    "down": 2, "s": 2,
-    "left": 4, "a": 4,
-    "right": 8, "d": 8,
-    "z": 16, "space": 16,
-    "x": 32, "backspace": 32,
-    "return": 64, "escape": 64,
+    "up": 1,
+    "w": 1,
+    "down": 2,
+    "s": 2,
+    "left": 4,
+    "a": 4,
+    "right": 8,
+    "d": 8,
+    "z": 16,
+    "space": 16,
+    "x": 32,
+    "backspace": 32,
+    "return": 64,
+    "escape": 64,
 }
 
 
-def packet(mask):
+def packet(mask: int) -> bytes:
     if not 0 <= mask <= 127:
         raise ValueError("La maschera deve contenere solo i sette tasti")
     return bytes((0xA5, mask))
 
 
 class SerialLink:
-    def __init__(self, port):
-        self.fd = os.open(port, os.O_RDWR | os.O_NOCTTY | os.O_NONBLOCK)
+    def __init__(self, port: str):
+        self.fd: int | None = os.open(port, os.O_RDWR | os.O_NOCTTY | os.O_NONBLOCK)
         try:
             fcntl.ioctl(self.fd, termios.TIOCEXCL)
             attrs = termios.tcgetattr(self.fd)
@@ -52,12 +57,12 @@ class SerialLink:
             self.close()
             raise
 
-    def send(self, mask):
+    def send(self, mask: int) -> None:
         data = packet(mask)
         if os.write(self.fd, data) != len(data):
             raise OSError("Scrittura seriale incompleta")
 
-    def read(self):
+    def read(self) -> bytes:
         try:
             return os.read(self.fd, 4096)
         except BlockingIOError:
@@ -77,17 +82,23 @@ class Controller:
         self.root = root
         self.link = link
         self.port = port
-        self.held = {}
-        self.releases = {}
+        self.held: dict[str, int] = {}
+        self.releases: dict[str, str] = {}
         root.title("TOMMI.exe — comandi USB")
         root.resizable(False, False)
         body = ttk.Frame(root, padding=16)
         body.grid()
         ttk.Label(body, text="Guarda il gioco sul display della scheda.").grid(columnspan=5)
         ttk.Label(body, text="Frecce / WASD · Z = A · X = B · Invio / Esc = MENU").grid(columnspan=5, pady=(4, 12))
-        for text, bit, row, col in [("↑", 1, 2, 1), ("←", 4, 3, 0), ("↓", 2, 3, 1),
-                                    ("→", 8, 3, 2), ("A / Z", 16, 2, 4), ("B / X", 32, 3, 4),
-                                    ("MENU", 64, 4, 4)]:
+        for text, bit, row, col in [
+            ("↑", 1, 2, 1),
+            ("←", 4, 3, 0),
+            ("↓", 2, 3, 1),
+            ("→", 8, 3, 2),
+            ("A / Z", 16, 2, 4),
+            ("B / X", 32, 3, 4),
+            ("MENU", 64, 4, 4),
+        ]:
             button = ttk.Button(body, text=text, width=9, takefocus=False)
             button.grid(row=row, column=col, padx=3, pady=3)
             button.bind("<ButtonPress-1>", lambda event, value=bit: self.press(f"mouse:{value}", value))
@@ -95,7 +106,7 @@ class Controller:
         ttk.Label(body, textvariable=self.status).grid(row=5, columnspan=5, pady=(12, 4))
         self.logs = scrolledtext.ScrolledText(body, width=60, height=6, state="disabled")
         self.logs.grid(row=6, columnspan=5)
-        self.logs.bind("<Button-1>", lambda event: (root.focus_set(), "break")[-1])
+        self.logs.bind("<Button-1>", self.focus_keyboard)
         root.bind("<KeyPress>", self.key_down)
         root.bind("<KeyRelease>", self.key_up)
         root.bind("<ButtonRelease-1>", self.mouse_up)
@@ -105,7 +116,11 @@ class Controller:
         root.after(50, self.update)
         root.focus_set()
 
-    def press(self, key, bit):
+    def focus_keyboard(self, event) -> str:
+        self.root.focus_set()
+        return "break"
+
+    def press(self, key: str, bit: int) -> None:
         if self.link.fd is None:
             return
         if key in self.releases:
@@ -196,6 +211,7 @@ def main():
             parser.error("Collega la scheda e specifica la porta se ce n'è più di una")
         args.port = str(ports[0])
     import tkinter as tk
+
     root = tk.Tk()
     try:
         link = SerialLink(args.port)

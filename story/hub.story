@@ -230,7 +230,6 @@ BIA: Boh.
 CAT: Non è una risposta.
 BIA: Kind of.
 CAT: ...
-# scende dalla panchina e gli va incontro
 walk bia to tommi
 BIA: Ciao amore. Vuoi un bacino?
 choice

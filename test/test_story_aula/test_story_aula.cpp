@@ -6,87 +6,13 @@
 #include <vector>
 #include <utility>
 
+#include "../support/script_reader.h"
 #include "../support/story_harness.h"
 #include "engine/save.h"
-#include "engine/script_vm.h"
 
 using namespace harness;
 
 namespace {
-
-void set(engine::GameState& state, const char* name, int value = 1) {
-  for (std::size_t i = 0; i < gen::story::kFlagCount; ++i) {
-    if (std::strcmp(gen::story::kFlagNames[i].name, name) == 0) {
-      state.flags[gen::story::kFlagNames[i].id] = value;
-      return;
-    }
-  }
-  for (std::size_t i = 0; i < gen::story::kCounterCount; ++i) {
-    if (std::strcmp(gen::story::kCounterNames[i].name, name) == 0) {
-      state.counters[gen::story::kCounterNames[i].id] = value;
-      return;
-    }
-  }
-  TEST_FAIL_MESSAGE(name);
-}
-
-class Reader : public engine::ScriptHost {
- public:
-  std::vector<std::string> lines;
-  std::vector<std::string> menus;  // opzioni visibili di ogni scelta, separate da '|'
-
-  Reader(engine::GameState& state, const char* label, std::vector<int> answers = {})
-      : answers_(std::move(answers)), vm_(engine::ScriptProgram::generated(), state, *this) {
-    TEST_ASSERT_TRUE_MESSAGE(vm_.start(label), label);
-    for (int t = 0; t < 1000 && vm_.running(); ++t) vm_.tick();
-    TEST_ASSERT_FALSE_MESSAGE(vm_.running(), "lo script non finisce");
-    TEST_ASSERT_EQUAL_MESSAGE(answers_.size(), answered_, "risposte non usate");
-  }
-
-  bool said(const char* text) const {
-    for (const auto& line : lines) {
-      if (line.find(text) != std::string::npos) return true;
-    }
-    return false;
-  }
-
-  void dialogue(const engine::ScriptSpeaker*, const char*, const char* text) override { lines.emplace_back(text); }
-  void choice(const engine::ScriptChoice* options, uint16_t count) override {
-    std::string menu;
-    for (uint16_t i = 0; i < count; ++i) menu += std::string(i ? "|" : "") + options[i].text;
-    menus.push_back(menu);
-    TEST_ASSERT_LESS_THAN_MESSAGE(answers_.size(), answered_, ("scelta senza risposta: " + menu).c_str());
-    const int answer = answers_[answered_++];
-    TEST_ASSERT_LESS_THAN_MESSAGE(count, answer, ("opzione inesistente in: " + menu).c_str());
-    result_ = options[answer].original_index;
-  }
-  void wait(uint16_t) override {}
-  void fade(bool) override {}
-  void room(const char*, const char*) override {}
-  void move_to(const char*, const char*) override {}
-  void move_by(const char*, int16_t, int16_t) override {}
-  void face(const char*, uint16_t) override {}
-  void show_actor(const char*) override {}
-  void hide_actor(const char*) override {}
-  void show_image(const char*, int16_t, int16_t) override {}
-  void hide_image() override {}
-  void music(const char*) override {}
-  void sfx(const char*) override {}
-  void led(uint8_t, uint8_t, uint8_t) override {}
-  void give(const char*, const char*, const char*) override {}
-  void checkpoint() override {}
-  void special(const char*) override {}
-  bool action_done() const override { return true; }
-  uint16_t choice_result() const override { return result_; }
-  void error(const char* message, uint16_t) override { TEST_FAIL_MESSAGE(message); }
-
- private:
-  std::vector<int> answers_;
-  std::size_t answered_ = 0;
-  uint16_t result_ = 0;
-  engine::ScriptVM vm_;
-};
-
 
 constexpr const char* kOrder[] = {"2L", "2R", "4R", "4L", "1L", "1R", "3R", "3L"};
 constexpr const char* kDesks[] = {"1L", "1R", "2L", "2R", "3L", "3R", "4L", "4R"};
@@ -404,21 +330,6 @@ void test_bia_never_names_the_kiss() {
   }
   Reader again(state, "aula_desk_3R");
   for (const auto& line : again.lines) TEST_ASSERT_TRUE_MESSAGE(line.find("bacio") == std::string::npos, line.c_str());
-}
-
-uint32_t render_hash(engine::Scene& scene, int x, int y, int width, int height) {
-  LGFX_Sprite band;
-  band.setColorDepth(16);
-  band.createSprite(engine::Canvas::kWidth, 32);
-  uint32_t hash = 2166136261u;
-  for (int top = 0; top < 320; top += 32) {
-    engine::Canvas canvas(band, top);
-    scene.draw(canvas);
-    for (int py = std::max(top, y); py < std::min(top + 32, y + height); ++py) {
-      for (int px = x; px < x + width; ++px) hash = (hash ^ canvas.row(py)[px]) * 16777619u;
-    }
-  }
-  return hash;
 }
 
 void test_memory_scene_shows_the_heart_above_bia_and_saves() {

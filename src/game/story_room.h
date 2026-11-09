@@ -7,12 +7,12 @@
 #include "../engine/room_scene.h"
 #include "../engine/script_vm.h"
 #include "../engine/synth.h"
-#include "side_scene.h"
-#include "pause_menu.h"
-#include "object_barks.h"
-#include "station_effects.h"
-#include "observer_effects.h"
 #include "library_magic.h"
+#include "object_barks.h"
+#include "observer_effects.h"
+#include "pause_menu.h"
+#include "side_scene.h"
+#include "station_effects.h"
 
 namespace game {
 
@@ -96,6 +96,8 @@ class StoryRoom : public engine::RoomScene, private engine::ScriptHost {
   void play_voice();
   void play_menu_sounds();
   void face_after_approach();
+  // Battute delle carezze: si pescano senza ripetizioni finché non sono uscite tutte.
+  void pick_cat_pet_line(bool with_purr);
   const gen::map::Object* bia_spot() const;
 
   enum class VisualRoom { None, Hub, Library, Aula, Station, Observer };
@@ -126,8 +128,6 @@ class StoryRoom : public engine::RoomScene, private engine::ScriptHost {
   int timer_ticks_ = 0;
   int heart_ticks_ = 0;
   const char* heart_actor_ = nullptr;
-  // Battute delle carezze: si pescano senza ripetizioni finché non sono uscite tutte.
-  void pick_cat_pet_line(bool with_purr);
   int cat_pet_lines_ = 0;
   uint32_t cat_pet_used_ = 0;
   int cat_pet_last_ = -1;

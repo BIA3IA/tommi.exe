@@ -11,7 +11,6 @@ constexpr int kPortraitSize = 64;
 constexpr int kPadding = 16;
 constexpr int kRightPadding = 12;
 constexpr int kTextTop = 20;
-constexpr int kBorder = 4;
 
 int text_left(bool portrait) { return portrait ? kPadding + kPortraitSize + kPadding : kPadding; }
 
@@ -30,6 +29,11 @@ void DialogBox::open(const Line& line) {
   shown_ = 0;
   wait_ = layout_.lead_pause();
   open_ = true;
+}
+
+void DialogBox::draw_frame(Canvas& canvas, int y) {
+  canvas.fill_rect(kX, y, kWidth, kHeight, TFT_WHITE);
+  canvas.fill_rect(kX + kBorder, y + kBorder, kWidth - 2 * kBorder, kHeight - 2 * kBorder, TFT_BLACK);
 }
 
 bool DialogBox::page_complete() const {
@@ -80,11 +84,9 @@ void DialogBox::update(const Input& input) {
 
 void DialogBox::draw(Canvas& canvas) const {
   if (!open_) return;
-  const int y = on_top_ ? kTopY : kBottomY;
+  const int y = box_y(on_top_);
   if (!canvas.touches(y, kHeight)) return;
-
-  canvas.fill_rect(kX, y, kWidth, kHeight, TFT_WHITE);
-  canvas.fill_rect(kX + kBorder, y + kBorder, kWidth - 2 * kBorder, kHeight - 2 * kBorder, TFT_BLACK);
+  draw_frame(canvas, y);
 
   if (portrait_) {
     // I ritratti provvisori sono 32×32, quelli veri 64×64: entrambi occupano lo stesso spazio.

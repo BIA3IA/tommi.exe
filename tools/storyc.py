@@ -2,15 +2,15 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
-from enum import IntEnum
-from pathlib import Path
 import re
 import sys
 import tomllib
+from dataclasses import dataclass
+from enum import IntEnum
+from pathlib import Path
+from typing import NoReturn
 
-from common import BuildError, GENERATED_HEADER, c_identifier, c_string, c_u16, write_if_changed
-
+from common import GENERATED_HEADER, BuildError, c_identifier, c_string, c_u16, write_if_changed
 
 NONE = 0xFFFF
 NAME = r"[A-Za-z_][A-Za-z0-9_-]*"
@@ -55,7 +55,7 @@ class Source:
     path: Path
     line: int
 
-    def fail(self, message: str):
+    def fail(self, message: str) -> NoReturn:
         raise BuildError(self.path, self.line, message)
 
 
@@ -67,6 +67,7 @@ class Compiler:
         self.string_ids: dict[str, int] = {}
         self.code: list[int] = []
         self.labels: dict[str, int] = {}
+        self.label_identifiers: set[str] = set()
         self.fixups: list[tuple[int, str, Source]] = []
         self.flags: dict[str, int] = {}
         self.counters: dict[str, int] = {}
@@ -102,7 +103,7 @@ class Compiler:
         for number, line in enumerate(text.splitlines(), 1):
             header = re.match(r"\s*\[([^\[\]]+)\]", line)
             if header:
-                current = ".".join(part.strip().strip('\"\'') for part in header[1].split("."))
+                current = ".".join(part.strip().strip("\"'") for part in header[1].split("."))
                 if current == section:
                     found_section = True
                     section_line = number
@@ -110,7 +111,7 @@ class Compiler:
                         return Source(path, number)
             elif current == section and key is not None:
                 assignment = re.match(r"\s*([\w-]+|\"[^\"]+\"|'[^']+')\s*=", line)
-                if assignment and assignment[1].strip('\"\'') == key:
+                if assignment and assignment[1].strip("\"'") == key:
                     return Source(path, number)
         if not found_section:
             parent, _, child = section.rpartition(".")
@@ -127,18 +128,18 @@ class Compiler:
             self.strings.append(value)
         return self.string_ids[value]
 
-    def name(self, value, source: Source) -> str:
+    def name(self, value: object, source: Source) -> str:
         if not isinstance(value, str) or not re.fullmatch(NAME, value):
             source.fail(f"nome non valido: {value!r}")
         return value
 
-    def asset(self, relative: str, source: Source):
+    def asset(self, relative: str, source: Source) -> None:
         path = self.root / "assets" / relative
         if not path.is_file():
             source.fail(f"risorsa inesistente: assets/{relative}")
         self.sources.add(path)
 
-    def audio(self, kind: str, name: str, source: Source):
+    def audio(self, kind: str, name: str, source: Source) -> None:
         path = self.root / "assets/audio/sfx.toml"
         if not path.is_file():
             source.fail(f"{kind} non dichiarato: {name} (assets/audio/sfx.toml mancante)")
@@ -147,13 +148,12 @@ class Compiler:
             source.fail(f"{kind} non dichiarato: {name}")
 
     def lookup(self, kind: str, name: str, source: Source) -> int:
-        table = {"flag": self.flags, "counter": self.counters,
-                 "speaker": self.speakers, "item": self.items}[kind]
+        table = {"flag": self.flags, "counter": self.counters, "speaker": self.speakers, "item": self.items}[kind]
         if name not in table:
             source.fail(f"{kind} non dichiarato: {name}")
         return list(table).index(name)
 
-    def enum_names(self, names, source: Source):
+    def enum_names(self, names: list | dict, source: Source) -> None:
         identifiers = set()
         for name in names:
             self.name(name, source)
@@ -205,9 +205,16 @@ class Compiler:
             loc = self.location(path, section)
             if not isinstance(settings, dict):
                 loc.fail("speaker deve essere una tabella")
-            speaker = {"name": name, "portrait": NONE, "voice": NONE,
-                       "default_expression": NONE, "speed": 1, "asterisk": True,
-                       "show_name": False, "led": -1}
+            speaker = {
+                "name": name,
+                "portrait": NONE,
+                "voice": NONE,
+                "default_expression": NONE,
+                "speed": 1,
+                "asterisk": True,
+                "show_name": False,
+                "led": -1,
+            }
             for key in ("asterisk", "show_name"):
                 value = settings.get(key, speaker[key])
                 if type(value) is not bool:
@@ -248,8 +255,12 @@ class Compiler:
                 loc.fail("item.name deve essere una stringa non vuota")
             self.asset(f"images/{image}.png", loc)
             flag = self.lookup("flag", name, loc)
-            self.items[name] = {"name": name, "image": self.string(image, loc),
-                                "display_name": self.string(display_name, loc), "flag": flag}
+            self.items[name] = {
+                "name": name,
+                "image": self.string(image, loc),
+                "display_name": self.string(display_name, loc),
+                "flag": flag,
+            }
 
     def text(self, text: str, source: Source, warn: bool = True) -> int:
         shaking = False
@@ -279,7 +290,10 @@ class Compiler:
         if shaking:
             source.fail("shake non bilanciato")
         if warn and len("".join(visible)) > 3 * 34:
-            print(f"{source.path}:{source.line}: warning: battuta oltre 3 righe × 34 caratteri nel caso peggiore", file=sys.stderr)
+            print(
+                f"{source.path}:{source.line}: warning: battuta oltre 3 righe × 34 caratteri nel caso peggiore",
+                file=sys.stderr,
+            )
         return self.string(text, source)
 
     def emit(self, op: Op, *operands: int):
@@ -322,10 +336,12 @@ class Compiler:
                 option_indent = width
             if width != option_indent:
                 loc.fail("rientro incoerente nelle opzioni choice")
-            match = re.fullmatch(r'"((?:[^"\\]|\\["\\])*)"\s*->\s*(' + NAME + r')(?:\s+\[if\s+(not\s+)?(' + NAME + r')\])?', text)
+            match = re.fullmatch(
+                r'"((?:[^"\\]|\\["\\])*)"\s*->\s*(' + NAME + r")(?:\s+\[if\s+(not\s+)?(" + NAME + r")\])?", text
+            )
             if not match:
                 loc.fail("opzione choice malformata")
-            label_text = re.sub(r'\\(["\\])', r'\1', match[1])
+            label_text = re.sub(r'\\(["\\])', r"\1", match[1])
             text_id = self.text(label_text, loc, warn=False)
             condition = 0
             flag = NONE
@@ -361,8 +377,10 @@ class Compiler:
                 name = match[1]
                 if name in self.labels:
                     source.fail(f"etichetta duplicata: {name}")
-                if any(c_identifier(name) == c_identifier(other) for other in self.labels):
+                identifier = c_identifier(name)
+                if identifier in self.label_identifiers:
                     source.fail(f"identificatore C++ ambiguo per etichetta: {name}")
+                self.label_identifiers.add(identifier)
                 self.labels[name] = len(self.code)
                 unreachable = False
                 continue
@@ -397,15 +415,24 @@ class Compiler:
             elif match := re.fullmatch(r"if\s+(not\s+)?(" + NAME + r")\s*->\s*(" + NAME + ")", text):
                 self.emit(Op.IF_FLAG, self.lookup("flag", match[2], source), 0 if match[1] else 1)
                 self.target(match[3], source)
-            elif match := re.fullmatch(r"if\s+(" + NAME + r")\s*(==|!=|<=|>=|<|>)\s*([0-9]+)\s*->\s*(" + NAME + ")", text):
-                self.emit(Op.IF_COUNTER, self.lookup("counter", match[1], source), COMPARISONS[match[2]], self.integer(match[3], source, maximum=255))
+            elif match := re.fullmatch(
+                r"if\s+(" + NAME + r")\s*(==|!=|<=|>=|<|>)\s*([0-9]+)\s*->\s*(" + NAME + ")", text
+            ):
+                self.emit(
+                    Op.IF_COUNTER,
+                    self.lookup("counter", match[1], source),
+                    COMPARISONS[match[2]],
+                    self.integer(match[3], source, maximum=255),
+                )
                 self.target(match[4], source)
             elif match := re.fullmatch(r"(goto|call)\s+(" + NAME + ")", text):
                 self.emit(Op[match[1].upper()])
                 self.target(match[2], source)
                 unreachable = match[1] == "goto"
             elif text in ("return", "end", "checkpoint", "hide image"):
-                self.emit({"return": Op.RETURN, "end": Op.END, "checkpoint": Op.CHECKPOINT, "hide image": Op.HIDE_IMAGE}[text])
+                self.emit(
+                    {"return": Op.RETURN, "end": Op.END, "checkpoint": Op.CHECKPOINT, "hide image": Op.HIDE_IMAGE}[text]
+                )
                 unreachable = text in ("return", "end")
             elif match := re.fullmatch(r"wait\s+([0-9]+)", text):
                 self.emit(Op.WAIT, self.integer(match[1], source))
@@ -419,14 +446,24 @@ class Compiler:
             elif match := re.fullmatch(r"walk\s+(" + NAME + r")\s+to\s+(" + NAME + ")", text):
                 self.emit(Op.WALK_TO, self.string(match[1], source), self.string(match[2], source))
             elif match := re.fullmatch(r"move\s+(" + NAME + r")\s+([+-]?[0-9]+)\s+([+-]?[0-9]+)", text):
-                self.emit(Op.MOVE_BY, self.string(match[1], source), self.integer(match[2], source, signed=True), self.integer(match[3], source, signed=True))
+                self.emit(
+                    Op.MOVE_BY,
+                    self.string(match[1], source),
+                    self.integer(match[2], source, signed=True),
+                    self.integer(match[3], source, signed=True),
+                )
             elif match := re.fullmatch(r"face\s+(" + NAME + r")\s+(up|down|left|right)", text):
                 self.emit(Op.FACE, self.string(match[1], source), DIRECTIONS[match[2]])
             elif match := re.fullmatch(r"(show|hide)\s+actor\s+(" + NAME + ")", text):
                 self.emit(Op.SHOW_ACTOR if match[1] == "show" else Op.HIDE_ACTOR, self.string(match[2], source))
             elif match := re.fullmatch(r"show\s+image\s+(" + NAME + r")\s+([+-]?[0-9]+)\s+([+-]?[0-9]+)", text):
                 self.asset(f"images/{match[1]}.png", source)
-                self.emit(Op.SHOW_IMAGE, self.string(match[1], source), self.integer(match[2], source, signed=True), self.integer(match[3], source, signed=True))
+                self.emit(
+                    Op.SHOW_IMAGE,
+                    self.string(match[1], source),
+                    self.integer(match[2], source, signed=True),
+                    self.integer(match[3], source, signed=True),
+                )
             elif match := re.fullmatch(r"(music|sfx)\s+(" + NAME + ")", text):
                 command, name = match.groups()
                 if command == "music" and name == "stop":
@@ -472,11 +509,17 @@ class Compiler:
 
     def header(self) -> str:
         enums = []
-        for name, prefix, entries in (("Flag", "F_", self.flags), ("Counter", "C_", self.counters), ("Label", "L_", self.labels)):
+        for name, prefix, entries in (
+            ("Flag", "F_", self.flags),
+            ("Counter", "C_", self.counters),
+            ("Label", "L_", self.labels),
+        ):
             body = "\n".join(f"  {prefix}{c_identifier(key)} = {value}," for key, value in entries.items())
             enums.append(f"enum class {name} : uint16_t {{\n{body}\n}};")
         opcodes = "\n".join(f"  {op.name} = {int(op)}," for op in Op)
-        return GENERATED_HEADER + """#pragma once
+        return (
+            GENERATED_HEADER
+            + """#pragma once
 #include <cstdint>
 #include <cstddef>
 
@@ -484,7 +527,11 @@ namespace gen::story {
 inline constexpr uint16_t kNone = 0xFFFF;
 inline constexpr uint16_t kBytecodeVersion = 1;
 enum class Op : uint16_t {
-""" + opcodes + "\n};\n" + "\n".join(enums) + """
+"""
+            + opcodes
+            + "\n};\n"
+            + "\n".join(enums)
+            + """
 struct LabelEntry { const char* name; uint16_t offset; };
 struct StateName { const char* name; uint16_t id; };
 struct Speaker {
@@ -502,9 +549,13 @@ extern const std::size_t kStringCount;
 extern const LabelEntry kLabels[];
 extern const std::size_t kLabelCount;
 extern const StateName kFlagNames[];
-inline constexpr std::size_t kFlagCount = """ + str(len(self.flags)) + """;
+inline constexpr std::size_t kFlagCount = """
+            + str(len(self.flags))
+            + """;
 extern const StateName kCounterNames[];
-inline constexpr std::size_t kCounterCount = """ + str(len(self.counters)) + """;
+inline constexpr std::size_t kCounterCount = """
+            + str(len(self.counters))
+            + """;
 extern const Speaker kSpeakers[];
 extern const std::size_t kSpeakerCount;
 extern const Item kItems[];
@@ -512,11 +563,16 @@ extern const std::size_t kItemCount;
 extern const uint32_t kContentHash;
 }  // namespace gen::story
 """
+        )
 
     def cpp(self) -> str:
-        chunks = [GENERATED_HEADER, '#include "story.h"\n\nnamespace gen::story {\n',
-                  "const uint16_t kCode[] = {\n", c_u16(self.code or [0]),
-                  f"\n}};\nconst std::size_t kCodeSize = {len(self.code)};\n"]
+        chunks = [
+            GENERATED_HEADER,
+            '#include "story.h"\n\nnamespace gen::story {\n',
+            "const uint16_t kCode[] = {\n",
+            c_u16(self.code or [0]),
+            f"\n}};\nconst std::size_t kCodeSize = {len(self.code)};\n",
+        ]
 
         def table(type_name: str, name: str, count: str | None, rows: list[str], sentinel: str):
             chunks.append(f"const {type_name} {name}[] = {{\n")
@@ -524,10 +580,22 @@ extern const uint32_t kContentHash;
             chunks.append("};\n" + (f"const std::size_t {count} = {len(rows)};\n" if count else ""))
 
         table("char* const", "kStrings", "kStringCount", [c_string(s) for s in self.strings], "nullptr")
-        table("LabelEntry", "kLabels", "kLabelCount", [f"{{{c_string(n)}, {v}}}" for n, v in self.labels.items()], "{nullptr, 0}")
+        table(
+            "LabelEntry",
+            "kLabels",
+            "kLabelCount",
+            [f"{{{c_string(n)}, {v}}}" for n, v in self.labels.items()],
+            "{nullptr, 0}",
+        )
         for name, values in (("Flag", self.flags), ("Counter", self.counters)):
             # I conteggi di flag e contatori sono constexpr nell'header: servono a dimensionare GameState.
-            table("StateName", f"k{name}Names", None, [f"{{{c_string(n)}, {v}}}" for n, v in values.items()], "{nullptr, 0}")
+            table(
+                "StateName",
+                f"k{name}Names",
+                None,
+                [f"{{{c_string(n)}, {v}}}" for n, v in values.items()],
+                "{nullptr, 0}",
+            )
         speakers = []
         for speaker in self.speakers.values():
             fields = [c_string(speaker["name"])]
@@ -536,7 +604,14 @@ extern const uint32_t kContentHash;
             fields.append(str(speaker["led"]))
             speakers.append("{" + ", ".join(fields) + "}")
         table("Speaker", "kSpeakers", "kSpeakerCount", speakers, "{nullptr, kNone, kNone, kNone, 1, true, false, -1}")
-        items = ["{" + c_string(item["name"]) + ", " + ", ".join(str(item[key]) for key in ("image", "display_name", "flag")) + "}" for item in self.items.values()]
+        items = [
+            "{"
+            + c_string(item["name"])
+            + ", "
+            + ", ".join(str(item[key]) for key in ("image", "display_name", "flag"))
+            + "}"
+            for item in self.items.values()
+        ]
         table("Item", "kItems", "kItemCount", items, "{nullptr, kNone, kNone, kNone}")
         chunks.append(f"const uint32_t kContentHash = 0x{self.content_hash():08X}u;\n}}  // namespace gen::story\n")
         return "".join(chunks)

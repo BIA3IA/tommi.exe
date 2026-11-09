@@ -1,21 +1,26 @@
 #include "story_room.h"
-#include "music_tracks.h"
-#include "hub_scenery.h"
-#include "library_scenery.h"
-#include "aula_scenery.h"
-#include "bia_things.h"
 
 #include <algorithm>
 #include <cstdio>
 #include <cstring>
+#include <iterator>
 
 #include "../engine/game_loop.h"
 #include "../engine/image.h"
+#include "../engine/random.h"
 #include "../generated/audio.h"
+#include "aula_scenery.h"
+#include "bia_things.h"
+#include "hub_scenery.h"
+#include "library_scenery.h"
+#include "music_tracks.h"
 
 namespace game {
 
 namespace {
+
+using gen::story::Counter;
+using gen::story::Flag;
 
 constexpr int kFadeStep = 32;  // 8 tick, come le dissolvenze tra scene
 constexpr int kHeartTicks = 45;
@@ -24,6 +29,9 @@ constexpr int kCatPurrTicks = 30;
 constexpr int kBeside = 28;
 // Quanto Bia resta indietro prima di uscire anche lei dalla porta: un attimo, non un'attesa.
 constexpr int kBiaLateTicks = 24;
+// Le battute delle carezze si tengono in una maschera a 32 bit, contando anche le fusa.
+constexpr int kMaxPetLines = 32;
+constexpr char kPetLinePrefix[] = "cat_pet_line_";
 
 bool has_label(const char* name) {
   for (std::size_t i = 0; i < gen::story::kLabelCount; ++i) {
@@ -49,7 +57,8 @@ StoryRoom::StoryRoom(engine::SceneManager& scenes, engine::GameState& state, eng
       synth_(synth),
       vm_(engine::ScriptProgram::generated(), state, *this) {
   for (std::size_t i = 0; i < gen::story::kLabelCount; ++i) {
-    if (std::strncmp(gen::story::kLabels[i].name, "cat_pet_line_", 13) == 0) ++cat_pet_lines_;
+    const char* name = gen::story::kLabels[i].name;
+    if (std::strncmp(name, kPetLinePrefix, sizeof(kPetLinePrefix) - 1) == 0) ++cat_pet_lines_;
   }
 }
 
@@ -78,7 +87,7 @@ void StoryRoom::draw(engine::Canvas& canvas) {
 }
 
 void StoryRoom::apply_sound_setting() {
-  const bool muted = condition("audio_muted");
+  const bool muted = state_.flag(Flag::F_audio_muted);
   if ((!sound_initialized_ || muted != applied_muted_) && synth_.set_muted(muted)) {
     applied_muted_ = muted;
     sound_initialized_ = true;
@@ -86,8 +95,8 @@ void StoryRoom::apply_sound_setting() {
 }
 
 void StoryRoom::toggle_sound() {
-  const auto id = static_cast<std::size_t>(gen::story::Flag::F_audio_muted);
-  state_.flags[id] = !state_.flags[id];
+  bool& muted = state_.flag(Flag::F_audio_muted);
+  muted = !muted;
   apply_sound_setting();
   // Cambiare audio conserva l'ultimo checkpoint, anche a metà dialogo o nel companion.
   engine::GameState saved;
@@ -96,7 +105,7 @@ void StoryRoom::toggle_sound() {
     platform::log("preferenza audio non salvata: checkpoint non disponibile");
     return;
   }
-  saved.flags[id] = state_.flags[id];
+  saved.flag(Flag::F_audio_muted) = muted;
   if (!engine::save_game(saved, point)) platform::log("salvataggio audio non riuscito");
 }
 
@@ -157,26 +166,25 @@ void StoryRoom::update(const engine::Input& input) {
 }
 
 void StoryRoom::pick_cat_pet_line(bool with_purr) {
-  const int count = std::min(cat_pet_lines_ + (with_purr ? 1 : 0), 32);
+  const int count = std::min(cat_pet_lines_ + (with_purr ? 1 : 0), kMaxPetLines);
   if (count == 0) return;
-  int free[32];
+  int candidates[kMaxPetLines];
   int n = 0;
   for (int pass = 0; pass < 2 && n == 0; ++pass) {
     // Finito il mazzo si ricomincia, ma mai con la stessa battuta appena detta.
     if (pass == 1) cat_pet_used_ = 0;
     for (int i = 0; i < count; ++i) {
-      if (!(cat_pet_used_ & (1u << i)) && (i != cat_pet_last_ || count == 1)) free[n++] = i;
+      if (!(cat_pet_used_ & (1u << i)) && (i != cat_pet_last_ || count == 1)) candidates[n++] = i;
     }
   }
   if (random_ == 0) random_ = platform::millis() | 1;
-  random_ = random_ * 1664525u + 1013904223u;
-  const int pick = free[(random_ >> 8) % n];
+  const int pick = candidates[(engine::lcg_next(random_) >> 8) % static_cast<uint32_t>(n)];
   cat_pet_used_ |= 1u << pick;
   cat_pet_last_ = pick;
   if (pick == cat_pet_lines_) {
     std::snprintf(pending_label_, sizeof(pending_label_), "cat_pet_purr");
   } else {
-    std::snprintf(pending_label_, sizeof(pending_label_), "cat_pet_line_%d", pick + 1);
+    std::snprintf(pending_label_, sizeof(pending_label_), "%s%d", kPetLinePrefix, pick + 1);
   }
 }
 
@@ -201,37 +209,30 @@ void StoryRoom::play_menu_sounds() {
 
 bool StoryRoom::busy() const { return vm_.running() || RoomScene::busy(); }
 
-bool StoryRoom::condition(const char* flag) const {
-  for (std::size_t i = 0; i < gen::story::kFlagCount; ++i) {
-    if (std::strcmp(gen::story::kFlagNames[i].name, flag) == 0) return state_.flags[gen::story::kFlagNames[i].id];
-  }
-  return false;
-}
+bool StoryRoom::condition(const char* flag) const { return state_.flag_named(flag); }
 
 void StoryRoom::draw_background(engine::Canvas& canvas) {
   if (visual_room_ == VisualRoom::Hub) {
-    draw_hub_background(canvas, condition("memory_1"), condition("memory_2"), condition("memory_3"),
-                        condition("memory_aula"), condition("seen_hub_apparition"));
+    draw_hub_background(canvas, state_.flag(Flag::F_memory_1), state_.flag(Flag::F_memory_2),
+                        state_.flag(Flag::F_memory_3), state_.flag(Flag::F_memory_aula),
+                        state_.flag(Flag::F_seen_hub_apparition));
     if (mirror_halloween_) draw_mirror_halloween(canvas);
   }
   if (visual_room_ == VisualRoom::Library) {
-    using gen::story::Counter;
-    const auto count = [this](Counter c) { return state_.counters[static_cast<std::size_t>(c)]; };
     LibraryShelf shelf;
     const Counter books[] = {Counter::C_shelf_1, Counter::C_shelf_2, Counter::C_shelf_3, Counter::C_shelf_4,
                              Counter::C_shelf_5};
-    for (int i = 0; i < 5; ++i) shelf.books[i] = count(books[i]);
-    shelf.held = count(Counter::C_shelf_hand);
-    draw_library_background(canvas, condition("memory_1"), shelf);
+    for (int i = 0; i < 5; ++i) shelf.books[i] = state_.counter(books[i]);
+    shelf.held = state_.counter(Counter::C_shelf_hand);
+    draw_library_background(canvas, state_.flag(Flag::F_memory_1), shelf);
     library_magic_.draw_background(canvas);
   }
   if (visual_room_ == VisualRoom::Aula) draw_aula_background(canvas);
   if (visual_room_ == VisualRoom::Station) {
-    station_effects_.set_kuromi_waiting(condition("seen_station_exit") && !condition("kuromi_kept"));
-    using gen::story::Counter;
-    station_effects_.set_clocks(state_.counters[static_cast<std::size_t>(Counter::C_clock_left)],
-                                state_.counters[static_cast<std::size_t>(Counter::C_clock_middle)],
-                                state_.counters[static_cast<std::size_t>(Counter::C_clock_right)]);
+    station_effects_.set_kuromi_waiting(state_.flag(Flag::F_seen_station_exit) &&
+                                        !state_.flag(Flag::F_kuromi_kept));
+    station_effects_.set_clocks(state_.counter(Counter::C_clock_left), state_.counter(Counter::C_clock_middle),
+                                state_.counter(Counter::C_clock_right));
     station_effects_.draw_background(canvas);
   }
   if (visual_room_ == VisualRoom::Observer) observer_effects_.draw_background(canvas);
@@ -241,13 +242,16 @@ void StoryRoom::draw_background(engine::Canvas& canvas) {
 void StoryRoom::draw_objects(engine::Canvas& canvas, int min_y, int max_y) {
   if (min_y >= max_y) return;
   if (visual_room_ == VisualRoom::Hub) draw_hub_objects(canvas, min_y, max_y, hub_ticks_);
-  if (visual_room_ == VisualRoom::Library) draw_library_objects(canvas, min_y, max_y, condition("memory_1"));
+  if (visual_room_ == VisualRoom::Library) {
+    draw_library_objects(canvas, min_y, max_y, state_.flag(Flag::F_memory_1));
+  }
   if (visual_room_ == VisualRoom::Aula) {
     AulaState aula;
-    const char* flags[] = {"aula_pc_1L", "aula_pc_1R", "aula_pc_2L", "aula_pc_2R",
-                           "aula_pc_3L", "aula_pc_3R", "aula_pc_4L", "aula_pc_4R"};
-    const bool completed = condition("memory_aula");
-    for (int i = 0; i < 8; ++i) aula.pc_on[i] = completed || condition(flags[i]);
+    constexpr Flag kPcFlags[] = {Flag::F_aula_pc_1L, Flag::F_aula_pc_1R, Flag::F_aula_pc_2L, Flag::F_aula_pc_2R,
+                                 Flag::F_aula_pc_3L, Flag::F_aula_pc_3R, Flag::F_aula_pc_4L, Flag::F_aula_pc_4R};
+    static_assert(std::size(kPcFlags) == std::tuple_size_v<decltype(aula.pc_on)>);
+    const bool completed = state_.flag(Flag::F_memory_aula);
+    for (std::size_t i = 0; i < std::size(kPcFlags); ++i) aula.pc_on[i] = completed || state_.flag(kPcFlags[i]);
     draw_aula_objects(canvas, min_y, max_y, aula);
   }
   if (visual_room_ == VisualRoom::Station) station_effects_.draw_objects(canvas, min_y, max_y);
@@ -343,7 +347,7 @@ void StoryRoom::choice(const engine::ScriptChoice* options, uint16_t count) {
 uint16_t StoryRoom::choice_result() const { return choice_index_[choice_menu().selected()]; }
 
 void StoryRoom::wait(uint16_t milliseconds) {
-  timer_ticks_ = (milliseconds + engine::GameLoop::kTickMs - 1) / engine::GameLoop::kTickMs;
+  timer_ticks_ = static_cast<int>((milliseconds + engine::GameLoop::kTickMs - 1) / engine::GameLoop::kTickMs);
   waiting_ = Waiting::Timer;
 }
 
@@ -457,6 +461,8 @@ void StoryRoom::led(uint8_t red, uint8_t green, uint8_t blue) {
   led_override_ = rgb != 0;
   set_led_color(rgb);
 }
+
+// Il flag dell'oggetto lo accende già la VM: non serve altro.
 void StoryRoom::give(const char*, const char*, const char*) {}
 
 void StoryRoom::checkpoint() { save(); }
@@ -477,18 +483,18 @@ void StoryRoom::on_room_entered(const char* room, const char* spawn) {
     visual_room_ = VisualRoom::Aula;
   } else if (std::strcmp(room, "STATION") == 0) {
     visual_room_ = VisualRoom::Station;
-    station_effects_.reset(condition("memory_2"));
+    station_effects_.reset(state_.flag(Flag::F_memory_2));
   } else if (std::strcmp(room, "OBSERVER") == 0) {
     visual_room_ = VisualRoom::Observer;
-    observer_effects_.reset(condition("memory_3"), condition("seen_observer_exit"));
+    observer_effects_.reset(state_.flag(Flag::F_memory_3), state_.flag(Flag::F_seen_observer_exit));
     observer_effects_.set_pipes(state_);
   }
   led(0, 0, 0);
   approach_walker_ = nullptr;
   if (stay_room_ && std::strcmp(room, stay_room_) != 0) stay_room_ = nullptr;
   // Il flag si consuma qui, prima del salvataggio: ricaricando nell'HUB lo sta già seguendo.
-  if (std::strcmp(room, "HUB") == 0 && condition("bia_catching_up")) {
-    state_.flags[static_cast<std::size_t>(gen::story::Flag::F_bia_catching_up)] = false;
+  if (visual_room_ == VisualRoom::Hub && state_.flag(Flag::F_bia_catching_up)) {
+    state_.flag(Flag::F_bia_catching_up) = false;
     refresh_follower();
     follower_arrives_later(kBiaLateTicks);
   }
@@ -502,12 +508,14 @@ void StoryRoom::on_room_entered(const char* room, const char* spawn) {
     label[n] = '\0';
     if (has_label(label)) std::snprintf(pending_label_, sizeof(pending_label_), "%s", label);
   }
-  if (std::strcmp(room, "HUB") == 0) music("calm");
-  else if (std::strcmp(room, "LIBRARY") == 0) music("library");
-  else if (std::strcmp(room, "STATION") == 0) music("station");
-  else if (std::strcmp(room, "AULA") == 0) music("aula");
-  else if (std::strcmp(room, "OBSERVER") == 0) music("observer");
-  else music(nullptr);
+  switch (visual_room_) {
+    case VisualRoom::Hub: music("calm"); break;
+    case VisualRoom::Library: music("library"); break;
+    case VisualRoom::Station: music("station"); break;
+    case VisualRoom::Aula: music("aula"); break;
+    case VisualRoom::Observer: music("observer"); break;
+    case VisualRoom::None: music(nullptr); break;
+  }
   // Il buio (prologo, finale) non è un posto da cui ripartire: si tiene l'ultima stanza vera.
   if (std::strcmp(room, "VOID") == 0) return;
   std::snprintf(where_.room, sizeof(where_.room), "%s", room);
@@ -523,10 +531,10 @@ void StoryRoom::save() {
 
 const char* StoryRoom::follower(const char* room) const {
   // Nel buio prologo e finale mettono in scena Bia da soli.
-  if (!condition("bia_following") || std::strcmp(room, "VOID") == 0) return nullptr;
+  if (!state_.flag(Flag::F_bia_following) || std::strcmp(room, "VOID") == 0) return nullptr;
   if (stay_room_ && std::strcmp(room, stay_room_) == 0) return nullptr;
   // Rimasta a finire le sue cose in un ricordo: fuori dall'HUB non c'è ancora.
-  if (condition("bia_catching_up")) return nullptr;
+  if (state_.flag(Flag::F_bia_catching_up)) return nullptr;
   return "bia";
 }
 
@@ -601,7 +609,7 @@ void StoryRoom::special(const char* scene) {
   }
   if (std::strcmp(scene, "bia_follow") == 0) {
     // Il flag è salvato: così Bia continua a seguirlo anche dopo aver ricaricato la partita.
-    state_.flags[static_cast<std::size_t>(gen::story::Flag::F_bia_following)] = true;
+    state_.flag(Flag::F_bia_following) = true;
     stay_room_ = nullptr;
     refresh_follower();
     return;
@@ -609,8 +617,8 @@ void StoryRoom::special(const char* scene) {
   if (std::strcmp(scene, "bia_follow_later") == 0) {
     // Resta qui finché Tommi non esce; salvato, così anche ricaricando lo raggiunge nell'HUB.
     const gen::map::Room* current = room();
-    state_.flags[static_cast<std::size_t>(gen::story::Flag::F_bia_following)] = true;
-    state_.flags[static_cast<std::size_t>(gen::story::Flag::F_bia_catching_up)] = true;
+    state_.flag(Flag::F_bia_following) = true;
+    state_.flag(Flag::F_bia_catching_up) = true;
     stay_room_ = current ? current->name : nullptr;
     refresh_follower();
     save();

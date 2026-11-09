@@ -55,9 +55,7 @@ void line(engine::Canvas& canvas, int x0, int y0, int x1, int y1, uint16_t color
   }
 }
 
-void centered(engine::Canvas& canvas, int x, int w, int y, const char* text, uint16_t color) {
-  engine::Font::draw_text(canvas, x + (w - engine::Font::text_width(text)) / 2, y, text, color);
-}
+using engine::Font;
 
 void floor(engine::Canvas& canvas) {
   canvas.fill_rect(0, 60, 480, 260, kFloor);
@@ -123,7 +121,7 @@ void board(engine::Canvas& canvas, int x, const char* destination, bool doodle) 
   canvas.fill_rect(x + 4, 39, 88, 20, kIronDark);
   canvas.fill_rect(x + 4, 39, 88, 1, kIronLight);
   canvas.fill_rect(x + 6, 41, 84, 16, rgb(10, 10, 16));
-  centered(canvas, x + 4, 88, 45, destination, kAmber);
+  Font::draw_centered(canvas, x + 4, 88, 45, destination, kAmber);
   if (doodle) {
     canvas.fill_rect(x + 82, 50, 1, 1, kMetal);
     canvas.fill_rect(x + 85, 50, 1, 1, kMetal);
@@ -296,12 +294,12 @@ void lost_property(engine::Canvas& canvas) {
   canvas.fill_rect(32, 204, 64, 52, kInk);
   canvas.fill_rect(33, 204, 62, 20, kEnamel);
   canvas.draw_rect(34, 205, 60, 18, kCream);
-  centered(canvas, 33, 62, 206, "OGGETTI", kCream);
-  centered(canvas, 33, 62, 214, "SMARRITI", kCream);
-  canvas.fill_rect(33, 224, 62, 31, 0x6248);
+  Font::draw_centered(canvas, 33, 62, 206, "OGGETTI", kCream);
+  Font::draw_centered(canvas, 33, 62, 214, "SMARRITI", kCream);
+  canvas.fill_rect(33, 224, 62, 31, kTrim);
   canvas.fill_rect(36, 225, 56, 28, rgb(20, 26, 36));
   engine::draw_image(canvas, gen::img::images_station_lost_property, 48, 224);
-  canvas.fill_rect(63, 225, 2, 28, 0x6248);
+  canvas.fill_rect(63, 225, 2, 28, kTrim);
   for (int x : {38, 67}) canvas.fill_rect(x, 227, 1, 9, rgb(120, 150, 170));
   canvas.fill_rect(60, 238, 2, 4, kAmber);
   canvas.fill_rect(66, 238, 2, 4, kAmber);
@@ -356,10 +354,10 @@ void billboard(engine::Canvas& canvas) {
   canvas.fill_rect(129, 137, 78, 38, rgb(16, 90, 180));
   canvas.fill_rect(129, 137, 78, 2, rgb(80, 150, 230));
   canvas.fill_rect(129, 173, 78, 2, rgb(10, 56, 120));
-  centered(canvas, 128, 80, 139, "ENTRA NEL", kCream);
-  centered(canvas, 128, 80, 148, "TEAM IT DI", kCream);
-  centered(canvas, 128, 80, 157, "POLINETWORK.", kAmber);
-  centered(canvas, 128, 80, 166, "LINK IN BIO!", 0xFFFF);
+  Font::draw_centered(canvas, 128, 80, 139, "ENTRA NEL", kCream);
+  Font::draw_centered(canvas, 128, 80, 148, "TEAM IT DI", kCream);
+  Font::draw_centered(canvas, 128, 80, 157, "POLINETWORK.", kAmber);
+  Font::draw_centered(canvas, 128, 80, 166, "LINK IN BIO!", 0xFFFF);
 }
 
 enum class Machine { Weather, Ticket, Snack };
@@ -376,7 +374,7 @@ void machine(engine::Canvas& canvas, int y, const char* label, Machine kind, boo
   canvas.fill_rect(388, y + 2, 58, 2, top[k]);
   canvas.fill_rect(388, y + 30, 58, 1, kInk);
   canvas.fill_rect(390, y + 5, 54, 9, plate[k]);
-  centered(canvas, 390, 54, y + 5, label, text[k]);
+  Font::draw_centered(canvas, 390, 54, y + 5, label, text[k]);
   if (kind == Machine::Weather) {
     canvas.fill_rect(391, y + 15, 30, 14, kInk);
     canvas.fill_rect(393, y + 16, 26, 12, kGlass);
@@ -427,7 +425,7 @@ void market_stall(engine::Canvas& canvas) {
   // Bancarella del mercatino dell'usato: tenda a righe sopra, banco sotto, Bia davanti.
   canvas.fill_rect(322, 196, 92, 24, rgb(26, 22, 34));
   for (int x : {320, 413}) {
-    canvas.fill_rect(x, 192, 3, 56, 0x6248);
+    canvas.fill_rect(x, 192, 3, 56, kTrim);
     canvas.fill_rect(x, 192, 1, 56, kWoodLight);
   }
   for (int i = 0; i < 8; ++i) {
@@ -441,7 +439,7 @@ void market_stall(engine::Canvas& canvas) {
   canvas.fill_rect(389, 195, 1, 3, kInk);
   canvas.fill_rect(337, 197, 58, 11, rgb(70, 50, 34));
   canvas.fill_rect(338, 198, 56, 9, rgb(206, 176, 124));
-  centered(canvas, 338, 56, 199, "MERCATINO", rgb(70, 40, 24));
+  Font::draw_centered(canvas, 338, 56, 199, "MERCATINO", rgb(70, 40, 24));
   // Piano del banco: due Power Mac G5 in alluminio, RAM e un cavo arrotolato.
   canvas.fill_rect(320, 220, 96, 10, rgb(150, 100, 60));
   canvas.fill_rect(320, 220, 96, 1, rgb(196, 140, 90));
@@ -600,8 +598,8 @@ void StationEffects::draw_objects(engine::Canvas& canvas, int min_y, int max_y) 
 void StationEffects::draw_foreground(engine::Canvas& canvas) const {
   const int drops = 28 * (kClearTicks - clearing_ticks_) / kClearTicks;
   for (int i = 0; i < drops; ++i) {
-    const int x = static_cast<int>((i * 83 + ticks_ * 3) % 480);
-    const int y = 98 + static_cast<int>((i * 47 + ticks_ * 7) % 210);
+    const int x = static_cast<int>((static_cast<uint32_t>(i) * 83 + ticks_ * 3) % engine::Canvas::kWidth);
+    const int y = 98 + static_cast<int>((static_cast<uint32_t>(i) * 47 + ticks_ * 7) % 210);
     if (!canvas.touches(y, 6)) continue;
     for (int d = 0; d < 6; ++d) {
       canvas.fill_rect(x - d / 2, y + d, 1, 1, kRain);

@@ -1,7 +1,9 @@
 # TOMMI.exe — Roadmap di implementazione (gioco)
 
-## Stato di preparazione
-Pronta. Tutto si sviluppa e si verifica nel **simulatore PC**: la scheda non serve fino al momento indicato sotto.
+## Stato
+Completata: è l'ordine in cui il gioco è stato costruito, tenuto come storico. Il lavoro successivo è in [`piano-espansione.md`](piano-espansione.md).
+
+Tutto si sviluppa e si verifica nel **simulatore PC**: la scheda non serve fino al momento indicato sotto.
 Le tappe hardware (A2, A3, E) restano in [`PIANO.md`](PIANO.md). **A2 va fatta appena c'è la scheda, al più tardi prima di M8**, per misurare le prestazioni prima di riempire il gioco di contenuti.
 
 Nessun blocco. Le decisioni ancora aperte (grafica definitiva, melodie, `SETTINGS`) non servono fino a M9–M11.

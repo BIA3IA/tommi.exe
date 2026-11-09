@@ -56,13 +56,13 @@ void SceneManager::draw(Canvas& canvas) {
 
 void darken(Canvas& canvas, int level) {
   if (level >= 256) return;
+  if (level <= 0) {
+    canvas.fill(TFT_BLACK);
+    return;
+  }
   for (int y = canvas.top(); y < canvas.bottom(); ++y) {
     uint16_t* px = canvas.row(y);
     for (int x = 0; x < Canvas::kWidth; ++x) {
-      if (level <= 0) {
-        px[x] = 0;
-        continue;
-      }
       // Il canvas tiene i pixel RGB565 con i byte scambiati.
       const uint16_t v = static_cast<uint16_t>((px[x] >> 8) | (px[x] << 8));
       const int r = ((v >> 11) & 0x1F) * level >> 8;

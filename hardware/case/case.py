@@ -13,25 +13,24 @@ import math
 import os
 import sys
 import tomllib
+import zipfile
 from dataclasses import dataclass
 from pathlib import Path
 
+import numpy as np
 from build123d import (
     Align,
     Axis,
     Box,
+    Circle,
     Compound,
     Cylinder,
     Edge,
-    Face,
-    Vector,
-    Wire,
     Ellipse,
-    Circle,
+    Face,
     Location,
-    Plane,
-    mirror,
     Part,
+    Plane,
     Polygon,
     Pos,
     Rectangle,
@@ -39,15 +38,20 @@ from build123d import (
     Rot,
     Sketch,
     SlotCenterToCenter,
+    Vector,
+    Wire,
     export_step,
     export_stl,
     extrude,
     import_step,
+    mirror,
     offset,
     scale,
 )
 from shapely import affinity
-from shapely.geometry import MultiPoint, Polygon as SPoly, box as sbox
+from shapely.geometry import MultiPoint
+from shapely.geometry import Polygon as SPoly
+from shapely.geometry import box as sbox
 from shapely.geometry.polygon import orient
 from shapely.ops import unary_union
 
@@ -135,7 +139,6 @@ BATTERIA_CENTRO = (5.0, 0.0)  # libera il modulo ESP32 sul retro del PCB
 BATTERIA_GIOCO = 1.0
 BATTERIA_NERVATURE = 6.0
 
-# Altoparlante: la tasca contiene sia un tondo da 28 sia un rettangolare 20 x 30
 # Altoparlante a scatoletta chiusa (kit Waveshare ESP32-C6-LCD-1.69), da misurare:
 # il foro del suono va contro la griglia, da qualunque lato sia.
 ALTOPARLANTE_CENTRO = (-76.5, 8.0)
@@ -241,7 +244,11 @@ SPINE = {
     "spina IO35": (78.9, 84.4, 60.4, 67.9, -5.5, -1.0),
     "spina batteria": (83.0, 88.3, -7.0, 3.1, -5.5, -1.0),
 }
-PULSANTI_RETRO = {k: ((v[0] + v[1]) / 2 + SCHEDA_X0, (v[2] + v[3]) / 2 + SCHEDA_Y0) for k, v in COMPONENTI.items() if k in ("RESET", "BOOT")}
+PULSANTI_RETRO = {
+    k: ((v[0] + v[1]) / 2 + SCHEDA_X0, (v[2] + v[3]) / 2 + SCHEDA_Y0)
+    for k, v in COMPONENTI.items()
+    if k in ("RESET", "BOOT")
+}
 
 
 def da_scheda(b):
@@ -264,6 +271,7 @@ def prisma(sk, z0, z1) -> Part:
 # ---------------------------------------------------------------------------
 # Contorno
 # ---------------------------------------------------------------------------
+
 
 def _orecchio(cx: float, verso: int, base: float, alto: float, inclinazione: float, pancia: float, y0: float) -> Face:
     """Lato interno quasi dritto, lato esterno gonfio: curve di Bézier quadratiche."""
@@ -292,7 +300,9 @@ def _orecchio(cx: float, verso: int, base: float, alto: float, inclinazione: flo
 def contorno_corpo() -> Face:
     corpo = Rectangle(LARGHEZZA, ALTEZZA).faces()[0]
     corpo = corpo.fillet_2d(RAGGIO_ANGOLI_SU, corpo.vertices().filter_by(lambda v: v.Y > 0))
-    return corpo.fillet_2d(RAGGIO_ANGOLI_GIU, corpo.vertices().filter_by(lambda v: v.Y < 0 and abs(v.X) > LARGHEZZA / 2 - 1))
+    return corpo.fillet_2d(
+        RAGGIO_ANGOLI_GIU, corpo.vertices().filter_by(lambda v: v.Y < 0 and abs(v.X) > LARGHEZZA / 2 - 1)
+    )
 
 
 def contorno() -> Sketch:
@@ -301,9 +311,9 @@ def contorno() -> Sketch:
     for cx, v in ((-ORECCHIE_X, -1), (ORECCHIE_X, 1)):
         forma += _orecchio(cx, v, ORECCHIE_BASE, ORECCHIE_ALTEZZA, ORECCHIE_INCLINAZIONE, ORECCHIE_PANCIA, y - 6)
     f = forma.faces()[0]
-    vicino = lambda v: abs(abs(v.X) - ORECCHIE_X) < ORECCHIE_BASE  # noqa: E731
     f = f.fillet_2d(ORECCHIE_RAGGIO_PUNTA, f.vertices().filter_by(lambda v: v.Y > y + 5))
-    f = f.fillet_2d(ORECCHIE_RAGGIO_ATTACCO, f.vertices().filter_by(lambda v: abs(v.Y - y) < 0.5 and vicino(v)))
+    attacchi = f.vertices().filter_by(lambda v: abs(v.Y - y) < 0.5 and abs(abs(v.X) - ORECCHIE_X) < ORECCHIE_BASE)
+    f = f.fillet_2d(ORECCHIE_RAGGIO_ATTACCO, attacchi)
     return Sketch() + f
 
 
@@ -324,6 +334,7 @@ def interni_orecchie(gioco: float = 0.0) -> list[Sketch]:
 # ---------------------------------------------------------------------------
 # Guscio frontale
 # ---------------------------------------------------------------------------
+
 
 def guscio_esterno(z0: float, z1: float, smusso_fronte: float = 0, smusso_retro: float = 0) -> Part:
     s = prisma(contorno(), z0, z1)
@@ -355,7 +366,9 @@ def finestra() -> Part:
 
 def foro_mx(x: float, y: float) -> Part:
     passante = Pos(x, y, -SPESSORE_FRONTALE / 2) * Box(MX_FORO, MX_FORO, SPESSORE_FRONTALE + 2)
-    tasca = scatola(x - MX_TASCA / 2, x + MX_TASCA / 2, y - MX_TASCA / 2, y + MX_TASCA / 2, -SPESSORE_FRONTALE - 1, -MX_PLACCA)
+    tasca = scatola(
+        x - MX_TASCA / 2, x + MX_TASCA / 2, y - MX_TASCA / 2, y + MX_TASCA / 2, -SPESSORE_FRONTALE - 1, -MX_PLACCA
+    )
     return passante + tasca
 
 
@@ -391,19 +404,20 @@ def guscio_frontale() -> Part:
 # Guscio posteriore
 # ---------------------------------------------------------------------------
 
+
 def griglia_2d() -> Sketch:
     zampa = zampa_2d()
     bb = zampa.bounding_box()
-    fattore = min((ALTOPARLANTE[0] - 2 * GRIGLIA_MARGINE) / bb.size.X,
-                  (ALTOPARLANTE[1] - 2 * GRIGLIA_MARGINE) / bb.size.Y)
+    fattore = min(
+        (ALTOPARLANTE[0] - 2 * GRIGLIA_MARGINE) / bb.size.X, (ALTOPARLANTE[1] - 2 * GRIGLIA_MARGINE) / bb.size.Y
+    )
     return scale(zampa, fattore, about=(0, 0, 0))
 
 
 def appoggi_altoparlante_2d() -> Sketch:
     dx = ALTOPARLANTE[0] / 2 - GRIGLIA_APPOGGIO / 2 - 0.4
     dy = ALTOPARLANTE[1] / 2 - GRIGLIA_APPOGGIO / 2 - 0.4
-    return Sketch() + [Pos(sx * dx, sy * dy) * Circle(GRIGLIA_APPOGGIO / 2)
-                       for sx in (-1, 1) for sy in (-1, 1)]
+    return Sketch() + [Pos(sx * dx, sy * dy) * Circle(GRIGLIA_APPOGGIO / 2) for sx in (-1, 1) for sy in (-1, 1)]
 
 
 def alloggio_altoparlante() -> Part:
@@ -414,26 +428,49 @@ def alloggio_altoparlante() -> Part:
     d = ALTOPARLANTE_DENTE
     z0 = Z_RETRO_INTERNO - 0.01
     z_cima = Z_RETRO_INTERNO + h + 0.2
-    recinto = prisma(RectangleRounded(il + 2 * p, iw + 2 * p, 1.0 + p), z0, z_cima + 0.8) - prisma(RectangleRounded(il, iw, 1.0), z0 - 1, z_cima + 2)
+    recinto = prisma(RectangleRounded(il + 2 * p, iw + 2 * p, 1.0 + p), z0, z_cima + 0.8) - prisma(
+        RectangleRounded(il, iw, 1.0), z0 - 1, z_cima + 2
+    )
     for sy in (-1, 1):
         # sbalzo di soli 0,6 mm: si stampa senza supporti
         recinto += scatola(-l / 4, l / 4, *sorted((sy * iw / 2, sy * (iw / 2 - d))), z_cima, z_cima + 0.8)
     # passacavo sul lato corto verso la scheda
-    recinto -= scatola(il / 2 - 1, il / 2 + p + 1, -ALTOPARLANTE_PASSACAVO / 2, ALTOPARLANTE_PASSACAVO / 2, Z_RETRO_INTERNO + 1.5, z_cima + 2)
+    recinto -= scatola(
+        il / 2 - 1,
+        il / 2 + p + 1,
+        -ALTOPARLANTE_PASSACAVO / 2,
+        ALTOPARLANTE_PASSACAVO / 2,
+        Z_RETRO_INTERNO + 1.5,
+        z_cima + 2,
+    )
     return recinto
 
 
 def interruttore_foro() -> Part:
     w, h = INTERRUTTORE_FORO
     y_est = ALTEZZA / 2
-    return scatola(INTERRUTTORE_X - w / 2, INTERRUTTORE_X + w / 2, y_est - PARETE - 2, y_est + 1, INTERRUTTORE_Z - h / 2, INTERRUTTORE_Z + h / 2)
+    return scatola(
+        INTERRUTTORE_X - w / 2,
+        INTERRUTTORE_X + w / 2,
+        y_est - PARETE - 2,
+        y_est + 1,
+        INTERRUTTORE_Z - h / 2,
+        INTERRUTTORE_Z + h / 2,
+    )
 
 
 def interruttore_tasca() -> Part:
     # parete assottigliata perché le alette a scatto agganciano pannelli sottili
     w, h = INTERRUTTORE_CORNICE
     y_int = ALTEZZA / 2 - INTERRUTTORE_PANNELLO
-    return scatola(INTERRUTTORE_X - w / 2 - 0.5, INTERRUTTORE_X + w / 2 + 0.5, y_int - PARETE, y_int, INTERRUTTORE_Z - h / 2 - 0.5, INTERRUTTORE_Z + h / 2 + 0.5)
+    return scatola(
+        INTERRUTTORE_X - w / 2 - 0.5,
+        INTERRUTTORE_X + w / 2 + 0.5,
+        y_int - PARETE,
+        y_int,
+        INTERRUTTORE_Z - h / 2 - 0.5,
+        INTERRUTTORE_Z + h / 2 + 0.5,
+    )
 
 
 def usb_guida() -> Part:
@@ -551,7 +588,9 @@ def guscio_posteriore() -> Part:
     corpo = Sketch() + contorno_corpo()
     dentro = prisma(offset(corpo, -PARETE - GIOCO - l), Z_DIVISIONE - 4, Z_DIVISIONE + h + 1)
     # sotto il piano di divisione il labbro è fuso con la parete, sopra resta staccato di GIOCO
-    labbro = prisma(offset(corpo, -PARETE + 0.05), Z_DIVISIONE - 3, Z_DIVISIONE) + prisma(offset(corpo, -PARETE - GIOCO), Z_DIVISIONE - 0.01, Z_DIVISIONE + h)
+    labbro = prisma(offset(corpo, -PARETE + 0.05), Z_DIVISIONE - 3, Z_DIVISIONE) + prisma(
+        offset(corpo, -PARETE - GIOCO), Z_DIVISIONE - 0.01, Z_DIVISIONE + h
+    )
     labbro -= dentro
     for x, y in COLONNINE:
         labbro -= cilindro(x, y, COLONNINA_RETRO + 1.0, Z_DIVISIONE - 1, Z_DIVISIONE + h + 1)
@@ -599,6 +638,7 @@ def guscio_posteriore() -> Part:
 # Supporto da scrivania
 # ---------------------------------------------------------------------------
 
+
 def _profilo_supporto() -> tuple[Sketch, float]:
     a = math.radians(SUPPORTO_ANGOLO)
     d = (math.cos(a), math.sin(a))  # lungo la console, dal basso verso l'alto
@@ -620,7 +660,14 @@ def _profilo_supporto() -> tuple[Sketch, float]:
     console = SPoly([p(0, 0), p(ALTEZZA, 0), p(ALTEZZA, D), p(0, D)])
     pieno = pieno.difference(console)
     # alleggerimento sotto lo schienale
-    vuoto = SPoly([p(t + 6, -t - 3), p(SUPPORTO_SCHIENALE - 8, -t - 3), (p(SUPPORTO_SCHIENALE - 8, -t - 3)[0], v_min + t + 1), (p(t + 6, -t - 3)[0] + 4, v_min + t + 1)])
+    vuoto = SPoly(
+        [
+            p(t + 6, -t - 3),
+            p(SUPPORTO_SCHIENALE - 8, -t - 3),
+            (p(SUPPORTO_SCHIENALE - 8, -t - 3)[0], v_min + t + 1),
+            (p(t + 6, -t - 3)[0] + 4, v_min + t + 1),
+        ]
+    )
     if vuoto.is_valid and vuoto.area > 50:
         pieno = pieno.difference(vuoto.buffer(-1).buffer(1))
     pieno = pieno.buffer(0.6, join_style=1).buffer(-0.6, join_style=1)
@@ -648,13 +695,16 @@ def posa_su_supporto() -> Location:
 # Provino per tarare i fori
 # ---------------------------------------------------------------------------
 
+
 def provino() -> Part:
     p = Box(96, 26, SPESSORE_FRONTALE, align=(Align.CENTER, Align.CENTER, Align.MIN))
     p -= Pos(-34, 0, SPESSORE_FRONTALE) * foro_mx(0, 0)
     for i, d in enumerate((2.5, 2.7, 2.9)):
         x = -12 + i * 9
         p += Pos(x, 0, 0) * Cylinder(COLONNINA / 2, 8, align=(Align.CENTER, Align.CENTER, Align.MIN))
-        p -= Pos(x, 0, 8 - PILOTA_COLONNINA) * Cylinder(d / 2, PILOTA_COLONNINA + 1, align=(Align.CENTER, Align.CENTER, Align.MIN))
+        p -= Pos(x, 0, 8 - PILOTA_COLONNINA) * Cylinder(
+            d / 2, PILOTA_COLONNINA + 1, align=(Align.CENTER, Align.CENTER, Align.MIN)
+        )
         # tacche sul lato per riconoscere i tre fori: 1, 2, 3
         for k in range(i + 1):
             p -= Pos(x - 2 + k * 2, -COLONNINA / 2, 7.5) * Box(0.8, 1.2, 1.2)
@@ -669,6 +719,7 @@ def provino() -> Part:
 # Controllo degli ingombri
 # ---------------------------------------------------------------------------
 
+
 @dataclass
 class Esito:
     nome: str
@@ -680,7 +731,7 @@ def _vol(a: Part, b: Part) -> float:
     try:
         r = a & b
         return sum(s.volume for s in r.solids()) if r else 0.0
-    except Exception:
+    except Exception:  # noqa: BLE001 - un'intersezione che OCCT non sa calcolare non deve fermare gli altri controlli
         return float("nan")
 
 
@@ -701,7 +752,14 @@ def volumi_tasti() -> dict[str, tuple]:
 def volumi_scheda() -> dict[str, tuple]:
     v = {
         "PCB": (SCHEDA_X0, SCHEDA_X1, SCHEDA_Y0, -SCHEDA_Y0, Z_PCB - SCHEDA_PCB, Z_PCB),
-        "LCD e touch": (SCHEDA_X0 + LCD_DAL_BORDO, SCHEDA_X0 + LCD_DAL_BORDO + LCD[0], -LCD[1] / 2, LCD[1] / 2, Z_PCB, Z_TOUCH),
+        "LCD e touch": (
+            SCHEDA_X0 + LCD_DAL_BORDO,
+            SCHEDA_X0 + LCD_DAL_BORDO + LCD[0],
+            -LCD[1] / 2,
+            LCD[1] / 2,
+            Z_PCB,
+            Z_TOUCH,
+        ),
     }
     for k, b in {**COMPONENTI, **SPINE}.items():
         v[k] = da_scheda(b)
@@ -709,18 +767,39 @@ def volumi_scheda() -> dict[str, tuple]:
 
 
 def volume_usb_canale() -> tuple:
-    return (SCHEDA_X1 + 0.4, LARGHEZZA / 2 + 1, -USB_CANALE[0] / 2, USB_CANALE[0] / 2, USB_Z - USB_CANALE[1] / 2, USB_Z + USB_CANALE[1] / 2)
+    return (
+        SCHEDA_X1 + 0.4,
+        LARGHEZZA / 2 + 1,
+        -USB_CANALE[0] / 2,
+        USB_CANALE[0] / 2,
+        USB_Z - USB_CANALE[1] / 2,
+        USB_Z + USB_CANALE[1] / 2,
+    )
 
 
 def volume_batteria() -> tuple:
     bx, by = BATTERIA_CENTRO
-    return (bx - BATTERIA[0] / 2, bx + BATTERIA[0] / 2, by - BATTERIA[1] / 2, by + BATTERIA[1] / 2, Z_RETRO_INTERNO, Z_RETRO_INTERNO + BATTERIA[2])
+    return (
+        bx - BATTERIA[0] / 2,
+        bx + BATTERIA[0] / 2,
+        by - BATTERIA[1] / 2,
+        by + BATTERIA[1] / 2,
+        Z_RETRO_INTERNO,
+        Z_RETRO_INTERNO + BATTERIA[2],
+    )
 
 
 def volume_interruttore() -> tuple:
     w, h = INTERRUTTORE_FORO
     y_int = ALTEZZA / 2 - INTERRUTTORE_PANNELLO
-    return (INTERRUTTORE_X - w / 2, INTERRUTTORE_X + w / 2, y_int - INTERRUTTORE_CORPO_PROFONDITA, y_int, INTERRUTTORE_Z - h / 2, INTERRUTTORE_Z + h / 2)
+    return (
+        INTERRUTTORE_X - w / 2,
+        INTERRUTTORE_X + w / 2,
+        y_int - INTERRUTTORE_CORPO_PROFONDITA,
+        y_int,
+        INTERRUTTORE_Z - h / 2,
+        INTERRUTTORE_Z + h / 2,
+    )
 
 
 def volume_altoparlante() -> tuple:
@@ -732,7 +811,10 @@ def volume_altoparlante() -> tuple:
 
 def volumi_colonnine() -> dict[str, tuple]:
     r = COLONNINA_RETRO / 2
-    v = {f"colonnina {i + 1}": (x - r, x + r, y - r, y + r, Z_RETRO_INTERNO, -SPESSORE_FRONTALE) for i, (x, y) in enumerate(COLONNINE)}
+    v = {
+        f"colonnina {i + 1}": (x - r, x + r, y - r, y + r, Z_RETRO_INTERNO, -SPESSORE_FRONTALE)
+        for i, (x, y) in enumerate(COLONNINE)
+    }
     t = TORRETTA_SCHEDA / 2
     for i, (x, y) in enumerate(FORI_SCHEDA):
         v[f"torretta scheda {i + 1}"] = (x - t, x + t, y - t, y + t, Z_PCB, -SPESSORE_FRONTALE)
@@ -773,7 +855,13 @@ def controlla(parti: dict[str, Part], scheda_step: Part | None = None) -> list[E
     fh = TOUCH_VISIBILE[1] + 2 * FINESTRA_MARGINE
     t0 = SCHEDA_X0 + TOUCH_ESTERNO_DAL_BORDO
     sovr = min(-fw / 2 - t0, t0 + TOUCH_ESTERNO[0] - fw / 2, (TOUCH_ESTERNO[1] - fh) / 2)
-    esiti.append(Esito("Finestra >= area visibile del touch", fw >= TOUCH_VISIBILE[0] and fh >= TOUCH_VISIBILE[1], f"finestra {fw:.2f} x {fh:.2f}, visibile {TOUCH_VISIBILE[0]} x {TOUCH_VISIBILE[1]}"))
+    esiti.append(
+        Esito(
+            "Finestra >= area visibile del touch",
+            fw >= TOUCH_VISIBILE[0] and fh >= TOUCH_VISIBILE[1],
+            f"finestra {fw:.2f} x {fh:.2f}, visibile {TOUCH_VISIBILE[0]} x {TOUCH_VISIBILE[1]}",
+        )
+    )
     esiti.append(Esito("Cornice copre i bordi del touch", sovr >= 0.8, f"sovrapposizione minima {sovr:.2f} mm"))
 
     # keycap
@@ -783,8 +871,17 @@ def controlla(parti: dict[str, Part], scheda_step: Part | None = None) -> list[E
         for j in range(i + 1, len(nomi)):
             (x1, y1), (x2, y2) = TASTI[nomi[i]], TASTI[nomi[j]]
             peggiore = min(peggiore, max(abs(x1 - x2), abs(y1 - y2)) - KEYCAP)
-    esiti.append(Esito("Keycap 18 mm senza collisioni", peggiore >= 1.0, f"spazio minimo tra keycap {peggiore:.2f} mm (diagonali comprese)"))
-    caps_ok = all(interno.buffer(PARETE).contains(sbox(x - KEYCAP / 2, y - KEYCAP / 2, x + KEYCAP / 2, y + KEYCAP / 2)) for x, y in TASTI.values())
+    esiti.append(
+        Esito(
+            "Keycap 18 mm senza collisioni",
+            peggiore >= 1.0,
+            f"spazio minimo tra keycap {peggiore:.2f} mm (diagonali comprese)",
+        )
+    )
+    caps_ok = all(
+        interno.buffer(PARETE).contains(sbox(x - KEYCAP / 2, y - KEYCAP / 2, x + KEYCAP / 2, y + KEYCAP / 2))
+        for x, y in TASTI.values()
+    )
     corpi_ok = all(interno.contains(sbox(b[0], b[2], b[1], b[3])) for k, b in vt.items() if k.endswith("corpo"))
     esiti.append(Esito("Switch e keycap dentro il contorno", caps_ok and corpi_ok))
 
@@ -815,7 +912,9 @@ def controlla(parti: dict[str, Part], scheda_step: Part | None = None) -> list[E
     u = urti(ext, vc) + urti(ext, ext)
     esiti.append(Esito("Batteria, interruttore, altoparlante, canale USB tra loro e colonnine", not u, ", ".join(u)))
     u = urti({"canale USB": ext["canale USB"]}, {k: b for k, b in vs.items() if k != "USB-C"})
-    esiti.append(Esito("Canale USB-C libero fino alla parete destra", not u and ext["canale USB"][0] > SCHEDA_X1, ", ".join(u)))
+    esiti.append(
+        Esito("Canale USB-C libero fino alla parete destra", not u and ext["canale USB"][0] > SCHEDA_X1, ", ".join(u))
+    )
 
     sk = scritta_retro_2d()
     if sk is not None:
@@ -826,13 +925,25 @@ def controlla(parti: dict[str, Part], scheda_step: Part | None = None) -> list[E
         ostacoli.append(Pos(ax, ay) * Rectangle(b[1] - b[0] + 2, b[3] - b[2] + 2))
         urto = sum((sk & o).area for o in ostacoli)
         fuori = (sk - offset(contorno(), -SMUSSO_RETRO - 1.0)).area
-        esiti.append(Esito("Scritta sul retro libera da viti, fori RESET/BOOT, griglia e smusso", urto < 0.01 and fuori < 0.01, f"area in conflitto {urto + fuori:.2f} mm²"))
+        esiti.append(
+            Esito(
+                "Scritta sul retro libera da viti, fori RESET/BOOT, griglia e smusso",
+                urto < 0.01 and fuori < 0.01,
+                f"area in conflitto {urto + fuori:.2f} mm²",
+            )
+        )
 
     # orecchie: incavo interno lontano dal bordo, punta dentro i piatti
     cont = poly(contorno())
     pareti_orecchie = min(cont.exterior.distance(poly(sk)) for sk in interni_orecchie())
     base_piena = ORECCHIE_BASE
-    esiti.append(Esito("Orecchie piene, incavo interno lontano dal bordo", pareti_orecchie >= 1.5 and base_piena >= 3.0, f"parete attorno all'incavo {pareti_orecchie:.2f} mm, orecchie piene alla base ({base_piena:.0f} mm di larghezza, {PROFONDITA} mm di spessore)"))
+    esiti.append(
+        Esito(
+            "Orecchie piene, incavo interno lontano dal bordo",
+            pareti_orecchie >= 1.5 and base_piena >= 3.0,
+            f"parete attorno all'incavo {pareti_orecchie:.2f} mm, orecchie piene alla base ({base_piena:.0f} mm di larghezza, {PROFONDITA} mm di spessore)",
+        )
+    )
 
     # segni sul retro: tratti e creste stampabili con ugello da 0,4
     segni = segni_retro_2d()
@@ -844,50 +955,103 @@ def controlla(parti: dict[str, Part], scheda_step: Part | None = None) -> list[E
             creste = p.area / p.buffer(0.4).buffer(-0.4).area
             ok &= tratti >= 0.85 and creste >= 0.85
             righe.append(f"{k} {tratti:.0%}/{creste:.0%}")
-        esiti.append(Esito("Cuore, scritta e zampa: tratti e spazi >= 0,8 mm", ok, "area che resta con tratti/spazi da 0,8: " + ", ".join(righe)))
-        dist = min(poly_multi(a).distance(poly_multi(b)) for i, a in enumerate(segni.values()) for b in list(segni.values())[i + 1:])
-        esiti.append(Esito("Cuore, scritta e zampa separati (inserti distinti)", dist >= 0.8, f"distanza minima {dist:.2f} mm"))
+        esiti.append(
+            Esito(
+                "Cuore, scritta e zampa: tratti e spazi >= 0,8 mm",
+                ok,
+                "area che resta con tratti/spazi da 0,8: " + ", ".join(righe),
+            )
+        )
+        dist = min(
+            poly_multi(a).distance(poly_multi(b))
+            for i, a in enumerate(segni.values())
+            for b in list(segni.values())[i + 1 :]
+        )
+        esiti.append(
+            Esito("Cuore, scritta e zampa separati (inserti distinti)", dist >= 0.8, f"distanza minima {dist:.2f} mm")
+        )
 
     griglia = griglia_2d()
     aperture = [poly_multi(Sketch() + f) for f in griglia.faces()]
-    spazio = min(a.distance(b) for i, a in enumerate(aperture) for b in aperture[i + 1:])
+    spazio = min(a.distance(b) for i, a in enumerate(aperture) for b in aperture[i + 1 :])
     vano = sbox(-ALTOPARLANTE[0] / 2, -ALTOPARLANTE[1] / 2, ALTOPARLANTE[0] / 2, ALTOPARLANTE[1] / 2)
     dentro = all(vano.contains(a) and vano.boundary.distance(a) >= GRIGLIA_MARGINE - 0.01 for a in aperture)
     area_minima = 0.18 * ALTOPARLANTE[0] * ALTOPARLANTE[1]
-    esiti.append(Esito("Griglia felina: cinque aperture separate dentro il vano speaker", len(aperture) == 5 and dentro and spazio >= 0.8 and griglia.area >= area_minima, f"apertura {griglia.area:.1f} mm², ponti minimi {spazio:.2f} mm"))
+    esiti.append(
+        Esito(
+            "Griglia felina: cinque aperture separate dentro il vano speaker",
+            len(aperture) == 5 and dentro and spazio >= 0.8 and griglia.area >= area_minima,
+            f"apertura {griglia.area:.1f} mm², ponti minimi {spazio:.2f} mm",
+        )
+    )
     pelle = SPESSORE_RETRO - GRIGLIA_CAMERA
     appoggi = appoggi_altoparlante_2d()
     liberi = (appoggi & griglia).area < 0.01 and vano.contains(poly_multi(appoggi))
-    esiti.append(Esito("Camera acustica con quattro appoggi mantiene lo speaker alla quota prevista", 0 < GRIGLIA_CAMERA and pelle >= 1.2 and len(appoggi.faces()) == 4 and liberi, f"camera {GRIGLIA_CAMERA:.1f} mm, parete residua {pelle:.1f} mm, appoggi Ø {GRIGLIA_APPOGGIO:.1f} mm"))
+    esiti.append(
+        Esito(
+            "Camera acustica con quattro appoggi mantiene lo speaker alla quota prevista",
+            0 < GRIGLIA_CAMERA and pelle >= 1.2 and len(appoggi.faces()) == 4 and liberi,
+            f"camera {GRIGLIA_CAMERA:.1f} mm, parete residua {pelle:.1f} mm, appoggi Ø {GRIGLIA_APPOGGIO:.1f} mm",
+        )
+    )
 
     # viti filettate nella plastica
     punta = Z_PCB - SCHEDA_PCB + VITE_SCHEDA
     fondo = Z_PCB + PILOTA_SCHEDA
     filetto = punta - Z_PCB
     ok = filetto >= 4.0 and punta <= fondo - 0.5 and -fondo >= 1.0
-    esiti.append(Esito("Viti scheda M3 x 6 nelle torrette", ok, f"filetto {filetto:.2f} mm, margine sul fondo {fondo - punta:.2f}, pelle frontale {-fondo:.2f}"))
+    esiti.append(
+        Esito(
+            "Viti scheda M3 x 6 nelle torrette",
+            ok,
+            f"filetto {filetto:.2f} mm, margine sul fondo {fondo - punta:.2f}, pelle frontale {-fondo:.2f}",
+        )
+    )
     punta = -PROFONDITA + TESTA_M3[1] + VITE_CHIUSURA
     fondo = Z_DIVISIONE + PILOTA_COLONNINA
     filetto = punta - Z_DIVISIONE
     ok = filetto >= 4.5 and punta <= fondo - 0.5 and -fondo >= 2.0
-    esiti.append(Esito("Viti di chiusura M3 x 12 nelle colonnine", ok, f"filetto {filetto:.2f} mm, margine sul fondo {fondo - punta:.2f}, pelle frontale {-fondo:.2f}"))
+    esiti.append(
+        Esito(
+            "Viti di chiusura M3 x 12 nelle colonnine",
+            ok,
+            f"filetto {filetto:.2f} mm, margine sul fondo {fondo - punta:.2f}, pelle frontale {-fondo:.2f}",
+        )
+    )
     pareti = {
         "torretta scheda": (TORRETTA_SCHEDA - FORO_PILOTA_M3) / 2,
         "colonnina frontale": (COLONNINA - FORO_PILOTA_M3) / 2,
         "svaso colonnina retro": (COLONNINA_RETRO - TESTA_M3[0]) / 2,
     }
-    ok = min(TORRETTA_SCHEDA, COLONNINA) >= 7.0 and pareti["torretta scheda"] >= 2.0 and pareti["colonnina frontale"] >= 2.0 and pareti["svaso colonnina retro"] >= 1.2
-    esiti.append(Esito("Pareti attorno ai fori pilota (Ø esterno >= 7 mm)", ok, ", ".join(f"{k} {v:.2f} mm" for k, v in pareti.items())))
+    ok = (
+        min(TORRETTA_SCHEDA, COLONNINA) >= 7.0
+        and pareti["torretta scheda"] >= 2.0
+        and pareti["colonnina frontale"] >= 2.0
+        and pareti["svaso colonnina retro"] >= 1.2
+    )
+    esiti.append(
+        Esito(
+            "Pareti attorno ai fori pilota (Ø esterno >= 7 mm)",
+            ok,
+            ", ".join(f"{k} {v:.2f} mm" for k, v in pareti.items()),
+        )
+    )
 
     batt_su = volume_batteria()[5]
-    sotto = [b for k, b in vs.items() if k not in ("LCD e touch",) and _sovrapposte(volume_batteria()[:4] + (-99, 99), b[:4] + (-99, 99))]
+    sotto = [
+        b
+        for k, b in vs.items()
+        if k not in ("LCD e touch",) and _sovrapposte(volume_batteria()[:4] + (-99, 99), b[:4] + (-99, 99))
+    ]
     spazio = min(b[4] for b in sotto) - batt_su
     esiti.append(Esito("Batteria sotto la scheda", spazio >= 0.5, f"aria tra batteria e componenti {spazio:.2f} mm"))
 
     # torrette e componenti sul fronte del PCB (solo con lo STEP)
     if scheda_step is not None:
         tor = Compound([cilindro(x, y, TORRETTA_SCHEDA, Z_PCB + 0.05, -SPESSORE_FRONTALE) for x, y in FORI_SCHEDA])
-        teste = Compound([cilindro(x, y, 5.6, Z_PCB - SCHEDA_PCB - 3.0, Z_PCB - SCHEDA_PCB - 0.05) for x, y in FORI_SCHEDA])
+        teste = Compound(
+            [cilindro(x, y, 5.6, Z_PCB - SCHEDA_PCB - 3.0, Z_PCB - SCHEDA_PCB - 0.05) for x, y in FORI_SCHEDA]
+        )
         vt_solidi = Compound([scatola(*b) for b in vt.values()])
         guscio = parti["frontale"] + parti["posteriore"]
         risultati = {"torrette": 0.0, "teste viti": 0.0, "switch": 0.0, "gusci": 0.0}
@@ -895,9 +1059,16 @@ def controlla(parti: dict[str, Part], scheda_step: Part | None = None) -> list[E
             bb = s.bounding_box()
             for chiave, altro in (("torrette", tor), ("teste viti", teste), ("switch", vt_solidi), ("gusci", guscio)):
                 ob = altro.bounding_box()
-                if bb.min.X < ob.max.X and ob.min.X < bb.max.X and bb.min.Y < ob.max.Y and ob.min.Y < bb.max.Y and bb.min.Z < ob.max.Z and ob.min.Z < bb.max.Z:
+                if (
+                    bb.min.X < ob.max.X
+                    and ob.min.X < bb.max.X
+                    and bb.min.Y < ob.max.Y
+                    and ob.min.Y < bb.max.Y
+                    and bb.min.Z < ob.max.Z
+                    and ob.min.Z < bb.max.Z
+                ):
                     v = _vol(s, altro)
-                    if v == v:
+                    if not math.isnan(v):
                         risultati[chiave] += v
         for k, v in risultati.items():
             esiti.append(Esito(f"STEP scheda / {k}", v < 0.05, f"volume in comune {v:.3f} mm³"))
@@ -906,22 +1077,39 @@ def controlla(parti: dict[str, Part], scheda_step: Part | None = None) -> list[E
         sup = parti["supporto"]
         console = posa_su_supporto() * guscio_esterno(-PROFONDITA, 0, SMUSSO_FRONTE, SMUSSO_RETRO)
         v = _vol(sup, console)
-        esiti.append(Esito("Console appoggiata sul supporto senza compenetrazioni", v < 1.0, f"volume in comune {v:.2f} mm³"))
+        esiti.append(
+            Esito("Console appoggiata sul supporto senza compenetrazioni", v < 1.0, f"volume in comune {v:.2f} mm³")
+        )
         sx = sup.bounding_box()
         ax = volume_altoparlante()[1]
         libero = sx.max.X < LARGHEZZA / 2 - 20 and sx.min.X > ax
-        esiti.append(Esito("Supporto lascia liberi USB-C (lato destro) e griglia altoparlante", libero, f"supporto da x {sx.min.X:.0f} a {sx.max.X:.0f}"))
+        esiti.append(
+            Esito(
+                "Supporto lascia liberi USB-C (lato destro) e griglia altoparlante",
+                libero,
+                f"supporto da x {sx.min.X:.0f} a {sx.max.X:.0f}",
+            )
+        )
 
     for nome, parte in parti.items():
-        esiti.append(Esito(f"{nome}: solido valido", parte.is_valid and len(parte.solids()) >= 1, f"{len(parte.solids())} solidi"))
+        esiti.append(
+            Esito(
+                f"{nome}: solido valido", parte.is_valid and len(parte.solids()) >= 1, f"{len(parte.solids())} solidi"
+            )
+        )
     return esiti
 
 
-def ingombro_su_piatto(parte: Part, lato: float) -> tuple[bool, str]:
+def impronta(parte: Part) -> SPoly:
+    """Inviluppo convesso della pianta: vertici più punti lungo i lati curvi."""
     pts = [(v.X, v.Y) for v in parte.vertices()]
     for e in parte.edges():
         pts += [(p.X, p.Y) for p in e.positions([i / 12 for i in range(13)])]
-    hull = MultiPoint(pts).convex_hull
+    # Da array numpy shapely crea i punti in blocco, invece di un oggetto Point alla volta.
+    return MultiPoint(np.array(pts)).convex_hull
+
+
+def ingombro_su_piatto(hull: SPoly, lato: float) -> tuple[bool, str]:
     utile = lato - 2 * MARGINE_PIATTO
     migliore = None
     for a in range(0, 90, 1):
@@ -983,7 +1171,9 @@ def costruisci() -> dict[str, Part]:
 def parti_colori() -> dict[str, Part]:
     parti = {
         "frontale_orecchie": Compound([prisma(sk, -ORECCHIE_INTERNO[2], 0) for sk in interni_orecchie()]),
-        "orecchie_interno": Compound([prisma(sk, -ORECCHIE_INTERNO[2], 0) for sk in interni_orecchie(ORECCHIE_INTERNO_GIOCO)]),
+        "orecchie_interno": Compound(
+            [prisma(sk, -ORECCHIE_INTERNO[2], 0) for sk in interni_orecchie(ORECCHIE_INTERNO_GIOCO)]
+        ),
     }
     segni = segni_retro_2d()
     for k, sk in segni.items():
@@ -1010,19 +1200,19 @@ def parti_tasti() -> dict[str, Part]:
 def scrivi_3mf(percorso: Path, parti: dict[str, Part]) -> None:
     """Un oggetto per parte, anche se fatto di più pezzi (lettere, dita della zampa):
     lo slicer mostra così una riga per colore. Mesher ne creerebbe uno per solido."""
-    import zipfile
-
     oggetti, elementi = [], []
     for i, (nome, parte) in enumerate(parti.items(), start=1):
         vertici, triangoli = parte.tessellate(0.01, 0.15)
         v = "".join(f'<vertex x="{p.X:.4f}" y="{p.Y:.4f}" z="{p.Z:.4f}"/>' for p in vertici)
         t = "".join(f'<triangle v1="{a}" v2="{b}" v3="{c}"/>' for a, b, c in triangoli)
-        oggetti.append(f'<object id="{i}" name="{nome}" type="model"><mesh><vertices>{v}</vertices><triangles>{t}</triangles></mesh></object>')
+        oggetti.append(
+            f'<object id="{i}" name="{nome}" type="model"><mesh><vertices>{v}</vertices><triangles>{t}</triangles></mesh></object>'
+        )
         elementi.append(f'<item objectid="{i}"/>')
     modello = (
         '<?xml version="1.0" encoding="UTF-8"?>'
         '<model unit="millimeter" xml:lang="it-IT" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02">'
-        f'<resources>{"".join(oggetti)}</resources><build>{"".join(elementi)}</build></model>'
+        f"<resources>{''.join(oggetti)}</resources><build>{''.join(elementi)}</build></model>"
     )
     tipi = (
         '<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
@@ -1080,13 +1270,17 @@ def main(argv: list[str] | None = None) -> int:
 
     tot = (parti["frontale"] + parti["posteriore"]).bounding_box()
     print("\nTOMMI.exe — scocca")
-    print(f"  console: {tot.size.X:.1f} x {tot.size.Y:.1f} x {tot.size.Z:.1f} mm (orecchie comprese; corpo {LARGHEZZA:.0f} x {ALTEZZA:.0f})")
+    print(
+        f"  console: {tot.size.X:.1f} x {tot.size.Y:.1f} x {tot.size.Z:.1f} mm (orecchie comprese; corpo {LARGHEZZA:.0f} x {ALTEZZA:.0f})"
+    )
     print(f"  guscio frontale {abs(Z_DIVISIONE):.1f} mm, posteriore {PROFONDITA + Z_DIVISIONE:.1f} mm")
     for nome, p in parti.items():
-        b = per_stampa(nome, p).bounding_box()
+        stampa = per_stampa(nome, p)
+        b = stampa.bounding_box()
         riga = f"  {nome:<11} {b.size.X:6.1f} x {b.size.Y:6.1f} x {b.size.Z:5.1f} mm"
+        hull = impronta(stampa)
         for piatto, lato in PIATTI.items():
-            ok, info = ingombro_su_piatto(per_stampa(nome, p), lato)
+            ok, info = ingombro_su_piatto(hull, lato)
             riga += f" | {piatto}: {'sì' if ok else 'no'} ({info})"
         print(riga)
     print(f"  scheda STEP: {'caricata' if scheda is not None else 'assente, controlli sugli ingombri misurati'}")

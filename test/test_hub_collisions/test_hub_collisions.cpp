@@ -48,33 +48,6 @@ const Prop wall_props[] = {
     {"tacche sulla parete ovest", gen::img::images_hub_tally, 6, 130, engine::Facing::Left},
 };
 
-bool map_solid(const gen::map::Room* map, int x, int y) {
-  if (map->solid[y / 32 * 15 + x / 32]) return true;
-  for (int i = 0; i < map->object_count; ++i) {
-    const auto& wall = map->objects[i];
-    if (wall.kind == gen::map::Kind::Wall && x >= wall.x && x < wall.x + wall.w &&
-        y >= wall.y && y < wall.y + wall.h) return true;
-  }
-  return false;
-}
-
-void set(engine::GameState& state, const char* name) {
-  for (std::size_t i = 0; i < gen::story::kFlagCount; ++i) {
-    if (std::strcmp(gen::story::kFlagNames[i].name, name) == 0) {
-      state.flags[gen::story::kFlagNames[i].id] = true;
-      return;
-    }
-  }
-  TEST_FAIL_MESSAGE(name);
-}
-
-void hold(uint8_t buttons) {
-  fake::set_buttons(buttons);
-  for (int ms = 0; ms < 33; ++ms) input.poll(++now);
-  input.update();
-  scenes.update(input);
-}
-
 }  // namespace
 
 void setUp() { input = engine::Input(); fake::set_buttons(0); }
@@ -126,7 +99,7 @@ void test_every_prop_footprint_has_map_collision() {
       const int y0 = prop.base_y < 0 ? prop.y : prop.base_y;
       for (int py = 0; py < height; ++py) {
         for (int px = 0; px < width; ++px) {
-          TEST_ASSERT_TRUE_MESSAGE(map_solid(map, prop.x + px, y0 + py), prop.name);
+          TEST_ASSERT_TRUE_MESSAGE(solid_at(*map, prop.x + px, y0 + py), prop.name);
         }
       }
     }
@@ -197,7 +170,7 @@ void test_wall_and_corner_objects_answer_from_floor_reachable_on_foot() {
   // Raggiungibilità a passi di 2 pixel dallo spawn, con la stessa impronta dei piedi.
   std::vector<bool> solid(480 * 320);
   for (int y = 0; y < 320; ++y) {
-    for (int x = 0; x < 480; ++x) solid[y * 480 + x] = map_solid(map, x, y);
+    for (int x = 0; x < 480; ++x) solid[y * 480 + x] = solid_at(*map, x, y);
   }
   static bool seen[320 / 2][480 / 2];
   std::memset(seen, 0, sizeof(seen));
@@ -240,7 +213,6 @@ void test_west_exit_changes_room_before_tommi_clips_offscreen() {
   }
   TEST_ASSERT_EQUAL_STRING("LIBRARY", room.room()->name);
 }
-
 
 void test_removed_window_leaves_no_interaction_on_the_east_wall() {
   engine::GameState state;

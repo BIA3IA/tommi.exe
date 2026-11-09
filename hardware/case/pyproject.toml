@@ -15,6 +15,9 @@ dependencies = [
 make = "case:main"
 render = "render:main"
 
+[tool.ruff]
+line-length = 120
+
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"

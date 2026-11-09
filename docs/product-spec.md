@@ -1,7 +1,7 @@
 # TOMMI.exe — Specifica di prodotto (gioco)
 
 ## Stato
-Pronta per l'implementazione. Copre la Story Mode e la Companion Mode.
+Implementata. Copre la Story Mode e la Companion Mode; l'espansione successiva (quattro memorie, enigmi più difficili) è in [`piano-espansione.md`](piano-espansione.md).
 Hardware e scocca restano in [`PIANO.md`](PIANO.md). Trama e testi di riferimento sono in [`STORIA.md`](STORIA.md) (v1.2).
 
 ## Problema

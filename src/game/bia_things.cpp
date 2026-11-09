@@ -11,10 +11,6 @@ constexpr uint16_t kLight = 0xEF7D;
 constexpr uint16_t kPurple = 0x9297;
 constexpr uint16_t kBlue = 0x34B7;
 
-bool found(const engine::GameState& state, gen::story::Flag flag) {
-  return state.flags[static_cast<std::size_t>(flag)];
-}
-
 void glasses(engine::Canvas& canvas) {
   if (!canvas.touches(256, 10)) return;
   canvas.fill_rect(156, 265, 20, 1, kInk);
@@ -69,10 +65,10 @@ void card(engine::Canvas& canvas) {
 void draw_bia_things(engine::Canvas& canvas, const char* room, const engine::GameState& state) {
   if (!room) return;
   using gen::story::Flag;
-  if (std::strcmp(room, "LIBRARY") == 0 && !found(state, Flag::F_bia_glasses_found)) glasses(canvas);
-  if (std::strcmp(room, "STATION") == 0 && !found(state, Flag::F_bia_charger_found)) charger(canvas);
-  if (std::strcmp(room, "AULA") == 0 && !found(state, Flag::F_bia_bottle_found)) bottle(canvas);
-  if (std::strcmp(room, "OBSERVER") == 0 && !found(state, Flag::F_bia_card_found)) card(canvas);
+  if (std::strcmp(room, "LIBRARY") == 0 && !state.flag(Flag::F_bia_glasses_found)) glasses(canvas);
+  if (std::strcmp(room, "STATION") == 0 && !state.flag(Flag::F_bia_charger_found)) charger(canvas);
+  if (std::strcmp(room, "AULA") == 0 && !state.flag(Flag::F_bia_bottle_found)) bottle(canvas);
+  if (std::strcmp(room, "OBSERVER") == 0 && !state.flag(Flag::F_bia_card_found)) card(canvas);
 }
 
 }  // namespace game

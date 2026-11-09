@@ -1,6 +1,7 @@
 #include "actor.h"
 
 #include <cstring>
+#include <iterator>
 
 #include "game_loop.h"
 #include "image.h"
@@ -9,7 +10,7 @@ namespace engine {
 
 bool parse_facing(const char* name, Facing& out) {
   static const char* const kNames[] = {"down", "right", "up", "left"};
-  for (int i = 0; i < 4; ++i) {
+  for (std::size_t i = 0; i < std::size(kNames); ++i) {
     if (name && std::strcmp(name, kNames[i]) == 0) {
       out = static_cast<Facing>(i);
       return true;

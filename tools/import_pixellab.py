@@ -40,7 +40,10 @@ def load_frames(zip_path: Path) -> dict[str, dict[str, list[Image.Image]]]:
             ours: {
                 "still": [read(frames["rotations"][theirs])],
                 "walk": [read(rel) for rel in animations.get("walking", {}).get(theirs, [])],
-                "idle": [read(rel) for rel in (animations.get("idle") or animations.get("idle_breathing", {})).get(theirs, [])],
+                "idle": [
+                    read(rel)
+                    for rel in (animations.get("idle") or animations.get("idle_breathing", {})).get(theirs, [])
+                ],
             }
             for ours, theirs in DIRECTIONS
         }
@@ -61,9 +64,14 @@ def common_window(all_frames: list[Image.Image], k: int) -> tuple[int, int, int,
         x0, y0, x1, y1 = opaque_bbox(im)
         left, top = min(left, x0 - cx), min(top, y0 - cy)
         right, bottom = max(right, x1 - cx), max(bottom, y1 - cy)
-    floor = lambda v: (v // k) * k  # noqa: E731
-    ceil = lambda v: -((-v) // k) * k  # noqa: E731
-    return floor(left), floor(top), ceil(right), ceil(bottom)
+
+    def down(v: int) -> int:
+        return (v // k) * k
+
+    def up(v: int) -> int:
+        return -((-v) // k) * k
+
+    return down(left), down(top), up(right), up(bottom)
 
 
 def luminance(c: tuple[int, int, int, int]) -> float:

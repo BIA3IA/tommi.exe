@@ -1,8 +1,6 @@
 #include <unity.h>
 
-#include <cstring>
 #include <string>
-#include <vector>
 
 #include "engine/image.h"
 #include "game/companion_room.h"
@@ -11,24 +9,6 @@
 using namespace harness;
 
 namespace {
-
-using Frame = std::vector<uint16_t>;
-
-Frame render(engine::Scene& scene) {
-  Frame pixels(engine::Canvas::kWidth * engine::Canvas::kHeight);
-  LGFX_Sprite band;
-  band.setColorDepth(16);
-  band.createSprite(engine::Canvas::kWidth, 32);
-  for (int top = 0; top < engine::Canvas::kHeight; top += 32) {
-    engine::Canvas canvas(band, top);
-    scene.draw(canvas);
-    for (int y = top; y < top + 32; ++y) {
-      std::memcpy(pixels.data() + y * engine::Canvas::kWidth, canvas.row(y),
-                  engine::Canvas::kWidth * sizeof(uint16_t));
-    }
-  }
-  return pixels;
-}
 
 void expect_drawing(const Frame& pixels, const gen::img::Image& image, int x, int y) {
   int mismatches = 0;
@@ -70,23 +50,23 @@ void test_memory_drawings_are_unobscured_and_eyes_return_after_dismissal() {
   state.flags[static_cast<std::size_t>(gen::story::Flag::F_kuromi_kept)] = true;
   scenes.start(&companion);
   for (int i = 0; i < 60; ++i) tick();
-  const Frame eyes = render(companion);
+  const Frame eyes = capture(companion);
 
   TEST_ASSERT_TRUE(companion.run("companion_memories"));
   tick();
   TEST_ASSERT_TRUE(companion.dialog().is_open());
   snapshot(companion, "companion_cat_notes");
-  expect_drawing(render(companion), gen::img::images_pink_cat_notes, 128, 40);
+  expect_drawing(capture(companion), gen::img::images_pink_cat_notes, 128, 40);
 
   tick(platform::BTN_B);
   tick(platform::BTN_A);
   tick();
   TEST_ASSERT_TRUE(companion.dialog().is_open());
   snapshot(companion, "companion_kuromi_note");
-  expect_drawing(render(companion), gen::img::images_pink_kuromi_note, 176, 32);
+  expect_drawing(capture(companion), gen::img::images_pink_kuromi_note, 176, 32);
 
   TEST_ASSERT_GREATER_OR_EQUAL(0, play(companion, nullptr, 0));
-  const Frame dismissed = render(companion);
+  const Frame dismissed = capture(companion);
   TEST_ASSERT_TRUE(eyes == dismissed);
 }
 

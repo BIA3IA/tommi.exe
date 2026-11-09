@@ -24,16 +24,6 @@ class Walker : public game::StoryRoom {
   }
 };
 
-void set_flag(engine::GameState& state, const char* name, bool value) {
-  for (std::size_t i = 0; i < gen::story::kFlagCount; ++i) {
-    if (std::strcmp(gen::story::kFlagNames[i].name, name) == 0) {
-      state.flags[gen::story::kFlagNames[i].id] = value;
-      return;
-    }
-  }
-  TEST_FAIL_MESSAGE(name);
-}
-
 const gen::map::Object* bia_object(const char* room) {
   const gen::map::Room* r = gen::map::find(room);
   for (int i = 0; i < r->object_count; ++i) {
@@ -52,14 +42,8 @@ int distance(const engine::Actor& a, const engine::Actor& b) {
   return std::abs(a.x() - b.x()) + std::abs(a.y() - b.y());
 }
 
-// tick() del giocatore automatico rilascia i tasti prima dell'update: per camminare servono tenuti giù.
 void step(uint8_t buttons, int ticks) {
-  for (int t = 0; t < ticks; ++t) {
-    fake::set_buttons(buttons);
-    for (int ms = 0; ms < 33; ++ms) input.poll(++now);
-    input.update();
-    scenes.update(input);
-  }
+  for (int t = 0; t < ticks; ++t) hold(buttons);
   fake::set_buttons(0);
 }
 
@@ -81,9 +65,9 @@ void settle_walks(game::StoryRoom& room) {
 
 engine::GameState following() {
   engine::GameState state;
-  set_flag(state, "bia_met", true);
-  set_flag(state, "bia_following", true);
-  set_flag(state, "seen_hub_arrival", true);
+  set(state, "bia_met");
+  set(state, "bia_following");
+  set(state, "seen_hub_arrival");
   return state;
 }
 
@@ -141,13 +125,13 @@ void tearDown() {}
 void test_follow_flag_survives_save_and_load() {
   {
     engine::GameState state;
-    set_flag(state, "bia_met", true);
-    set_flag(state, "seen_hub_arrival", true);
+    set(state, "bia_met");
+    set(state, "seen_hub_arrival");
     game::StoryRoom room(scenes, state, synth);
     TEST_ASSERT_TRUE(room.start_in("HUB", "start"));
     scenes.start(&room);
     settle(room);
-    set_flag(state, "bia_following", true);
+    set(state, "bia_following");
     room.refresh_follower();
     engine::SavePoint where = {};
     std::snprintf(where.room, sizeof(where.room), "HUB");
@@ -169,8 +153,8 @@ void test_follow_flag_survives_save_and_load() {
 
 void test_follow_and_stay_take_effect_in_the_current_room() {
   engine::GameState state;
-  set_flag(state, "bia_met", true);
-  set_flag(state, "seen_hub_arrival", true);
+  set(state, "bia_met");
+  set(state, "seen_hub_arrival");
   game::StoryRoom room(scenes, state, synth);
   room.start_in("HUB", "start");
   scenes.start(&room);
@@ -179,13 +163,13 @@ void test_follow_and_stay_take_effect_in_the_current_room() {
   TEST_ASSERT_TRUE(at_map_spot(*bia, "HUB"));
 
   // Quello che fa "special bia_follow": il flag salvato, poi la stanza lo rilegge.
-  set_flag(state, "bia_following", true);
+  set(state, "bia_following");
   room.refresh_follower();
   const int x = bia->x(), y = bia->y();
   step(platform::BTN_UP, 25);
   TEST_ASSERT_TRUE(bia->x() != x || bia->y() != y);
 
-  set_flag(state, "bia_following", false);
+  set(state, "bia_following", false);
   room.refresh_follower();
   const int sx = bia->x(), sy = bia->y();
   step(platform::BTN_DOWN, 10);
@@ -195,7 +179,7 @@ void test_follow_and_stay_take_effect_in_the_current_room() {
 
 void test_no_follower_in_the_void() {
   engine::GameState state;
-  set_flag(state, "bia_following", true);
+  set(state, "bia_following");
   game::StoryRoom room(scenes, state, synth);
   room.start_in("VOID", "center");
   scenes.start(&room);
@@ -205,9 +189,9 @@ void test_no_follower_in_the_void() {
 
 void test_talking_to_the_follower_runs_her_script_and_she_waits() {
   engine::GameState state;
-  set_flag(state, "bia_met", true);
-  set_flag(state, "seen_hub_arrival", true);
-  set_flag(state, "bia_following", true);
+  set(state, "bia_met");
+  set(state, "seen_hub_arrival");
+  set(state, "bia_following");
   game::StoryRoom room(scenes, state, synth);
   room.start_in("HUB", "start");
   scenes.start(&room);
@@ -228,9 +212,9 @@ void test_talking_to_the_follower_runs_her_script_and_she_waits() {
 
 void test_script_waits_until_the_walk_arrives() {
   engine::GameState state;
-  set_flag(state, "bia_met", true);
-  set_flag(state, "seen_hub_arrival", true);
-  set_flag(state, "bia_met", false);  // il primo incontro comincia con una battuta
+  set(state, "bia_met");
+  set(state, "seen_hub_arrival");
+  set(state, "bia_met", false);  // il primo incontro comincia con una battuta
   Walker room(scenes, state, synth);
   room.start_in("HUB", "start");
   scenes.start(&room);
@@ -259,7 +243,7 @@ void test_script_waits_until_the_walk_arrives() {
 
 void test_first_meeting_in_the_hub_starts_the_follow() {
   engine::GameState state;
-  set_flag(state, "seen_hub_arrival", true);
+  set(state, "seen_hub_arrival");
   game::StoryRoom room(scenes, state, synth);
   room.start_in("HUB", "start");
   scenes.start(&room);
@@ -304,11 +288,11 @@ void test_each_memory_room_sends_her_to_her_spot_on_arrival_and_on_return() {
   for (const Arrival& a : kArrivals) {
     for (int returning = 0; returning < 2; ++returning) {
       engine::GameState state = following();
-      set_flag(state, "memory_1", true);
-      set_flag(state, "memory_2", true);
-      set_flag(state, "memory_aula", true);
-      set_flag(state, a.memory, false);
-      if (returning) set_flag(state, a.seen, true);
+      set(state, "memory_1");
+      set(state, "memory_2");
+      set(state, "memory_aula");
+      set(state, a.memory, false);
+      if (returning) set(state, a.seen);
       game::StoryRoom room(scenes, state, synth);
       TEST_ASSERT_TRUE(room.start_in(a.room, a.spawn));
       scenes.start(&room);
@@ -328,8 +312,8 @@ void test_each_memory_room_sends_her_to_her_spot_on_arrival_and_on_return() {
 void test_after_the_seal_she_keeps_following_in_that_room() {
   for (const Arrival& a : kArrivals) {
     engine::GameState state = following();
-    set_flag(state, a.seen, true);
-    set_flag(state, a.memory, true);
+    set(state, a.seen);
+    set(state, a.memory);
     game::StoryRoom room(scenes, state, synth);
     TEST_ASSERT_TRUE(room.start_in(a.room, a.spawn));
     scenes.start(&room);
@@ -342,8 +326,8 @@ void test_after_the_seal_she_keeps_following_in_that_room() {
 
 void test_leaving_the_room_she_stayed_in_brings_her_along() {
   engine::GameState state = following();
-  set_flag(state, "seen_station_arrival", true);
-  set_flag(state, "memory_1", true);
+  set(state, "seen_station_arrival");
+  set(state, "memory_1");
   game::StoryRoom room(scenes, state, synth);
   room.start_in("STATION", "from_hub");
   scenes.start(&room);
@@ -360,8 +344,8 @@ void test_leaving_the_room_she_stayed_in_brings_her_along() {
 
 void test_talking_to_her_works_at_her_spot_and_while_following() {
   engine::GameState state = following();
-  set_flag(state, "memory_1", true);
-  set_flag(state, "seen_station_arrival", true);
+  set(state, "memory_1");
+  set(state, "seen_station_arrival");
   Listener room(scenes, state, synth);
   room.start_in("STATION", "from_hub");
   scenes.start(&room);
@@ -378,8 +362,8 @@ void test_talking_to_her_works_at_her_spot_and_while_following() {
   TEST_ASSERT_NOT_EQUAL(std::string::npos, room.said.find("Hai aperto un banco al mercatino?"));
 
   // Col sigillo preso torna a seguirlo, e parlarle apre ancora il menu della stazione.
-  set_flag(state, "memory_2", true);
-  set_flag(state, "kiss_2", true);
+  set(state, "memory_2");
+  set(state, "kiss_2");
   TEST_ASSERT_TRUE(room.run("bia_rejoin"));
   play(room, nullptr, 0);
   TEST_ASSERT_TRUE(follows(room, *bia));
@@ -396,7 +380,7 @@ void test_talking_to_her_works_at_her_spot_and_while_following() {
 void test_reload_mid_room_puts_her_back_at_her_spot() {
   {
     engine::GameState state = following();
-    set_flag(state, "memory_1", true);
+    set(state, "memory_1");
     game::StoryRoom room(scenes, state, synth);
     room.start_in("STATION", "from_hub");
     scenes.start(&room);
@@ -428,12 +412,12 @@ void test_kiss_scenes_bring_her_next_to_tommi() {
   };
   for (const auto& k : scenes_with_kiss) {
     engine::GameState state = following();
-    set_flag(state, "memory_1", true);
-    set_flag(state, "memory_2", true);
-    set_flag(state, "memory_aula", true);
-    set_flag(state, "seen_station_arrival", true);
-    set_flag(state, "seen_observer_arrival", true);
-    set_flag(state, k.memory, false);
+    set(state, "memory_1");
+    set(state, "memory_2");
+    set(state, "memory_aula");
+    set(state, "seen_station_arrival");
+    set(state, "seen_observer_arrival");
+    set(state, k.memory, false);
     game::StoryRoom room(scenes, state, synth);
     room.start_in(k.room, "from_hub");
     scenes.start(&room);
@@ -452,7 +436,7 @@ void test_kiss_scenes_bring_her_next_to_tommi() {
 void test_after_the_library_she_stays_until_tommi_leaves() {
   {
     engine::GameState state = following();
-    set_flag(state, "seen_library_arrival", true);
+    set(state, "seen_library_arrival");
     game::StoryRoom room(scenes, state, synth);
     room.start_in("LIBRARY", "from_hub");
     scenes.start(&room);
@@ -484,9 +468,9 @@ void test_after_the_library_she_stays_until_tommi_leaves() {
 // nel frattempo si è allontanato.
 void test_leaving_the_library_she_comes_out_after_him_and_catches_up() {
   engine::GameState state = following();
-  set_flag(state, "seen_library_arrival", true);
-  set_flag(state, "seen_library_exit", true);
-  set_flag(state, "seen_hub_return_1", true);
+  set(state, "seen_library_arrival");
+  set(state, "seen_library_exit");
+  set(state, "seen_hub_return_1");
   game::StoryRoom room(scenes, state, synth);
   room.start_in("LIBRARY", "from_hub");
   scenes.start(&room);
@@ -536,9 +520,9 @@ void test_leaving_the_library_she_comes_out_after_him_and_catches_up() {
 
 void test_old_saves_without_follow_join_when_talked_to() {
   engine::GameState state;
-  set_flag(state, "seen_hub_arrival", true);
-  set_flag(state, "bia_met", true);
-  set_flag(state, "kiss_1", true);
+  set(state, "seen_hub_arrival");
+  set(state, "bia_met");
+  set(state, "kiss_1");
   game::StoryRoom room(scenes, state, synth);
   room.start_in("HUB", "start");
   scenes.start(&room);
@@ -567,11 +551,11 @@ bool feet_on_wall(const gen::map::Room& room, const engine::Actor& a) {
 void test_walking_to_her_spot_goes_around_walls() {
   for (const Arrival& a : kArrivals) {
     engine::GameState state = following();
-    set_flag(state, "memory_1", true);
-    set_flag(state, "memory_2", true);
-    set_flag(state, "memory_aula", true);
-    set_flag(state, a.memory, false);
-    set_flag(state, a.seen, true);
+    set(state, "memory_1");
+    set(state, "memory_2");
+    set(state, "memory_aula");
+    set(state, a.memory, false);
+    set(state, a.seen);
     game::StoryRoom room(scenes, state, synth);
     TEST_ASSERT_TRUE(room.start_in(a.room, a.spawn));
     scenes.start(&room);

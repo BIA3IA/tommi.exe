@@ -4,8 +4,10 @@
 #include <cstdlib>
 #include <cstring>
 #include <limits>
+#include <utility>
 
 #include "image.h"
+#include "random.h"
 
 namespace engine {
 
@@ -21,6 +23,11 @@ constexpr int kNpcHalfW = 14;
 constexpr int kNpcH = 12;
 // Quanto arriva la mano oltre i piedi: copre il vecchio punto davanti a Tommi in ogni direzione.
 constexpr int kReach = 18;
+constexpr uint16_t kIdleForever = 0xFFFF;  // nessun posto suo nella stanza: resta dov'è
+constexpr int kMaxSpots = 8;
+
+constexpr int kDx[] = {1, -1, 0, 0};
+constexpr int kDy[] = {0, 0, 1, -1};
 
 bool inside(const gen::map::Object& o, int x, int y) {
   return x >= o.x && x < o.x + o.w && y >= o.y && y < o.y + o.h;
@@ -29,6 +36,15 @@ bool inside(const gen::map::Object& o, int x, int y) {
 bool overlaps(int ax0, int ay0, int ax1, int ay1, int bx0, int by0, int bx1, int by1) {
   return ax0 < bx1 && bx0 < ax1 && ay0 < by1 && by0 < ay1;
 }
+
+// I piedi di Tommi in (px, py) toccano quelli dell'NPC?
+bool feet_touch(int px, int py, const Actor& npc) {
+  return overlaps(px - kFeetHalfW, py - kFeetH, px + kFeetHalfW, py, npc.x() - kNpcHalfW, npc.y() - kNpcH,
+                  npc.x() + kNpcHalfW, npc.y());
+}
+
+// Fermo da tre a nove secondi prima di andare in un altro dei suoi posti.
+uint16_t idle_ticks(uint32_t random) { return static_cast<uint16_t>(90 + (random >> 8) % 180); }
 
 Facing opposite(Facing f) { return static_cast<Facing>((static_cast<int>(f) + 2) % 4); }
 
@@ -138,8 +154,7 @@ RoomScene::Npc* RoomScene::add_npc(const char* actor, const gen::map::Object* ob
   npc.companion = false;
   npc.follows = false;
   npc.walk = Walker();
-  random_ = random_ * 1664525u + 1013904223u;
-  npc.idle_ticks = static_cast<uint16_t>(90 + (random_ >> 8) % 180);
+  npc.idle_ticks = idle_ticks(lcg_next(random_));
   npc.actor.setup(sheet);
   npc.actor.set_walking(false);
   npc.actor.visible = true;  // un "hide actor" vale solo nella stanza in cui è stato dato
@@ -167,7 +182,6 @@ void RoomScene::place_behind_player(Actor& actor) {
   if (!walk_clear(actor, x, y, x, y)) {
     x = player_.x();
     y = player_.y();
-    static constexpr int kDx[] = {1, -1, 0, 0}, kDy[] = {0, 0, 1, -1};
     for (int i = 0; i < 4; ++i) {
       const int nx = x + kDx[i] * d, ny = y + kDy[i] * d;
       if (!walk_clear(actor, nx, ny, x, y)) continue;
@@ -195,7 +209,7 @@ void RoomScene::follower_arrives_later(int ticks) {
   if (follower_ < 0 || ticks <= 0) return;
   Actor& a = npcs_[follower_].actor;
   // Entra dall'uscita più vicina al punto in cui è entrato Tommi, appena dentro la soglia.
-  int x = arrival_.x, y = arrival_.y, best = 0x7FFFFFFF;
+  int x = arrival_.x, y = arrival_.y, best = std::numeric_limits<int>::max();
   for (int i = 0; i < room_->object_count; ++i) {
     const auto& o = room_->objects[i];
     if (o.kind != Kind::Exit) continue;
@@ -308,11 +322,12 @@ bool RoomScene::walk_clear(const Actor& actor, int x, int y, int tx, int ty) con
 void RoomScene::next_leg(Walker& walker, const Actor& actor) const {
   constexpr int kGrid = kTile / 2;
   constexpr int kW = gen::map::kWidth * 2, kH = gen::map::kHeight * 2;
+  constexpr uint16_t kUnreached = 0xFFFF;
   walker.leg_x = walker.x;
   walker.leg_y = walker.y;
   if (walk_clear(actor, actor.x(), actor.y(), walker.x, walker.y)) return;
   uint16_t dist[kW * kH];
-  std::memset(dist, 0xFF, sizeof(dist));
+  std::memset(dist, 0xFF, sizeof(dist));  // tutto kUnreached
   uint16_t queue[kW * kH];
   int head = 0, tail = 0;
   const int tx = walker.x / kGrid, ty = walker.y / kGrid;
@@ -324,22 +339,22 @@ void RoomScene::next_leg(Walker& walker, const Actor& actor) const {
       queue[tail++] = static_cast<uint16_t>(cy * kW + cx);
     }
   }
-  static constexpr int kDx[] = {1, -1, 0, 0}, kDy[] = {0, 0, 1, -1};
   while (head < tail) {
     const int at = queue[head++], ax = at % kW, ay = at / kW;
     for (int d = 0; d < 4; ++d) {
       const int nx = ax + kDx[d], ny = ay + kDy[d];
-      if (nx < 0 || ny < 0 || nx >= kW || ny >= kH || dist[ny * kW + nx] != 0xFFFF ||
+      if (nx < 0 || ny < 0 || nx >= kW || ny >= kH || dist[ny * kW + nx] != kUnreached ||
           !walk_clear(actor, nx * kGrid, ny * kGrid, ax * kGrid, ay * kGrid)) continue;
       dist[ny * kW + nx] = static_cast<uint16_t>(dist[at] + 1);
       queue[tail++] = static_cast<uint16_t>(ny * kW + nx);
     }
   }
   const int cx = actor.x() / kGrid, cy = actor.y() / kGrid;
-  int best = 0x7FFFFFFF;
+  constexpr int kNoLeg = std::numeric_limits<int>::max();
+  int best = kNoLeg;
   for (int ny = cy - 1; ny <= cy + 1; ++ny) {
     for (int nx = cx - 1; nx <= cx + 1; ++nx) {
-      if (nx < 0 || ny < 0 || nx >= kW || ny >= kH || dist[ny * kW + nx] == 0xFFFF) continue;
+      if (nx < 0 || ny < 0 || nx >= kW || ny >= kH || dist[ny * kW + nx] == kUnreached) continue;
       const int x = nx * kGrid, y = ny * kGrid;
       if ((x == actor.x() && y == actor.y()) || !walk_clear(actor, actor.x(), actor.y(), x, y)) continue;
       const int dx = x > actor.x() ? x - actor.x() : actor.x() - x;
@@ -351,7 +366,7 @@ void RoomScene::next_leg(Walker& walker, const Actor& actor) const {
       walker.leg_y = static_cast<int16_t>(y);
     }
   }
-  if (best == 0x7FFFFFFF) {
+  if (best == kNoLeg) {
     walker.mode = Walk::None;
     walker.leg_x = static_cast<int16_t>(actor.x());
     walker.leg_y = static_cast<int16_t>(actor.y());
@@ -395,26 +410,13 @@ bool RoomScene::visible(const gen::map::Object& o) const {
 }
 
 bool RoomScene::blocked(int x, int y) const {
-  const int x0 = x - kFeetHalfW, x1 = x + kFeetHalfW, y0 = y - kFeetH, y1 = y;
-  if (x0 < 0 || y0 < 0 || x1 > gen::map::kWidth * kTile || y1 > gen::map::kHeight * kTile) return true;
-
-  for (int cy = y0 / kTile; cy <= (y1 - 1) / kTile; ++cy) {
-    for (int cx = x0 / kTile; cx <= (x1 - 1) / kTile; ++cx) {
-      if (room_->solid[cy * gen::map::kWidth + cx]) return true;
-    }
-  }
-  for (int i = 0; i < room_->object_count; ++i) {
-    const auto& o = room_->objects[i];
-    if (o.kind == Kind::Wall && overlaps(x0, y0, x1, y1, o.x, o.y, o.x + o.w, o.y + o.h)) return true;
-  }
-  const int px = player_.x(), py = player_.y();
+  if (!map_free(x - kFeetHalfW, y - kFeetH, x + kFeetHalfW, y)) return true;
   for (int i = 0; i < npc_count_; ++i) {
-    const Actor& a = npcs_[i].actor;
     if (npcs_[i].follows || !shown(npcs_[i])) continue;
-    const int ax0 = a.x() - kNpcHalfW, ay0 = a.y() - kNpcH, ax1 = a.x() + kNpcHalfW, ay1 = a.y();
+    const Actor& a = npcs_[i].actor;
     // Se qualcuno gli è finito addosso camminando, Tommi deve potersene staccare.
-    if (overlaps(px - kFeetHalfW, py - kFeetH, px + kFeetHalfW, py, ax0, ay0, ax1, ay1)) continue;
-    if (overlaps(x0, y0, x1, y1, ax0, ay0, ax1, ay1)) return true;
+    if (feet_touch(player_.x(), player_.y(), a)) continue;
+    if (feet_touch(x, y, a)) return true;
   }
   return false;
 }
@@ -519,9 +521,7 @@ void RoomScene::update_follower() {
   if (late_ticks_ > 0) {
     if (--late_ticks_ > 0) return;
     // Se lui è ancora fermo sulla soglia lei aspetta dietro la porta, invece di comparirgli addosso.
-    const Actor& a = f.actor;
-    if (overlaps(player_.x() - kFeetHalfW, player_.y() - kFeetH, player_.x() + kFeetHalfW, player_.y(),
-                 a.x() - kNpcHalfW, a.y() - kNpcH, a.x() + kNpcHalfW, a.y())) {
+    if (feet_touch(player_.x(), player_.y(), f.actor)) {
       late_ticks_ = 1;
       return;
     }
@@ -620,22 +620,21 @@ void RoomScene::chase(Npc& f) {
 void RoomScene::pick_spot(Npc& npc) {
   char prefix[24];
   const int n = std::snprintf(prefix, sizeof(prefix), "%s_spot_", npc.name);
-  const gen::map::Object* spots[8];
+  const gen::map::Object* spots[kMaxSpots];
   int count = 0;
-  for (int i = 0; i < room_->object_count && count < 8; ++i) {
+  for (int i = 0; i < room_->object_count && count < kMaxSpots; ++i) {
     const auto& o = room_->objects[i];
-    if (o.kind != Kind::Spawn || std::strncmp(o.name, prefix, n) != 0) continue;
+    if (o.kind != Kind::Spawn || std::strncmp(o.name, prefix, static_cast<std::size_t>(n)) != 0) continue;
     if (o.x == npc.actor.x() && o.y == npc.actor.y()) continue;
     spots[count++] = &o;
   }
-  random_ = random_ * 1664525u + 1013904223u;
-  npc.idle_ticks = static_cast<uint16_t>(90 + (random_ >> 8) % 180);
+  npc.idle_ticks = idle_ticks(lcg_next(random_));
   // Le stanze senza posti suoi la lasciano ferma: non serve ricontrollare a ogni tick.
   if (count == 0) {
-    npc.idle_ticks = 0xFFFF;
+    npc.idle_ticks = kIdleForever;
     return;
   }
-  const auto* spot = spots[(random_ >> 16) % count];
+  const auto* spot = spots[(random_ >> 16) % static_cast<uint32_t>(count)];
   npc.walk = {Walk::Wander, static_cast<int16_t>(spot->x), static_cast<int16_t>(spot->y)};
 }
 
@@ -654,7 +653,7 @@ void RoomScene::advance_walks(bool frozen) {
     if (npc.walk.mode == Walk::Chase) continue;  // la muove update_follower
     if (npc.walk.mode == Walk::None) {
       if (frozen || npc.follows || !shown(npc)) continue;
-      if (npc.idle_ticks > 0 && npc.idle_ticks != 0xFFFF) --npc.idle_ticks;
+      if (npc.idle_ticks > 0 && npc.idle_ticks != kIdleForever) --npc.idle_ticks;
       if (npc.idle_ticks == 0) pick_spot(npc);
       continue;
     }
@@ -664,8 +663,7 @@ void RoomScene::advance_walks(bool frozen) {
       const int ox = a.x(), oy = a.y();
       const Facing facing = a.facing();
       step(a, npc.walk.x, npc.walk.y, 2, true);
-      if (overlaps(px - kFeetHalfW, py - kFeetH, px + kFeetHalfW, py, a.x() - kNpcHalfW, a.y() - kNpcH,
-                   a.x() + kNpcHalfW, a.y())) {
+      if (feet_touch(px, py, a)) {
         a.place(ox, oy);
         a.face(facing);
         continue;
@@ -742,11 +740,7 @@ void RoomScene::draw(Canvas& canvas) {
   }
   // Chi ha i piedi più in basso è più vicino e va disegnato sopra.
   for (int i = 1; i < n; ++i) {
-    for (int j = i; j > 0 && order[j - 1]->y() > order[j]->y(); --j) {
-      const Actor* t = order[j];
-      order[j] = order[j - 1];
-      order[j - 1] = t;
-    }
+    for (int j = i; j > 0 && order[j - 1]->y() > order[j]->y(); --j) std::swap(order[j], order[j - 1]);
   }
   int depth = std::numeric_limits<int>::min();
   for (int i = 0; i < n; ++i) {

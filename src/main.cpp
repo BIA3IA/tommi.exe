@@ -1,5 +1,3 @@
-#include <cstring>
-
 #include "engine/font.h"
 #include "engine/game_loop.h"
 #include "engine/game_state.h"
@@ -14,24 +12,16 @@
 namespace {
 
 using engine::Canvas;
+using gen::story::Flag;
 
 engine::GameLoop app;
 engine::GameState state;
 engine::Synth synth;
 
-bool flag(const char* name) {
-  for (std::size_t i = 0; i < gen::story::kFlagCount; ++i) {
-    if (std::strcmp(gen::story::kFlagNames[i].name, name) == 0) return state.flags[gen::story::kFlagNames[i].id];
-  }
-  return false;
-}
-
 void draw_centered(Canvas& c, const char* text, int y, int scale) {
-  const int w = engine::Font::text_width(text) * scale;
-  engine::Font::draw_text(c, (Canvas::kWidth - w) / 2, y, text, TFT_WHITE, scale);
+  engine::Font::draw_centered(c, 0, Canvas::kWidth, y, text, TFT_WHITE, scale);
 }
 
-// Provvisoria: il gioco vero partirà direttamente dal prologo (o dal salvataggio, M5).
 class TitleScene : public engine::Scene {
  public:
   engine::Scene* next = nullptr;
@@ -75,13 +65,13 @@ void setup() {
   engine::SavePoint where;
   title.next = &room;
   if (engine::load_game(state, where) && room.start_in(where.room, where.spawn)) {
-    if (flag("companion_unlocked") && !flag("replay_active")) title.next = &companion;
+    if (state.flag(Flag::F_companion_unlocked) && !state.flag(Flag::F_replay_active)) title.next = &companion;
   } else {
     state = engine::GameState();
     room.start_in("VOID", "center");
     room.run("boot");
   }
-  synth.set_muted(flag("audio_muted"));
+  synth.set_muted(state.flag(Flag::F_audio_muted));
   app.set_show_stats(true);
   app.scenes().start(&title);
 }

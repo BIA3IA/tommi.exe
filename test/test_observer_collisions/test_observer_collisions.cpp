@@ -66,36 +66,10 @@ class Probe : public game::StoryRoom {
   }
 };
 
-void set(engine::GameState& state, const char* name) {
-  for (std::size_t i = 0; i < gen::story::kFlagCount; ++i) {
-    if (std::strcmp(gen::story::kFlagNames[i].name, name) == 0) {
-      state.flags[gen::story::kFlagNames[i].id] = true;
-      return;
-    }
-  }
-  TEST_FAIL_MESSAGE(name);
-}
-
-void hold(uint8_t buttons) {
-  fake::set_buttons(buttons);
-  for (int ms = 0; ms < 33; ++ms) input.poll(++now);
-  input.update();
-  scenes.update(input);
-}
-
 const gen::map::Room& observer_map() {
   const auto* map = gen::map::find("OBSERVER");
   TEST_ASSERT_NOT_NULL(map);
   return *map;
-}
-
-bool solid_at(const gen::map::Room& map, int x, int y) {
-  if (map.solid[(y / 32) * gen::map::kWidth + x / 32]) return true;
-  for (int i = 0; i < map.object_count; ++i) {
-    const auto& o = map.objects[i];
-    if (o.kind == gen::map::Kind::Wall && x >= o.x && x < o.x + o.w && y >= o.y && y < o.y + o.h) return true;
-  }
-  return false;
 }
 
 // Stesso ingombro dei piedi di RoomScene (20×10 sopra il punto), NPC fermi compresi.
@@ -261,17 +235,7 @@ void test_leaving_north_changes_room_before_tommi_leaves_the_screen() {
 void test_rack_names_fit_inside_their_plates() {
   game::ObserverEffects effects;
   effects.reset(false, false);
-  std::vector<uint16_t> pixels(engine::Canvas::kWidth * engine::Canvas::kHeight);
-  LGFX_Sprite band;
-  band.setColorDepth(16);
-  band.createSprite(engine::Canvas::kWidth, 32);
-  for (int top = 0; top < engine::Canvas::kHeight; top += 32) {
-    engine::Canvas canvas(band, top);
-    canvas.fill(0);
-    effects.draw_background(canvas);
-    std::memcpy(pixels.data() + top * engine::Canvas::kWidth, band.getBuffer(),
-                engine::Canvas::kWidth * 32 * sizeof(uint16_t));
-  }
+  const Frame pixels = capture([&](engine::Canvas& canvas) { effects.draw_background(canvas); });
   // NAYRU ronza in azzurro mana (0x4E7F, byte scambiati nel buffer): tutte le lettere sopra il rack.
   const uint16_t mana = 0x7F4E;
   int ink = 0;

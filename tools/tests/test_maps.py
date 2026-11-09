@@ -1,6 +1,4 @@
 import json
-import shutil
-import subprocess
 
 import pytest
 from PIL import Image
@@ -16,8 +14,13 @@ def project(tmp_path):
     tilesets = tmp_path / "assets/tilesets"
     tilesets.mkdir(parents=True)
     Image.new("RGBA", (64, 32), (255, 255, 255, 255)).save(tilesets / "t.png")
-    tsj = {"image": "t.png", "tilewidth": 32, "tileheight": 32, "columns": 2,
-           "tiles": [{"id": 1, "properties": [{"name": "solid", "type": "bool", "value": True}]}]}
+    tsj = {
+        "image": "t.png",
+        "tilewidth": 32,
+        "tileheight": 32,
+        "columns": 2,
+        "tiles": [{"id": 1, "properties": [{"name": "solid", "type": "bool", "value": True}]}],
+    }
     (tilesets / "t.tsj").write_text(json.dumps(tsj))
     (tmp_path / "assets/maps").mkdir()
     return tmp_path
@@ -25,13 +28,21 @@ def project(tmp_path):
 
 def write_room(root, name, ground=None, objects=(), **extra):
     data = {
-        "width": W, "height": H, "tilewidth": 32, "tileheight": 32, "infinite": False,
+        "width": W,
+        "height": H,
+        "tilewidth": 32,
+        "tileheight": 32,
+        "infinite": False,
         "tilesets": [{"firstgid": 1, "source": "../tilesets/t.tsj"}],
         "layers": [
             {"name": "ground", "type": "tilelayer", "data": ground or [1] * (W * H)},
-            {"name": "objects", "type": "objectgroup", "objects": [
-                {"id": i, "x": 0, "y": 0, "width": 32, "height": 32, **o} for i, o in enumerate(objects, 1)
-            ]},
+            {
+                "name": "objects",
+                "type": "objectgroup",
+                "objects": [
+                    {"id": i, "x": 0, "y": 0, "width": 32, "height": 32, **o} for i, o in enumerate(objects, 1)
+                ],
+            },
         ],
     }
     data.update(extra)
@@ -61,13 +72,16 @@ def test_exits_must_lead_to_existing_room_and_spawn(project):
         maps.build(project, project / "out")
 
 
-@pytest.mark.parametrize(("obj", "message"), [
-    ({"type": "door"}, "classe 'door' sconosciuta"),
-    ({"type": "npc", "properties": prop(actor="bia")}, "mancano le proprietà script"),
-    ({"type": "interact", "properties": prop(script="x", colour="red")}, "non previste colour"),
-    ({"type": "npc", "properties": prop(actor="bia", script="x", facing="north")}, "facing deve essere"),
-    ({"type": "spawn", "name": ""}, "deve avere un nome"),
-])
+@pytest.mark.parametrize(
+    ("obj", "message"),
+    [
+        ({"type": "door"}, "classe 'door' sconosciuta"),
+        ({"type": "npc", "properties": prop(actor="bia")}, "mancano le proprietà script"),
+        ({"type": "interact", "properties": prop(script="x", colour="red")}, "non previste colour"),
+        ({"type": "npc", "properties": prop(actor="bia", script="x", facing="north")}, "facing deve essere"),
+        ({"type": "spawn", "name": ""}, "deve avere un nome"),
+    ],
+)
 def test_object_errors(project, obj, message):
     write_room(project, "A", objects=[obj])
     with pytest.raises(BuildError, match=message):
@@ -102,16 +116,21 @@ def test_scripts_are_checked_once_the_story_exists(project):
     maps.build(project, project / "out")
 
 
-def test_generated_cpp_compiles(project, tmp_path):
-    write_room(project, "A", objects=[
-        {"type": "spawn", "name": "s"},
-        {"type": "npc", "name": "bia", "properties": prop(actor="bia", script="talk", facing="down")},
-    ])
+def test_generated_cpp_compiles(project, syntax_check):
+    write_room(
+        project,
+        "A",
+        objects=[
+            {"type": "spawn", "name": "s"},
+            {"type": "npc", "name": "bia", "properties": prop(actor="bia", script="talk", facing="down")},
+        ],
+    )
     out = project / "out"
     maps.build(project, out)
-    (out / "images.h").write_text("#pragma once\nnamespace gen::img { struct Image {}; extern const Image tilesets_t; }\n")
-    if shutil.which("g++"):
-        subprocess.run(["g++", "-std=c++17", "-fsyntax-only", "-I", str(out), str(out / "maps.cpp")], check=True)
+    (out / "images.h").write_text(
+        "#pragma once\nnamespace gen::img { struct Image {}; extern const Image tilesets_t; }\n"
+    )
+    syntax_check(out / "maps.cpp", "-I", str(out))
 
 
 def test_negated_condition_is_checked_without_the_bang(project):

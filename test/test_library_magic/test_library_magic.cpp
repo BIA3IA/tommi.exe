@@ -2,7 +2,6 @@
 
 #include <algorithm>
 #include <cstring>
-#include <vector>
 
 #include "../support/story_harness.h"
 #include "game/library_magic.h"
@@ -11,21 +10,11 @@ using namespace harness;
 
 namespace {
 
-using Frame = std::vector<uint16_t>;
-
 Frame render(const game::LibraryMagic& magic, int band_height = 32) {
-  Frame result(480 * 320);
-  LGFX_Sprite band;
-  band.setColorDepth(16);
-  band.createSprite(480, band_height);
-  for (int top = 0; top < 320; top += band_height) {
-    engine::Canvas canvas(band, top);
-    canvas.fill(TFT_BLACK);
+  return capture([&](engine::Canvas& canvas) {
     magic.draw_background(canvas);
     magic.draw_foreground(canvas);
-    std::copy(canvas.row(top), canvas.row(top) + 480 * band_height, result.begin() + top * 480);
-  }
-  return result;
+  }, band_height);
 }
 
 Frame spell_area(game::StoryRoom& room) {
@@ -41,16 +30,6 @@ Frame spell_area(game::StoryRoom& room) {
     }
   }
   return result;
-}
-
-void set(engine::GameState& state, const char* name) {
-  for (std::size_t i = 0; i < gen::story::kFlagCount; ++i) {
-    if (std::strcmp(gen::story::kFlagNames[i].name, name) == 0) {
-      state.flags[gen::story::kFlagNames[i].id] = true;
-      return;
-    }
-  }
-  TEST_FAIL_MESSAGE(name);
 }
 
 struct World {

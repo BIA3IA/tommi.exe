@@ -13,16 +13,6 @@ using namespace harness;
 
 namespace {
 
-void set(engine::GameState& state, const char* name, bool value = true) {
-  for (std::size_t i = 0; i < gen::story::kFlagCount; ++i) {
-    if (std::strcmp(gen::story::kFlagNames[i].name, name) == 0) {
-      state.flags[gen::story::kFlagNames[i].id] = value;
-      return;
-    }
-  }
-  TEST_FAIL_MESSAGE(name);
-}
-
 void arrived(engine::GameState& state) {
   for (const char* f : {"bia_met", "seen_hub_arrival", "seen_library_arrival", "seen_station_arrival", "seen_aula_arrival",
                         "seen_observer_arrival"}) {
@@ -46,23 +36,8 @@ const Thing kThings[] = {
     {"OBSERVER", "bia_card", "bia_card_found", "bia_card_returned", 300, 216, 24, 16, 312, 256},
 };
 
-std::vector<uint16_t> render(engine::Scene& scene, int band_height = 32) {
-  std::vector<uint16_t> frame(480 * 320);
-  LGFX_Sprite band;
-  band.setColorDepth(16);
-  band.createSprite(480, band_height);
-  for (int top = 0; top < 320; top += band_height) {
-    engine::Canvas canvas(band, top);
-    scene.draw(canvas);
-    for (int y = top; y < top + band_height; ++y) {
-      for (int x = 0; x < 480; ++x) frame[y * 480 + x] = canvas.row(y)[x];
-    }
-  }
-  return frame;
-}
-
 std::vector<uint16_t> region(engine::Scene& scene, const Thing& thing) {
-  const auto frame = render(scene);
+  const auto frame = capture(scene);
   std::vector<uint16_t> pixels;
   for (int y = thing.top; y < thing.top + thing.height; ++y) {
     for (int x = thing.left; x < thing.left + thing.width; ++x) pixels.push_back(frame[y * 480 + x]);
@@ -79,10 +54,7 @@ void walk_to(game::StoryRoom& room, int x, int y) {
     else button = platform::BTN_UP;
     const int dx = x - room.player().x(), dy = y - room.player().y();
     if ((dx && std::abs(dx) < engine::RoomScene::kSpeed) || (!dx && std::abs(dy) < engine::RoomScene::kSpeed)) break;
-    fake::set_buttons(button);
-    for (int ms = 0; ms < 33; ++ms) input.poll(++now);
-    input.update();
-    scenes.update(input);
+    hold(button);
   }
   TEST_ASSERT_INT_WITHIN(2, x, room.player().x());
   TEST_ASSERT_INT_WITHIN(2, y, room.player().y());
@@ -298,10 +270,10 @@ void test_all_item_states_render_identically_in_full_frames_and_bands() {
     for (int i = 0; i < 4; ++i) set(state, kThings[i].found, mask & (1 << i));
     for (const Thing& thing : kThings) {
       ThingsScene scene(thing.room, state);
-      const auto reference = render(scene, 320);
-      TEST_ASSERT_TRUE(reference == render(scene, 32));
-      TEST_ASSERT_TRUE(reference == render(scene, 64));
-      TEST_ASSERT_TRUE(reference == render(scene, 320));
+      const auto reference = capture(scene, 320);
+      TEST_ASSERT_TRUE(reference == capture(scene, 32));
+      TEST_ASSERT_TRUE(reference == capture(scene, 64));
+      TEST_ASSERT_TRUE(reference == capture(scene, 320));
       for (int i = 0; i < 4; ++i) {
         TEST_ASSERT_EQUAL((mask & (1 << i)) != 0, flag(state, kThings[i].found));
         TEST_ASSERT_EQUAL(0, flag(state, kThings[i].returned));

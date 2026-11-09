@@ -27,32 +27,6 @@ const Prop kProps[] = {
     {"piede pensilina 4", 426, 84, 12, 12, engine::Facing::Up},
 };
 
-void set(engine::GameState& state, const char* name) {
-  for (std::size_t i = 0; i < gen::story::kFlagCount; ++i) {
-    if (std::strcmp(gen::story::kFlagNames[i].name, name) == 0) {
-      state.flags[gen::story::kFlagNames[i].id] = true;
-      return;
-    }
-  }
-  TEST_FAIL_MESSAGE(name);
-}
-
-void hold(uint8_t buttons) {
-  fake::set_buttons(buttons);
-  for (int ms = 0; ms < 33; ++ms) input.poll(++now);
-  input.update();
-  scenes.update(input);
-}
-
-bool solid_at(const gen::map::Room& room, int x, int y) {
-  if (room.solid[(y / 32) * 15 + x / 32]) return true;
-  for (int i = 0; i < room.object_count; ++i) {
-    const auto& o = room.objects[i];
-    if (o.kind == gen::map::Kind::Wall && x >= o.x && x < o.x + o.w && y >= o.y && y < o.y + o.h) return true;
-  }
-  return false;
-}
-
 }  // namespace
 
 void setUp() { input = engine::Input(); fake::set_buttons(0); }

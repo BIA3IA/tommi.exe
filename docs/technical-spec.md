@@ -1,14 +1,14 @@
 # TOMMI.exe — Specifica tecnica (motore e contenuti)
 
 ## Stato
-Pronta per l'implementazione. Il comportamento atteso è in [`product-spec.md`](product-spec.md), l'ordine dei lavori in [`roadmap.md`](roadmap.md).
+Implementata. Resta il riferimento per formati e scelte; dove il codice si è evoluto, fa fede il codice. Il comportamento atteso è in [`product-spec.md`](product-spec.md), l'ordine in cui è stato costruito in [`roadmap.md`](roadmap.md).
 
-## Situazione attuale (fine di A1)
-- **`platformio.ini`**: ambienti `native` (SDL2) ed `esp32` (espressif32@7.1.3, Arduino 2.0.17); LovyanGFX@1.2.33.
+## Fondamenta (da A1)
+- **`platformio.ini`**: ambienti `native` (SDL2), `esp32` (espressif32@7.1.3, Arduino 2.0.17), `esp32_usb` (comandi dalla tastiera del PC, vedi [`prova-scheda.md`](prova-scheda.md)) e `test`; LovyanGFX@1.2.33.
 - **`src/platform/platform.h`**: `init`, `display`, `buttons` (maschera di 7 bit), `millis`, `log`. Implementazioni in `platform/pc` e `platform/esp32`.
 - **`src/engine/renderer`**: disegno a fasce. Lo schermo 480×320 a 16 bit (300 KB) non sta in RAM, quindi si disegnano 10 fasce da 480×32 (30 KB ciascuna), alternando due buffer: mentre una fascia va al display in DMA si disegna la successiva. Ogni funzione di disegno lavora in coordinate dello schermo intero su un `Canvas` che scarta ciò che cade fuori dalla fascia.
 - **`src/engine/input.h`**: antirimbalzo di 5 ms, `poll()` a ogni giro del loop, `update()` a ogni tick, pressioni tenute in memoria fino al tick.
-- **`src/main.cpp`**: logica a 30 Hz e demo del quadrato, che verrà sostituita.
+- **`src/main.cpp`**: crea `GameLoop`, stato e sintetizzatore; la logica gira a 30 Hz.
 
 ## Struttura
 
@@ -34,8 +34,7 @@ scripts/prebuild.py           extra_script di PlatformIO che lancia tools/
 src/
   platform/                   (esistente) + audio e salvataggio
   engine/                     generico, non sa nulla di TOMMI
-  game/                       scene speciali (nome, crediti), bind tra story e motore
-  companion/                  Companion Mode
+  game/                       stanze, scenografie, scene speciali (nome, compleanno), Companion Mode
   generated/                  creato dalla build, in .gitignore
 test/                         test Unity nativi (pio test -e test)
 ```
@@ -45,7 +44,7 @@ test/                         test Unity nativi (pio test -e test)
 ### Piattaforma (estensione di `platform.h`)
 - **`audio_begin(sample_rate, fill_fn)`**: il motore fornisce una funzione che riempie un buffer di campioni `uint8_t` a 11025 Hz.
   - **PC**: dispositivo audio SDL (`SDL_InitSubSystem(SDL_INIT_AUDIO)`, callback).
-  - **ESP32**: DAC integrato su IO26 attraverso il driver I2S legacy in modalità `I2S_MODE_DAC_BUILT_IN`, con l'amplificatore abilitato su IO4 (attivo basso) solo mentre c'è suono. **Da verificare sulla scheda**: se il driver I2S dà problemi, si ripiega su un timer a 11025 Hz con `dacWrite`.
+  - **ESP32**: DAC integrato su IO26 attraverso il driver I2S legacy in modalità `I2S_MODE_DAC_BUILT_IN`, con l'amplificatore abilitato su IO4 (attivo basso) solo mentre c'è suono. Sulla scheda funziona: la prova con lo stesso driver I2S ha suonato (vedi [`prova-scheda.md`](prova-scheda.md)); il ripiego con timer e `dacWrite` non è servito.
 - **`save_read(buf, len)` / `save_write(buf, len)`**:
   - **PC**: file `save.bin` nella cartella da cui si avvia il programma (con `pio`, la radice del repository), scritto su un file temporaneo e poi rinominato (rinomina atomica);
   - **ESP32**: `Preferences`, una sola chiave binaria. In NVS la scrittura di una chiave è atomica: dopo uno spegnimento resta il valore vecchio o quello nuovo.
@@ -156,7 +155,7 @@ test/                         test Unity nativi (pio test -e test)
   - alla conferma: una sola `save_write` con `cat_name` e `companion_unlocked`, e verifica rileggendo. Poi ritorna allo script.
 - **Schermate dei crediti**: script con immagini (`show`).
 
-### Companion (`src/companion/`)
+### Companion (`src/game/companion_room`)
 - Macchina a stati degli occhi, guidata da timer e tasti.
 - Occhi disegnati con primitive (ellissi, palpebre come rettangoli neri): nessun asset obbligatorio, che si potrà sostituire con sprite più avanti.
 - Il menu riusa `DialogBox` e `ChoiceMenu`; le battute vengono dallo script (`@companion_talk_*`).
@@ -301,8 +300,8 @@ Avvio: `pio run -e native -t exec`; per gli argomenti, `pio run -e native -t exe
 | Esperienza (box, voci, ritmo) | manuale nel simulatore | CA-08, CA-07 |
 
 Ambiente `[env:test]`:
-- `platform = native`, `build_src_filter = +<*> -<platform/> -<main.cpp>`, `test_build_src = yes`;
-- una piattaforma finta in `test/support/`.
+- `platform = native`, `build_src_filter` senza `main.cpp` e con `platform/fake/`, `test_build_src = yes`;
+- la piattaforma finta è in `src/platform/fake/`, gli aiuti condivisi dei test in `test/support/`.
 
 ## Decisioni e alternative
 - **Script in file di testo compilati in bytecode**, scartato C++ diretto:
@@ -321,8 +320,7 @@ Ambiente `[env:test]`:
 - **TOML per i metadati**: `tomllib` è già nella libreria standard di Python, quindi non servono dipendenze.
 
 ## Blocchi tecnici aperti
-- **Uscita audio sull'ESP32 (I2S DAC o timer)**: si verifica solo sulla scheda. Non blocca, perché il simulatore usa SDL.
-- **Licenza del font di partenza**: va verificata quando lo si sceglie. In alternativa ne disegno uno originale 5×7 nel PNG.
+Nessuno. L'uscita audio I2S è stata provata sulla scheda; il font è originale, disegnato da `tools/make_font.py`.
 
 ## Effetti delle stanze implementati
 

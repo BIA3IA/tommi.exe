@@ -90,7 +90,7 @@ def load(root: Path, name: str = NAME) -> FontData:
     try:
         img = Image.open(png_path)
         img.load()
-    except Exception as err:  # noqa: BLE001 - qualsiasi errore di lettura è un errore di contenuto
+    except Exception as err:  # qualsiasi errore di lettura è un errore di contenuto
         raise BuildError(png_path, None, f"PNG non leggibile ({err})") from err
     rgba = img.convert("RGBA")
     img_w, img_h = rgba.size

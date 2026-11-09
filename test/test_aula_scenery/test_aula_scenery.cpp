@@ -3,61 +3,29 @@
 #include <cstdio>
 #include <cstdlib>
 #include <utility>
-#include <vector>
 
 #include "game/aula_scenery.h"
 #include "../support/story_harness.h"
 
+using namespace harness;
+
 namespace {
 
-using Frame = std::vector<uint16_t>;
-
 Frame render(const game::AulaState& state, int band_height = 32) {
-  Frame frame(engine::Canvas::kWidth * engine::Canvas::kHeight);
-  LGFX_Sprite band;
-  band.setColorDepth(16);
-  band.createSprite(engine::Canvas::kWidth, band_height);
-  for (int top = 0; top < engine::Canvas::kHeight; top += band_height) {
-    engine::Canvas canvas(band, top);
+  return capture([&](engine::Canvas& canvas) {
     game::draw_aula_background(canvas);
     game::draw_aula_objects(canvas, 0, 321, state);
-    for (int y = top; y < top + band_height; ++y) {
-      for (int x = 0; x < engine::Canvas::kWidth; ++x) frame[y * engine::Canvas::kWidth + x] = canvas.row(y)[x];
-    }
-  }
-  return frame;
-}
-
-void snapshot(const Frame& frame, const char* name) {
-  const char* directory = std::getenv("TOMMI_FRAMES");
-  if (!directory) return;
-  char path[256];
-  std::snprintf(path, sizeof(path), "%s/%s.ppm", directory, name);
-  FILE* file = std::fopen(path, "wb");
-  TEST_ASSERT_NOT_NULL(file);
-  std::fprintf(file, "P6\n480 320\n255\n");
-  for (uint16_t pixel : frame) {
-    const uint16_t value = (pixel >> 8) | (pixel << 8);
-    const unsigned char rgb[] = {static_cast<unsigned char>((value >> 11) << 3),
-                                 static_cast<unsigned char>(((value >> 5) & 63) << 2),
-                                 static_cast<unsigned char>((value & 31) << 3)};
-    std::fwrite(rgb, 1, sizeof(rgb), file);
-  }
-  std::fclose(file);
+  }, band_height);
 }
 
 void walk_to(game::StoryRoom& room, int x, int y) {
-  using namespace harness;
   for (int i = 0; i < 200 && (std::abs(room.player().x() - x) > 1 || std::abs(room.player().y() - y) > 1); ++i) {
     uint8_t button;
     if (room.player().x() < x - 1) button = platform::BTN_RIGHT;
     else if (room.player().x() > x + 1) button = platform::BTN_LEFT;
     else if (room.player().y() < y) button = platform::BTN_DOWN;
     else button = platform::BTN_UP;
-    fake::set_buttons(button);
-    for (int ms = 0; ms < 33; ++ms) input.poll(++now);
-    input.update();
-    scenes.update(input);
+    hold(button);
   }
   TEST_ASSERT_INT_WITHIN(1, x, room.player().x());
   TEST_ASSERT_INT_WITHIN(1, y, room.player().y());
@@ -67,8 +35,8 @@ void walk_to(game::StoryRoom& room, int x, int y) {
 }  // namespace
 
 void setUp() {
-  harness::input = engine::Input();
-  harness::fake::clear_save();
+  input = engine::Input();
+  fake::clear_save();
 }
 void tearDown() {}
 
@@ -126,7 +94,7 @@ void test_row_marks_match_across_the_aisle_and_have_distinct_silhouettes() {
         shapes[row].push_back(left);
       }
     }
-    // Every silhouette reaches all nine rows and its full width.
+    // Ogni sagoma occupa tutte e nove le righe e tutta la larghezza.
     const auto ink = frame[(y + 4) * 480 + 163];
     for (int dy = 0; dy < 9; ++dy) {
       bool visible = false;
@@ -158,7 +126,7 @@ void test_hollow_and_filled_dots_remain_legible_with_all_monitors_on_or_off() {
       TEST_ASSERT_EQUAL_HEX16(ink, frame[(y + 4) * 480 + hollow_x]);
       TEST_ASSERT_EQUAL_HEX16(ink, frame[(y + 4) * 480 + hollow_x + 8]);
     }
-    // The slide repeats the relation with the same hollow/filled distinction.
+    // La slide ripete la relazione con la stessa distinzione fra pallino vuoto e pieno.
     TEST_ASSERT_NOT_EQUAL(frame[25 * 480 + 214], frame[29 * 480 + 214]);
     TEST_ASSERT_EQUAL_HEX16(frame[25 * 480 + 256], frame[29 * 480 + 256]);
   }
@@ -180,7 +148,7 @@ void test_three_separate_workstations_per_bank_keep_only_the_marked_pc_powered()
         const auto dark = off[(y + 4) * 480 + x + 20];
         const auto casing = off[(y + 4) * 480 + x + 4];
         TEST_ASSERT_NOT_EQUAL(dark, casing);
-        // Each desk has its own monitor frame, keyboard and two separated legs.
+        // Ogni banco ha la sua cornice del monitor, la tastiera e due gambe separate.
         TEST_ASSERT_EQUAL_HEX16(casing, off[(y + 4) * 480 + x + 35]);
         TEST_ASSERT_NOT_EQUAL(off[(y + 22) * 480 + x + 20], off[(y + 27) * 480 + x + 20]);
         ++screens;
@@ -197,7 +165,6 @@ void test_three_separate_workstations_per_bank_keep_only_the_marked_pc_powered()
 }
 
 void test_bia_stands_at_the_second_to_last_row_and_all_eight_controls_are_reachable_on_foot() {
-  using namespace harness;
   engine::GameState state;
   state.flags[static_cast<std::size_t>(gen::story::Flag::F_seen_aula_arrival)] = true;
   game::StoryRoom room(scenes, state, synth);
@@ -207,21 +174,14 @@ void test_bia_stands_at_the_second_to_last_row_and_all_eight_controls_are_reacha
   TEST_ASSERT_NOT_NULL(bia);
   TEST_ASSERT_EQUAL(352, bia->x());
   TEST_ASSERT_EQUAL(240, bia->y());
-  LGFX_Sprite band;
-  band.setColorDepth(16);
-  band.createSprite(480, 32);
+  const Frame alone = capture([&](engine::Canvas& canvas) { bia->draw(canvas); });
   int visible = 0;
-  for (int top = 0; top < 320; top += 32) {
-    engine::Canvas canvas(band, top);
-    canvas.fill(TFT_BLACK);
-    bia->draw(canvas);
-    for (int y = top; y < top + 32; ++y) {
-      for (int x = 0; x < 480; ++x) {
-        if (canvas.row(y)[x] == 0) continue;
-        ++visible;
-        TEST_ASSERT_TRUE(x >= 280 && x < 376);
-        TEST_ASSERT_TRUE(y >= 16 && y < 248);
-      }
+  for (int y = 0; y < 320; ++y) {
+    for (int x = 0; x < 480; ++x) {
+      if (alone[y * 480 + x] == 0) continue;
+      ++visible;
+      TEST_ASSERT_TRUE(x >= 280 && x < 376);
+      TEST_ASSERT_TRUE(y >= 16 && y < 248);
     }
   }
   TEST_ASSERT_GREATER_THAN(100, visible);
@@ -242,21 +202,20 @@ void test_bia_stands_at_the_second_to_last_row_and_all_eight_controls_are_reacha
       walk_to(room, 240, y);
     }
   }
-  // The deliberately wrong complete route is checked only at the eighth PC.
+  // Il giro completo ma sbagliato apposta si scopre solo all'ottavo PC.
   TEST_ASSERT_EQUAL(1, counter(state, "aula_errors"));
   TEST_ASSERT_EQUAL(0, flag(state, "memory_aula"));
   snapshot(room, "aula_multiple_desks_walked");
 }
 
 void test_unplugged_pcs_are_reachable_but_do_not_activate_an_adjacent_marked_pc() {
-  using namespace harness;
   engine::GameState state;
   state.flags[static_cast<std::size_t>(gen::story::Flag::F_seen_aula_arrival)] = true;
   game::StoryRoom room(scenes, state, synth);
   TEST_ASSERT_TRUE(room.start_in("AULA", "from_hub"));
   scenes.start(&room);
   for (int row = 0; row < 4; ++row) {
-    // Read the back row from in front so Bia's standing spot stays clear.
+    // L'ultima fila si legge da davanti, così il posto dove sta Bia resta libero.
     const int y = row == 3 ? 238 : 142 + row * 48;
     walk_to(room, 240, y);
     for (int side = 0; side < 2; ++side) {
@@ -323,7 +282,6 @@ void test_window_and_poster_hang_inside_the_back_wall() {
 }
 
 void test_poster_is_read_from_the_floor_below_it() {
-  using namespace harness;
   engine::GameState state;
   state.flags[static_cast<std::size_t>(gen::story::Flag::F_seen_aula_arrival)] = true;
   game::StoryRoom room(scenes, state, synth);

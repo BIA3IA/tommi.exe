@@ -58,7 +58,9 @@ def layer_tiles(map_path: Path, layer: dict) -> list[int]:
     data = layer["data"]
     if isinstance(data, str):
         if layer.get("encoding") != "base64" or layer.get("compression"):
-            raise BuildError(map_path, None, f"livello {layer['name']}: salva i livelli in CSV o base64 senza compressione")
+            raise BuildError(
+                map_path, None, f"livello {layer['name']}: salva i livelli in CSV o base64 senza compressione"
+            )
         raw = base64.b64decode(data)
         data = list(struct.unpack(f"<{len(raw) // 4}I", raw))
     if len(data) != WIDTH * HEIGHT:
@@ -73,7 +75,9 @@ def story_names(root: Path) -> tuple[set[str] | None, set[str] | None]:
     if stories:
         labels = set()
         for path in stories:
-            labels |= set(re.findall(r"^\s*@([A-Za-z_][A-Za-z0-9_-]*)\s*$", path.read_text(encoding="utf-8"), re.M))
+            labels |= set(
+                re.findall(r"^\s*@([A-Za-z_][A-Za-z0-9_-]*)\s*$", path.read_text(encoding="utf-8"), re.MULTILINE)
+            )
     flags = None
     defs = root / "story" / "defs.toml"
     if defs.is_file():
@@ -81,7 +85,7 @@ def story_names(root: Path) -> tuple[set[str] | None, set[str] | None]:
     return labels, flags
 
 
-def convert(path: Path, root: Path, labels, flags) -> dict:
+def convert(path: Path, root: Path, labels: set[str] | None, flags: set[str] | None) -> dict:
     data = json.loads(path.read_text(encoding="utf-8"))
     if (data.get("width"), data.get("height")) != (WIDTH, HEIGHT) or data.get("infinite"):
         raise BuildError(path, None, f"la stanza deve essere {WIDTH}×{HEIGHT} tile, non infinita")
@@ -97,7 +101,9 @@ def convert(path: Path, root: Path, labels, flags) -> dict:
     layers = {layer["name"]: layer for layer in data["layers"]}
     unknown = set(layers) - {"ground", "over", "objects"}
     if unknown:
-        raise BuildError(path, None, f"livelli sconosciuti: {', '.join(sorted(unknown))} (ammessi: ground, over, objects)")
+        raise BuildError(
+            path, None, f"livelli sconosciuti: {', '.join(sorted(unknown))} (ammessi: ground, over, objects)"
+        )
     if "ground" not in layers:
         raise BuildError(path, None, "manca il livello ground")
 
@@ -109,7 +115,11 @@ def convert(path: Path, root: Path, labels, flags) -> dict:
         cells = []
         for i, gid in enumerate(layer_tiles(path, layers[name])):
             if gid & FLIP_FLAGS:
-                raise BuildError(path, None, f"livello {name}, cella ({i % WIDTH},{i // WIDTH}): i tile ruotati o specchiati non sono supportati")
+                raise BuildError(
+                    path,
+                    None,
+                    f"livello {name}, cella ({i % WIDTH},{i // WIDTH}): i tile ruotati o specchiati non sono supportati",
+                )
             local = gid - first_gid if gid else -1
             if local > 254:
                 raise BuildError(path, None, "il tileset ha più di 255 tile")
@@ -140,12 +150,14 @@ def convert(path: Path, root: Path, labels, flags) -> dict:
         for key in ("visible_if", "enabled_if"):
             if flags is not None and key in props and props[key].removeprefix("!") not in flags:
                 raise BuildError(path, None, f"{where}: il flag {props[key]} non è dichiarato in story/defs.toml")
-        objects.append({
-            "kind": kind,
-            "name": obj.get("name", ""),
-            "rect": [round(obj["x"]), round(obj["y"]), round(obj.get("width", 0)), round(obj.get("height", 0))],
-            **props,
-        })
+        objects.append(
+            {
+                "kind": kind,
+                "name": obj.get("name", ""),
+                "rect": [round(obj["x"]), round(obj["y"]), round(obj.get("width", 0)), round(obj.get("height", 0))],
+                **props,
+            }
+        )
 
     # RoomScene tiene un bit per oggetto per ricordare in quali trigger si trova Tommi.
     if len(objects) > MAX_OBJECTS:
@@ -167,7 +179,7 @@ def check_links(rooms: list[dict], paths: dict[str, Path]) -> None:
                 raise BuildError(paths[room["name"]], None, f"uscita verso {target}: lo spawn '{spawn}' non esiste")
 
 
-def opt(value) -> str:
+def opt(value: str | None) -> str:
     return c_string(value) if value else "nullptr"
 
 
@@ -219,7 +231,9 @@ def build(root: Path, out_dir: Path) -> list[Path]:
     for room in rooms:
         sym = c_identifier(room["name"])
         for layer in ("ground", "over"):
-            source.append(f"static const uint8_t {sym}_{layer}[] = {{\n{c_bytes(bytes(room['grids'][layer]), WIDTH)}\n}};")
+            source.append(
+                f"static const uint8_t {sym}_{layer}[] = {{\n{c_bytes(bytes(room['grids'][layer]), WIDTH)}\n}};"
+            )
         source.append(f"static const uint8_t {sym}_solid[] = {{\n{c_bytes(bytes(room['solid']), WIDTH)}\n}};")
         rows = []
         for o in room["objects"]:
@@ -231,7 +245,7 @@ def build(root: Path, out_dir: Path) -> list[Path]:
                 f"{opt(o.get('to_room'))}, {opt(o.get('to_spawn'))}, {'true' if o.get('once') else 'false'}}},"
             )
         if not rows:
-            rows.append("  {Kind::Wall, \"\", 0, 0, 0, 0, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, false},")
+            rows.append('  {Kind::Wall, "", 0, 0, 0, 0, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, false},')
         source.append(f"static const Object {sym}_objects[] = {{\n" + "\n".join(rows) + "\n};\n")
 
     source.append("const Room kRooms[] = {")

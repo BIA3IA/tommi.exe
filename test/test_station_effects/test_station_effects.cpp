@@ -1,51 +1,22 @@
 #include <unity.h>
 
-#include <cstdio>
-#include <cstdlib>
 #include <vector>
 
+#include "../support/frame_harness.h"
 #include "game/station_effects.h"
+
+using namespace harness;
 
 namespace {
 
-using Frame = std::vector<uint16_t>;
-
 Frame render(const game::StationEffects& effects, int band_height = 32, bool background = true) {
-  Frame frame(engine::Canvas::kWidth * engine::Canvas::kHeight);
-  LGFX_Sprite band;
-  band.setColorDepth(16);
-  band.createSprite(engine::Canvas::kWidth, band_height);
-  for (int top = 0; top < engine::Canvas::kHeight; top += band_height) {
-    engine::Canvas canvas(band, top);
-    canvas.fill(TFT_BLACK);
+  return capture([&](engine::Canvas& canvas) {
     if (background) {
       effects.draw_background(canvas);
       effects.draw_objects(canvas, 0, 321);
     }
     effects.draw_foreground(canvas);
-    for (int y = top; y < top + band_height; ++y) {
-      for (int x = 0; x < engine::Canvas::kWidth; ++x) frame[y * engine::Canvas::kWidth + x] = canvas.row(y)[x];
-    }
-  }
-  return frame;
-}
-
-void snapshot(const Frame& frame, const char* name) {
-  const char* directory = std::getenv("TOMMI_FRAMES");
-  if (!directory) return;
-  char path[256];
-  std::snprintf(path, sizeof(path), "%s/%s.ppm", directory, name);
-  FILE* file = std::fopen(path, "wb");
-  TEST_ASSERT_NOT_NULL(file);
-  std::fprintf(file, "P6\n480 320\n255\n");
-  for (uint16_t pixel : frame) {
-    const uint16_t value = (pixel >> 8) | (pixel << 8);
-    const unsigned char rgb[] = {static_cast<unsigned char>((value >> 11) << 3),
-                                 static_cast<unsigned char>(((value >> 5) & 63) << 2),
-                                 static_cast<unsigned char>((value & 31) << 3)};
-    std::fwrite(rgb, 1, sizeof(rgb), file);
-  }
-  std::fclose(file);
+  }, band_height);
 }
 
 void update(game::StationEffects& effects, int ticks) {
@@ -126,7 +97,7 @@ void test_train_arrives_opens_and_holds_without_restarting() {
   effects.start_train();
   TEST_ASSERT_TRUE(effects.train_ready());
   update(effects, 20);
-  // The train stays still; the running clock may continue changing.
+  // Il treno resta fermo; l'orologio che gira può continuare a cambiare.
   const auto held = render(effects);
   for (int i = 0; i < 480 * 32; ++i) TEST_ASSERT_EQUAL_HEX16(opened[i], held[i]);
   snapshot(opened, "station_effects_train");

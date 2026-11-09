@@ -7,18 +7,6 @@
 using namespace harness;
 
 namespace {
-void set(engine::GameState& state, const char* name) {
-  for (size_t i = 0; i < gen::story::kFlagCount; ++i) {
-    if (std::strcmp(gen::story::kFlagNames[i].name, name) == 0) state.flags[gen::story::kFlagNames[i].id] = true;
-  }
-}
-void hold(uint8_t buttons) {
-  fake::set_buttons(buttons);
-  for (int ms = 0; ms < 33; ++ms) input.poll(++now);
-  input.update();
-  scenes.update(input);
-}
-
 bool lies_on_the_floor(const gen::map::Object& object) {
   return std::strcmp(object.name, "bia_glasses") == 0 || std::strcmp(object.name, "library_spellbook") == 0;
 }
@@ -38,16 +26,6 @@ class Probe : public game::StoryRoom {
 void setUp() { input = engine::Input(); fake::set_buttons(0); }
 void tearDown() {}
 
-bool solid_at(const gen::map::Room* map, int x, int y) {
-  if (map->solid[y / 32 * 15 + x / 32]) return true;
-  for (int i = 0; i < map->object_count; ++i) {
-    const auto& wall = map->objects[i];
-    if (wall.kind == gen::map::Kind::Wall && x >= wall.x && x < wall.x + wall.w && y >= wall.y && y < wall.y + wall.h)
-      return true;
-  }
-  return false;
-}
-
 // Ogni mobile disegnato da library_scenery.cpp: nessuno si può calpestare.
 void test_every_drawn_prop_has_a_solid_footprint() {
   const auto* map = gen::map::find("LIBRARY");
@@ -60,7 +38,7 @@ void test_every_drawn_prop_has_a_solid_footprint() {
   };
   for (const auto& prop : props) {
     for (int y = prop.y; y < prop.y + prop.h; ++y) {
-      for (int x = prop.x; x < prop.x + prop.w; ++x) TEST_ASSERT_TRUE_MESSAGE(solid_at(map, x, y), prop.name);
+      for (int x = prop.x; x < prop.x + prop.w; ++x) TEST_ASSERT_TRUE_MESSAGE(solid_at(*map, x, y), prop.name);
     }
   }
   // I mobili interattivi restano solidi. Occhiali e libro sono invece appoggiati sul pavimento.
@@ -74,7 +52,7 @@ void test_every_drawn_prop_has_a_solid_footprint() {
     }
     const int top = std::strcmp(o.name, "library_catalogue") == 0 ? 224 : o.y;
     for (int y = top; y < o.y + o.h; ++y) {
-      for (int x = o.x; x < o.x + o.w; ++x) TEST_ASSERT_TRUE_MESSAGE(solid_at(map, x, y), o.script);
+      for (int x = o.x; x < o.x + o.w; ++x) TEST_ASSERT_TRUE_MESSAGE(solid_at(*map, x, y), o.script);
     }
   }
   TEST_ASSERT_EQUAL(2, floor_objects);
@@ -92,7 +70,7 @@ void test_glasses_and_spellbook_can_be_walked_over_and_read_from_beside_them() {
     TEST_ASSERT_NOT_NULL_MESSAGE(prop, approach.name);
     for (int y = prop->y; y < prop->y + prop->h; ++y) {
       for (int x = prop->x; x < prop->x + prop->w; ++x) {
-        TEST_ASSERT_FALSE_MESSAGE(solid_at(map, x, y), approach.name);
+        TEST_ASSERT_FALSE_MESSAGE(solid_at(*map, x, y), approach.name);
       }
     }
     engine::GameState state;
@@ -111,7 +89,7 @@ void test_glasses_and_spellbook_can_be_walked_over_and_read_from_beside_them() {
   }
 }
 
-// Lungo il muro sud non c'è più niente: si cammina fino al bordo e lì ci si ferma.
+// Lungo il muro sud non c'è niente: si cammina fino al bordo e lì ci si ferma.
 void test_south_edge_is_free_up_to_the_wall() {
   for (int x : {64, 96, 160, 240, 400}) {
     engine::GameState state;

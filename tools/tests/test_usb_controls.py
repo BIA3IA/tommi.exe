@@ -1,11 +1,25 @@
+import errno
 import os
 import pty
 import select
 import termios
+from types import SimpleNamespace
 
 import pytest
 
-from usb_controls import Controller, KEYS, SerialLink, packet
+import usb_controls
+from usb_controls import KEYS, Controller, SerialLink, packet
+
+
+@pytest.fixture
+def tk_root():
+    tk = pytest.importorskip("tkinter")
+    try:
+        root = tk.Tk()
+    except tk.TclError as error:
+        pytest.skip(f"Display Tk non disponibile: {error}")
+    root.withdraw()
+    return root
 
 
 def test_masks_match_the_seven_game_buttons():
@@ -41,18 +55,13 @@ def test_serial_transport_preserves_binary_masks_and_board_logs():
         os.close(master)
 
 
-def test_controller_combines_keys_and_releases_them_when_focus_is_lost():
-    from types import SimpleNamespace
-    tk = pytest.importorskip("tkinter")
-    try:
-        root = tk.Tk()
-    except tk.TclError as error:
-        pytest.skip(f"Display Tk non disponibile: {error}")
-    root.withdraw()
+def test_controller_combines_keys_and_releases_them_when_focus_is_lost(tk_root):
+    root = tk_root
 
     class Link:
-        fd = 1
-        sent = []
+        def __init__(self):
+            self.fd = 1
+            self.sent = []
 
         def send(self, mask):
             self.sent.append(mask)
@@ -84,16 +93,8 @@ def test_controller_combines_keys_and_releases_them_when_focus_is_lost():
 
 
 @pytest.mark.parametrize("failure_method", ["send", "read"])
-def test_controller_reconnects_after_usb_loss_without_replaying_held_keys(monkeypatch, failure_method):
-    import errno
-    import usb_controls
-
-    tk = pytest.importorskip("tkinter")
-    try:
-        root = tk.Tk()
-    except tk.TclError as error:
-        pytest.skip(f"Display Tk non disponibile: {error}")
-    root.withdraw()
+def test_controller_reconnects_after_usb_loss_without_replaying_held_keys(monkeypatch, failure_method, tk_root):
+    root = tk_root
     scheduled = []
     monkeypatch.setattr(root, "after", lambda delay, callback: scheduled.append((delay, callback)))
 

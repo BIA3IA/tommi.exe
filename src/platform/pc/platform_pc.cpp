@@ -7,7 +7,15 @@
 
 #include "../platform.h"
 
+namespace platform {
+extern int g_argc;
+extern char** g_argv;
+}  // namespace platform
+
 namespace {
+
+constexpr const char* kSavePath = "save.bin";
+constexpr const char* kSaveTempPath = "save.bin.tmp";
 
 LGFX lcd(platform::kScreenWidth, platform::kScreenHeight, 2);
 SDL_AudioDeviceID audio_device = 0;
@@ -71,7 +79,7 @@ bool audio_begin(uint32_t sample_rate, AudioFill fill, void* context) {
     return false;
   }
   SDL_AudioSpec desired{};
-  desired.freq = sample_rate;
+  desired.freq = static_cast<int>(sample_rate);
   desired.format = AUDIO_U8;
   desired.channels = 1;
   desired.samples = 256;
@@ -99,9 +107,6 @@ void audio_end() {
 
 void log(const char* message) { std::printf("%s\n", message); }
 
-extern int g_argc;
-extern char** g_argv;
-
 void set_backlight(uint8_t) {}
 
 // L’indicatore RGB è disegnato dalla scena, senza alterare i pixel del display qui.
@@ -112,10 +117,6 @@ bool has_arg(const char* name) {
     if (std::strcmp(g_argv[i], name) == 0) return true;
   }
   return false;
-}
-
-namespace {
-constexpr const char* kSavePath = "save.bin";
 }
 
 bool save_read(uint8_t* data, size_t capacity, size_t& size) {
@@ -129,12 +130,11 @@ bool save_read(uint8_t* data, size_t capacity, size_t& size) {
 
 bool save_write(const uint8_t* data, size_t size) {
   // Scrittura su un file temporaneo e rinomina: rename() è atomica, quindi niente file a metà.
-  const char* tmp = "save.bin.tmp";
-  FILE* f = std::fopen(tmp, "wb");
+  FILE* f = std::fopen(kSaveTempPath, "wb");
   if (!f) return false;
   const bool ok = std::fwrite(data, 1, size, f) == size && std::fflush(f) == 0;
   std::fclose(f);
-  return ok && std::rename(tmp, kSavePath) == 0;
+  return ok && std::rename(kSaveTempPath, kSavePath) == 0;
 }
 
 }  // namespace platform

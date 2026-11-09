@@ -30,31 +30,35 @@ def convert(path: Path) -> tuple[int, int, list[int], bytes]:
     try:
         img = Image.open(path)
         img.load()
-    except Exception as err:  # noqa: BLE001
+    except Exception as err:
         raise BuildError(path, None, f"PNG non leggibile ({err})") from err
 
     rgba = img.convert("RGBA")
     width, height = rgba.size
     raw = rgba.tobytes()
-    pixels = [tuple(raw[i : i + 4]) for i in range(0, len(raw), 4)]
+    alpha = raw[3::4]
 
-    for i, (_, _, _, a) in enumerate(pixels):
-        if 0 < a < 255:
-            x, y = i % width, i // width
-            raise BuildError(
-                path,
-                None,
-                f"pixel semitrasparente in ({x},{y}) (alpha {a}): ogni pixel deve essere opaco o "
-                "completamente trasparente. Ripulisci l'immagine (bordi sfumati?).",
-            )
+    if partial := alpha.translate(None, b"\x00\xff"):
+        # Il primo byte rimasto è il primo pixel semitrasparente, quindi la sua prima occorrenza.
+        i = alpha.index(partial[0])
+        raise BuildError(
+            path,
+            None,
+            f"pixel semitrasparente in ({i % width},{i // width}) (alpha {partial[0]}): ogni pixel deve essere opaco o "
+            "completamente trasparente. Ripulisci l'immagine (bordi sfumati?).",
+        )
 
-    colors = sorted({rgb565_swapped(r, g, b) for r, g, b, a in pixels if a == 255})
+    pixels = list(zip(raw[0::4], raw[1::4], raw[2::4], alpha, strict=True))
+    distinct = set(pixels)
+    color_of = {p: rgb565_swapped(*p[:3]) for p in distinct if p[3] == 255}
+    colors = sorted(set(color_of.values()))
     if len(colors) > MAX_COLORS:
         raise BuildError(path, None, f"{len(colors)} colori: il massimo è {MAX_COLORS} (riduci la palette)")
 
-    palette = [0] + colors
+    palette = [0, *colors]
     index_of = {c: i + 1 for i, c in enumerate(colors)}
-    data = bytes(0 if a == 0 else index_of[rgb565_swapped(r, g, b)] for r, g, b, a in pixels)
+    index_of_pixel = {p: index_of[color_of[p]] if p in color_of else 0 for p in distinct}
+    data = bytes(map(index_of_pixel.__getitem__, pixels))
     return width, height, palette, data
 
 
@@ -130,7 +134,7 @@ def frame_crc(palette: list[int], data: bytes, width: int, x0: int, y0: int, fw:
         row = data[(y0 + y) * width + x0 : (y0 + y) * width + x0 + fw]
         if flip:
             row = row[::-1]
-        crc = zlib.crc32(b"".join(code[v] for v in row), crc)
+        crc = zlib.crc32(b"".join(map(code.__getitem__, row)), crc)
     return crc
 
 
@@ -217,8 +221,10 @@ def build(root: Path, out_dir: Path) -> list[Path]:
         source += [
             f"static const uint16_t {symbol}_palette[] = {{\n{c_u16(palette)}\n}};",
             f"static const uint8_t {symbol}_pixels[] = {{\n{c_bytes(data)}\n}};",
-            f"const Image {symbol} = {{{width}, {height}, {fw}, {fh}, {ax}, {ay}, {meta['frame_ms']}, "
-            f"{anim_ref}, {len(anims)}, {symbol}_palette, {symbol}_pixels, {frames_ref}}};\n",
+            (
+                f"const Image {symbol} = {{{width}, {height}, {fw}, {fh}, {ax}, {ay}, {meta['frame_ms']}, "
+                f"{anim_ref}, {len(anims)}, {symbol}_palette, {symbol}_pixels, {frames_ref}}};\n"
+            ),
         ]
     source.append("const NamedImage kAll[] = {")
     for name, symbol, *_ in entries:

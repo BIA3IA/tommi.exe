@@ -6,11 +6,11 @@
 #include <unity.h>
 
 #include <cstdio>
-#include <cstdlib>
 #include <cstring>
 
 #include "engine/game_state.h"
 #include "engine/synth.h"
+#include "frame_harness.h"
 #include "game/story_room.h"
 #include "platform/fake/fake_control.h"
 
@@ -32,41 +32,30 @@ inline void tick(uint8_t buttons = 0) {
   scenes.update(input);
 }
 
+// Come tick(), ma i tasti restano giù durante l'update: per camminare serve held(), non pressed().
+inline void hold(uint8_t buttons) {
+  fake::set_buttons(buttons);
+  for (int ms = 0; ms < 33; ++ms) input.poll(++now);
+  input.update();
+  scenes.update(input);
+}
+
+// Come tick(), ma con il pennino appoggiato in (x, y).
+inline void tap(int x, int y) {
+  fake::set_touch(true, x, y);
+  for (int ms = 0; ms < 33; ++ms) input.poll(++now);
+  fake::set_touch(false);
+  for (int ms = 0; ms < 10; ++ms) input.poll(++now);
+  input.update();
+  scenes.update(input);
+}
+
 inline int flag(const engine::GameState& state, const char* name) {
   for (std::size_t i = 0; i < gen::story::kFlagCount; ++i) {
     if (std::strcmp(gen::story::kFlagNames[i].name, name) == 0) return state.flags[gen::story::kFlagNames[i].id];
   }
   TEST_FAIL_MESSAGE(name);
   return -1;
-}
-
-// Con TOMMI_FRAMES=<cartella> salva lo schermo come PPM: serve per guardare le scene senza finestra.
-inline void snapshot(engine::Scene& scene, const char* name) {
-  const char* dir = std::getenv("TOMMI_FRAMES");
-  if (!dir) return;
-  char path[256];
-  std::snprintf(path, sizeof(path), "%s/%s.ppm", dir, name);
-  FILE* f = std::fopen(path, "wb");
-  if (!f) return;
-  std::fprintf(f, "P6\n%d %d\n255\n", engine::Canvas::kWidth, engine::Canvas::kHeight);
-  LGFX_Sprite band;
-  band.setColorDepth(16);
-  band.createSprite(engine::Canvas::kWidth, 32);
-  for (int top = 0; top < engine::Canvas::kHeight; top += 32) {
-    engine::Canvas canvas(band, top);
-    scene.draw(canvas);
-    for (int y = top; y < top + 32; ++y) {
-      const uint16_t* row = canvas.row(y);
-      for (int x = 0; x < engine::Canvas::kWidth; ++x) {
-        const uint16_t v = static_cast<uint16_t>((row[x] >> 8) | (row[x] << 8));
-        const unsigned char rgb[3] = {static_cast<unsigned char>((v >> 11) << 3),
-                                      static_cast<unsigned char>(((v >> 5) & 0x3F) << 2),
-                                      static_cast<unsigned char>((v & 0x1F) << 3)};
-        std::fwrite(rgb, 1, 3, f);
-      }
-    }
-  }
-  std::fclose(f);
 }
 
 // Gioca da solo: chiude i dialoghi, risponde alle scelte con `answers` (indici), si ferma
@@ -96,13 +85,38 @@ inline int play(game::StoryRoom& room, const int* answers, int answer_count, con
   return -1;
 }
 
-
 inline int counter(const engine::GameState& state, const char* name) {
   for (std::size_t i = 0; i < gen::story::kCounterCount; ++i) {
     if (std::strcmp(gen::story::kCounterNames[i].name, name) == 0) return state.counters[gen::story::kCounterNames[i].id];
   }
   TEST_FAIL_MESSAGE(name);
   return -1;
+}
+
+// Accende un flag o imposta un contatore della storia, cercandolo per nome.
+inline void set(engine::GameState& state, const char* name, int value = 1) {
+  for (std::size_t i = 0; i < gen::story::kFlagCount; ++i) {
+    if (std::strcmp(gen::story::kFlagNames[i].name, name) == 0) {
+      state.flags[gen::story::kFlagNames[i].id] = value;
+      return;
+    }
+  }
+  for (std::size_t i = 0; i < gen::story::kCounterCount; ++i) {
+    if (std::strcmp(gen::story::kCounterNames[i].name, name) == 0) {
+      state.counters[gen::story::kCounterNames[i].id] = value;
+      return;
+    }
+  }
+  TEST_FAIL_MESSAGE(name);
+}
+
+inline bool solid_at(const gen::map::Room& map, int x, int y) {
+  if (map.solid[(y / 32) * gen::map::kWidth + x / 32]) return true;
+  for (int i = 0; i < map.object_count; ++i) {
+    const auto& o = map.objects[i];
+    if (o.kind == gen::map::Kind::Wall && x >= o.x && x < o.x + o.w && y >= o.y && y < o.y + o.h) return true;
+  }
+  return false;
 }
 
 }  // namespace harness

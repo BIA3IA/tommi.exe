@@ -20,7 +20,7 @@ class PauseMenu {
 
   Page page_ = Page::Closed;
   engine::ChoiceMenu choices_;
-  int items_[4] = {};
+  int items_[engine::ChoiceMenu::kMaxOptions] = {};
   int count_ = 0;
   int selected_item_ = 0;
 };

@@ -7,6 +7,9 @@
 
 namespace engine {
 
+static_assert(Canvas::kWidth == platform::kScreenWidth && Canvas::kHeight == platform::kScreenHeight,
+              "il canvas copre esattamente lo schermo");
+
 bool GameLoop::begin() {
   if (!renderer_.begin(platform::display())) return false;
   next_tick_ms_ = platform::millis();

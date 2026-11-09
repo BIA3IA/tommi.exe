@@ -79,10 +79,6 @@ void desk(engine::Canvas& canvas, int row, int side, bool on) {
   engine::Font::draw_text(canvas, side ? x - 16 : x + 132, y + 17, number, kPaper);
 }
 
-void centered(engine::Canvas& canvas, int x, int width, int y, const char* text, uint16_t color) {
-  engine::Font::draw_text(canvas, x + (width - engine::Font::text_width(text)) / 2, y, text, color);
-}
-
 // Lo sprite del poster è 32 px: troppo stretto per una frase leggibile, quindi lo disegniamo qui.
 void poster(engine::Canvas& canvas, int x, int y) {
   constexpr int kW = 76;
@@ -90,10 +86,10 @@ void poster(engine::Canvas& canvas, int x, int y) {
   if (!canvas.touches(y, kH)) return;
   canvas.fill_rect(x, y, kW, kH, kPlumDark);
   canvas.fill_rect(x + 1, y + 1, kW - 2, kH - 2, kPlum);
-  centered(canvas, x, kW, y + 3, "ENTRA NEL", kPaper);
-  centered(canvas, x, kW, y + 13, "TEAM IT DI", kPaper);
+  engine::Font::draw_centered(canvas, x, kW, y + 3, "ENTRA NEL", kPaper);
+  engine::Font::draw_centered(canvas, x, kW, y + 13, "TEAM IT DI", kPaper);
   canvas.fill_rect(x + 3, y + 23, kW - 6, 10, kPaper);
-  centered(canvas, x, kW, y + 24, "POLINETWORK", kPlum);
+  engine::Font::draw_centered(canvas, x, kW, y + 24, "POLINETWORK", kPlum);
   const int text = engine::Font::draw_text(canvas, x + 4, y + 36, "LINK IN BIO!", kPaper);
   const int qx = x + 4 + text + 3;
   canvas.fill_rect(qx, y + 35, 9, 9, kPaper);
@@ -107,7 +103,7 @@ void poster(engine::Canvas& canvas, int x, int y) {
 
 void draw_aula_background(engine::Canvas& canvas) {
   // Fuori dalle pareti c'è solo buio: niente deve uscire da x=29..450.
-  canvas.fill_rect(0, 0, 480, 320, kShade);
+  canvas.fill_rect(0, 0, engine::Canvas::kWidth, engine::Canvas::kHeight, kShade);
   canvas.fill_rect(32, 3, 416, 51, kWall);
   canvas.fill_rect(32, 56, 416, 264, kFloor);
   for (int y = 64; y < 288; y += 16) {
@@ -154,7 +150,9 @@ void draw_aula_objects(engine::Canvas& canvas, int min_y, int max_y, const AulaS
   for (int row = 0; row < 4; ++row) {
     const int base = 128 + row * 48;
     if (base < min_y || base >= max_y) continue;
-    for (int side = 0; side < 2; ++side) desk(canvas, row, side, state.pc_on[row * 2 + side]);
+    for (int side = 0; side < 2; ++side) {
+      desk(canvas, row, side, state.pc_on[static_cast<std::size_t>(row * 2 + side)]);
+    }
   }
 }
 

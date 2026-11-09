@@ -1,6 +1,5 @@
 #include <unity.h>
 
-#include <cstring>
 #include <utility>
 
 #include "../support/story_harness.h"
@@ -8,16 +7,6 @@
 using namespace harness;
 
 namespace {
-
-void set_flag(engine::GameState& state, const char* name) {
-  for (std::size_t i = 0; i < gen::story::kFlagCount; ++i) {
-    if (std::strcmp(gen::story::kFlagNames[i].name, name) == 0) {
-      state.flags[gen::story::kFlagNames[i].id] = true;
-      return;
-    }
-  }
-  TEST_FAIL_MESSAGE(name);
-}
 
 bool feet_on_wall(const gen::map::Room& room, const engine::Actor& actor) {
   const int x0 = actor.x() - 14, x1 = actor.x() + 14;
@@ -60,8 +49,8 @@ void tearDown() {}
 void test_aula_memory_walks_between_rows_instead_of_across_desks() {
   for (const auto& origin : {std::pair<int, int>{48, 176}, {48, 280}, {264, 280}}) {
     engine::GameState state;
-    set_flag(state, "seen_aula_arrival");
-    set_flag(state, "aula_sequence_done");
+    set(state, "seen_aula_arrival");
+    set(state, "aula_sequence_done");
     game::StoryRoom room(scenes, state, synth);
     TEST_ASSERT_TRUE(room.start_in("AULA", "from_hub"));
     scenes.start(&room);
@@ -80,7 +69,7 @@ void test_aula_memory_walks_between_rows_instead_of_across_desks() {
 
 void test_scripted_walk_rejects_an_arrival_inside_a_desk() {
   engine::GameState state;
-  set_flag(state, "seen_aula_arrival");
+  set(state, "seen_aula_arrival");
   game::StoryRoom room(scenes, state, synth);
   TEST_ASSERT_TRUE(room.start_in("AULA", "from_hub"));
   scenes.start(&room);
@@ -114,10 +103,10 @@ void test_scripted_walk_can_use_a_clear_approach_in_other_memory_rooms() {
 
 void test_station_follower_spawn_clears_the_bench_with_her_own_feet() {
   engine::GameState state;
-  set_flag(state, "bia_met");
-  set_flag(state, "bia_following");
-  set_flag(state, "seen_station_arrival");
-  set_flag(state, "memory_2");
+  set(state, "bia_met");
+  set(state, "bia_following");
+  set(state, "seen_station_arrival");
+  set(state, "memory_2");
   game::StoryRoom room(scenes, state, synth);
   TEST_ASSERT_TRUE(room.start_in("STATION", "from_hub"));
   scenes.start(&room);

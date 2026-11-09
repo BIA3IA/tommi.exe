@@ -4,6 +4,7 @@
 #include <cstring>
 
 #include "../engine/font.h"
+#include "../engine/random.h"
 #include "../engine/save.h"
 
 namespace game {
@@ -11,6 +12,7 @@ namespace game {
 namespace {
 
 using engine::Canvas;
+using gen::story::Flag;
 
 constexpr int kCell = 6;  // gli occhi sono pixel art: celle da 6 px
 constexpr int kEyeW = 18;
@@ -39,6 +41,9 @@ constexpr uint16_t kRim = 0x73E3;
 constexpr uint16_t kShine = 0xFFFC;
 constexpr uint16_t kHeart = 0xF94A;
 constexpr uint16_t kRain = 0x5D9F;
+constexpr uint16_t kPupil = 0x0841;
+
+constexpr char kLinePrefix[] = "companion_line_";
 
 }  // namespace
 
@@ -46,7 +51,7 @@ CompanionRoom::CompanionRoom(engine::SceneManager& scenes, engine::GameState& st
                              StoryRoom& story)
     : StoryRoom(scenes, state, synth), story_(story) {
   for (std::size_t i = 0; i < gen::story::kLabelCount; ++i) {
-    if (std::strncmp(gen::story::kLabels[i].name, "companion_line_", 15) == 0) ++line_count_;
+    if (std::strncmp(gen::story::kLabels[i].name, kLinePrefix, sizeof(kLinePrefix) - 1) == 0) ++line_count_;
   }
 }
 
@@ -90,16 +95,12 @@ void CompanionRoom::replay() {
   engine::GameState& s = state();
   char name[sizeof(s.cat_name)];
   std::memcpy(name, s.cat_name, sizeof(name));
-  const bool muted = s.flags[static_cast<std::size_t>(gen::story::Flag::F_audio_muted)];
+  const bool muted = s.flag(Flag::F_audio_muted);
   s = engine::GameState();
-  s.flags[static_cast<std::size_t>(gen::story::Flag::F_audio_muted)] = muted;
+  s.flag(Flag::F_audio_muted) = muted;
   std::memcpy(s.cat_name, name, sizeof(name));
-  for (std::size_t i = 0; i < gen::story::kFlagCount; ++i) {
-    const char* flag = gen::story::kFlagNames[i].name;
-    if (std::strcmp(flag, "companion_unlocked") == 0 || std::strcmp(flag, "replay_active") == 0) {
-      s.flags[gen::story::kFlagNames[i].id] = true;
-    }
-  }
+  s.flag(Flag::F_companion_unlocked) = true;
+  s.flag(Flag::F_replay_active) = true;
   engine::SavePoint start;
   std::snprintf(start.room, sizeof(start.room), "HUB");
   std::snprintf(start.spawn, sizeof(start.spawn), "start");
@@ -111,9 +112,9 @@ void CompanionRoom::replay() {
 
 void CompanionRoom::start_chatter() {
   if (line_count_ == 0) return;
-  random_ = random_ * 1664525u + 1013904223u;
   char label[32];
-  std::snprintf(label, sizeof(label), "companion_line_%d", static_cast<int>((random_ >> 8) % line_count_) + 1);
+  const uint32_t line = (engine::lcg_next(random_) >> 8) % static_cast<uint32_t>(line_count_);
+  std::snprintf(label, sizeof(label), "%s%d", kLinePrefix, static_cast<int>(line) + 1);
   run(label);
 }
 
@@ -194,22 +195,20 @@ void CompanionRoom::update(const engine::Input& input) {
 
   if (--blink_in_ <= 0) {
     blink_ticks_ = 5;
-    random_ = random_ * 1664525u + 1013904223u;
-    blink_in_ = 75 + static_cast<int>((random_ >> 10) % 120);
+    blink_in_ = 75 + static_cast<int>((engine::lcg_next(random_) >> 10) % 120);
   }
   if (blink_ticks_ > 0) --blink_ticks_;
   if (--look_in_ <= 0) {
-    random_ = random_ * 1664525u + 1013904223u;
-    look_ = static_cast<int>((random_ >> 12) % 5) - 2;
-    look_in_ = 60 + static_cast<int>((random_ >> 4) % 120);
+    const uint32_t r = engine::lcg_next(random_);
+    look_ = static_cast<int>((r >> 12) % 5) - 2;
+    look_in_ = 60 + static_cast<int>((r >> 4) % 120);
   }
 
   // Parla solo se c'è qualcuno (un tasto negli ultimi 20 secondi); altrimenti la battuta
   // aspetta che torni.
   if (mood_ == Mood::Idle && chatter_in_ > 0) --chatter_in_;
   if (mood_ == Mood::Idle && chatter_in_ == 0 && idle_ticks_ < kUnattended) {
-    random_ = random_ * 1664525u + 1013904223u;
-    chatter_in_ = 30 * (180 + (random_ >> 16) % 180);  // tra tre e sei minuti
+    chatter_in_ = 30 * (180 + (engine::lcg_next(random_) >> 16) % 180);  // tra tre e sei minuti
     start_chatter();
   }
 }
@@ -245,7 +244,7 @@ void CompanionRoom::draw_eye(Canvas& c, int cx, int cy, bool left) const {
         if (r <= 1.0f && ny >= 1.0f - 2.0f * open) {
           color = r > 0.72f ? kRim : kIris;
           const int px = i - kEyeW / 2 - look;
-          if (px >= -pupil && px < pupil && ny > -0.85f && ny < 0.85f) color = 0x0841;
+          if (px >= -pupil && px < pupil && ny > -0.85f && ny < 0.85f) color = kPupil;
           if (i == kEyeW / 2 + 3 + look && j == 3 && open > 0.9f) color = kShine;
         }
       }
@@ -269,7 +268,7 @@ void CompanionRoom::draw_overlay(Canvas& c) {
   if (mood_ == Mood::Rain) {
     for (int k = 0; k < 24; ++k) {
       const int x = (k * 53 + 17) % Canvas::kWidth;
-      const int y = static_cast<int>((k * 37 + ticks_ * 9) % Canvas::kHeight);
+      const int y = static_cast<int>((static_cast<uint32_t>(k) * 37 + ticks_ * 9) % Canvas::kHeight);
       c.fill_rect(x, y, 2, 10, kRain);
     }
   }

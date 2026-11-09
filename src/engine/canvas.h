@@ -25,8 +25,23 @@ class Canvas {
   }
 
   void fill(uint16_t color) { band_.fillScreen(color); }
-  void fill_rect(int x, int y, int w, int h, uint16_t color) { band_.fillRect(x, y - top_, w, h, color); }
-  void draw_rect(int x, int y, int w, int h, uint16_t color) { band_.drawRect(x, y - top_, w, h, color); }
+  // Quasi tutti i rettangoli delle scenografie cadono in altre fasce: si scartano prima di LovyanGFX,
+  // che li ritaglierebbe comunque ma dopo colore, transazione e clipping. Un'altezza negativa vale
+  // come in LovyanGFX: il rettangolo si estende verso l'alto.
+  void fill_rect(int x, int y, int w, int h, uint16_t color) {
+    if (h < 0) {
+      y += h;
+      h = -h;
+    }
+    if (touches(y, h)) band_.fillRect(x, y - top_, w, h, color);
+  }
+  void draw_rect(int x, int y, int w, int h, uint16_t color) {
+    if (h < 0) {
+      y += h;
+      h = -h;
+    }
+    if (touches(y, h)) band_.drawRect(x, y - top_, w, h, color);
+  }
   void fill_triangle(int x0, int y0, int x1, int y1, int x2, int y2, uint16_t color) {
     band_.fillTriangle(x0, y0 - top_, x1, y1 - top_, x2, y2 - top_, color);
   }

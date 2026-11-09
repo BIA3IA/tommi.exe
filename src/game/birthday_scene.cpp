@@ -12,10 +12,6 @@ using engine::Font;
 constexpr uint32_t kUnlockTicks = 60;  // la riga del companion compare dopo due secondi
 constexpr uint16_t kPink = 0xFB56;
 
-void draw_centered(Canvas& c, const char* text, int y, uint16_t color, int scale) {
-  Font::draw_text(c, (Canvas::kWidth - Font::text_width(text) * scale) / 2, y, text, color, scale);
-}
-
 }  // namespace
 
 void BirthdayScene::open(engine::Scene* back) {
@@ -41,7 +37,7 @@ void BirthdayScene::draw(Canvas& c) {
   Font::draw_text(c, x, 120, kWish, TFT_WHITE, 3);
   Font::draw_text(c, x + Font::text_width(kWish) * 3, 120, kHeart, kPink, 3);
   if (ticks_ >= kUnlockTicks && (ticks_ / 20) % 3 != 0) {
-    draw_centered(c, "MODALIT\xC3\x80 COMPANION SBLOCCATA", 232, 0xFFE0, 2);
+    Font::draw_centered(c, 0, Canvas::kWidth, 232, "MODALIT\xC3\x80 COMPANION SBLOCCATA", 0xFFE0, 2);
   }
 }
 

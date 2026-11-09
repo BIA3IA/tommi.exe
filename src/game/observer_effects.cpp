@@ -38,6 +38,7 @@ constexpr int kRed = 11;     // bollino di DIN: il mana di NAYRU non ci entra
 constexpr uint16_t kDin = 0xE124, kFarore = 0x2E45;
 constexpr int kBlinkTicks = 8, kPauseTicks = 48;
 using gen::story::Counter;
+// La piastrella bruciata (indice 0) non gira e non ha contatore: quella voce non viene mai letta.
 constexpr Counter kPipeCounter[kPipeCount] = {
     Counter::C_pipe_0_1, Counter::C_pipe_0_1, Counter::C_pipe_0_2, Counter::C_pipe_0_3,
     Counter::C_pipe_1_0, Counter::C_pipe_1_1, Counter::C_pipe_1_2, Counter::C_pipe_1_3,
@@ -112,8 +113,9 @@ void rack_plate(engine::Canvas& canvas, int x, int y, const char* name, uint16_t
   int tighten = ink > 30 ? ink - 30 : 0;
   int pen = x + 1 + (30 - ink + tighten) / 2;
   for (const char* c = name; *c; ++c) {
-    engine::Font::draw_glyph(canvas, pen, y - 1, *c, humming ? kMana : kEdge);
-    pen += engine::Font::advance(*c);
+    const uint32_t cp = static_cast<uint8_t>(*c);  // nomi in ASCII: un byte è un carattere
+    engine::Font::draw_glyph(canvas, pen, y - 1, cp, humming ? kMana : kEdge);
+    pen += engine::Font::advance(cp);
     if (tighten > 0 && c[1]) {
       --pen;
       --tighten;
@@ -146,7 +148,7 @@ void ObserverEffects::reset(bool solved, bool exited) {
 void ObserverEffects::set_pipes(const engine::GameState& state) {
   for (int i = 0; i < kPipeCount; ++i) {
     const bool turns_freely = kPipeStart[i] && i != kLocked;
-    pipes_[i] = rotate(kPipeStart[i], turns_freely ? state.counters[static_cast<uint16_t>(kPipeCounter[i])] : 0);
+    pipes_[i] = rotate(kPipeStart[i], turns_freely ? state.counter(kPipeCounter[i]) : 0);
     lit_[i] = false;
     depth_[i] = 0;
   }
@@ -326,7 +328,7 @@ void ObserverEffects::draw_background(engine::Canvas& canvas) const {
   constexpr uint16_t kFloor = 0x10A3;
   constexpr uint16_t kSeam = 0x0862;
   constexpr uint16_t kWall = 0x18C5;
-  canvas.fill_rect(0, 0, 480, 320, kFloor);
+  canvas.fill_rect(0, 0, engine::Canvas::kWidth, engine::Canvas::kHeight, kFloor);
   canvas.fill_triangle(176, 128, 304, 128, 328, 200, 0x10C3);
   canvas.fill_triangle(176, 128, 328, 200, 152, 200, 0x10C3);
   for (int y = 64; y < 288; y += 32) {

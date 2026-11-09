@@ -10,18 +10,17 @@ import importlib
 import sys
 from pathlib import Path
 
+from common import BuildError
+
 TOOLS_DIR = Path(__file__).resolve().parent
 ROOT = TOOLS_DIR.parent
 OUT_DIR = ROOT / "src" / "generated"
 STAMP = OUT_DIR / ".stamp"
 
-sys.path.insert(0, str(TOOLS_DIR))
-
-from common import BuildError  # noqa: E402
-
 CONVERTERS = ["images", "font", "maps", "storyc", "audio"]
 
 WATCHED = [ROOT / "assets", ROOT / "story", TOOLS_DIR]
+IGNORED = {"__pycache__", ".venv", ".pytest_cache"}
 
 
 def newest_mtime() -> float:
@@ -31,7 +30,7 @@ def newest_mtime() -> float:
             continue
         # Anche le cartelle, altrimenti cancellare un file non farebbe rigenerare.
         for path in [base, *base.rglob("*")]:
-            if "__pycache__" not in path.parts and ".venv" not in path.parts and ".pytest_cache" not in path.parts:
+            if IGNORED.isdisjoint(path.parts):
                 newest = max(newest, path.stat().st_mtime)
     return newest
 

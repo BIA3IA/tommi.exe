@@ -21,6 +21,14 @@ void draw_image(Canvas& canvas, const gen::img::Image& image, int x, int y, Imag
   for (int dy = y0; dy < y1; ++dy) {
     const uint8_t* row = image.pixels + (src.y + (dy - y) / scale) * image.width + src.x;
     uint16_t* out = canvas.row(dy);
+    if (scale == 1 && !flip_h) {
+      // Tile e scenografie: niente divisione né specchio per pixel.
+      const uint8_t* in = row + (x0 - x);
+      for (int dx = x0; dx < x1; ++dx, ++in) {
+        if (*in != 0) out[dx] = image.palette[*in];
+      }
+      continue;
+    }
     for (int dx = x0; dx < x1; ++dx) {
       const int sx = (dx - x) / scale;
       const uint8_t index = row[flip_h ? src_w - 1 - sx : sx];

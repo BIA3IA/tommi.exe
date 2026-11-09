@@ -1,5 +1,3 @@
-import shutil
-import subprocess
 import zlib
 from pathlib import Path
 
@@ -59,7 +57,7 @@ def test_unreadable_png_is_a_build_error(tmp_path):
         images.convert(bad)
 
 
-def test_build_writes_registry_and_valid_cpp(tmp_path):
+def test_build_writes_registry_and_valid_cpp(tmp_path, syntax_check):
     save(tmp_path / "assets/sprites/hero.png", Image.new("RGBA", (16, 24), (255, 255, 255, 255)))
     save(tmp_path / "assets/portraits/bia-smile.png", Image.new("RGBA", (32, 32), (0, 0, 0, 0)))
     out = tmp_path / "out"
@@ -72,16 +70,13 @@ def test_build_writes_registry_and_valid_cpp(tmp_path):
     assert "extern const Image sprites_hero;" in header
     assert "extern const Image portraits_bia_smile;" in header
     assert '{"portraits/bia-smile", &portraits_bia_smile}' in source
-
-    if shutil.which("g++"):
-        subprocess.run(["g++", "-std=c++17", "-fsyntax-only", str(out / "images.cpp")], check=True)
+    syntax_check(out / "images.cpp")
 
 
-def test_build_without_assets_still_compiles(tmp_path):
+def test_build_without_assets_still_compiles(tmp_path, syntax_check):
     out = tmp_path / "out"
     assert images.build(tmp_path, out) == []
-    if shutil.which("g++"):
-        subprocess.run(["g++", "-std=c++17", "-fsyntax-only", str(out / "images.cpp")], check=True)
+    syntax_check(out / "images.cpp")
 
 
 def test_build_is_deterministic(tmp_path):
@@ -161,7 +156,7 @@ def test_frame_wider_than_255_is_rejected(tmp_path):
         images.encode_frames(tmp_path / "w.png", 256, 1, bytes(256), 256, 1)
 
 
-def test_sheet_is_emitted_with_frames_and_crc_check(tmp_path):
+def test_sheet_is_emitted_with_frames_and_crc_check(tmp_path, syntax_check):
     img = Image.new("RGBA", (4, 2), (0, 0, 0, 0))
     img.putpixel((0, 0), (255, 0, 0, 255))
     save(tmp_path / "assets/sprites/dot.png", img)
@@ -178,5 +173,4 @@ def test_sheet_is_emitted_with_frames_and_crc_check(tmp_path):
     check = (out / "images_check.h").read_text()
     assert f"{{&sprites_dot, 0, 0, 0x{lit:08X}, 0x{mirrored:08X}}}," in check
     assert "kFrameCount = 2;" in check
-    if shutil.which("g++"):
-        subprocess.run(["g++", "-std=c++17", "-fsyntax-only", "-x", "c++", str(out / "images_check.h")], check=True)
+    syntax_check(out / "images_check.h", "-x", "c++")

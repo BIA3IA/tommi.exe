@@ -1,38 +1,10 @@
 #include <unity.h>
 
-#include <cstring>
-
 #include "../support/story_harness.h"
 
 using namespace harness;
 
 namespace {
-
-void set(engine::GameState& state, const char* name) {
-  for (std::size_t i = 0; i < gen::story::kFlagCount; ++i) {
-    if (std::strcmp(gen::story::kFlagNames[i].name, name) == 0) {
-      state.flags[gen::story::kFlagNames[i].id] = true;
-      return;
-    }
-  }
-  TEST_FAIL_MESSAGE(name);
-}
-
-uint32_t render_hash(engine::Scene& scene, int x, int y, int width, int height) {
-  LGFX_Sprite band;
-  band.setColorDepth(16);
-  band.createSprite(engine::Canvas::kWidth, 32);
-  uint32_t hash = 2166136261u;
-  for (int top = 0; top < 320; top += 32) {
-    engine::Canvas canvas(band, top);
-    scene.draw(canvas);
-    for (int py = top; py < top + 32; ++py) {
-      if (py < y || py >= y + height) continue;
-      for (int px = x; px < x + width; ++px) hash = (hash ^ canvas.row(py)[px]) * 16777619u;
-    }
-  }
-  return hash;
-}
 
 uint32_t above_cat(game::StoryRoom& room) {
   const engine::Actor* cat = room.find_actor("cat");

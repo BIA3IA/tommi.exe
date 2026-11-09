@@ -1,6 +1,6 @@
 #include "pause_menu.h"
 
-#include <cstring>
+#include <iterator>
 
 #include "../engine/font.h"
 #include "../engine/image.h"
@@ -8,45 +8,42 @@
 namespace game {
 namespace {
 
+using gen::story::Flag;
+
 struct Item {
-  const char* flag;
+  Flag flag;
   const char* title;
   const char* image;
   const char* description;
 };
 constexpr Item kItems[] = {
-    {"cat_drawing", "POST-IT ROSA", "images/pink_cat_notes", "Un gatto triste. Poi uno felice."},
-    {"kuromi_kept", "KUROMI", "images/pink_kuromi_note", "Sei tornato indietro a prenderla."},
-    {"library_bookmark", "SEGNALIBRO", nullptr, "Una macchia a forma di zampa."},
-    {"station_ticket", "BIGLIETTO", nullptr, "Destinazione: CASA."},
+    {Flag::F_cat_drawing, "POST-IT ROSA", "images/pink_cat_notes", "Un gatto triste. Poi uno felice."},
+    {Flag::F_kuromi_kept, "KUROMI", "images/pink_kuromi_note", "Sei tornato indietro a prenderla."},
+    {Flag::F_library_bookmark, "SEGNALIBRO", nullptr, "Una macchia a forma di zampa."},
+    {Flag::F_station_ticket, "BIGLIETTO", nullptr, "Destinazione: CASA."},
 };
-
-bool flag(const engine::GameState& state, const char* name) {
-  for (std::size_t i = 0; i < gen::story::kFlagCount; ++i) {
-    if (std::strcmp(gen::story::kFlagNames[i].name, name) == 0) return state.flags[gen::story::kFlagNames[i].id];
-  }
-  return false;
-}
+constexpr int kItemCount = static_cast<int>(std::size(kItems));
+static_assert(kItemCount <= engine::ChoiceMenu::kMaxOptions, "un oggetto per riga del menu");
 
 void centered(engine::Canvas& canvas, const char* text, int y, int scale = 2) {
-  engine::Font::draw_text(canvas, (engine::Canvas::kWidth - engine::Font::text_width(text) * scale) / 2,
-                         y, text, TFT_WHITE, scale);
+  engine::Font::draw_centered(canvas, 0, engine::Canvas::kWidth, y, text, TFT_WHITE, scale);
 }
 
 }  // namespace
 
 void PauseMenu::open(const engine::GameState& state) {
   page_ = Page::Main;
-  const char* labels[] = {"RIPRENDI", "OGGETTI", flag(state, "audio_muted") ? "AUDIO: SPENTO" : "AUDIO: ATTIVO"};
+  const char* sound = state.flag(Flag::F_audio_muted) ? "AUDIO: SPENTO" : "AUDIO: ATTIVO";
+  const char* labels[] = {"RIPRENDI", "OGGETTI", sound};
   choices_.open(labels, 3, false);
 }
 
 void PauseMenu::show_items(const engine::GameState& state) {
   page_ = Page::Items;
   count_ = 0;
-  const char* labels[4];
-  for (int i = 0; i < 4; ++i) {
-    if (!flag(state, kItems[i].flag)) continue;
+  const char* labels[kItemCount];
+  for (int i = 0; i < kItemCount; ++i) {
+    if (!state.flag(kItems[i].flag)) continue;
     items_[count_] = i;
     labels[count_++] = kItems[i].title;
   }

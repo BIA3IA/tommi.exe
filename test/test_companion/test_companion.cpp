@@ -11,12 +11,6 @@ using Mood = game::CompanionRoom::Mood;
 
 namespace {
 
-void set_flag(engine::GameState& state, const char* name) {
-  for (std::size_t i = 0; i < gen::story::kFlagCount; ++i) {
-    if (std::strcmp(gen::story::kFlagNames[i].name, name) == 0) state.flags[gen::story::kFlagNames[i].id] = true;
-  }
-}
-
 struct World {
   engine::GameState state;
   game::StoryRoom story{scenes, state, synth};
@@ -24,8 +18,8 @@ struct World {
 
   World() {
     std::strcpy(state.cat_name, "Pixel");
-    set_flag(state, "companion_unlocked");
-    set_flag(state, "memory_1");
+    set(state, "companion_unlocked");
+    set(state, "memory_1");
     story.start_in("HUB", "start");
     scenes.start(&companion);
   }
@@ -33,16 +27,6 @@ struct World {
 
 void wait_ticks(int n) {
   for (int i = 0; i < n; ++i) tick();
-}
-
-// Come tick(), ma con il pennino appoggiato in (x, y).
-void tap(int x, int y) {
-  fake::set_touch(true, x, y);
-  for (int ms = 0; ms < 33; ++ms) input.poll(++now);
-  fake::set_touch(false);
-  for (int ms = 0; ms < 10; ++ms) input.poll(++now);
-  input.update();
-  scenes.update(input);
 }
 
 int prologue_eye_pixels(game::StoryRoom& story) {
@@ -155,7 +139,7 @@ void test_replay_starts_in_the_same_darkness_as_the_first_prologue() {
   }
 
   World w;
-  set_flag(w.state, "audio_muted");
+  set(w.state, "audio_muted");
   w.story.set_companion(&w.companion);
   scenes.start(&w.story);
   TEST_ASSERT_TRUE(w.story.run("finale_credits"));

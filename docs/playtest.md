@@ -3,9 +3,9 @@
 Guida per la partita completa nel simulatore, prima di provare sulla scheda.
 Le soluzioni sono nascoste nei blocchi "Soluzione": aprili solo per verificare.
 La partita completa di Bia è già stata svolta; questa guida resta il riferimento
-dei percorsi e delle verifiche, senza richiedere di ricominciarla per gli extra.
+dei percorsi e delle verifiche.
 
-### Extra del 7 novembre: verifiche automatiche
+### Extra facoltativi, già coperti dai test
 
 - Anello nello specchio al ritorno dall'Osservatore con tutti e quattro i sigilli,
   una sola volta anche se Bia sta ancora raggiungendo Tommi. Ricaricare conserva
@@ -28,8 +28,7 @@ dei percorsi e delle verifiche, senza richiedere di ricominciarla per gli extra.
 
 Questi casi sono coperti dalle suite `test_hub_extras`, `test_bia_things`,
 `test_library_magic`, `test_object_barks` e dai controlli di salvataggio e
-collisione. Immagini ispezionate in `art_src/verification/extras-2026-11-07/`.
-FPS, audio e leggibilità sul dispositivo fisico restano da misurare.
+collisione. FPS, audio del gioco e leggibilità sulla scheda restano da misurare.
 
 ## 1. Avvio, comandi e salvataggio
 
@@ -146,7 +145,7 @@ gli occhi e fa le fusa (suono). Con 5 o più carezze c'è una riga in più nel f
       con 4 risposte (`I GUESS` → "È quello che dice LEI").
 - [ ] **Terminale G5**: ora mostra le GPU e l'immagine del Power Mac; la seconda volta
       `GPU RILEVATE: 5`. Si vede solo tra la memoria 1 e la 3: se lo salti, lo perdi.
-- [ ] Menu di Bia cambia (`IL BIBLIOTECARIO?`); specchio e porta `1/3`.
+- [ ] Menu di Bia cambia (`IL BIBLIOTECARIO?`); specchio e porta `1/4`.
 - [ ] Il passaggio a destra ora porta alla Stazione.
 
 ### Memoria II — La stazione sotto la pioggia
@@ -222,7 +221,7 @@ gli occhi e fa le fusa (suono). Con 5 o più carezze c'è una riga in più nel f
 
 - [ ] Simbolo dell'orologio acceso; il gatto chiede di rivedere il disegno:
       prova `MOSTRALO` (abilita una battuta nel companion).
-- [ ] Specchio: `PICCOLO. SCURO. FA IL MUSO.`; porta `2/3`; menu di Bia con `IL DISEGNO?`
+- [ ] Specchio: `PICCOLO. SCURO. FA IL MUSO.`; porta `2/4`; menu di Bia con `IL DISEGNO?`
       e `BACINO?` se il 2 è stato rimandato.
 - [ ] Vicino al passaggio in basso: spiffero freddo e scelta del gatto.
 
@@ -264,9 +263,9 @@ gli occhi e fa le fusa (suono). Con 5 o più carezze c'è una riga in più nel f
 
 ### Porta, finale, nome, epilogo
 
-- [ ] HUB dopo il terzo sigillo: il gatto si sposta davanti alla porta, specchio
+- [ ] HUB dopo il quarto sigillo: il gatto si sposta davanti alla porta, specchio
       `ENTITÀ SENZA NOME`, tacche "ho smesso di aggiungerle".
-- [ ] Porta: `TRE MEMORIE RIPRISTINATE`, poi `APRI LA PORTA` / `PARLA CON BIA`.
+- [ ] Porta: `4/4 MEMORIE RIPRISTINATE`, poi `APRI LA PORTA` / `PARLA CON BIA`.
       `PARLA CON BIA` recupera un bacino rimandato alla volta: riparla per il successivo.
 - [ ] Finale nel buio, in silenzio. Scelta `PERCHÉ?` / `ERA TUTTO FINTO?` / `WTF`.
 - [ ] Righe condizionali da verificare con quello che hai fatto:

@@ -421,7 +421,7 @@ end
 @observer_done
 end
 
-# Mele rosse: omaggio a Ryuk di Death Note. L'oggetto è aggiunto alla mappa con la scenografia.
+# Mele rosse: omaggio a Ryuk di Death Note.
 @observer_apples
 if ex_observer_apples -> observer_apples_again
 set ex_observer_apples

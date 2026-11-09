@@ -1,7 +1,6 @@
 #include <unity.h>
 
 #include <cstring>
-#include <vector>
 
 #include "../support/story_harness.h"
 #include "engine/image.h"
@@ -9,20 +8,12 @@
 using namespace harness;
 
 namespace {
-using Frame = std::vector<uint16_t>;
-
 class Room : public game::StoryRoom {
  public:
   using StoryRoom::StoryRoom;
  protected:
   const char* follower(const char*) const override { return nullptr; }
 };
-
-void set(engine::GameState& state, const char* name) {
-  for (std::size_t i = 0; i < gen::story::kFlagCount; ++i) {
-    if (!std::strcmp(gen::story::kFlagNames[i].name, name)) state.flags[gen::story::kFlagNames[i].id] = true;
-  }
-}
 
 void prepare(engine::GameState& state, Room& room, const char* name) {
   for (const char* flag : {"seen_hub_arrival", "seen_library_arrival", "seen_station_arrival",
@@ -34,34 +25,12 @@ void prepare(engine::GameState& state, Room& room, const char* name) {
   }
 }
 
-void hold(uint8_t buttons) {
-  fake::set_buttons(buttons);
-  for (int ms = 0; ms < 33; ++ms) input.poll(++now);
-  input.update();
-  scenes.update(input);
-}
-
-template <typename Draw>
-Frame render(Draw draw, int height = 32) {
-  Frame frame(480 * 320);
-  LGFX_Sprite band;
-  band.setColorDepth(16);
-  band.createSprite(480, height);
-  for (int top = 0; top < 320; top += height) {
-    engine::Canvas canvas(band, top);
-    canvas.fill(0);
-    draw(canvas);
-    std::memcpy(frame.data() + top * 480, band.getBuffer(), 480 * height * sizeof(uint16_t));
-  }
-  return frame;
-}
-
 void check_cover(Room& room, engine::Actor& actor, bool behind, int left = 157, int top = 244, int w = 7, int h = 16, const Frame* opacity = nullptr) {
   actor.visible = false;
-  const auto empty = render([&](engine::Canvas& c) { room.draw(c); });
+  const auto empty = capture([&](engine::Canvas& c) { room.draw(c); });
   actor.visible = true;
-  const auto alone = render([&](engine::Canvas& c) { actor.draw(c); });
-  const auto actual = render([&](engine::Canvas& c) { room.draw(c); });
+  const auto alone = capture([&](engine::Canvas& c) { actor.draw(c); });
+  const auto actual = capture([&](engine::Canvas& c) { room.draw(c); });
   int overlap = 0;
   // Una parte opaca del mobile: deve coprire solo chi gli sta dietro.
   for (int y = top; y < top + h; ++y) {
@@ -161,7 +130,7 @@ void test_furniture_covers_only_the_actors_behind_it_in_each_room() {
     if (!std::strcmp(prop.room, "STATION")) set(state, "memory_2");
     prepare(state, room, prop.room);
     Frame opacity;
-    if (prop.image) opacity = render([&](engine::Canvas& c) {
+    if (prop.image) opacity = capture([&](engine::Canvas& c) {
       engine::draw_image(c, *prop.image, prop.left, prop.top);
     });
     const auto* mask = prop.image ? &opacity : nullptr;
@@ -179,9 +148,9 @@ void test_depth_compositing_is_identical_in_render_bands() {
   Room room(scenes, state, synth);
   prepare(state, room, "HUB");
   room.player().place(160, 260);
-  const auto full = render([&](engine::Canvas& c) { room.draw(c); }, 320);
-  TEST_ASSERT_TRUE(full == render([&](engine::Canvas& c) { room.draw(c); }, 32));
-  TEST_ASSERT_TRUE(full == render([&](engine::Canvas& c) { room.draw(c); }, 64));
+  const auto full = capture([&](engine::Canvas& c) { room.draw(c); }, 320);
+  TEST_ASSERT_TRUE(full == capture([&](engine::Canvas& c) { room.draw(c); }, 32));
+  TEST_ASSERT_TRUE(full == capture([&](engine::Canvas& c) { room.draw(c); }, 64));
 }
 
 int main(int, char**) {

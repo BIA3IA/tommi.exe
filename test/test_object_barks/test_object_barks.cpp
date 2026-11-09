@@ -1,6 +1,5 @@
 #include <unity.h>
 
-#include <cstring>
 #include <set>
 #include <string>
 
@@ -10,15 +9,6 @@
 using namespace harness;
 
 namespace {
-void set(engine::GameState& state, const char* name) {
-  for (std::size_t i = 0; i < gen::story::kFlagCount; ++i) {
-    if (std::strcmp(gen::story::kFlagNames[i].name, name) == 0) {
-      state.flags[gen::story::kFlagNames[i].id] = true;
-      return;
-    }
-  }
-  TEST_FAIL_MESSAGE(name);
-}
 class Reader : public game::StoryRoom {
  public:
   using StoryRoom::StoryRoom;

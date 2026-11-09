@@ -96,17 +96,17 @@ class RoomScene : public Scene {
   };
   struct Npc {
     Actor actor;
-    const gen::map::Object* object;  // nullptr: il compagno arrivato da un'altra stanza
-    const char* name;
+    const gen::map::Object* object = nullptr;  // nullptr: il compagno arrivato da un'altra stanza
+    const char* name = "";
     // Chi segue (o ha seguito in questa visita) Tommi non dipende più da visible_if.
-    bool companion;
-    bool follows;
+    bool companion = false;
+    bool follows = false;
     Walker walk;
-    uint16_t idle_ticks;
+    uint16_t idle_ticks = 0;
   };
   struct Point {
-    int16_t x;
-    int16_t y;
+    int16_t x = 0;
+    int16_t y = 0;
   };
 
   bool load(const char* room, const char* spawn);

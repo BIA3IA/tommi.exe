@@ -1,15 +1,12 @@
-from pathlib import Path
 import re
-import shutil
-import subprocess
+from pathlib import Path
 
 import pytest
 
-from common import BuildError
 import storyc
+from common import BuildError, c_string
 
-
-DEFS = '''[flags]
+DEFS = """[flags]
 bool = ["owned", "ready"]
 counter = ["errors"]
 
@@ -26,7 +23,7 @@ show_name = true
 
 [items]
 owned = { image = "drawing", name = "SMALL CAT DRAWING" }
-'''
+"""
 
 
 def put(root: Path, name: str, text: str = "") -> Path:
@@ -39,8 +36,13 @@ def put(root: Path, name: str, text: str = "") -> Path:
 @pytest.fixture
 def project(tmp_path):
     put(tmp_path, "story/defs.toml", DEFS)
-    for asset in ("portraits/cat_neutral.png", "portraits/cat_smile.png",
-                  "images/drawing.png", "maps/HUB.tmj", "audio/music/library.mus"):
+    for asset in (
+        "portraits/cat_neutral.png",
+        "portraits/cat_smile.png",
+        "images/drawing.png",
+        "maps/HUB.tmj",
+        "audio/music/library.mus",
+    ):
         put(tmp_path, f"assets/{asset}")
     put(tmp_path, "assets/audio/sfx.toml", "[voices.cat]\n[voices.system]\n[sfx.kiss]\n")
     return tmp_path
@@ -69,12 +71,14 @@ def assert_error(root: Path, script: str, line: int, message: str):
 
 def test_tiny_bytecode_is_stable(tmp_path):
     put(tmp_path, "story/defs.toml", '[flags]\nbool = ["ready"]\ncounter = ["errors"]\n')
-    header, cpp, _ = compile_story(tmp_path, "@boot\n: Ciao ♡\nset ready\nif ready -> done\ninc errors\ngoto boot\n@done\nend\n")
+    header, cpp, _ = compile_story(
+        tmp_path, "@boot\n: Ciao ♡\nset ready\nif ready -> done\ninc errors\ngoto boot\n@done\nend\n"
+    )
     assert code(cpp) == [1, 65535, 65535, 0, 3, 0, 7, 0, 1, 14, 5, 0, 9, 0, 12]
-    assert 'L_boot = 0,' in header
-    assert 'L_done = 14,' in header
-    assert 'F_ready = 0,' in header
-    assert 'C_errors = 0,' in header
+    assert "L_boot = 0," in header
+    assert "L_done = 14," in header
+    assert "F_ready = 0," in header
+    assert "C_errors = 0," in header
     assert '"Ciao \\342\\231\\241"' in cpp
     assert '{"boot", 0}' in cpp
     assert '{"done", 14}' in cpp
@@ -82,11 +86,14 @@ def test_tiny_bytecode_is_stable(tmp_path):
 
 def test_choice_encoding(tmp_path):
     put(tmp_path, "story/defs.toml", '[flags]\nbool = ["ready"]\n')
-    _, cpp, _ = compile_story(tmp_path, '@start\nchoice\n  "Yes" -> end [if ready]\n  "No" -> start [if not ready]\n  "Maybe" -> end\n@end\nend\n')
+    _, cpp, _ = compile_story(
+        tmp_path,
+        '@start\nchoice\n  "Yes" -> end [if ready]\n  "No" -> start [if not ready]\n  "Maybe" -> end\n@end\nend\n',
+    )
     assert code(cpp) == [2, 3, 0, 14, 1, 0, 1, 0, 2, 0, 2, 14, 0, 65535, 12]
 
 
-FULL_SCRIPT = '''# Solo le righe di commento sono commenti.
+FULL_SCRIPT = """# Solo le righe di commento sono commenti.
 @boot
 CAT: * Ciao {CAT_NAME}! {p:400}{s:2}{shake}♡{/shake} led #ff0000
 CAT[smile]: è un gatto.
@@ -139,22 +146,48 @@ goto done
 return
 @done
 end
-'''
+"""
 
 
 def test_every_opcode_and_tables(project):
     header, cpp, dependencies = compile_story(project, FULL_SCRIPT)
     words = code(cpp)
-    widths = {1: 3, 3: 1, 4: 1, 5: 1, 6: 1, 7: 3, 8: 4, 9: 1,
-              10: 1, 11: 0, 12: 0, 13: 1, 14: 1, 15: 2, 16: 2,
-              17: 3, 18: 2, 19: 1, 20: 1, 21: 3, 22: 0, 23: 1,
-              24: 1, 25: 3, 26: 1, 27: 0, 28: 1, 29: 2}
+    widths = {
+        1: 3,
+        3: 1,
+        4: 1,
+        5: 1,
+        6: 1,
+        7: 3,
+        8: 4,
+        9: 1,
+        10: 1,
+        11: 0,
+        12: 0,
+        13: 1,
+        14: 1,
+        15: 2,
+        16: 2,
+        17: 3,
+        18: 2,
+        19: 1,
+        20: 1,
+        21: 3,
+        22: 0,
+        23: 1,
+        24: 1,
+        25: 3,
+        26: 1,
+        27: 0,
+        28: 1,
+        29: 2,
+    }
     instructions = []
     index = 0
     while index < len(words):
         op = words[index]
         width = 1 + words[index + 1] * 4 if op == 2 else widths[op]
-        instructions.append((op, words[index + 1:index + 1 + width]))
+        instructions.append((op, words[index + 1 : index + 1 + width]))
         index += 1 + width
     assert index == len(words)
     assert {op for op, _ in instructions} == set(range(1, 30))
@@ -167,61 +200,73 @@ def test_every_opcode_and_tables(project):
     assert "enum class Op : uint16_t" in header
     assert "int32_t led;" in header
     assert '"* Ciao {CAT_NAME}! {p:400}{s:2}{shake}\\342\\231\\241{/shake} led #ff0000"' in cpp
-    assert '2, true, false, 10502399}' in cpp
-    assert '1, false, true, -1}' in cpp
+    assert "2, true, false, 10502399}" in cpp
+    assert "1, false, true, -1}" in cpp
     assert '"SMALL CAT DRAWING"' in cpp
-    assert 'F_owned = 0,' in header and 'F_ready = 1,' in header
+    assert "F_owned = 0," in header and "F_ready = 1," in header
     assert dependencies == sorted(set(dependencies))
-    assert set(dependencies) == {project / p for p in (
-        "story/defs.toml", "story/main.story", "assets/portraits/cat_neutral.png",
-        "assets/portraits/cat_smile.png", "assets/images/drawing.png",
-        "assets/maps/HUB.tmj", "assets/audio/music/library.mus", "assets/audio/sfx.toml")}
+    assert set(dependencies) == {
+        project / p
+        for p in (
+            "story/defs.toml",
+            "story/main.story",
+            "assets/portraits/cat_neutral.png",
+            "assets/portraits/cat_smile.png",
+            "assets/images/drawing.png",
+            "assets/maps/HUB.tmj",
+            "assets/audio/music/library.mus",
+            "assets/audio/sfx.toml",
+        )
+    }
 
 
-@pytest.mark.parametrize(("script", "line", "message"), [
-    ("goto missing", 1, "etichetta sconosciuta"),
-    ("call missing", 1, "etichetta sconosciuta"),
-    ("if ready -> missing", 1, "etichetta sconosciuta"),
-    ("choice\n  \"Yes\" -> missing\n  \"No\" -> no\n@no\nend", 2, "etichetta sconosciuta"),
-    ("@same\n@same", 2, "etichetta duplicata"),
-    ("ALIEN: Boo", 1, "speaker non dichiarato"),
-    ("SYSTEM[smile]: Boo", 1, "senza portrait"),
-    ("CAT[angry]: Boo", 1, "risorsa inesistente"),
-    ("set missing", 1, "flag non dichiarato"),
-    ("clear missing", 1, "flag non dichiarato"),
-    ("inc missing", 1, "counter non dichiarato"),
-    ("reset missing", 1, "counter non dichiarato"),
-    ("set errors", 1, "flag non dichiarato"),
-    ("clear errors", 1, "flag non dichiarato"),
-    ("inc ready", 1, "counter non dichiarato"),
-    ("reset ready", 1, "counter non dichiarato"),
-    ("if errors -> end\n@end", 1, "flag non dichiarato"),
-    ("if not errors -> end\n@end", 1, "flag non dichiarato"),
-    ("if ready >= 2 -> end\n@end", 1, "counter non dichiarato"),
-    ("give missing", 1, "item non dichiarato"),
-    ("room NOWHERE entry", 1, "risorsa inesistente"),
-    ("show image missing 0 0", 1, "risorsa inesistente"),
-    ("music missing", 1, "risorsa inesistente"),
-    ("sfx missing", 1, "sfx non dichiarato"),
-    ("choice", 1, "da 2 a 4"),
-    ('choice\n  "One" -> end\n@end', 1, "da 2 a 4"),
-    ('choice\n' + '  "One" -> end\n' * 5 + '@end', 1, "da 2 a 4"),
-    ('choice\n  "One" -> end [if errors]\n  "Two" -> end\n@end', 2, "flag non dichiarato"),
-    ('choice\n  "One" -> end [if not missing]\n  "Two" -> end\n@end', 2, "flag non dichiarato"),
-    ('choice\n  "One" -> end\n   "Two" -> end\n@end', 3, "rientro incoerente"),
-    ('choice\n  "One" => end\n  "Two" -> end\n@end', 2, "opzione choice malformata"),
-    ('"One" -> end', 1, "istruzione malformata"),
-    ("wait -1", 1, "istruzione malformata"),
-    ("face CAT diagonal", 1, "istruzione malformata"),
-    ("led #red", 1, "istruzione malformata"),
-    ("wait 10 # trailing", 1, "istruzione malformata"),
-    ("mystery ready", 1, "istruzione malformata"),
-    ("wait 65536", 1, "numero fuori intervallo"),
-    ("if errors == 256 -> end\n@end", 1, "numero fuori intervallo"),
-    ("move CAT -32769 0", 1, "numero fuori intervallo"),
-    ("show image drawing 32768 0", 1, "numero fuori intervallo"),
-    ("@a-b\n@a_b", 2, "identificatore C[+][+] ambiguo"),
-])
+@pytest.mark.parametrize(
+    ("script", "line", "message"),
+    [
+        ("goto missing", 1, "etichetta sconosciuta"),
+        ("call missing", 1, "etichetta sconosciuta"),
+        ("if ready -> missing", 1, "etichetta sconosciuta"),
+        ('choice\n  "Yes" -> missing\n  "No" -> no\n@no\nend', 2, "etichetta sconosciuta"),
+        ("@same\n@same", 2, "etichetta duplicata"),
+        ("ALIEN: Boo", 1, "speaker non dichiarato"),
+        ("SYSTEM[smile]: Boo", 1, "senza portrait"),
+        ("CAT[angry]: Boo", 1, "risorsa inesistente"),
+        ("set missing", 1, "flag non dichiarato"),
+        ("clear missing", 1, "flag non dichiarato"),
+        ("inc missing", 1, "counter non dichiarato"),
+        ("reset missing", 1, "counter non dichiarato"),
+        ("set errors", 1, "flag non dichiarato"),
+        ("clear errors", 1, "flag non dichiarato"),
+        ("inc ready", 1, "counter non dichiarato"),
+        ("reset ready", 1, "counter non dichiarato"),
+        ("if errors -> end\n@end", 1, "flag non dichiarato"),
+        ("if not errors -> end\n@end", 1, "flag non dichiarato"),
+        ("if ready >= 2 -> end\n@end", 1, "counter non dichiarato"),
+        ("give missing", 1, "item non dichiarato"),
+        ("room NOWHERE entry", 1, "risorsa inesistente"),
+        ("show image missing 0 0", 1, "risorsa inesistente"),
+        ("music missing", 1, "risorsa inesistente"),
+        ("sfx missing", 1, "sfx non dichiarato"),
+        ("choice", 1, "da 2 a 4"),
+        ('choice\n  "One" -> end\n@end', 1, "da 2 a 4"),
+        ("choice\n" + '  "One" -> end\n' * 5 + "@end", 1, "da 2 a 4"),
+        ('choice\n  "One" -> end [if errors]\n  "Two" -> end\n@end', 2, "flag non dichiarato"),
+        ('choice\n  "One" -> end [if not missing]\n  "Two" -> end\n@end', 2, "flag non dichiarato"),
+        ('choice\n  "One" -> end\n   "Two" -> end\n@end', 3, "rientro incoerente"),
+        ('choice\n  "One" => end\n  "Two" -> end\n@end', 2, "opzione choice malformata"),
+        ('"One" -> end', 1, "istruzione malformata"),
+        ("wait -1", 1, "istruzione malformata"),
+        ("face CAT diagonal", 1, "istruzione malformata"),
+        ("led #red", 1, "istruzione malformata"),
+        ("wait 10 # trailing", 1, "istruzione malformata"),
+        ("mystery ready", 1, "istruzione malformata"),
+        ("wait 65536", 1, "numero fuori intervallo"),
+        ("if errors == 256 -> end\n@end", 1, "numero fuori intervallo"),
+        ("move CAT -32769 0", 1, "numero fuori intervallo"),
+        ("show image drawing 32768 0", 1, "numero fuori intervallo"),
+        ("@a-b\n@a_b", 2, "identificatore C[+][+] ambiguo"),
+    ],
+)
 def test_script_errors(project, script, line, message):
     assert_error(project, script, line, message)
 
@@ -235,59 +280,76 @@ def test_label_restores_reachability_and_call_returns(project):
     compile_story(project, "goto later\n@later\nend\n@sub\nreturn\n@entry\ncall sub\ncheckpoint\nend")
 
 
-@pytest.mark.parametrize("body", ["{unknown}", "{p:no}", "{s:0}", "{p:65536}",
-                                  "{shake}open", "{/shake}", "{shake}{shake}nested{/shake}{/shake}",
-                                  "{unfinished", "stray}", "{{CAT_NAME}}", "nul\0byte",
-                                  "{p:" + "9" * 5000 + "}"])
+@pytest.mark.parametrize(
+    "body",
+    [
+        "{unknown}",
+        "{p:no}",
+        "{s:0}",
+        "{p:65536}",
+        "{shake}open",
+        "{/shake}",
+        "{shake}{shake}nested{/shake}{/shake}",
+        "{unfinished",
+        "stray}",
+        "{{CAT_NAME}}",
+        "nul\0byte",
+        "{p:" + "9" * 5000 + "}",
+    ],
+)
 def test_inline_errors(project, body):
     assert_error(project, "# comment\nCAT: " + body, 2, "inline|shake|NUL|numero fuori intervallo")
 
 
 def test_inline_text_and_hash_are_preserved(project):
-    text = '* È {CAT_NAME}: {p:0}{p:65535}{s:1}{shake}hi{/shake} #comment?'
+    text = "* È {CAT_NAME}: {p:0}{p:65535}{s:1}{shake}hi{/shake} #comment?"
     _, cpp, _ = compile_story(project, "   # actual comment\nCAT: " + text)
-    from common import c_string
     assert c_string(text) in cpp
 
 
 def test_choice_quotes_backslashes_comments_and_inline(project):
-    _, cpp, _ = compile_story(project, '@end\nchoice\n  "Say \\"yes\\" # {CAT_NAME}" -> end\n\n  # comment\n  "A \\\\ B" -> end\n')
+    _, cpp, _ = compile_story(
+        project, '@end\nchoice\n  "Say \\"yes\\" # {CAT_NAME}" -> end\n\n  # comment\n  "A \\\\ B" -> end\n'
+    )
     assert 'Say \\"yes\\" # {CAT_NAME}' in cpp
     assert '"A \\\\ B"' in cpp
     assert_error(project, 'choice\n  "{invalid}" -> end\n  "Two" -> end\n@end', 2, "inline sconosciuto")
 
 
 def test_warning_threshold_uses_worst_case_name_and_removes_commands(project, capsys):
-    compile_story(project, ': ' + 'a' * 92 + '{p:400}{CAT_NAME}{shake}{/shake}{s:2}')
+    compile_story(project, ": " + "a" * 92 + "{p:400}{CAT_NAME}{shake}{/shake}{s:2}")
     assert capsys.readouterr().err == ""
-    compile_story(project, '# comment\n: ' + 'a' * 93 + '{p:400}{CAT_NAME}')
+    compile_story(project, "# comment\n: " + "a" * 93 + "{p:400}{CAT_NAME}")
     warning = capsys.readouterr().err
-    assert f'{project / "story/main.story"}:2: warning:' in warning
+    assert f"{project / 'story/main.story'}:2: warning:" in warning
     assert "34" in warning
 
 
-@pytest.mark.parametrize(("defs", "line", "message"), [
-    ('[speakers.CAT]\nvoice = "missing"', 2, "voices non dichiarato"),
-    ('[speakers.CAT]\nportrait = "missing"', 2, "risorsa inesistente"),
-    ('[speakers.CAT]\nspeed = 0', 2, "speed"),
-    ('[speakers.CAT]\nspeed = true', 2, "speed"),
-    ('[speakers.CAT]\nasterisk = "yes"', 2, "booleano"),
-    ('[speakers.CAT]\nshow_name = 1', 2, "booleano"),
-    ('[speakers.CAT]\nled = "red"', 2, "#rrggbb"),
-    ('[flags]\nbool = ["a", "a"]', 2, "duplicato"),
-    ('[flags]\ncounter = ["a", "a"]', 2, "duplicato"),
-    ('[flags]\nbool = ["a"]\ncounter = ["a"]', 3, "omonimi"),
-    ('[flags]\nbool = ["a-b", "a_b"]', 2, "ambiguo"),
-    ('[flags]\nbool = [1]', 2, "nome non valido"),
-    ('[flags]\nbool = "a"', 2, "lista"),
-    ('speakers = []', 1, "tabella"),
-    ('[items]\nowned = {image="missing", name="Missing"}', 2, "risorsa inesistente"),
-    ('[items]\nowned = {image="drawing", name="Drawing"}', 2, "flag non dichiarato"),
-    ('[items]\nowned = {image="drawing"}', 2, "item.name"),
-    ('[items]\nowned = 3', 2, "tabella"),
-    ('[speakers]\nCAT = 3', 2, "tabella"),
-    ('[flags]\nbool = [', 2, "Invalid"),
-])
+@pytest.mark.parametrize(
+    ("defs", "line", "message"),
+    [
+        ('[speakers.CAT]\nvoice = "missing"', 2, "voices non dichiarato"),
+        ('[speakers.CAT]\nportrait = "missing"', 2, "risorsa inesistente"),
+        ("[speakers.CAT]\nspeed = 0", 2, "speed"),
+        ("[speakers.CAT]\nspeed = true", 2, "speed"),
+        ('[speakers.CAT]\nasterisk = "yes"', 2, "booleano"),
+        ("[speakers.CAT]\nshow_name = 1", 2, "booleano"),
+        ('[speakers.CAT]\nled = "red"', 2, "#rrggbb"),
+        ('[flags]\nbool = ["a", "a"]', 2, "duplicato"),
+        ('[flags]\ncounter = ["a", "a"]', 2, "duplicato"),
+        ('[flags]\nbool = ["a"]\ncounter = ["a"]', 3, "omonimi"),
+        ('[flags]\nbool = ["a-b", "a_b"]', 2, "ambiguo"),
+        ("[flags]\nbool = [1]", 2, "nome non valido"),
+        ('[flags]\nbool = "a"', 2, "lista"),
+        ("speakers = []", 1, "tabella"),
+        ('[items]\nowned = {image="missing", name="Missing"}', 2, "risorsa inesistente"),
+        ('[items]\nowned = {image="drawing", name="Drawing"}', 2, "flag non dichiarato"),
+        ('[items]\nowned = {image="drawing"}', 2, "item.name"),
+        ("[items]\nowned = 3", 2, "tabella"),
+        ("[speakers]\nCAT = 3", 2, "tabella"),
+        ("[flags]\nbool = [", 2, "Invalid"),
+    ],
+)
 def test_definition_errors(project, defs, line, message):
     path = put(project, "story/defs.toml", defs)
     with pytest.raises(BuildError, match=message) as caught:
@@ -376,18 +438,13 @@ def test_content_hash_contract(tmp_path):
 
 
 @pytest.mark.parametrize("full", [False, True])
-def test_generated_cpp_compiles(project, tmp_path, full):
-    compiler = shutil.which("g++")
-    if compiler is None:
-        pytest.skip("g++ non disponibile")
+def test_generated_cpp_compiles(project, tmp_path, full, syntax_check):
     root = project if full else tmp_path / "empty"
     if full:
         put(root, "story/main.story", FULL_SCRIPT)
     out = root / "generated"
     storyc.build(root, out)
-    result = subprocess.run([compiler, "-std=c++17", "-pedantic-errors", "-Wall", "-Wextra",
-                             "-fsyntax-only", str(out / "story.cpp")], capture_output=True, text=True)
-    assert result.returncode == 0, result.stderr
+    syntax_check(out / "story.cpp", "-pedantic-errors", "-Wall", "-Wextra")
 
 
 def test_word_limits_and_leading_zeroes(tmp_path):
@@ -398,11 +455,14 @@ def test_word_limits_and_leading_zeroes(tmp_path):
     assert code(cpp) == [13, 1, 12]
 
 
-@pytest.mark.parametrize(("tail", "line"), [
-    ("wait 1\nwait 1", 32768),
-    (": dialogue", 32767),
-    ('choice\n  "A" -> end\n  "B" -> end\n@end', 32767),
-])
+@pytest.mark.parametrize(
+    ("tail", "line"),
+    [
+        ("wait 1\nwait 1", 32768),
+        (": dialogue", 32767),
+        ('choice\n  "A" -> end\n  "B" -> end\n@end', 32767),
+    ],
+)
 def test_bytecode_overflow_reports_the_instruction(tmp_path, tail, line):
     assert_error(tmp_path, "wait 0\n" * 32766 + tail, line, "bytecode troppo lungo")
 
@@ -434,16 +494,16 @@ def test_choice_is_terminal(tmp_path):
 
 @pytest.mark.parametrize("count", [2, 4])
 def test_choice_accepts_both_option_count_boundaries(tmp_path, count):
-    _, cpp, _ = compile_story(tmp_path, '@start\nchoice\n' + '  "Again" -> start\n' * count)
+    _, cpp, _ = compile_story(tmp_path, "@start\nchoice\n" + '  "Again" -> start\n' * count)
     assert code(cpp) == [2, count] + [0, 0, 0, 65535] * count
 
 
 def test_speaker_defaults_and_cpp_keywords_are_safe(tmp_path):
     put(tmp_path, "story/defs.toml", '[speakers.class]\n[flags]\nbool = ["return"]\ncounter = ["while"]\n')
-    header, cpp, _ = compile_story(tmp_path, '@switch\nclass: hello\nend')
-    assert 'F_return = 0,' in header
-    assert 'C_while = 0,' in header
-    assert 'L_switch = 0,' in header
+    header, cpp, _ = compile_story(tmp_path, "@switch\nclass: hello\nend")
+    assert "F_return = 0," in header
+    assert "C_while = 0," in header
+    assert "L_switch = 0," in header
     assert '{"class", 65535, 65535, 65535, 1, true, false, -1}' in cpp
 
 

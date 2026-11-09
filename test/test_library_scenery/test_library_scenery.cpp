@@ -1,47 +1,17 @@
 #include <unity.h>
 
-#include <cstdio>
-#include <cstdlib>
-#include <vector>
-
+#include "../support/frame_harness.h"
 #include "game/library_scenery.h"
+
+using namespace harness;
 
 namespace {
 
-using Frame = std::vector<uint16_t>;
-
 Frame render(bool solved, int band_height = 32, const game::LibraryShelf& shelf = {}) {
-  Frame frame(engine::Canvas::kWidth * engine::Canvas::kHeight);
-  LGFX_Sprite band;
-  band.setColorDepth(16);
-  band.createSprite(engine::Canvas::kWidth, band_height);
-  for (int top = 0; top < engine::Canvas::kHeight; top += band_height) {
-    engine::Canvas canvas(band, top);
+  return capture([&](engine::Canvas& canvas) {
     game::draw_library_background(canvas, solved, shelf);
     game::draw_library_objects(canvas, 0, 321, solved);
-    for (int y = top; y < top + band_height; ++y) {
-      for (int x = 0; x < engine::Canvas::kWidth; ++x) frame[y * engine::Canvas::kWidth + x] = canvas.row(y)[x];
-    }
-  }
-  return frame;
-}
-
-void snapshot(const Frame& frame, const char* name) {
-  const char* directory = std::getenv("TOMMI_FRAMES");
-  if (!directory) return;
-  char path[256];
-  std::snprintf(path, sizeof(path), "%s/%s.ppm", directory, name);
-  FILE* file = std::fopen(path, "wb");
-  TEST_ASSERT_NOT_NULL(file);
-  std::fprintf(file, "P6\n480 320\n255\n");
-  for (uint16_t pixel : frame) {
-    const uint16_t value = (pixel >> 8) | (pixel << 8);
-    const unsigned char rgb[] = {static_cast<unsigned char>((value >> 11) << 3),
-                                 static_cast<unsigned char>(((value >> 5) & 63) << 2),
-                                 static_cast<unsigned char>((value & 31) << 3)};
-    std::fwrite(rgb, 1, sizeof(rgb), file);
-  }
-  std::fclose(file);
+  }, band_height);
 }
 
 }  // namespace
@@ -146,7 +116,6 @@ void test_nothing_is_drawn_beyond_the_walls() {
     TEST_ASSERT_TRUE(empty(448, 0, 480, 64));
   }
 }
-
 
 // L'indizio da guardare: dietro i libri il legno è scuro per l'altezza del libro che c'era.
 // Si vede solo sopra un libro più basso o nel posto del libro sfilato; i titoli non ci sono.

@@ -1,50 +1,9 @@
 #include <unity.h>
 
-#include <cstring>
-
 #include "engine/save.h"
 #include "../support/story_harness.h"
 
 using namespace harness;
-
-namespace {
-
-void set(engine::GameState& state, const char* name) {
-  for (std::size_t i = 0; i < gen::story::kFlagCount; ++i) {
-    if (std::strcmp(gen::story::kFlagNames[i].name, name) == 0) {
-      state.flags[gen::story::kFlagNames[i].id] = true;
-      return;
-    }
-  }
-  TEST_FAIL_MESSAGE(name);
-}
-
-uint32_t render_hash(engine::Scene& scene, int x = 0, int y = 0, int width = 480, int height = 320) {
-  LGFX_Sprite band;
-  band.setColorDepth(16);
-  band.createSprite(engine::Canvas::kWidth, 32);
-  uint32_t hash = 2166136261u;
-  for (int top = 0; top < 320; top += 32) {
-    engine::Canvas canvas(band, top);
-    scene.draw(canvas);
-    for (int py = top; py < top + 32; ++py) {
-      if (py < y || py >= y + height) continue;
-      for (int px = x; px < x + width; ++px) {
-        hash = (hash ^ canvas.row(py)[px]) * 16777619u;
-      }
-    }
-  }
-  return hash;
-}
-
-void walk(uint8_t buttons) {
-  fake::set_buttons(buttons);
-  for (int ms = 0; ms < 33; ++ms) input.poll(++now);
-  input.update();
-  scenes.update(input);
-}
-
-}  // namespace
 
 void setUp() { input = engine::Input(); fake::clear_save(); }
 void tearDown() {}
@@ -172,8 +131,8 @@ void test_bia_stands_off_the_bench_and_can_be_reached_without_blocking_the_libra
   TEST_ASSERT_GREATER_OR_EQUAL(96, bia->y() - bia->sheet()->anchor_y);
   TEST_ASSERT_FALSE(room.room()->solid[(bia->y() - 1) / 32 * 15 + bia->x() / 32]);
   // L'alberello occupa la strada diretta a ovest: si passa prima sopra, poi verso la panca.
-  for (int t = 0; t < 40 && room.player().y() > bia->y() + 24; ++t) walk(platform::BTN_UP);
-  for (int t = 0; t < 80 && room.player().x() > bia->x(); ++t) walk(platform::BTN_LEFT);
+  for (int t = 0; t < 40 && room.player().y() > bia->y() + 24; ++t) hold(platform::BTN_UP);
+  for (int t = 0; t < 80 && room.player().x() > bia->x(); ++t) hold(platform::BTN_LEFT);
   TEST_ASSERT_INT_WITHIN(3, bia->x(), room.player().x());
   TEST_ASSERT_INT_WITHIN(3, bia->y() + 24, room.player().y());
   room.player().face(engine::Facing::Up);
@@ -184,7 +143,7 @@ void test_bia_stands_off_the_bench_and_can_be_reached_without_blocking_the_libra
   TEST_ASSERT_EQUAL(1, flag(state, "bia_met"));
 
   TEST_ASSERT_TRUE(room.start_in("HUB", "from_library"));
-  for (int t = 0; t < 20 && !scenes.transitioning(); ++t) walk(platform::BTN_LEFT);
+  for (int t = 0; t < 20 && !scenes.transitioning(); ++t) hold(platform::BTN_LEFT);
   TEST_ASSERT_TRUE(scenes.transitioning());
   for (int t = 0; t < 90 && scenes.transitioning(); ++t) tick();
   TEST_ASSERT_EQUAL_STRING("LIBRARY", room.room()->name);

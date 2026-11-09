@@ -26,7 +26,7 @@
 | Display | ST7796, 480×320, SPI | Da 15 a 25 fps a schermo intero: va bene per un RPG |
 | Touch | Resistivo XPT2046 + pennino | Solo per momenti speciali (es. scrivere sul Death Note) |
 | Audio | DAC su IO26 + amplificatore, enable su IO4 | Basta collegare uno speaker |
-| Altro | LED RGB (22/16/17), microSD, tasto BOOT (IO0) | Il LED si può usare per effetti nel gioco |
+| Altro | LED RGB (22/16/17), microSD, tasto BOOT (IO0) | Il LED resta spento: le spie degli enigmi sono disegnate sullo schermo |
 
 ### Tasti: switch meccanici da tastiera
 
@@ -190,4 +190,4 @@ Ogni tappa ha un **"fatto quando"**: non si passa alla successiva finché non è
 - [x] Trama, personaggi e finale → `docs/STORIA.md` (v1.2, 30–45 minuti)
 - [ ] Stile grafico preciso (palette, dimensione dei personaggi)
 - [ ] Nome e aspetto del gatto
-- [ ] Design della scocca
+- [x] Design della scocca → [`hardware/case/`](../hardware/case/README.md)

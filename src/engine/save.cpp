@@ -11,6 +11,10 @@ namespace {
 
 constexpr uint8_t kMagic[4] = {'T', 'M', 'S', '1'};
 constexpr size_t kCapacity = 3072;
+constexpr size_t kCrcSize = 4;
+
+// Salvataggio e caricamento non sono mai contemporanei: basta un buffer solo.
+uint8_t buffer[kCapacity + kCrcSize];
 
 uint32_t crc32(const uint8_t* data, size_t size) {
   uint32_t crc = 0xFFFFFFFFu;
@@ -76,7 +80,6 @@ const gen::story::StateName* find(const gen::story::StateName* names, size_t cou
 }  // namespace
 
 bool save_game(const GameState& state, const SavePoint& where) {
-  static uint8_t buffer[kCapacity + 4];
   Writer w(buffer);
   for (uint8_t b : kMagic) w.byte(b);
   w.text(where.room);
@@ -102,23 +105,22 @@ bool save_game(const GameState& state, const SavePoint& where) {
 
   if (w.overflowed()) return false;
   const uint32_t crc = crc32(buffer, w.size());
-  for (int i = 0; i < 4; ++i) w.byte(static_cast<uint8_t>(crc >> (8 * i)));
+  for (size_t i = 0; i < kCrcSize; ++i) w.byte(static_cast<uint8_t>(crc >> (8 * i)));
   return platform::save_write(buffer, w.size());
 }
 
 bool load_game(GameState& state, SavePoint& where) {
-  static uint8_t buffer[kCapacity + 4];
   size_t size = 0;
-  if (!platform::save_read(buffer, sizeof(buffer), size) || size < sizeof(kMagic) + 4) return false;
+  if (!platform::save_read(buffer, sizeof(buffer), size) || size < sizeof(kMagic) + kCrcSize) return false;
   if (std::memcmp(buffer, kMagic, sizeof(kMagic)) != 0) return false;
   uint32_t stored = 0;
-  for (int i = 0; i < 4; ++i) stored |= static_cast<uint32_t>(buffer[size - 4 + i]) << (8 * i);
-  if (crc32(buffer, size - 4) != stored) return false;
+  for (size_t i = 0; i < kCrcSize; ++i) stored |= static_cast<uint32_t>(buffer[size - kCrcSize + i]) << (8 * i);
+  if (crc32(buffer, size - kCrcSize) != stored) return false;
 
   // Si legge in una copia: un salvataggio troncato non deve lasciare uno stato a metà.
   GameState loaded;
   SavePoint point;
-  Reader r(buffer + sizeof(kMagic), size - sizeof(kMagic) - 4);
+  Reader r(buffer + sizeof(kMagic), size - sizeof(kMagic) - kCrcSize);
   char name[64];
   uint8_t count;
   if (!r.text(point.room, sizeof(point.room)) || !r.text(point.spawn, sizeof(point.spawn)) ||

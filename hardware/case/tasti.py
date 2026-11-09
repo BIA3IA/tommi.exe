@@ -24,7 +24,9 @@ from build123d import (
     Text,
     extrude,
 )
-from shapely.geometry import Point, Polygon as SPoly, box as sbox
+from shapely.geometry import Point
+from shapely.geometry import Polygon as SPoly
+from shapely.geometry import box as sbox
 
 import case
 
@@ -68,7 +70,9 @@ Z_STELO = MX_STELO_RIPOSO - MX_INNESTO
 def _croce(gioco: float, altezza: float) -> Part:
     h = (CROCE_ORIZZONTALE[0] + gioco, CROCE_ORIZZONTALE[1] + gioco / 3)
     v = (CROCE_VERTICALE[0] + gioco / 3, CROCE_VERTICALE[1] + gioco / 3)
-    return Box(*h, altezza, align=(Align.CENTER, Align.CENTER, Align.MIN)) + Box(*v, altezza, align=(Align.CENTER, Align.CENTER, Align.MIN))
+    return Box(*h, altezza, align=(Align.CENTER, Align.CENTER, Align.MIN)) + Box(
+        *v, altezza, align=(Align.CENTER, Align.CENTER, Align.MIN)
+    )
 
 
 def stelo(z_attacco: float, gioco: float = GIOCO_STELO) -> Part:
@@ -76,7 +80,9 @@ def stelo(z_attacco: float, gioco: float = GIOCO_STELO) -> Part:
     w, h = STELO_ESTERNO
     corpo = Pos(0, 0, Z_STELO) * extrude(RectangleRounded(w, h, 1.0), z_attacco - Z_STELO + 0.01)
     # il colletto si allarga verso il corpo: rinforza e a testa in giù non ha sbalzi
-    colletto = Pos(0, 0, z_attacco + 0.01) * extrude(RectangleRounded(w + 2 * COLLARE, h + 2 * COLLARE, 1.0 + COLLARE), -COLLARE, taper=45)
+    colletto = Pos(0, 0, z_attacco + 0.01) * extrude(
+        RectangleRounded(w + 2 * COLLARE, h + 2 * COLLARE, 1.0 + COLLARE), -COLLARE, taper=45
+    )
     s = corpo + colletto
     s -= Pos(0, 0, Z_STELO - 0.01) * _croce(gioco, PROFONDITA_CROCE + 0.01)
     # invito a 45° all'imbocco: la croce dello switch trova da sola la strada
@@ -112,10 +118,14 @@ def lettera(c: str) -> Sketch:
 
 def _quadro(direzione: str) -> tuple[Part, Part]:
     esterno = RectangleRounded(QUADRO_LATO, QUADRO_LATO, QUADRO_RAGGIO)
-    interno = RectangleRounded(QUADRO_LATO - 2 * QUADRO_PARETE, QUADRO_LATO - 2 * QUADRO_PARETE, QUADRO_RAGGIO - QUADRO_PARETE)
+    interno = RectangleRounded(
+        QUADRO_LATO - 2 * QUADRO_PARETE, QUADRO_LATO - 2 * QUADRO_PARETE, QUADRO_RAGGIO - QUADRO_PARETE
+    )
     cielo = QUADRO_ALTEZZA - SPESSORE_CIELO
     t = Pos(0, 0, QUADRO_GONNA) * extrude(esterno, QUADRO_ALTEZZA - QUADRO_GONNA)
-    t = t.chamfer(SMUSSO_CIMA, None, t.edges().filter_by_position(case.Axis.Z, QUADRO_ALTEZZA - 0.01, QUADRO_ALTEZZA + 0.01))
+    t = t.chamfer(
+        SMUSSO_CIMA, None, t.edges().filter_by_position(case.Axis.Z, QUADRO_ALTEZZA - 0.01, QUADRO_ALTEZZA + 0.01)
+    )
     t -= Pos(0, 0, QUADRO_GONNA - 0.01) * extrude(interno, cielo - QUADRO_GONNA + 0.01)
     t += stelo(cielo)
     return _incidi(t, freccia(direzione), QUADRO_ALTEZZA)
@@ -193,25 +203,47 @@ def controlla() -> list[case.Esito]:
     for faccia in zampa(1.0).faces():
         bordo = faccia.outer_wire().positions([i / 300 for i in range(300)])
         cuscinetti.append(SPoly([(p.X, p.Y) for p in bordo]))
-    ponti = min(a.distance(b) for i, a in enumerate(cuscinetti) for b in cuscinetti[i + 1:])
-    esiti.append(case.Esito("Zampa MENU: cinque cuscinetti separati e stampabili", len(cuscinetti) == 5 and ponti >= 0.8, f"ponte minimo {ponti:.2f} mm"))
+    ponti = min(a.distance(b) for i, a in enumerate(cuscinetti) for b in cuscinetti[i + 1 :])
+    esiti.append(
+        case.Esito(
+            "Zampa MENU: cinque cuscinetti separati e stampabili",
+            len(cuscinetti) == 5 and ponti >= 0.8,
+            f"ponte minimo {ponti:.2f} mm",
+        )
+    )
 
     forme = {n: contorno_tasto(n) for n in case.TASTI}
     nomi = list(forme)
-    gap = min(forme[a].distance(forme[b]) for i, a in enumerate(nomi) for b in nomi[i + 1:])
-    esiti.append(case.Esito("Keycap stampati: distanza tra tasti", gap >= 0.8, f"minimo {gap:.2f} mm, il movimento è solo verticale"))
+    gap = min(forme[a].distance(forme[b]) for i, a in enumerate(nomi) for b in nomi[i + 1 :])
+    esiti.append(
+        case.Esito(
+            "Keycap stampati: distanza tra tasti", gap >= 0.8, f"minimo {gap:.2f} mm, il movimento è solo verticale"
+        )
+    )
 
     m = case.MX_CORPO / 2
     margini = []
     for n, (x, y) in case.TASTI.items():
         corpo = sbox(x - m, y - m, x + m, y + m)
         margini.append(forme[n].boundary.distance(corpo) if forme[n].contains(corpo) else -1.0)
-    esiti.append(case.Esito("Keycap coprono gli angoli del corpo MX", min(margini) >= 0.1, f"margine minimo {min(margini):.2f} mm in vista frontale"))
+    esiti.append(
+        case.Esito(
+            "Keycap coprono gli angoli del corpo MX",
+            min(margini) >= 0.1,
+            f"margine minimo {min(margini):.2f} mm in vista frontale",
+        )
+    )
 
     bordo = case.contorno_corpo().outer_wire().positions([i / 400 for i in range(400)])
     contorno = SPoly([(p.X, p.Y) for p in bordo])
     margine = min(contorno.boundary.distance(f) if contorno.contains(f) else -1.0 for f in forme.values())
-    esiti.append(case.Esito("Keycap stampati dentro il corpo della console", margine >= 0.8, f"distanza minima dal bordo {margine:.2f} mm"))
+    esiti.append(
+        case.Esito(
+            "Keycap stampati dentro il corpo della console",
+            margine >= 0.8,
+            f"distanza minima dal bordo {margine:.2f} mm",
+        )
+    )
 
     fw = case.TOUCH_VISIBILE[0] / 2 + case.FINESTRA_MARGINE + case.FINESTRA_SMUSSO
     fh = case.TOUCH_VISIBILE[1] / 2 + case.FINESTRA_MARGINE + case.FINESTRA_SMUSSO
@@ -221,17 +253,37 @@ def controlla() -> list[case.Esito]:
     corsa_gonna = QUADRO_GONNA - MX_CORSA
     interno = QUADRO_LATO - 2 * QUADRO_PARETE
     c = QUADRO_LATO / 2 - QUADRO_RAGGIO  # centro dell'arco interno
-    angolo = math.dist((c, c), (MX_ALLOGGIO_LATO / 2, MX_ALLOGGIO_LATO / 2)) + 0.3 <= QUADRO_RAGGIO - QUADRO_PARETE or c >= MX_ALLOGGIO_LATO / 2
+    angolo = (
+        math.dist((c, c), (MX_ALLOGGIO_LATO / 2, MX_ALLOGGIO_LATO / 2)) + 0.3 <= QUADRO_RAGGIO - QUADRO_PARETE
+        or c >= MX_ALLOGGIO_LATO / 2
+    )
     ok = corsa_gonna >= 0.5 and interno - MX_ALLOGGIO_LATO >= 0.6 and angolo
-    esiti.append(case.Esito("Croce: a fine corsa la gonna resta sopra la scocca e attorno all'alloggiamento", ok, f"gonna a {corsa_gonna:.1f} mm dalla scocca, gioco laterale {(interno - MX_ALLOGGIO_LATO) / 2:.2f} mm"))
+    esiti.append(
+        case.Esito(
+            "Croce: a fine corsa la gonna resta sopra la scocca e attorno all'alloggiamento",
+            ok,
+            f"gonna a {corsa_gonna:.1f} mm dalla scocca, gioco laterale {(interno - MX_ALLOGGIO_LATO) / 2:.2f} mm",
+        )
+    )
     sotto = SOSPESO_SOTTO - MX_CORSA - MX_ALLOGGIO_ALTEZZA
     esiti.append(case.Esito("A, B, MENU: a fine corsa passano sopra l'alloggiamento", sotto >= 0.3, f"{sotto:.2f} mm"))
     margine = PROFONDITA_CROCE - MX_INNESTO
-    cielo_ok = QUADRO_ALTEZZA - SPESSORE_CIELO >= Z_STELO + PROFONDITA_CROCE - 0.01 and SOSPESO_SOTTO >= Z_STELO + PROFONDITA_CROCE
-    esiti.append(case.Esito("Croce dello stelo profonda abbastanza", margine >= 0.2 and cielo_ok, f"innesto {MX_INNESTO} mm, croce {PROFONDITA_CROCE} mm"))
-    esiti.append(case.Esito(
-        "Altezza dei keycap sopra la scocca",
-        True,
-        f"croce {QUADRO_ALTEZZA}, MENU {MENU_ALTEZZA}, A/B {TONDO_ALTEZZA} mm a riposo; {QUADRO_ALTEZZA - MX_CORSA:.1f}-{TONDO_ALTEZZA - MX_CORSA:.1f} a fine corsa",
-    ))
+    cielo_ok = (
+        QUADRO_ALTEZZA - SPESSORE_CIELO >= Z_STELO + PROFONDITA_CROCE - 0.01
+        and SOSPESO_SOTTO >= Z_STELO + PROFONDITA_CROCE
+    )
+    esiti.append(
+        case.Esito(
+            "Croce dello stelo profonda abbastanza",
+            margine >= 0.2 and cielo_ok,
+            f"innesto {MX_INNESTO} mm, croce {PROFONDITA_CROCE} mm",
+        )
+    )
+    esiti.append(
+        case.Esito(
+            "Altezza dei keycap sopra la scocca",
+            True,
+            f"croce {QUADRO_ALTEZZA}, MENU {MENU_ALTEZZA}, A/B {TONDO_ALTEZZA} mm a riposo; {QUADRO_ALTEZZA - MX_CORSA:.1f}-{TONDO_ALTEZZA - MX_CORSA:.1f} a fine corsa",
+        )
+    )
     return esiti

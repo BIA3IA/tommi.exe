@@ -28,7 +28,10 @@ def make_zip(path, idle: Image.Image, walk: list[Image.Image], idle_down: list[I
         for _, theirs in ip.DIRECTIONS:
             rotations[theirs] = f"Idle/rotations/{theirs}.png"
             z.writestr(rotations[theirs], png(idle))
-            for anim, frames, table in (("Walking", walk, walking), ("Idle", idle_down if theirs == "south" else [], idling)):
+            for anim, frames, table in (
+                ("Walking", walk, walking),
+                ("Idle", idle_down if theirs == "south" else [], idling),
+            ):
                 if not frames:
                     continue
                 table[theirs] = []

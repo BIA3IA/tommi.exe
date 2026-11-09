@@ -12,16 +12,6 @@ using namespace harness;
 
 namespace {
 
-void set_flag(engine::GameState& state, const char* name) {
-  for (std::size_t i = 0; i < gen::story::kFlagCount; ++i) {
-    if (std::strcmp(gen::story::kFlagNames[i].name, name) == 0) {
-      state.flags[gen::story::kFlagNames[i].id] = true;
-      return;
-    }
-  }
-  TEST_FAIL_MESSAGE(name);
-}
-
 void finish(game::StoryRoom& room, const int* answers = nullptr, int count = 0) {
   TEST_ASSERT_GREATER_OR_EQUAL(0, play(room, answers, count));
   for (int i = 0; scenes.transitioning() && i < 120; ++i) tick();
@@ -76,7 +66,7 @@ void tearDown() {}
 
 void test_passages_stay_locked_until_their_seals() {
   engine::GameState state;
-  set_flag(state, "seen_hub_arrival");
+  set(state, "seen_hub_arrival");
   game::StoryRoom room(scenes, state, synth);
   TEST_ASSERT_TRUE(room.start_in("HUB", "start"));
   scenes.start(&room);
@@ -85,7 +75,7 @@ void test_passages_stay_locked_until_their_seals() {
   TEST_ASSERT_EQUAL_STRING("HUB", room.room()->name);
   passage(room, 240, 286, engine::Facing::Down);
   TEST_ASSERT_EQUAL_STRING("HUB", room.room()->name);
-  set_flag(state, "memory_1");
+  set(state, "memory_1");
   passage(room, 240, 286, engine::Facing::Down);
   TEST_ASSERT_EQUAL_STRING("HUB", room.room()->name);
   TEST_ASSERT_EQUAL(0, flag(state, "seen_station_arrival"));

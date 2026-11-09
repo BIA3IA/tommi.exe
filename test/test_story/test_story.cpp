@@ -225,15 +225,6 @@ struct Keyboard {
   }
 };
 
-void tap(int x, int y) {
-  fake::set_touch(true, x, y);
-  for (int ms = 0; ms < 33; ++ms) input.poll(++now);
-  fake::set_touch(false);
-  for (int ms = 0; ms < 10; ++ms) input.poll(++now);
-  input.update();
-  scenes.update(input);
-}
-
 // Centro del tasto in riga/colonna, con la geometria della tastiera disegnata (tasti 28 px, passo 32).
 void tap_key(int row, int col, int width = 1) { tap(18 + col * 32 + (width * 32 - 4) / 2, 118 + row * 32 + 14); }
 

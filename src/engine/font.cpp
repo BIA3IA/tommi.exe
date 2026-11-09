@@ -111,4 +111,8 @@ int Font::draw_text(Canvas& canvas, int x, int y, const char* utf8, uint16_t col
   return pen - x;
 }
 
+void Font::draw_centered(Canvas& canvas, int x, int width, int y, const char* utf8, uint16_t color, int scale) {
+  draw_text(canvas, x + (width - text_width(utf8) * scale) / 2, y, utf8, color, scale);
+}
+
 }  // namespace engine

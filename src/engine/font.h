@@ -27,6 +27,9 @@ class Font {
   static void draw_glyph(Canvas& canvas, int x, int y, uint32_t cp, uint16_t color, int scale = 1);
   // Una riga, senza comandi. Restituisce la larghezza.
   static int draw_text(Canvas& canvas, int x, int y, const char* utf8, uint16_t color, int scale = 1);
+  // Centrata nella colonna [x, x + width).
+  static void draw_centered(Canvas& canvas, int x, int width, int y, const char* utf8, uint16_t color,
+                            int scale = 1);
 };
 
 }  // namespace engine

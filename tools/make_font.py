@@ -136,14 +136,14 @@ GLYPHS: dict[str, str] = {
     "}": "#.. .#. .#. ..# .#. .#. #..",
     "~": "..... ..... ..... .##.# #.##.",
     # Tipografia che si scrive per abitudine (o che l'editor inserisce da solo)
-    "–": ".... .... .... .... ####",  # –
-    "—": "...... ...... ...... ...... ######",  # —
-    "…": "..... ..... ..... ..... ..... ..... #.#.#",  # …
-    "‘": ".# #. #.",  # ‘
-    "’": ".# .# #.",  # ’
-    "“": ".#.# #.#. #.#.",  # “
-    "”": ".#.# .#.# #.#.",  # ”
-    "♡": "....... .##.##. #..#..# #.....# .#...#. ..#.#.. ...#...",  # ♡
+    "–": ".... .... .... .... ####",
+    "—": "...... ...... ...... ...... ######",
+    "…": "..... ..... ..... ..... ..... ..... #.#.#",
+    "‘": ".# #. #.",
+    "’": ".# .# #.",
+    "“": ".#.# #.#. #.#.",
+    "”": ".#.# .#.# #.#.",
+    "♡": "....... .##.##. #..#..# #.....# .#...#. ..#.#.. ...#...",
     "→": "..... ..#.. ...#. ##### ...#. ..#..",
     "█": "#### #### #### #### #### #### ####",  # parole censurate dall'Observer
 }
@@ -236,12 +236,12 @@ def main() -> None:
         "# Generato da tools/make_font.py: per cambiare il font modifica quello script e rilancialo.",
         "# Ogni carattere è un riquadro largo w e alto cell_height in main.png, con l'angolo in (x, y).",
         "",
-        "image = \"main.png\"",
+        'image = "main.png"',
         f"cell_height = {CELL_HEIGHT}  # righe di ogni carattere",
         f"line_height = {LINE_HEIGHT}  # distanza tra due righe di testo",
         f"baseline = {BASELINE}  # riga della cella su cui poggiano le lettere",
         f"top = {TOP}  # riga della cella allineata con l'inizio della riga di testo",
-        "fallback = \"?\"  # usato per i caratteri che il font non ha",
+        'fallback = "?"  # usato per i caratteri che il font non ha',
         "",
         "glyphs = [",
     ]

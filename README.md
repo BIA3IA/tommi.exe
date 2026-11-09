@@ -2,50 +2,64 @@
 
 # TOMMI.exe
 
-Mini console ESP32 con un'avventura pixel art. Piano: [`docs/PIANO.md`](docs/PIANO.md) · Storia: [`docs/STORIA.md`](docs/STORIA.md) · Scocca 3D: [`hardware/case/`](hardware/case/README.md)
+Mini console ESP32 con un'avventura pixel art fatta per Tommi. Quando la storia
+finisce, il gatto del gioco resta a vivere sullo schermo.
+
+## Cosa serve
+
+- [PlatformIO](https://platformio.org/) (`pio`)
+- SDL2 trovabile da `pkg-config`, per il simulatore e i test
+- [uv](https://docs.astral.sh/uv/): prima di ogni build `scripts/prebuild.py`
+  converte `assets/` e `story/` in `src/generated/` con gli script di `tools/`
 
 ## Avvio
 
 ```sh
-pio run -e native -t exec     # simulatore PC (serve SDL2)
-pio run -e esp32 -t upload    # scheda ESP32-32E 4" via USB
-pio device monitor -e esp32   # log seriale della scheda
+pio run -e native -t exec              # simulatore PC
+pio run -e native -t exec -a --fresh   # dal prologo, ignorando save.bin
+pio run -e esp32 -t upload             # scheda ESP32-32E 4" via USB
+pio run -e esp32_usb -t upload         # scheda senza tasti, comandi dal PC
+pio device monitor -e esp32            # log seriale
 ```
 
-Tasti nel simulatore: frecce = D-pad, Z/Spazio = A, X/Backspace = B, Invio/Esc = MENU, Ctrl+1…6 = zoom della finestra.
+Nel simulatore: frecce = D-pad, Z/Spazio = A, X/Backspace = B, Invio/Esc = MENU,
+Ctrl+1…6 = zoom. Il salvataggio è `save.bin` nella cartella da cui parte il
+gioco; per ricominciare basta cancellarlo. Per la scheda senza switch vedi
+[`docs/prova-scheda.md`](docs/prova-scheda.md).
 
-### Scheda senza tasti fisici
+## Test
 
-Per la prima prova si può usare la tastiera del PC via USB, guardando il gioco
-sul display della scheda. Istruzioni: [`docs/prova-scheda.md`](docs/prova-scheda.md).
+```sh
+pio test -e test                          # motore, storia, stanze (Unity, senza finestra)
+uv run --project tools pytest -q tools/tests  # conversione risorse e compilatore delle storie
+```
 
-Durante l'avventura, **MENU** apre la pausa anche mentre parli o scegli una risposta.
-La storia resta ferma finché non scegli **RIPRENDI** o premi di nuovo MENU.
-**OGGETTI** mostra i post-it, Kuromi, il segnalibro e il biglietto già raccolti;
-A apre un oggetto, B torna indietro. **AUDIO** attiva o spegne i suoni e salva la
-preferenza, condivisa con il companion e conservata anche con **RIGIOCA**.
-Il prologo, il finale e le scene del nome/compleanno mantengono i propri controlli;
-nel companion MENU apre il menu del gatto.
+Con `TOMMI_FRAMES=<cartella>` i test di scena salvano i fotogrammi in PPM, utile
+per guardare una stanza senza aprire il simulatore.
 
-Le stanze hanno tre brevi musiche originali in loop, modificabili in
-`assets/audio/music/*.mus`. Il finale mantiene il silenzio previsto dalla storia.
-Nel simulatore, un quadratino in alto a destra è viola quando parla Bia e rosso
-durante la rivelazione dell'Osservatore. Sulla scheda il LED RGB posteriore resta
-sempre spento; le spie disegnate sullo schermo continuano a indicare gli enigmi.
+## Struttura
 
-Stazione e Osservatore hanno scenografie disegnate con primitive pixel:
-pioggia che si attenua dopo l'enigma, orologio che riparte, treno in arrivo con
-porte animate, grande occhio che si restringe e si chiude, monitor e cavi.
-Gli oggetti alti bloccano soltanto la base: si passa dietro chiome, schienali e
-parti superiori, che coprono il personaggio quando è più indietro.
-Le animazioni si fermano durante la pausa. I disegni restano visibili sopra
-l'ambiente, con dialoghi e scelte in basso quando c'è un'immagine da guardare.
+| Cartella | Contenuto |
+|---|---|
+| `src/platform/` | l'unica parte che cambia fra ESP32, PC (SDL) e piattaforma finta dei test |
+| `src/engine/` | motore generico: rendering a fasce, stanze, dialoghi, VM degli script, salvataggi, audio |
+| `src/game/` | stanze, scenografie, scene speciali e companion |
+| `story/` | dialoghi e logica in `.story`, flag e contatori in `defs.toml` |
+| `assets/` | PNG, mappe Tiled, font, musiche e suoni: le sorgenti del gioco |
+| `art_src/` | originali e prompt della grafica, con gli script che producono i PNG in `assets/` |
+| `tools/` | convertitori Python (immagini, mappe, font, audio, `storyc.py`) e strumenti di sviluppo |
+| `test/` | test Unity, uno per cartella |
+| `hardware/case/` | scocca 3D parametrica, file da stampare in `out/` ([istruzioni](hardware/case/README.md)) |
 
-Le ispezioni ripetute degli oggetti decorativi hanno un repertorio di battute coerenti
-con lo stato della storia. Dopo le due letture iniziali, le varianti vengono alternate
-senza ripetizioni consecutive, usando tutte quelle dell'oggetto prima di ricominciare.
-Gli indizi e i comandi degli enigmi restano sempre consultabili.
+## Documenti
 
-L'Aula comprende l'enigma degli otto PC, con indizi su ordine delle file e attraversamenti
-del corridoio, suggerimenti progressivi di Bia e salvataggio dei PC già accesi.
-Dopo la sequenza si cerca il banco del ricordo, restando in piedi accanto ad esso.
+- [`docs/PIANO.md`](docs/PIANO.md): hardware, pin e tappe del progetto
+- [`docs/STORIA.md`](docs/STORIA.md): sceneggiatura completa
+- [`docs/ricordi.md`](docs/ricordi.md): i ricordi veri da cui nascono stanze e battute
+- [`docs/piano-espansione.md`](docs/piano-espansione.md): quattro memorie, enigmi nuovi ed extra
+- [`docs/product-spec.md`](docs/product-spec.md), [`docs/technical-spec.md`](docs/technical-spec.md): cosa fa il gioco e come è fatto
+- [`docs/bytecode.md`](docs/bytecode.md): formato compilato degli script
+- [`docs/object-dialogue.md`](docs/object-dialogue.md): battute per le riletture degli oggetti
+- [`docs/roadmap.md`](docs/roadmap.md): ordine in cui è stato costruito il gioco
+- [`docs/playtest.md`](docs/playtest.md): percorso completo e soluzioni, per provarlo
+- [`docs/prova-scheda.md`](docs/prova-scheda.md): prima prova sulla scheda

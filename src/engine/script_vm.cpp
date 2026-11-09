@@ -55,7 +55,7 @@ bool ScriptVM::start(int offset) {
     return fail("Programma non valido");
   }
   if (!target(static_cast<uint16_t>(offset))) return false;
-  pc_ = offset;
+  pc_ = static_cast<std::size_t>(offset);
   running_ = pc_ < program_.code_size;
   return true;
 }
@@ -102,7 +102,7 @@ bool ScriptVM::string(uint16_t id, const char*& value) {
 void ScriptVM::open_choice() {
   if (!require(1)) return;
   const uint16_t count = program_.code[pc_++];
-  if (count < 2 || count > 4) {
+  if (count < 2 || count > kMaxChoices) {
     fail("Numero di scelte non valido");
     return;
   }

@@ -1,6 +1,6 @@
 # Piano di espansione della storia (v2)
 
-Piano approvato durante la conversazione. Nasce dalla prima partita di prova di Bia: l'inizio non spiega l'obiettivo,
+Piano approvato e implementato: il gioco attuale lo segue. Nasce dalla prima partita di prova di Bia: l'inizio non spiega l'obiettivo,
 la storia è breve, gli enigmi sono troppo facili e servono più ricordi veri (`docs/ricordi.md`).
 Durata obiettivo: **da ~30 a ~60 minuti**.
 
@@ -114,7 +114,7 @@ Gli altri Pokémon della creazione restano allusioni: tempo nella Stazione, spaz
 - Tutti i test passano, le build PC ed ESP32 riescono, la memoria della scheda resta sotto il 60%.
 - Durata della partita completa tra 45 e 60 minuti esplorando, circa 35 andando dritti.
 
-## Aula: soluzione implementata e verifica
+## Aula: soluzione implementata
 
 La sequenza derivata dagli indizi è `2L → 2R → 4R → 4L → 1L → 1R → 3R → 3L`.
 Le file si contano dalla cattedra; sinistra e destra guardano la cattedra. Ogni coppia
@@ -135,18 +135,14 @@ Solo il percorso corretto rivela i frammenti. Le riletture non avanzano il perco
 I salvataggi intermedi conservano anche l'eventuale errore ancora non rivelato.
 Dopo gli otto PC si torna al banco `3R`, fermandosi accanto: non si usa una posa seduta.
 Il percorso completo nei test gioca anche questa memoria e la griglia del mana.
-Il flag della memoria dell'Aula non viene più inserito artificialmente dal test.
 
 Gli aiuti avanzati di Biblioteca, Aula e orologi richiamano le fonti e il metodo:
 non elencano le posizioni finali, il percorso o i valori numerici da impostare.
 Bia ha già svolto una partita completa; i test automatici non misurano la durata dell'esperienza.
 
-## Chiusura degli extra approvati (7 novembre 2026)
+## Extra facoltativi
 
-Bia ha approvato anello ed extra e ha già svolto una partita completa. Questa
-fase completa gli extra locali del gioco; Wi-Fi e Bluetooth del companion
-restano per un lavoro successivo. Le modifiche parziali già presenti per HUB,
-specchio e luci vengono conservate e verificate.
+Wi-Fi e Bluetooth del companion restano per un lavoro successivo.
 
 - **HUB:** apparizione una sola volta dopo tutti e quattro i sigilli, anello
   originale dorato nello specchio, breve oscuramento e suono. Pausa ferma il
@@ -167,9 +163,3 @@ Approccio: script `.story`, flag booleani aggiunti in coda e disegno con le
 primitive già usate negli effetti delle stanze. Nessuna nuova dipendenza,
 connessione di rete o modifica del formato dei salvataggi. Gli ID esistenti
 restano stabili; il replay azzera gli extra insieme alla storia.
-
-Verifica prevista: scene reali tramite A, oggetti raggiungibili, visibilità prima
-e dopo raccolta, salvataggio e ricaricamento intermedi, bonus con zero/tre/quattro
-restituzioni, pausa degli effetti, parità fra rendering intero e fasce da 32/64 px,
-regressioni del viaggio completo e build PC/ESP32. Immagini finali ispezionate.
-La compilazione non sostituisce la misura sul dispositivo fisico.

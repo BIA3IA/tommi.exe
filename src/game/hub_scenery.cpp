@@ -2,6 +2,7 @@
 
 #include <cmath>
 #include <cstdlib>
+#include <iterator>
 
 #include "../engine/font.h"
 #include "../engine/image.h"
@@ -26,11 +27,12 @@ constexpr uint16_t kClockLit = 0x6E57;
 constexpr uint16_t kHeartLit = 0xEC94;
 constexpr uint16_t kEyeLit = 0xB39F;
 constexpr uint16_t kSealDim = 0x526B;
+// Libro, orologio, cuore, occhio: i quattro sigilli, ripresi dalle luci dell'albero.
+constexpr uint16_t kSealColors[] = {kBookLit, kClockLit, kHeartLit, kEyeLit};
 
 void seal(engine::Canvas& canvas, int x, int y, int kind, bool lit) {
   if (!canvas.touches(y, 22)) return;
-  const uint16_t colors[] = {kBookLit, kClockLit, kHeartLit, kEyeLit};
-  const uint16_t color = lit ? colors[kind] : kSealDim;
+  const uint16_t color = lit ? kSealColors[kind] : kSealDim;
   canvas.fill_rect(x, y, 20, 22, kWallShade);
   canvas.draw_rect(x + 1, y + 1, 18, 20, kTrim);
   canvas.fill_rect(x + 3, y + 2, 14, 1, lit ? color : kWood);
@@ -123,7 +125,6 @@ void power_mac(engine::Canvas& canvas) {
   canvas.fill_rect(x + 14, y + 21, 2, 2, edge);
 }
 
-
 constexpr uint16_t kNeedleEdge = 0x1143;
 constexpr uint16_t kNeedle = 0x22A6;
 constexpr uint16_t kNeedleLight = 0x3BC8;
@@ -151,6 +152,7 @@ bool glass(int px, int py) {
 // Come fill_rect, ma solo sul vetro: il riflesso non sborda sulla cornice.
 void glass_rect(engine::Canvas& canvas, int x, int y, int w, int h, uint16_t color) {
   for (int py = y; py < y + h; ++py) {
+    if (!canvas.touches(py, 1)) continue;
     for (int px = x; px < x + w; ++px) {
       if (glass(px - kMirrorX, py - kMirrorY)) canvas.fill_rect(px, py, 1, 1, color);
     }
@@ -212,11 +214,10 @@ void tree(engine::Canvas& canvas, uint32_t ticks) {
   }
   struct Bulb { int dx, dy; };
   const Bulb bulbs[] = {{-3, 9}, {2, 12}, {4, 16}, {-1, 19}, {-6, 22}, {-8, 26}, {-3, 28}, {2, 30}, {7, 32}};
-  const uint16_t colors[] = {kBookLit, kClockLit, kHeartLit, kEyeLit};
   const int wave = static_cast<int>(ticks / 6);
-  for (int i = 0; i < static_cast<int>(sizeof(bulbs) / sizeof(bulbs[0])); ++i) {
+  for (int i = 0; i < static_cast<int>(std::size(bulbs)); ++i) {
     const int bx = cx + bulbs[i].dx, by = y + bulbs[i].dy;
-    const uint16_t color = colors[i % 4];
+    const uint16_t color = kSealColors[i % 4];
     if ((wave - i + 900) % 9 < 4) {
       canvas.fill_rect(bx - 1, by, 4, 2, half(color));
       canvas.fill_rect(bx, by - 1, 2, 4, half(color));
@@ -233,7 +234,7 @@ void tree(engine::Canvas& canvas, uint32_t ticks) {
 
 void draw_hub_background(engine::Canvas& canvas, bool memory_1, bool memory_2, bool memory_3, bool memory_aula,
                          bool ring_seen) {
-  canvas.fill_rect(0, 0, 480, 320, kFloor);
+  canvas.fill_rect(0, 0, engine::Canvas::kWidth, engine::Canvas::kHeight, kFloor);
   for (int y = 96; y < 288; y += 32) {
     if (!canvas.touches(y, 32)) continue;
     canvas.fill_rect(32, y, 416, 1, kFloorSeam);

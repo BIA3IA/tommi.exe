@@ -4,7 +4,16 @@
 .vscode/launch.json
 .vscode/ipch
 src/generated/
-tools/.venv/
+
+# ambienti e cache Python (tools/, hardware/case/)
+.venv/
 __pycache__/
+.pytest_cache/
+.ruff_cache/
+
+# salvataggio del simulatore
 save.bin
 save.bin.tmp
+
+# log di build e test: non vanno nel repo
+*.log

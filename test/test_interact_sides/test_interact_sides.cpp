@@ -34,7 +34,7 @@ class ProbeRoom : public engine::RoomScene {
   bool condition(const char* flag) const override {
     return std::strcmp(flag, on_flag) == 0 || std::strncmp(flag, "seen_", 5) == 0;
   }
-    // Solo il primo: un trigger sotto i piedi scatterebbe subito dopo, nello stesso tick.
+  // Solo il primo: un trigger sotto i piedi scatterebbe subito dopo, nello stesso tick.
   void on_script(const char* script) override {
     if (!last_script) last_script = script;
   }
