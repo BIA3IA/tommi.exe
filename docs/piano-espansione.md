@@ -86,7 +86,7 @@ Gli altri Pokémon della creazione restano allusioni: tempo nella Stazione, spaz
 - **Luci di Natale volumetriche:** nell'HUB, sull'albero (decorazione e battuta).
 - **Halloween:** seconda lettura dello specchio dopo una memoria: il riflesso di Tommi con il trucco
   da scheletro che gli ha disegnato Bia.
-- **Server di Zelda:** gli armadi dell'Osservatore hanno nomi stile Zelda; uno è NAYRU.
+- **Server di Zelda:** gli armadi dell'Osservatore si chiamano NAYRU, FARORE e DIN.
 
 ## Lavoro tecnico necessario
 1. **Bia che segue e si muove:** un secondo personaggio che segue Tommi, con cui si può parlare

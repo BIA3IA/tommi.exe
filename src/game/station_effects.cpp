@@ -551,40 +551,50 @@ void StationEffects::draw_background(engine::Canvas& canvas) const {
   platform_edge(canvas);
   walls(canvas);
 
-  // Pensilina: la trave corre sopra la banchina, i pali scendono fino a terra
-  // e tabelloni e orologi pendono dalla trave.
-  canopy(canvas);
-  board(canvas, 64, "MILANO", false);
-  board(canvas, 192, "ZÜRICH", true);
-  board(canvas, 320, "MILANO", false);
-  clock(canvas, 96, clock_hour(0, clock_steps_[0]), 0, false, false);
-  clock(canvas, 224, clock_hour(1, clock_steps_[1]), static_cast<int>((ticks_ / 15) % 8), solved_, true);
-  clock(canvas, 352, clock_hour(2, clock_steps_[2]), 0, false, false);
-  post_signs(canvas);
   clock_puddle(canvas, ticks_, clearing_ticks_ < kClearTicks);
 
-  engine::draw_image(canvas, gen::img::images_station_bench, 32, 96);
-  lost_property(canvas);
   puddle(canvas, ticks_, clearing_ticks_ < kClearTicks);
-  billboard(canvas);
-  engine::draw_image(canvas, gen::img::images_station_table, 224, 224);
-  if (kuromi_waiting_) {
-    canvas.fill_rect(235, 228, 11, 10, 0xF5D9);
-    canvas.fill_rect(235, 228, 11, 1, 0xFE7B);
-    canvas.fill_rect(238, 230, 1, 2, 0x18C3);
-    canvas.fill_rect(242, 230, 1, 2, 0x18C3);
-    canvas.fill_rect(239, 232, 3, 3, 0x18C3);
-    canvas.fill_rect(240, 233, 1, 1, 0xF5D9);
+}
+
+void StationEffects::draw_objects(engine::Canvas& canvas, int min_y, int max_y) const {
+  const auto at = [=](int y) { return y >= min_y && y < max_y; };
+  if (at(96)) {
+    // Pensilina: la trave corre sopra la banchina, i pali scendono fino a terra
+    // e tabelloni e orologi pendono dalla trave.
+    canopy(canvas);
+    board(canvas, 64, "MILANO", false);
+    board(canvas, 192, "ZÜRICH", true);
+    board(canvas, 320, "MILANO", false);
+    clock(canvas, 96, clock_hour(0, clock_steps_[0]), 0, false, false);
+    clock(canvas, 224, clock_hour(1, clock_steps_[1]), static_cast<int>((ticks_ / 15) % 8), solved_, true);
+    clock(canvas, 352, clock_hour(2, clock_steps_[2]), 0, false, false);
+    post_signs(canvas);
   }
-  if (!solved_) {
-    canvas.fill_rect(234, 233, 13, 9, 0xE4B5);
-    canvas.fill_rect(235, 234, 4, 1, 0xF5DB);
-    canvas.fill_rect(240, 234, 1, 7, 0xBD12);
+  if (at(128)) machine(canvas, 96, "METEO", Machine::Weather, solved_);
+  if (at(160)) {
+    engine::draw_image(canvas, gen::img::images_station_bench, 32, 96);
+    machine(canvas, 128, "BIGLIETTI", Machine::Ticket, solved_);
   }
-  machine(canvas, 96, "METEO", Machine::Weather, solved_);
-  machine(canvas, 128, "BIGLIETTI", Machine::Ticket, solved_);
-  machine(canvas, 160, "SNACK", Machine::Snack, solved_);
-  market_stall(canvas);
+  if (at(184)) billboard(canvas);
+  if (at(192)) machine(canvas, 160, "SNACK", Machine::Snack, solved_);
+  if (at(250)) market_stall(canvas);
+  if (at(256)) {
+    lost_property(canvas);
+    engine::draw_image(canvas, gen::img::images_station_table, 224, 224);
+    if (kuromi_waiting_) {
+      canvas.fill_rect(235, 228, 11, 10, 0xF5D9);
+      canvas.fill_rect(235, 228, 11, 1, 0xFE7B);
+      canvas.fill_rect(238, 230, 1, 2, 0x18C3);
+      canvas.fill_rect(242, 230, 1, 2, 0x18C3);
+      canvas.fill_rect(239, 232, 3, 3, 0x18C3);
+      canvas.fill_rect(240, 233, 1, 1, 0xF5D9);
+    }
+    if (!solved_) {
+      canvas.fill_rect(234, 233, 13, 9, 0xE4B5);
+      canvas.fill_rect(235, 234, 4, 1, 0xF5DB);
+      canvas.fill_rect(240, 234, 1, 7, 0xBD12);
+    }
+  }
 }
 
 void StationEffects::draw_foreground(engine::Canvas& canvas) const {

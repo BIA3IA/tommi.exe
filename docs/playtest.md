@@ -251,7 +251,7 @@ gli occhi e fa le fusa (suono). Con 5 o più carezze c'è una riga in più nel f
 <details><summary>Soluzione</summary>
 
 - Griglia: regole negli adesivi di NAYRU. Il led lampeggia **9** volte: al massimo 9
-  piastrelle bagnate, la prima compresa. Il bollino **rosso** (DINE) resta asciutto.
+  piastrelle bagnate, la prima compresa. Il bollino **rosso** (DIN) resta asciutto.
   Rete: NAYRU → (3,0) avvitata → su in (2,0) → a destra nella T di (2,1), che apre un tappo
   in giù (3,1) e sale in (1,1) → a destra nella T di (1,2), che apre un tappo in su (0,2) →
   (1,3) → su in (0,3) → occhio. Le altre sei piastrelle non contano.

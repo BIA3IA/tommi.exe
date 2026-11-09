@@ -1644,7 +1644,7 @@ lettera**, sia nella battuta sia disegnato sullo schermo del monitor:
 
 ```text
 MONITOR 1: UTENTE [█████] — VERIFICATO ALL'AVVIO.
-MONITOR 2: [█████] — ALIMENTA L'OCCHIO. GLI ALTRI TRE DORMONO.
+MONITOR 2: [█████] — ALIMENTA L'OCCHIO. GLI ALTRI DUE DORMONO.
 MONITOR 3: IDENTITÀ INCOMPLETA — SOGGETTO: [].
 OBSERVER: REGISTRO DANNEGGIATO. RICOSTRUIRE I SOGGETTI.
 ```
@@ -1655,7 +1655,7 @@ una risposta sbagliata dà sempre le stesse battute, senza dire quale monitor er
 
 **Soluzione unica: `TOMMI` · `NAYRU` · `IL GATTO`.** Il monitor 1 tara la regola: «UTENTE TOMMI» l'ha
 già detto l'arrivo, e TOMMI ha cinque lettere. Il monitor 2 ha cinque quadratini (TOMMI o NAYRU) e
-parla dell'armadio che ronza mentre «gli altri tre dormono»: NAYRU. Il monitor 3 non ha nessun
+parla dell'armadio che ronza mentre «gli altri due dormono»: NAYRU. Il monitor 3 non ha nessun
 quadratino: il soggetto non ha un nome. L'unico senza nome è il gatto (l'Observer: «ALCUNI DI NOI CE
 L'HANNO»). La trappola è l'arrivo, che mette di fila «UTENTE TOMMI: VERIFICATO» e «IDENTITÀ:
 INCOMPLETA». Anche i monitor piccoli tarano la regola: «KIND ██.» è "kind of".
@@ -1717,14 +1717,14 @@ tre monitor sono spenti. Il testo vero è in `story/observer.story`, il disegno 
 **La griglia.** 4×4 piastrelle sul pavimento a ovest della scrivania. Ognuna si gira di un quarto
 (oraria) toccandola. (0,0) è bruciata. (3,0), accanto a NAYRU, è avvitata e ha un bollino blu: «È
 sua. Le dee i tubi li marcano.» (2,3) ha un bollino rosso. Ogni armadio ha una striscia del suo
-colore sotto la targhetta: DINE rosso, FARRA verde, HYLO oro, NAYRU blu.
+colore sotto la targhetta: DIN rosso, FARORE verde, NAYRU blu.
 
 **Le regole** (gatto alla prima piastrella e adesivi su NAYRU):
 - il mana entra da NAYRU (ovest di (3,0)) e deve uscire verso l'occhio (est di (0,3));
 - dove passa, niente perdite: ogni tubo bagnato finisce in un altro tubo; le asciutte non contano;
-- «OGNI DEA HA I SUOI TUBI. NON SI PRESTANO.»: il bollino rosso di DINE resta asciutto;
+- «OGNI DEA HA I SUOI TUBI. NON SI PRESTANO.»: il bollino rosso di DIN resta asciutto;
 - «UN LAMPO PER OGNI PIASTRELLA BAGNATA. LA PRIMA CONTA. OLTRE, NIENTE.»: il led di NAYRU lampeggia
-  9 volte e poi fa una pausa lunga (gli altri tre armadi hanno il led spento). «Come la redstone.»
+  9 volte e poi fa una pausa lunga (gli altri due armadi hanno il led spento). «Come la redstone.»
 
 Le regole sono scritte; i dati (il colore del bollino, quanti lampi) si trovano solo guardando.
 **Nessuna spia:** prima della soluzione nessuna piastrella si illumina e non c'è nessuno schizzo. Si
@@ -1740,7 +1740,7 @@ giù in (3,1) → (1,1) → T in (1,2), con un tappo su in (0,2) → (1,3) → (
 - le reti senza perdite sono **12** (da 9 a 14 piastrelle);
 - con bollino e lampi ne resta **1** (4096 stati vincenti = 4^6 orientamenti delle asciutte);
 - senza il bollino ne restano **2**: un'altra rete da nove passa dal tappo rosso;
-- senza i lampi ne restano **3**: la più insidiosa evita DINE ma bagna dieci piastrelle;
+- senza i lampi ne restano **3**: la più insidiosa evita DIN ma bagna dieci piastrelle;
 - con "esattamente 9" invece di "al massimo 9" non cambia niente; l'avvitatura di (3,0) non toglie
   soluzioni (i muri la forzano già), toglie solo giri inutili.
 

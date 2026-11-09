@@ -74,6 +74,14 @@ class RoomScene : public Scene {
   }
   // Dettagli dell’ambiente fra tile di base e personaggi.
   virtual void draw_background(engine::Canvas& canvas) { (void)canvas; }
+  // Mobili con base nell'intervallo [min_y, max_y), intercalati ai piedi degli attori.
+  virtual void draw_objects(Canvas& canvas, int min_y, int max_y) {
+    (void)canvas;
+    (void)min_y;
+    (void)max_y;
+  }
+  // Dettagli del personaggio, coperti dagli stessi mobili che coprono il corpo.
+  virtual void draw_actor_overlay(Canvas& canvas, const Actor& actor) { (void)canvas; (void)actor; }
   // Disegnato sopra la stanza e sotto dialoghi e scelte.
   virtual void draw_overlay(Canvas& canvas) { (void)canvas; }
 

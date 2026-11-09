@@ -9,6 +9,9 @@
 #include <LovyanGFX.hpp>
 
 #include "../platform.h"
+#ifdef TOMMI_USB_CONTROLS
+#include "usb_controls.h"
+#endif
 
 namespace {
 
@@ -24,9 +27,6 @@ constexpr int kPinTouchIrq = 36;
 
 constexpr int kPinAudioEnable = 4;            // attivo basso
 constexpr int kPinLedRgb[] = {22, 16, 17};    // anodo comune: attivi bassi
-// Canali 0/1 (timer 0) e 2 (timer 1); la retroilluminazione usa 7 (timer 3).
-constexpr uint8_t kLedChannels[] = {0, 1, 2};
-bool led_ready = false;
 
 class LGFX_E32R40T : public lgfx::LGFX_Device {
  public:
@@ -141,6 +141,9 @@ void audio_worker(void*) {
   vTaskSuspend(nullptr);
 }
 
+#ifdef TOMMI_USB_CONTROLS
+platform::UsbControls usb_controls;
+#else
 struct ButtonPin {
   int pin;
   uint8_t button;
@@ -156,6 +159,7 @@ constexpr ButtonPin kButtons[] = {
     {23, platform::BTN_B},
     {35, platform::BTN_MENU},
 };
+#endif
 
 }  // namespace
 
@@ -164,42 +168,44 @@ namespace platform {
 void init() {
   Serial.begin(115200);
 
-  // Ampli e LED spenti finché non servono: l'ampli acceso fruscia.
+  // L'ampli spento all'avvio evita il fruscio; il LED posteriore resta sempre spento.
   pinMode(kPinAudioEnable, OUTPUT);
   digitalWrite(kPinAudioEnable, HIGH);
   for (int pin : kPinLedRgb) {
-    pinMode(pin, OUTPUT);
     digitalWrite(pin, HIGH);
+    pinMode(pin, OUTPUT);
   }
 
+#ifndef TOMMI_USB_CONTROLS
   for (const auto& b : kButtons) {
     pinMode(b.pin, b.pin >= 34 ? INPUT : INPUT_PULLUP);
   }
+#else
+  Serial.println("TOMMI.exe: comandi USB attivi, tasti GPIO esclusi");
+#endif
 
   lcd.init();
   lcd.setRotation(1);
   lcd.setBrightness(255);
   lcd.fillScreen(TFT_BLACK);
-
-  for (uint8_t channel : kLedChannels) {
-    if (ledcSetup(channel, 5000, 8) == 0) {
-      log("PWM LED RGB non disponibile");
-      return;
-    }
-    ledcWrite(channel, 255);  // alto costante: spento, prima di collegare il pin
-  }
-  for (int i = 0; i < 3; ++i) ledcAttachPin(kPinLedRgb[i], kLedChannels[i]);
-  led_ready = true;
 }
 
 lgfx::LGFX_Device& display() { return lcd; }
 
 uint8_t buttons() {
+#ifdef TOMMI_USB_CONTROLS
+  const uint32_t now = ::millis();
+  for (int i = 0; i < 64 && Serial.available() > 0; ++i) {
+    usb_controls.receive(static_cast<uint8_t>(Serial.read()), now);
+  }
+  return usb_controls.sample(now);
+#else
   uint8_t mask = 0;
   for (const auto& b : kButtons) {
     if (digitalRead(b.pin) == LOW) mask |= b.button;
   }
   return mask;
+#endif
 }
 
 // Con l'IRQ configurato, a schermo libero è solo una lettura di GPIO: niente SPI.
@@ -257,11 +263,8 @@ void log(const char* message) { Serial.println(message); }
 
 void set_backlight(uint8_t level) { lcd.setBrightness(level); }
 
-void set_led(uint8_t red, uint8_t green, uint8_t blue) {
-  if (!led_ready) return;
-  const uint8_t values[] = {red, green, blue};
-  for (int i = 0; i < 3; ++i) ledcWrite(kLedChannels[i], 255 - values[i]);
-}
+// Il LED RGB è sul retro della console: resta spento, con i tre pin alti da init().
+void set_led(uint8_t, uint8_t, uint8_t) {}
 
 bool has_arg(const char*) { return false; }
 

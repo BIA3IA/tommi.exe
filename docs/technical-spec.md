@@ -49,7 +49,7 @@ test/                         test Unity nativi (pio test -e test)
 - **`save_read(buf, len)` / `save_write(buf, len)`**:
   - **PC**: file `save.bin` nella cartella da cui si avvia il programma (con `pio`, la radice del repository), scritto su un file temporaneo e poi rinominato (rinomina atomica);
   - **ESP32**: `Preferences`, una sola chiave binaria. In NVS la scrittura di una chiave è atomica: dopo uno spegnimento resta il valore vecchio o quello nuovo.
-- **`set_led(r, g, b)`** e **`set_backlight(0..255)`**. Sul PC il LED è un quadratino nell'angolo della finestra.
+- **`set_led(r, g, b)`** e **`set_backlight(0..255)`**. Sul PC il LED è un quadratino nell'angolo della finestra. Sull'ESP32 il LED RGB posteriore resta spento: i tre pin sono tenuti alti, senza PWM, e `set_led` non li modifica. Le spie degli enigmi sono disegnate sul display.
 - **`args()`** (solo PC): argomenti da riga di comando per gli strumenti di sviluppo.
 
 ### Motore (`src/engine/`)
@@ -326,7 +326,7 @@ Ambiente `[env:test]`:
 
 ## Effetti delle stanze implementati
 
-`RoomScene::draw_background` inserisce i dettagli dell'ambiente dopo i tile di base e prima degli attori. `StationEffects` e `ObserverEffects` disegnano con le primitive del canvas e senza immagini a pieno schermo o nuove allocazioni nel ciclo di gioco. Le collisioni e le posizioni interattive restano quelle delle mappe Tiled.
+`RoomScene::draw_background` inserisce pavimento, pareti e dettagli piatti dopo i tile di base. I mobili passano da `draw_objects(canvas, min_y, max_y)`, intercalati agli attori in ordine di piedi: la base dell'oggetto determina chi gli sta davanti o dietro. Le collisioni seguono la base a pavimento, non tutta l'immagine. `draw_actor_overlay` mantiene dettagli come gli occhi del gatto nella profondità del corpo. `StationEffects` e `ObserverEffects` disegnano con le primitive del canvas e senza immagini a pieno schermo o nuove allocazioni nel ciclo di gioco. Le collisioni e le posizioni interattive restano quelle delle mappe Tiled.
 
 Lo stato avanza soltanto in `update`, una volta per tick: il disegno delle fasce è privo di effetti sul tempo, e la pausa ferma le animazioni. La pioggia è sopra gli attori ma sotto immagini, dialoghi e scelte. In presenza di un'immagine, dialoghi e scelte usano il riquadro in basso per lasciare visibili i post-it.
 

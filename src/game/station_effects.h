@@ -25,6 +25,7 @@ class StationEffects {
   void start_train();
   bool train_ready() const;
   void draw_background(engine::Canvas& canvas) const;
+  void draw_objects(engine::Canvas& canvas, int min_y, int max_y) const;
   void draw_foreground(engine::Canvas& canvas) const;
 
  private:

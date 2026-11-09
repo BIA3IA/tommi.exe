@@ -211,7 +211,7 @@ bool StoryRoom::condition(const char* flag) const {
 void StoryRoom::draw_background(engine::Canvas& canvas) {
   if (visual_room_ == VisualRoom::Hub) {
     draw_hub_background(canvas, condition("memory_1"), condition("memory_2"), condition("memory_3"),
-                        condition("memory_aula"), condition("seen_hub_apparition"), hub_ticks_);
+                        condition("memory_aula"), condition("seen_hub_apparition"));
     if (mirror_halloween_) draw_mirror_halloween(canvas);
   }
   if (visual_room_ == VisualRoom::Library) {
@@ -225,14 +225,7 @@ void StoryRoom::draw_background(engine::Canvas& canvas) {
     draw_library_background(canvas, condition("memory_1"), shelf);
     library_magic_.draw_background(canvas);
   }
-  if (visual_room_ == VisualRoom::Aula) {
-    AulaState aula;
-    const char* flags[] = {"aula_pc_1L", "aula_pc_1R", "aula_pc_2L", "aula_pc_2R",
-                           "aula_pc_3L", "aula_pc_3R", "aula_pc_4L", "aula_pc_4R"};
-    const bool completed = condition("memory_aula");
-    for (int i = 0; i < 8; ++i) aula.pc_on[i] = completed || condition(flags[i]);
-    draw_aula_background(canvas, aula);
-  }
+  if (visual_room_ == VisualRoom::Aula) draw_aula_background(canvas);
   if (visual_room_ == VisualRoom::Station) {
     station_effects_.set_kuromi_waiting(condition("seen_station_exit") && !condition("kuromi_kept"));
     using gen::story::Counter;
@@ -245,10 +238,29 @@ void StoryRoom::draw_background(engine::Canvas& canvas) {
   if (room()) draw_bia_things(canvas, room()->name, state_);
 }
 
+void StoryRoom::draw_objects(engine::Canvas& canvas, int min_y, int max_y) {
+  if (min_y >= max_y) return;
+  if (visual_room_ == VisualRoom::Hub) draw_hub_objects(canvas, min_y, max_y, hub_ticks_);
+  if (visual_room_ == VisualRoom::Library) draw_library_objects(canvas, min_y, max_y, condition("memory_1"));
+  if (visual_room_ == VisualRoom::Aula) {
+    AulaState aula;
+    const char* flags[] = {"aula_pc_1L", "aula_pc_1R", "aula_pc_2L", "aula_pc_2R",
+                           "aula_pc_3L", "aula_pc_3R", "aula_pc_4L", "aula_pc_4R"};
+    const bool completed = condition("memory_aula");
+    for (int i = 0; i < 8; ++i) aula.pc_on[i] = completed || condition(flags[i]);
+    draw_aula_objects(canvas, min_y, max_y, aula);
+  }
+  if (visual_room_ == VisualRoom::Station) station_effects_.draw_objects(canvas, min_y, max_y);
+  if (visual_room_ == VisualRoom::Observer) observer_effects_.draw_objects(canvas, min_y, max_y);
+}
+
+void StoryRoom::draw_actor_overlay(engine::Canvas& canvas, const engine::Actor& actor) {
+  if (&actor == find_actor("cat")) draw_cat_purr(canvas);
+}
+
 void StoryRoom::draw_overlay(engine::Canvas& canvas) {
   if (visual_room_ == VisualRoom::Station) station_effects_.draw_foreground(canvas);
   if (visual_room_ == VisualRoom::Library) library_magic_.draw_foreground(canvas);
-  draw_cat_purr(canvas);
   draw_heart(canvas);
   if (visual_room_ == VisualRoom::Hub && ring_level_ > 0) {
     engine::darken(canvas, 256 - ring_level_ * 5 / 8);

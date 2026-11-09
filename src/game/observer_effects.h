@@ -23,7 +23,7 @@ class ObserverEffects {
   void reveal();
   void close_eye();
   bool eye_closed() const;
-  // Il mana arriva all'occhio senza perdite, lontano da DINE e entro i lampi: è la soluzione.
+  // Il mana arriva all'occhio senza perdite, lontano da DIN e entro i lampi: è la soluzione.
   bool mana_flowing() const { return flowing_; }
   // Bagnata solo a griglia risolta: prima non c'è nessuna spia.
   bool pipe_lit(int row, int col) const { return flowing_ && lit_[row * kPipeCols + col]; }
@@ -31,6 +31,7 @@ class ObserverEffects {
   // Aperture della piastrella dopo le rotazioni: 1 nord, 2 est, 4 sud, 8 ovest.
   uint8_t pipe_openings(int row, int col) const { return pipes_[row * kPipeCols + col]; }
   void draw_background(engine::Canvas& canvas) const;
+  void draw_objects(engine::Canvas& canvas, int min_y, int max_y) const;
 
  private:
   void draw_eye(engine::Canvas& canvas) const;

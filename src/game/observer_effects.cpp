@@ -31,11 +31,11 @@ constexpr int kPipeCount = ObserverEffects::kPipeRows * ObserverEffects::kPipeCo
 constexpr int kSource = 12;  // in basso a sinistra, il mana entra da ovest (NAYRU)
 constexpr int kSink = 3;     // in alto a destra, esce a est verso l'occhio
 // Partenza (contatori a zero), riga per riga; 0 è la piastrella bruciata. Le piastrelle asciutte non
-// contano: tra le 12 reti senza perdite solo una evita DINE e sta nei lampi (STORIA §6, forza bruta).
+// contano: tra le 12 reti senza perdite solo una evita DIN e sta nei lampi (STORIA §6, forza bruta).
 constexpr uint8_t kPipeStart[kPipeCount] = {0, 6, 1, 9, 4, 9, 7, 6, 9, 11, 14, 8, 9, 4, 3, 12};
 constexpr int kLocked = 12;  // avvitata accanto a NAYRU, col suo bollino blu
-constexpr int kRed = 11;     // bollino di DINE: il mana di NAYRU non ci entra
-constexpr uint16_t kDine = 0xE124, kFarra = 0x2E45, kHylo = 0xE5A0;
+constexpr int kRed = 11;     // bollino di DIN: il mana di NAYRU non ci entra
+constexpr uint16_t kDin = 0xE124, kFarore = 0x2E45;
 constexpr int kBlinkTicks = 8, kPauseTicks = 48;
 using gen::story::Counter;
 constexpr Counter kPipeCounter[kPipeCount] = {
@@ -107,9 +107,18 @@ void pirate_monitor(engine::Canvas& canvas, uint32_t tick) {
 
 void rack_plate(engine::Canvas& canvas, int x, int y, const char* name, uint16_t tag, bool humming) {
   canvas.fill_rect(x + 1, y + 1, 30, 9, 0x0841);
-  // Centrato sulla targhetta: con cinque lettere (NAYRU, FARRA) a x + 3 l'ultima colonna usciva dal rack.
   const int ink = engine::Font::text_width(name) - 1;
-  engine::Font::draw_text(canvas, x + 1 + (30 - ink) / 2, y - 1, name, humming ? kMana : kEdge);
+  // FARORE richiede meno spazio tra le lettere, mantenendo interi tutti i glifi.
+  int tighten = ink > 30 ? ink - 30 : 0;
+  int pen = x + 1 + (30 - ink + tighten) / 2;
+  for (const char* c = name; *c; ++c) {
+    engine::Font::draw_glyph(canvas, pen, y - 1, *c, humming ? kMana : kEdge);
+    pen += engine::Font::advance(*c);
+    if (tighten > 0 && c[1]) {
+      --pen;
+      --tighten;
+    }
+  }
   // Il bollino della dea: lo stesso colore che si ritrova sulle piastrelle.
   canvas.fill_rect(x + 2, y + 12, 28, 3, 0x0841);
   canvas.fill_rect(x + 3, y + 13, 26, 1, tag);
@@ -266,7 +275,7 @@ void ObserverEffects::draw_pipes(engine::Canvas& canvas) const {
     // I bollini stanno sulla piastrella, non sul canale: non girano con lei.
     if (i == kRed || i == kLocked) {
       canvas.fill_rect(x + 3, y + 3, 7, 7, 0x0841);
-      canvas.fill_rect(x + 4, y + 4, 5, 5, i == kRed ? kDine : kMana);
+      canvas.fill_rect(x + 4, y + 4, 5, 5, i == kRed ? kDin : kMana);
     }
     if (i == kLocked) {
       for (const int bx : {x + 25, x + 4}) {
@@ -370,38 +379,6 @@ void ObserverEffects::draw_background(engine::Canvas& canvas) const {
 
   canvas.fill_rect(164, 134, 12, 2, kCase);
   draw_pipes(canvas);
-  engine::draw_image(canvas, gen::img::images_observer_desk, 176, 116);
-  if (canvas.touches(90, 38)) {
-    // Il registro: una riga di testo e il soggetto annerito, un quadratino per lettera.
-    constexpr int kBars[] = {5, 5, 0};
-    for (int i = 0; i < 3; ++i) {
-      const int x = 184 + i * 36;
-      monitor(canvas, x, 90);
-      if (!powered()) {
-        // Senza mana i monitor sono spenti: resta solo il led di standby.
-        canvas.fill_rect(x + 5, 95, 22, 21, 0x0000);
-        canvas.fill_rect(x + 24, 113, 2, 1, 0x8000);
-        continue;
-      }
-      const char digit[] = {static_cast<char>('1' + i), '\0'};
-      engine::Font::draw_text(canvas, x + 6, 96, digit, kEdge);
-      canvas.fill_rect(x + 13, 99, 12, 1, kEdge);
-      if (i == 2 && solved_) {
-        canvas.fill_rect(x + 6, 107, 19, 3, kPurple);
-        continue;
-      }
-      for (int k = 0; k < kBars[i]; ++k) canvas.fill_rect(x + 7 + k * 4, 106, 3, 6, kSignal);
-      if (kBars[i] == 0) {
-        // Parentesi vuote: il soggetto non ha nemmeno una lettera.
-        for (const int bx : {x + 9, x + 18}) canvas.fill_rect(bx, 105, 1, 8, kSignal);
-        canvas.fill_rect(x + 9, 105, 2, 1, kSignal);
-        canvas.fill_rect(x + 9, 112, 2, 1, kSignal);
-        canvas.fill_rect(x + 17, 105, 2, 1, kSignal);
-        canvas.fill_rect(x + 17, 112, 2, 1, kSignal);
-      }
-    }
-  }
-  engine::draw_image(canvas, gen::img::images_observer_chair, 216, 148);
 
   if (canvas.touches(64, 128)) {
     cable(canvas, 8, 64, 116, kPurple);
@@ -428,21 +405,56 @@ void ObserverEffects::draw_background(engine::Canvas& canvas) const {
   engine::draw_image(canvas, gen::img::images_observer_rack, 0, 32);
   engine::draw_image(canvas, gen::img::images_observer_rack, 448, 32);
   engine::draw_image(canvas, gen::img::images_observer_rack, 0, 208);
-  engine::draw_image(canvas, gen::img::images_observer_rack, 448, 208);
-  rack_plate(canvas, 0, 32, "DINE", kDine, false);
-  rack_plate(canvas, 448, 32, "FARRA", kFarra, false);
+  rack_plate(canvas, 0, 32, "DIN", kDin, false);
+  rack_plate(canvas, 448, 32, "FARORE", kFarore, false);
   rack_plate(canvas, 0, 208, "NAYRU", kMana, true);
-  rack_plate(canvas, 448, 208, "HYLO", kHylo, false);
   // Solo NAYRU ha il led vivo: lampeggia kReach volte, poi una pausa lunga, così si contano.
   if (canvas.touches(232, 6)) {
-    for (const int rx : {0, 448}) {
-      canvas.fill_rect(rx + 23, 232, 6, 6, 0x0841);
-      canvas.fill_rect(rx + 24, 233, 4, 4, rx == 0 && nayru_led_on() ? kShine : 0x18C3);
-    }
+    canvas.fill_rect(23, 232, 6, 6, 0x0841);
+    canvas.fill_rect(24, 233, 4, 4, nayru_led_on() ? kShine : 0x18C3);
   }
   canvas.fill_rect(32, 280, 96, 2, 0x0842);
   canvas.fill_rect(32, 283, 96, 1, kPurple);
   engine::draw_image(canvas, gen::img::images_observer_apples, 64, 256);
+}
+
+void ObserverEffects::draw_objects(engine::Canvas& canvas, int min_y, int max_y) const {
+  if (148 >= min_y && 148 < max_y) {
+    engine::draw_image(canvas, gen::img::images_observer_desk, 176, 116);
+    if (canvas.touches(90, 38)) {
+      // Il registro: una riga di testo e il soggetto annerito, un quadratino per lettera.
+      constexpr int kBars[] = {5, 5, 0};
+      for (int i = 0; i < 3; ++i) {
+        const int x = 184 + i * 36;
+        monitor(canvas, x, 90);
+        if (!powered()) {
+          // Senza mana i monitor sono spenti: resta solo il led di standby.
+          canvas.fill_rect(x + 5, 95, 22, 21, 0x0000);
+          canvas.fill_rect(x + 24, 113, 2, 1, 0x8000);
+          continue;
+        }
+        const char digit[] = {static_cast<char>('1' + i), '\0'};
+        engine::Font::draw_text(canvas, x + 6, 96, digit, kEdge);
+        canvas.fill_rect(x + 13, 99, 12, 1, kEdge);
+        if (i == 2 && solved_) {
+          canvas.fill_rect(x + 6, 107, 19, 3, kPurple);
+          continue;
+        }
+        for (int k = 0; k < kBars[i]; ++k) canvas.fill_rect(x + 7 + k * 4, 106, 3, 6, kSignal);
+        if (kBars[i] == 0) {
+          // Parentesi vuote: il soggetto non ha nemmeno una lettera.
+          for (const int bx : {x + 9, x + 18}) canvas.fill_rect(bx, 105, 1, 8, kSignal);
+          canvas.fill_rect(x + 9, 105, 2, 1, kSignal);
+          canvas.fill_rect(x + 9, 112, 2, 1, kSignal);
+          canvas.fill_rect(x + 17, 105, 2, 1, kSignal);
+          canvas.fill_rect(x + 17, 112, 2, 1, kSignal);
+        }
+      }
+    }
+  }
+  if (196 >= min_y && 196 < max_y) {
+    engine::draw_image(canvas, gen::img::images_observer_chair, 216, 148);
+  }
 }
 
 }  // namespace game

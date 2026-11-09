@@ -22,6 +22,7 @@ Pixels render(const game::ObserverEffects& effects, int band_height = 32) {
     engine::Canvas canvas(band, top);
     canvas.fill(0);
     effects.draw_background(canvas);
+    effects.draw_objects(canvas, 0, 321);
     std::memcpy(pixels.data() + top * engine::Canvas::kWidth, band.getBuffer(),
                 engine::Canvas::kWidth * band_height * sizeof(uint16_t));
   }
@@ -234,7 +235,7 @@ void test_mana_shows_only_when_the_whole_network_is_right() {
       TEST_ASSERT_EQUAL(effects.pipe_lit(r, c), pixels > 0);
     }
   }
-  TEST_ASSERT_FALSE_MESSAGE(effects.pipe_lit(2, 3), "il bollino di DINE resta asciutto");
+  TEST_ASSERT_FALSE_MESSAGE(effects.pipe_lit(2, 3), "il bollino di DIN resta asciutto");
   // Monitor della scrivania: spenti senza mana, accesi con.
   TEST_ASSERT_TRUE(region_differs(scrambled, solved, 184, 95, 100, 20));
 
@@ -261,12 +262,12 @@ void test_visual_clues_are_drawn() {
   TEST_ASSERT_EQUAL_MESSAGE(2, runs(lit, signal, 261, 108, 22), "monitor 3: solo le due parentesi");
   TEST_ASSERT_EQUAL(0, color_pixels(lit, signal, 267, 106, 6, 6));
 
-  const uint16_t red = 0xE124, green = 0x2E45, gold = 0xE5A0;
+  const uint16_t red = 0xE124, green = 0x2E45;
   TEST_ASSERT_GREATER_THAN(20, color_pixels(lit, red, 128, 192, 32, 32));    // piastrella (2,3)
   TEST_ASSERT_GREATER_THAN(20, mana_pixels(lit, 32, 224, 12, 12));          // bollino blu su (3,0)
-  TEST_ASSERT_GREATER_THAN(20, color_pixels(lit, red, 0, 40, 32, 8));        // DINE
-  TEST_ASSERT_GREATER_THAN(20, color_pixels(lit, green, 448, 40, 32, 8));    // FARRA
-  TEST_ASSERT_GREATER_THAN(20, color_pixels(lit, gold, 448, 216, 32, 8));    // HYLO
+  TEST_ASSERT_GREATER_THAN(20, color_pixels(lit, red, 0, 40, 32, 8));        // DIN
+  TEST_ASSERT_GREATER_THAN(20, color_pixels(lit, green, 448, 40, 32, 8));    // FARORE
+  TEST_ASSERT_EQUAL(0, color_pixels(lit, 0xE5A0, 448, 208, 32, 80));       // nessun quarto server
   TEST_ASSERT_GREATER_THAN(20, mana_pixels(lit, 0, 216, 32, 8));             // NAYRU
   for (int x = 32; x < 160; x += 32) {
     for (int y = 128; y < 256; y += 32) {

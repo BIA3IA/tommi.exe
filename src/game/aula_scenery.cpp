@@ -105,7 +105,7 @@ void poster(engine::Canvas& canvas, int x, int y) {
 
 }  // namespace
 
-void draw_aula_background(engine::Canvas& canvas, const AulaState& state) {
+void draw_aula_background(engine::Canvas& canvas) {
   // Fuori dalle pareti c'è solo buio: niente deve uscire da x=29..450.
   canvas.fill_rect(0, 0, 480, 320, kShade);
   canvas.fill_rect(32, 3, 416, 51, kWall);
@@ -140,16 +140,21 @@ void draw_aula_background(engine::Canvas& canvas, const AulaState& state) {
   }
   poster(canvas, 300, 5);
   engine::draw_image(canvas, gen::img::images_aula_clock, 400, 12);
-  engine::draw_image(canvas, gen::img::images_aula_lectern, 128, 56);
-  for (int row = 0; row < 4; ++row) {
-    for (int side = 0; side < 2; ++side) desk(canvas, row, side, state.pc_on[row * 2 + side]);
-  }
 
   // Il corridoio e il varco restano pavimento, anche sotto il telaio della porta.
   engine::draw_image(canvas, gen::img::images_aula_exit, 224, 288);
   if (canvas.touches(297, 18)) {
     engine::Font::draw_text(canvas, 296, 297, "L'AULA CHIUDE", kPaper);
     engine::Font::draw_text(canvas, 305, 307, "ALLE 20:00", kPaper);
+  }
+}
+
+void draw_aula_objects(engine::Canvas& canvas, int min_y, int max_y, const AulaState& state) {
+  if (88 >= min_y && 88 < max_y) engine::draw_image(canvas, gen::img::images_aula_lectern, 128, 56);
+  for (int row = 0; row < 4; ++row) {
+    const int base = 128 + row * 48;
+    if (base < min_y || base >= max_y) continue;
+    for (int side = 0; side < 2; ++side) desk(canvas, row, side, state.pc_on[row * 2 + side]);
   }
 }
 

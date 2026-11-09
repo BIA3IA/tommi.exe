@@ -14,6 +14,11 @@ pio device monitor -e esp32   # log seriale della scheda
 
 Tasti nel simulatore: frecce = D-pad, Z/Spazio = A, X/Backspace = B, Invio/Esc = MENU, Ctrl+1…6 = zoom della finestra.
 
+### Scheda senza tasti fisici
+
+Per la prima prova si può usare la tastiera del PC via USB, guardando il gioco
+sul display della scheda. Istruzioni: [`docs/prova-scheda.md`](docs/prova-scheda.md).
+
 Durante l'avventura, **MENU** apre la pausa anche mentre parli o scegli una risposta.
 La storia resta ferma finché non scegli **RIPRENDI** o premi di nuovo MENU.
 **OGGETTI** mostra i post-it, Kuromi, il segnalibro e il biglietto già raccolti;
@@ -24,12 +29,15 @@ nel companion MENU apre il menu del gatto.
 
 Le stanze hanno tre brevi musiche originali in loop, modificabili in
 `assets/audio/music/*.mus`. Il finale mantiene il silenzio previsto dalla storia.
-Il LED è viola quando parla Bia e rosso durante la rivelazione dell'Osservatore;
-nel simulatore compare come un quadratino colorato in alto a destra.
+Nel simulatore, un quadratino in alto a destra è viola quando parla Bia e rosso
+durante la rivelazione dell'Osservatore. Sulla scheda il LED RGB posteriore resta
+sempre spento; le spie disegnate sullo schermo continuano a indicare gli enigmi.
 
 Stazione e Osservatore hanno scenografie disegnate con primitive pixel:
 pioggia che si attenua dopo l'enigma, orologio che riparte, treno in arrivo con
 porte animate, grande occhio che si restringe e si chiude, monitor e cavi.
+Gli oggetti alti bloccano soltanto la base: si passa dietro chiome, schienali e
+parti superiori, che coprono il personaggio quando è più indietro.
 Le animazioni si fermano durante la pausa. I disegni restano visibili sopra
 l'ambiente, con dialoghi e scelte in basso quando c'è un'immagine da guardare.
 

@@ -476,7 +476,7 @@
      ]
     },
     {
-     "height": 48,
+     "height": 16,
      "id": 15,
      "name": "observer_chair",
      "rotation": 0,
@@ -484,7 +484,7 @@
      "visible": true,
      "width": 48,
      "x": 216,
-     "y": 148
+     "y": 180
     },
     {
      "height": 80,

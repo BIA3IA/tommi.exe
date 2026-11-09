@@ -19,7 +19,8 @@ Frame render(const game::AulaState& state, int band_height = 32) {
   band.createSprite(engine::Canvas::kWidth, band_height);
   for (int top = 0; top < engine::Canvas::kHeight; top += band_height) {
     engine::Canvas canvas(band, top);
-    game::draw_aula_background(canvas, state);
+    game::draw_aula_background(canvas);
+    game::draw_aula_objects(canvas, 0, 321, state);
     for (int y = top; y < top + band_height; ++y) {
       for (int x = 0; x < engine::Canvas::kWidth; ++x) frame[y * engine::Canvas::kWidth + x] = canvas.row(y)[x];
     }

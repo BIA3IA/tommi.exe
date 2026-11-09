@@ -15,4 +15,6 @@ struct LibraryShelf {
 
 void draw_library_background(engine::Canvas& canvas, bool memory_1, const LibraryShelf& shelf = {});
 
+void draw_library_objects(engine::Canvas& canvas, int min_y, int max_y, bool memory_1);
+
 }  // namespace game

@@ -45,8 +45,7 @@ stanze, oggetti, indizi e battute; la sceneggiatura vera resta in `STORIA.md`.
   "Entra nel team IT di PoliNetwork. Link in bio!"
 
 ## Cosa piace a Tommi
-- **Zelda**: i server del suo home lab hanno nomi presi da Zelda. Uno si chiama **Nayru** (gli altri
-  Bia non li ricorda).
+- **Zelda**: i server del suo home lab si chiamano **Nayru, Farore e Din**, come confermato da Bia.
 - **W. D. Gaster** e la gag del pirata (Deltarune): il trend "Pirate Gaster" (giugno 2026), che
   trasforma Gaster in un capitano pirata con una ciurma di personaggi misteriosi di Deltarune.
 - **Arceus** è il suo Pokémon preferito. Idea di Bia: farlo comparire come apparizione mistica.

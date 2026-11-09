@@ -22,9 +22,9 @@ const Rect kProps[] = {
     {"schermo dell'occhio", 160, 6, 160, 78},   {"monitor a ovest", 32, 26, 96, 38},
     {"monitor del pirata", 352, 26, 32, 38},    {"monitor della console", 184, 90, 104, 38},
     {"scrivania", 176, 116, 128, 32},           {"condotto verso l'occhio", 161, 84, 4, 62},
-    {"sedia", 216, 148, 48, 48},                {"cestino di mele", 64, 256, 32, 32},
-    {"rack DINE", 0, 32, 32, 80},               {"rack FARRA", 448, 32, 32, 80},
-    {"rack NAYRU", 0, 208, 32, 80},             {"rack HYLO", 448, 208, 32, 80},
+    {"base della sedia", 216, 180, 48, 16},                {"cestino di mele", 64, 256, 32, 32},
+    {"rack DIN", 0, 32, 32, 80},               {"rack FARORE", 448, 32, 32, 80},
+    {"rack NAYRU", 0, 208, 32, 80},
     {"terminale del registro", 448, 152, 32, 48}, {"cavi e targhetta", 4, 64, 28, 124},
     {"cavo del terminale", 452, 112, 6, 42},
 };
@@ -159,10 +159,9 @@ void test_pushing_against_props_never_climbs_on_them() {
       {"schermo dal lato est", 340, 84, platform::BTN_LEFT, 330},
       {"monitor a ovest", 80, 100, platform::BTN_UP, 74},
       {"monitor del pirata", 368, 100, platform::BTN_UP, 74},
-      {"rack DINE", 60, 100, platform::BTN_LEFT, 42},
+      {"rack DIN", 60, 100, platform::BTN_LEFT, 42},
       {"rack NAYRU", 60, 250, platform::BTN_LEFT, 42},
-      {"rack FARRA", 420, 80, platform::BTN_RIGHT, 438},
-      {"rack HYLO", 420, 250, platform::BTN_RIGHT, 438},
+      {"rack FARORE", 420, 80, platform::BTN_RIGHT, 438},
       {"terminale", 420, 182, platform::BTN_RIGHT, 438},
       {"cavi", 60, 170, platform::BTN_LEFT, 42},
   };
@@ -260,9 +259,6 @@ void test_leaving_north_changes_room_before_tommi_leaves_the_screen() {
 }
 
 void test_rack_names_fit_inside_their_plates() {
-  for (const char* name : {"DINE", "FARRA", "NAYRU", "HYLO"}) {
-    TEST_ASSERT_LESS_OR_EQUAL_MESSAGE(30, engine::Font::text_width(name) - 1, name);
-  }
   game::ObserverEffects effects;
   effects.reset(false, false);
   std::vector<uint16_t> pixels(engine::Canvas::kWidth * engine::Canvas::kHeight);
@@ -287,6 +283,13 @@ void test_rack_names_fit_inside_their_plates() {
     }
   }
   TEST_ASSERT_GREATER_THAN(20, ink);
+  // Il nome completo FARORE resta sulla targhetta, senza tagliare le lettere al bordo destro.
+  for (int y = 28; y < 40; ++y) {
+    for (int x = 440; x < 448; ++x) {
+      TEST_ASSERT_NOT_EQUAL_MESSAGE(0x6C52, pixels[y * engine::Canvas::kWidth + x],
+                                    "FARORE esce dalla targhetta");
+    }
+  }
 }
 
 int main(int, char**) {

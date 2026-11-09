@@ -44,6 +44,8 @@ class StoryRoom : public engine::RoomScene, private engine::ScriptHost {
   bool condition(const char* flag) const override;
   bool busy() const override;
   void draw_background(engine::Canvas& canvas) override;
+  void draw_objects(engine::Canvas& canvas, int min_y, int max_y) override;
+  void draw_actor_overlay(engine::Canvas& canvas, const engine::Actor& actor) override;
   void draw_overlay(engine::Canvas& canvas) override;
   void on_room_entered(const char* room, const char* spawn) override;
   const char* follower(const char* room) const override;

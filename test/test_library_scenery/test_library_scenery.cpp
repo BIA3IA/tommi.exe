@@ -18,6 +18,7 @@ Frame render(bool solved, int band_height = 32, const game::LibraryShelf& shelf 
   for (int top = 0; top < engine::Canvas::kHeight; top += band_height) {
     engine::Canvas canvas(band, top);
     game::draw_library_background(canvas, solved, shelf);
+    game::draw_library_objects(canvas, 0, 321, solved);
     for (int y = top; y < top + band_height; ++y) {
       for (int x = 0; x < engine::Canvas::kWidth; ++x) frame[y * engine::Canvas::kWidth + x] = canvas.row(y)[x];
     }

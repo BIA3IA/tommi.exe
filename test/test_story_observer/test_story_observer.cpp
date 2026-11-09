@@ -694,7 +694,7 @@ void test_dry_tiles_can_point_anywhere() {
   }
 }
 
-// Due reti esca della prova (STORIA §6): senza perdite, ma una passa da DINE e l'altra è troppo lunga.
+// Due reti esca della prova (STORIA §6): senza perdite, ma una passa da DIN e l'altra è troppo lunga.
 void test_leak_free_decoys_are_rejected_by_the_mark_and_by_the_blinks() {
   struct Decoy {
     const char* why;
@@ -703,7 +703,7 @@ void test_leak_free_decoys_are_rejected_by_the_mark_and_by_the_blinks() {
   const Decoy decoys[] = {
       {"nove piastrelle, ma bagna il bollino rosso",
        {{"0_3", 2}, {"1_1", 2}, {"1_2", 1}, {"1_3", 2}, {"2_0", 2}, {"2_1", 0}, {"2_2", 2}, {"2_3", 0}}},
-      {"lontana da DINE, ma dieci piastrelle",
+      {"lontana da DIN, ma dieci piastrelle",
        {{"0_3", 2}, {"1_1", 2}, {"1_2", 1}, {"1_3", 2}, {"2_0", 2}, {"2_1", 0}, {"2_2", 1}, {"3_1", 3}, {"3_2", 3}}},
   };
   for (const Decoy& d : decoys) {
@@ -803,7 +803,7 @@ void test_bia_has_two_pipe_hints_that_survive_a_reload() {
   for (const Reader* r : {&first, &second}) {
     for (const auto& line : r->lines) {
       for (const char* spoiler : {"destra", "sinistra", "alto", "basso", "giù", "riga", "colonna", "nove", "9",
-                                  "DINE", "rosso"}) {
+                                  "DIN", "rosso"}) {
         TEST_ASSERT_TRUE_MESSAGE(line.find(spoiler) == std::string::npos, line.c_str());
       }
     }
@@ -823,7 +823,9 @@ void test_pirate_and_nayru_have_a_second_reading() {
   Reader pirate_again(state, "observer_pirate");
   TEST_ASSERT_TRUE(pirate_again.said("mondo distorto"));
   Reader nayru(state, "observer_nayru");
-  TEST_ASSERT_TRUE(nayru.said("NAYRU, DINE, FARRA, HYLO."));
+  TEST_ASSERT_TRUE(nayru.said("Tre armadi server. Targhette: NAYRU, FARORE, DIN."));
+  TEST_ASSERT_TRUE(nayru.said("Le altre due sono in ferie."));
+  for (const char* old_name : {"DINE", "FARRA", "HYLO"}) TEST_ASSERT_FALSE(nayru.said(old_name));
   // Gli adesivi danno le regole, mai i dati: quanti lampi e quale bollino si scoprono guardando.
   TEST_ASSERT_TRUE(nayru.said("UN LAMPO PER OGNI PIASTRELLA BAGNATA. LA PRIMA CONTA."));
   TEST_ASSERT_TRUE(nayru.said("OGNI DEA HA I SUOI TUBI."));

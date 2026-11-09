@@ -20,6 +20,7 @@ Frame render(bool one, bool two, bool three, bool aula, int height = 32) {
     engine::Canvas canvas(band, top);
     canvas.fill(TFT_BLACK);
     game::draw_hub_background(canvas, one, two, three, aula);
+    game::draw_hub_objects(canvas, 0, 321);
     for (int y = top; y < top + height; ++y) {
       for (int x = 0; x < engine::Canvas::kWidth; ++x) result[y * engine::Canvas::kWidth + x] = canvas.row(y)[x];
     }

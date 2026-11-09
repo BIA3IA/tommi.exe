@@ -166,10 +166,6 @@ void draw_library_background(engine::Canvas& canvas, bool memory_1, const Librar
   engine::draw_image(canvas, gen::img::images_library_shelf, 384, 0, {96, 0, 64, 64});
   engine::draw_image(canvas, gen::img::images_library_bookend, 352, 32);
   stopped_clock(canvas);
-  ledger(canvas, memory_1);
-  witness(canvas, 96, "A");
-  witness(canvas, 224, "B");
-  witness(canvas, 352, "C");
 
   engine::draw_image(canvas, gen::img::images_library_log, 448, 64);
   const int log_width = engine::Font::text_width("LOG") - 1;
@@ -179,15 +175,25 @@ void draw_library_background(engine::Canvas& canvas, bool memory_1, const Librar
   doormat(canvas);
   // Lo schedario sta in piedi in mezzo alla sala: l'ombra lo appoggia sul pavimento.
   if (canvas.touches(254, 4)) canvas.fill_rect(350, 254, 36, 4, kSeam);
-  engine::draw_image(canvas, gen::img::images_library_catalogue, 352, 192);
-  engine::draw_image(canvas, gen::img::images_library_cart, 32, 192);
-  lectern(canvas);
 
   const int motes[][2] = {{44, 109}, {53, 138}, {38, 158}, {169, 85}, {199, 111},
                          {308, 106}, {405, 122}, {412, 94}, {148, 235}, {337, 264}};
   for (const auto& mote : motes) {
     if (canvas.touches(mote[1], 1)) canvas.fill_rect(mote[0], mote[1], 1, 1, kWoodLight);
   }
+}
+
+void draw_library_objects(engine::Canvas& canvas, int min_y, int max_y, bool memory_1) {
+  const auto at = [=](int y) { return y >= min_y && y < max_y; };
+  if (at(96)) ledger(canvas, memory_1);
+  if (at(128)) lectern(canvas);
+  if (at(160)) {
+    witness(canvas, 96, "A");
+    witness(canvas, 224, "B");
+    witness(canvas, 352, "C");
+  }
+  if (at(224)) engine::draw_image(canvas, gen::img::images_library_cart, 32, 192);
+  if (at(256)) engine::draw_image(canvas, gen::img::images_library_catalogue, 352, 192);
 }
 
 }  // namespace game

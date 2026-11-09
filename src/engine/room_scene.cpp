@@ -3,6 +3,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <limits>
 
 #include "image.h"
 
@@ -747,7 +748,15 @@ void RoomScene::draw(Canvas& canvas) {
       order[j - 1] = t;
     }
   }
-  for (int i = 0; i < n; ++i) order[i]->draw(canvas);
+  int depth = std::numeric_limits<int>::min();
+  for (int i = 0; i < n; ++i) {
+    const int next = order[i]->y() + 1;
+    draw_objects(canvas, depth, next);
+    order[i]->draw(canvas);
+    draw_actor_overlay(canvas, *order[i]);
+    depth = next;
+  }
+  draw_objects(canvas, depth, std::numeric_limits<int>::max());
 
   draw_layer(canvas, room_->over);
   draw_overlay(canvas);

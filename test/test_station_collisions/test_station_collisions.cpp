@@ -12,27 +12,19 @@ namespace {
 
 struct Prop { const char* name; int x, y, w, h; engine::Facing approach; };
 const Prop kProps[] = {
-    {"panchina", 32, 96, 32, 64, engine::Facing::Left},
-    {"oggetti smarriti", 32, 204, 64, 52, engine::Facing::Left},
+    {"base panchina", 32, 128, 32, 32, engine::Facing::Left},
+    {"base oggetti smarriti", 32, 224, 64, 32, engine::Facing::Left},
     {"tavolino", 224, 224, 32, 32, engine::Facing::Up},
     {"meteo", 384, 96, 64, 32, engine::Facing::Right},
     {"biglietteria", 384, 128, 64, 32, engine::Facing::Right},
     {"snack", 384, 160, 64, 32, engine::Facing::Right},
-    // La tenda a righe parte da y 184: da sopra ci si ferma prima, mai sul tetto del banco.
-    {"bancarella", 320, 176, 96, 74, engine::Facing::Right},
-    {"bancarella da sopra", 320, 176, 96, 74, engine::Facing::Down},
-    {"cartellone", 128, 136, 80, 48, engine::Facing::Left},
-    // Pali, poster, orario e orologi stanno sulla stessa fila: dietro non si passa, sennò Tommi
-    // finisce in piedi sopra gli orologi davanti ai tabelloni.
-    {"palo della pensilina 1", 42, 64, 12, 32, engine::Facing::Up},
-    {"palo col poster", 164, 64, 24, 32, engine::Facing::Up},
-    {"palo con l'orario", 292, 64, 24, 32, engine::Facing::Up},
-    {"palo della pensilina 4", 426, 64, 12, 32, engine::Facing::Up},
-    {"orologio sinistro", 96, 64, 32, 32, engine::Facing::Up},
-    {"orologio di mezzo", 224, 64, 32, 32, engine::Facing::Up},
-    {"orologio destro", 352, 64, 32, 32, engine::Facing::Up},
-    {"tra un orologio e il palo", 54, 64, 42, 32, engine::Facing::Up},
-    {"sotto il tabellone di destra", 384, 64, 42, 32, engine::Facing::Up},
+    {"base bancarella", 320, 218, 96, 32, engine::Facing::Right},
+    {"bancarella da dietro", 320, 218, 96, 32, engine::Facing::Down},
+    {"piedi cartellone", 128, 168, 80, 16, engine::Facing::Left},
+    {"piede pensilina 1", 42, 84, 12, 12, engine::Facing::Up},
+    {"piede pensilina 2", 170, 84, 12, 12, engine::Facing::Up},
+    {"piede pensilina 3", 298, 84, 12, 12, engine::Facing::Up},
+    {"piede pensilina 4", 426, 84, 12, 12, engine::Facing::Up},
 };
 
 void set(engine::GameState& state, const char* name) {
@@ -79,6 +71,7 @@ void test_station_prop_footprints_are_solid_but_water_and_bias_standing_spot_are
   TEST_ASSERT_FALSE(solid_at(*room, 334, 255));
   // Il riflesso dell'orologio è acqua: ci si cammina sopra.
   TEST_ASSERT_FALSE(solid_at(*room, game::StationEffects::kPuddleX, game::StationEffects::kPuddleY));
+  for (int x : {80, 208, 336, 400}) TEST_ASSERT_FALSE(solid_at(*room, x, 74));
   // Oltre la linea gialla non si va.
   for (int x = 0; x < 480; x += 16) TEST_ASSERT_TRUE(solid_at(*room, x, 63));
 }
@@ -195,8 +188,8 @@ void test_polinetwork_billboard_is_read_from_below() {
   TEST_ASSERT_GREATER_OR_EQUAL(0, play(room, nullptr, 0));
 }
 
-// Tommi spinto contro la tenda da sopra e verso l'orologio e il tabellone di destra: le foto servono a
-// controllare a occhio che resti davanti (o accanto) e mai sopra.
+// Tommi passa dietro la tenda fino al banco e dietro gli orologi, restando coperto
+// dalle parti sospese. La base del banco e il bordo della banchina restano solidi.
 void test_tommi_pressed_against_stall_and_clock() {
   engine::GameState state;
   set(state, "seen_station_arrival");
@@ -206,12 +199,12 @@ void test_tommi_pressed_against_stall_and_clock() {
   room.player().place(352, 150);
   for (int i = 0; i < 30; ++i) hold(platform::BTN_DOWN);
   hold(0);
-  TEST_ASSERT_LESS_OR_EQUAL(176, room.player().y());
+  TEST_ASSERT_INT_WITHIN(2, 218, room.player().y());
   snapshot(room, "station_stall_from_above");
   room.player().place(340, 160);
   for (int i = 0; i < 30; ++i) hold(platform::BTN_UP);
   hold(0);
-  TEST_ASSERT_GREATER_OR_EQUAL(106, room.player().y());
+  TEST_ASSERT_INT_WITHIN(2, 74, room.player().y());
   snapshot(room, "station_under_the_right_board");
   room.player().place(368, 140);
   for (int i = 0; i < 30; ++i) hold(platform::BTN_UP);

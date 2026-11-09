@@ -182,7 +182,6 @@ void sparkle(engine::Canvas& canvas, int x, int y, int arm, uint16_t core, uint1
 void tree(engine::Canvas& canvas, uint32_t ticks) {
   constexpr int x = kHubTreeX, y = kHubTreeY, cx = x + 16;
   if (!canvas.touches(y, kHubTreeH)) return;
-  canvas.fill_rect(112, 282, x + 10 - 112, 2, kInk);
   struct Tier { int top, bottom, from, to; };
   for (const Tier& tier : {Tier{19, 35, 5, 14}, Tier{11, 25, 3, 10}, Tier{4, 15, 1, 6}}) {
     for (int row = tier.top; row < tier.bottom; ++row) {
@@ -233,7 +232,7 @@ void tree(engine::Canvas& canvas, uint32_t ticks) {
 }  // namespace
 
 void draw_hub_background(engine::Canvas& canvas, bool memory_1, bool memory_2, bool memory_3, bool memory_aula,
-                         bool ring_seen, uint32_t ticks) {
+                         bool ring_seen) {
   canvas.fill_rect(0, 0, 480, 320, kFloor);
   for (int y = 96; y < 288; y += 32) {
     if (!canvas.touches(y, 32)) continue;
@@ -309,31 +308,39 @@ void draw_hub_background(engine::Canvas& canvas, bool memory_1, bool memory_2, b
 
   engine::draw_image(canvas, gen::img::images_hub_shelf, 48, 8);
   engine::draw_image(canvas, gen::img::images_hub_lamp, 32, 24);
-  engine::draw_image(canvas, gen::img::images_hub_bench, 32, 64);
   engine::draw_image(canvas, gen::img::images_hub_cushion, 96, 64);
   engine::draw_image(canvas, gen::img::images_hub_empty_bowl, 128, 64);
   canvas.fill_rect(399, 8, 2, 10, kBrass);
   canvas.fill_rect(398, 7, 4, 2, kWoodLight);
   engine::draw_image(canvas, gen::img::images_hub_mirror, kMirrorX, kMirrorY);
   if (ring_seen) sparkle(canvas, 395, 36, 1, kGoldPale, kGoldDim);
-  engine::draw_image(canvas, gen::img::images_hub_desk, 304, 48);
-  engine::draw_image(canvas, gen::img::images_hub_terminal, 320, 24);
   engine::draw_image(canvas, gen::img::images_hub_tally, 6, 130);
   canvas.fill_rect(426, 280, 14, 3, kFloorSeam);
-  engine::draw_image(canvas, gen::img::images_hub_plant, 416, 250);
 
   // I cavi sono piatti e seguono il battiscopa, senza attraversare i varchi.
   canvas.fill_rect(346, 55, 2, 7, kInk);
   canvas.fill_rect(346, 60, 72, 2, kInk);
-  canvas.fill_rect(32, 282, 80, 2, kInk);
+  canvas.fill_rect(32, 282, 122, 2, kInk);
   canvas.fill_rect(110, 276, 2, 8, kInk);
-  power_mac(canvas);
   engine::draw_image(canvas, gen::img::images_hub_gpus, 384, 104, {0, 0, 32, 16});
   engine::draw_image(canvas, gen::img::images_hub_gpus, 412, 116, {32, 0, 32, 16});
   engine::draw_image(canvas, gen::img::images_hub_gpus, 372, 138, {0, 16, 32, 16});
   engine::draw_image(canvas, gen::img::images_hub_gpus, 412, 144, {32, 16, 32, 16});
   engine::draw_image(canvas, gen::img::images_hub_clutter, 48, 256);
-  tree(canvas, ticks);
+}
+
+void draw_hub_objects(engine::Canvas& canvas, int min_y, int max_y, uint32_t ticks) {
+  const auto at = [=](int y) { return y >= min_y && y < max_y; };
+  if (at(88)) {
+    engine::draw_image(canvas, gen::img::images_hub_desk, 304, 48);
+    engine::draw_image(canvas, gen::img::images_hub_terminal, 320, 24);
+  }
+  if (at(96)) {
+    engine::draw_image(canvas, gen::img::images_hub_bench, 32, 64);
+    power_mac(canvas);
+  }
+  if (at(282)) engine::draw_image(canvas, gen::img::images_hub_plant, 416, 250);
+  if (at(kHubTreeY + kHubTreeH)) tree(canvas, ticks);
 }
 
 void draw_hub_ring(engine::Canvas& canvas, int level, uint32_t ticks) {

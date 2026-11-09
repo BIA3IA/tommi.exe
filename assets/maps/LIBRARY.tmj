@@ -607,7 +607,7 @@
      ]
     },
     {
-     "height": 64,
+     "height": 32,
      "id": 25,
      "name": "library_catalogue_collision",
      "rotation": 0,
@@ -615,7 +615,7 @@
      "visible": true,
      "width": 32,
      "x": 352,
-     "y": 192
+     "y": 224
     },
     {
      "id": 26,

@@ -106,7 +106,7 @@ if memory_3 -> observer_monitors_solved
 if not observer_mana -> observer_monitors_dark
 clear tmp_b
 : MONITOR 1: UTENTE [█████] — VERIFICATO ALL'AVVIO.
-: MONITOR 2: [█████] — ALIMENTA L'OCCHIO. GLI ALTRI TRE DORMONO.
+: MONITOR 2: [█████] — ALIMENTA L'OCCHIO. GLI ALTRI DUE DORMONO.
 : MONITOR 3: IDENTITÀ INCOMPLETA — SOGGETTO: [].
 OBSERVER: REGISTRO DANNEGGIATO. RICOSTRUIRE I SOGGETTI.
 # tmp_a: "almeno 2 errori", per far comparire l'aiuto (STORIA §12)
@@ -453,7 +453,7 @@ end
 
 # Il mana wireless (piano-espansione): la griglia di piastrelle sul pavimento, prima di O02.
 # Ogni contatore pipe_R_C conta i quarti di giro orari dalla partenza. Contano solo le piastrelle
-# bagnate: delle 12 reti senza perdite una sola evita il bollino di DINE e sta nei 9 lampi di NAYRU.
+# bagnate: delle 12 reti senza perdite una sola evita il bollino di DIN e sta nei 9 lampi di NAYRU.
 # Nessuna spia prima della soluzione. Geometria e disegno in src/game/observer_effects.cpp.
 
 @observer_pipes_intro
@@ -653,11 +653,11 @@ return
 @observer_nayru
 if ex_observer_nayru -> observer_nayru_again
 set ex_observer_nayru
-: Quattro armadi server. Targhette: NAYRU, DINE, FARRA, HYLO. Ognuna col suo colore.
+: Tre armadi server. Targhette: NAYRU, FARORE, DIN. Ognuna col suo colore.
 : Solo NAYRU ronza. Da lui parte un canale di mana. Il suo led lampeggia, poi si ferma.
 call observer_nayru_stickers
 CAT: Come la redstone. Dopo un po' si spegne.
-CAT: Gli altri tre sono in ferie. Sono dee, si danno delle arie.
+CAT: Le altre due sono in ferie. Sono dee, si danno delle arie.
 BIA: Nomi alla Zelda. Ovviamente.
 end
 

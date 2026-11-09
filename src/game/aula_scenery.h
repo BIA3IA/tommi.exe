@@ -11,6 +11,7 @@ struct AulaState {
   std::array<bool, 8> pc_on{};
 };
 
-void draw_aula_background(engine::Canvas& canvas, const AulaState& state);
+void draw_aula_background(engine::Canvas& canvas);
+void draw_aula_objects(engine::Canvas& canvas, int min_y, int max_y, const AulaState& state);
 
 }  // namespace game

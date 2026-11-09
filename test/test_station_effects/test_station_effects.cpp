@@ -18,7 +18,10 @@ Frame render(const game::StationEffects& effects, int band_height = 32, bool bac
   for (int top = 0; top < engine::Canvas::kHeight; top += band_height) {
     engine::Canvas canvas(band, top);
     canvas.fill(TFT_BLACK);
-    if (background) effects.draw_background(canvas);
+    if (background) {
+      effects.draw_background(canvas);
+      effects.draw_objects(canvas, 0, 321);
+    }
     effects.draw_foreground(canvas);
     for (int y = top; y < top + band_height; ++y) {
       for (int x = 0; x < engine::Canvas::kWidth; ++x) frame[y * engine::Canvas::kWidth + x] = canvas.row(y)[x];

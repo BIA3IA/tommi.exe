@@ -198,14 +198,18 @@ void test_tree_is_reachable_and_solid_and_mirror_art_stays_in_the_glass() {
     if (object.kind != gen::map::Kind::Wall || std::strcmp(object.name, "tree_collision")) continue;
     wall_found = true;
     TEST_ASSERT_EQUAL(game::kHubTreeX, object.x);
-    TEST_ASSERT_EQUAL(game::kHubTreeY, object.y);
+    TEST_ASSERT_EQUAL(game::kHubTreeBaseY, object.y);
     TEST_ASSERT_EQUAL(game::kHubTreeW, object.w);
-    TEST_ASSERT_EQUAL(game::kHubTreeH, object.h);
+    TEST_ASSERT_EQUAL(game::kHubTreeBaseH, object.h);
   }
   TEST_ASSERT_TRUE(wall_found);
-  const auto plain = render([](engine::Canvas& c) { game::draw_hub_background(c, true, false, false, false); });
+  const auto plain = render([](engine::Canvas& c) {
+    game::draw_hub_background(c, true, false, false, false);
+    game::draw_hub_objects(c, 0, 321);
+  });
   const auto skull = render([](engine::Canvas& c) {
     game::draw_hub_background(c, true, false, false, false);
+    game::draw_hub_objects(c, 0, 321);
     game::draw_mirror_halloween(c);
   });
   int changed = 0;
@@ -234,6 +238,7 @@ void test_halloween_is_visible_during_its_dialogue_and_clears_afterwards() {
   const auto reflection = room_frame(room);
   const auto expected = render([](engine::Canvas& c) {
     game::draw_hub_background(c, true, false, false, false);
+    game::draw_hub_objects(c, 0, 321);
     game::draw_mirror_halloween(c);
   });
   for (int y = 16; y < 48; ++y) {
@@ -258,7 +263,8 @@ void test_all_effect_levels_are_pure_and_identical_in_full_and_banded_rendering(
   for (int level : {0, 1, 64, 96, 128, 192, 256}) {
     for (uint32_t time : {0u, 33u, 1000u}) {
       const auto draw = [=](engine::Canvas& c) {
-        game::draw_hub_background(c, true, true, true, true, true, time);
+        game::draw_hub_background(c, true, true, true, true, true);
+        game::draw_hub_objects(c, 0, 321, time);
         game::draw_hub_ring(c, level, time);
       };
       const Frame whole = render(draw, 320);
@@ -268,7 +274,8 @@ void test_all_effect_levels_are_pure_and_identical_in_full_and_banded_rendering(
     }
   }
   const auto skull = [](engine::Canvas& c) {
-    game::draw_hub_background(c, true, true, false, false, false, 42);
+    game::draw_hub_background(c, true, true, false, false, false);
+    game::draw_hub_objects(c, 0, 321, 42);
     game::draw_mirror_halloween(c);
   };
   TEST_ASSERT_TRUE(render(skull, 320) == render(skull, 32));
