@@ -44,6 +44,7 @@ from build123d import (
     extrude,
     import_step,
     offset,
+    scale,
 )
 from shapely import affinity
 from shapely.geometry import MultiPoint, Polygon as SPoly, box as sbox
@@ -143,8 +144,9 @@ ALTOPARLANTE_GIOCO = 0.3
 ALTOPARLANTE_PARETE = 1.2
 ALTOPARLANTE_DENTE = 0.6  # dentini a scatto sui lati lunghi, niente colla
 ALTOPARLANTE_PASSACAVO = 4.0
-GRIGLIA_FORO = 1.8
-GRIGLIA_PASSO = 2.6
+GRIGLIA_MARGINE = 1.2
+GRIGLIA_CAMERA = 0.5  # spazio acustico interno, senza alzare lo speaker
+GRIGLIA_APPOGGIO = 1.8
 
 # Viti M3 che si filettano da sole nella plastica, senza inserti.
 # Il foro stampato esce di solito 0,1-0,2 mm più stretto: 2,7 a disegno è circa 2,5-2,6 reale.
@@ -389,29 +391,19 @@ def guscio_frontale() -> Part:
 # Guscio posteriore
 # ---------------------------------------------------------------------------
 
-def zampetta() -> list[tuple[float, float]]:
-    # la zampa si adatta alla scatoletta, così copre il foro a qualunque estremità
-    sx = (ALTOPARLANTE[0] - 2) / 25.8
-    sy = (ALTOPARLANTE[1] - 2) / 23.8
+def griglia_2d() -> Sketch:
+    zampa = zampa_2d()
+    bb = zampa.bounding_box()
+    fattore = min((ALTOPARLANTE[0] - 2 * GRIGLIA_MARGINE) / bb.size.X,
+                  (ALTOPARLANTE[1] - 2 * GRIGLIA_MARGINE) / bb.size.Y)
+    return scale(zampa, fattore, about=(0, 0, 0))
 
-    def dentro(px, py):
-        px, py = px / sx, py / sy - 1.1
-        if (px / 8.5) ** 2 + ((py + 4.0) / 6.8) ** 2 <= 1:
-            return True
-        for dx, dy in ((-9.5, 4.5), (-3.6, 9.6), (3.6, 9.6), (9.5, 4.5)):
-            if (px - dx) ** 2 + (py - dy) ** 2 <= 3.4 ** 2:
-                return True
-        return False
 
-    punti = []
-    passo = GRIGLIA_PASSO
-    for j in range(-8, 9):
-        for i in range(-8, 9):
-            px = i * passo + (passo / 2 if j % 2 else 0)
-            py = j * passo * math.sqrt(3) / 2
-            if dentro(px, py) and abs(px) <= ALTOPARLANTE[0] / 2 - 1.2 and abs(py) <= ALTOPARLANTE[1] / 2 - 1.2:
-                punti.append((px, py))
-    return punti
+def appoggi_altoparlante_2d() -> Sketch:
+    dx = ALTOPARLANTE[0] / 2 - GRIGLIA_APPOGGIO / 2 - 0.4
+    dy = ALTOPARLANTE[1] / 2 - GRIGLIA_APPOGGIO / 2 - 0.4
+    return Sketch() + [Pos(sx * dx, sy * dy) * Circle(GRIGLIA_APPOGGIO / 2)
+                       for sx in (-1, 1) for sy in (-1, 1)]
 
 
 def alloggio_altoparlante() -> Part:
@@ -454,11 +446,21 @@ def usb_guida() -> Part:
 
 
 def zampa_2d(scala: float = 1.0) -> Sketch:
-    # cuscinetti distanziati: le creste tra uno e l'altro restano >= 0,8 mm
-    s = Pos(0, -1.4 * scala) * Ellipse(2.7 * scala, 2.1 * scala)
-    for dx, dy in ((-3.4, 1.5), (-1.25, 3.4), (1.25, 3.4), (3.4, 1.5)):
-        s += Pos(dx * scala, dy * scala) * Ellipse(0.85 * scala, 1.1 * scala)
-    return s
+    """Impronta felina: cuscinetto a tre lobi e quattro dita ovali inclinate."""
+    lati = [
+        ((0, 0.9), (-1.0, 0.9), (-1.2, -0.6), (-2.3, -1.5)),
+        ((-2.3, -1.5), (-3.6, -2.6), (-3.7, -3.7), (-2.7, -4.2)),
+        ((-2.7, -4.2), (-1.8, -4.65), (-0.9, -3.85), (0, -3.85)),
+        ((0, -3.85), (0.9, -3.85), (1.8, -4.65), (2.7, -4.2)),
+        ((2.7, -4.2), (3.7, -3.7), (3.6, -2.6), (2.3, -1.5)),
+        ((2.3, -1.5), (1.2, -0.6), (1.0, 0.9), (0, 0.9)),
+    ]
+    s = Sketch() + Face(Wire([Edge.make_bezier(*punti) for punti in lati]))
+    for verso in (-1, 1):
+        s += Pos(verso * 3.85, 1.35) * Ellipse(1.0, 1.5, rotation=-verso * 25)
+        s += Pos(verso * 1.65, 3.75) * Ellipse(1.1, 1.65, rotation=-verso * 12)
+    centro = s.bounding_box().center()
+    return scale(Pos(-centro.X, -centro.Y) * s, scala, about=(0, 0, 0))
 
 
 def cuore_2d(scala: float = 1.0) -> Sketch:
@@ -577,8 +579,11 @@ def guscio_posteriore() -> Part:
     for x, y in COLONNINE:
         g -= cilindro(x, y, VITE_M3_PASSANTE, -PROFONDITA - 1, Z_DIVISIONE + 1)
         g -= cilindro(x, y, TESTA_M3[0], -PROFONDITA - 1, -PROFONDITA + TESTA_M3[1])
-    for px, py in zampetta():
-        g -= cilindro(ax + px, ay + py, GRIGLIA_FORO, -PROFONDITA - 1, Z_RETRO_INTERNO + 1)
+    g -= Pos(ax, ay) * prisma(griglia_2d(), -PROFONDITA - 1, Z_RETRO_INTERNO + 0.01)
+    # Una camera interna collega l'intera faccia dello speaker alle cinque aperture.
+    camera = RectangleRounded(ALTOPARLANTE[0], ALTOPARLANTE[1], 0.8)
+    g -= Pos(ax, ay) * prisma(camera, Z_RETRO_INTERNO - GRIGLIA_CAMERA, Z_RETRO_INTERNO + 0.01)
+    g += Pos(ax, ay) * prisma(appoggi_altoparlante_2d(), Z_RETRO_INTERNO - GRIGLIA_CAMERA - 0.01, Z_RETRO_INTERNO)
     for x, y in PULSANTI_RETRO.values():
         g -= cilindro(x, y, FORO_PULSANTI, -PROFONDITA - 1, Z_RETRO_INTERNO + 1)
     g -= interruttore_tasca()
@@ -843,10 +848,17 @@ def controlla(parti: dict[str, Part], scheda_step: Part | None = None) -> list[E
         dist = min(poly_multi(a).distance(poly_multi(b)) for i, a in enumerate(segni.values()) for b in list(segni.values())[i + 1:])
         esiti.append(Esito("Cuore, scritta e zampa separati (inserti distinti)", dist >= 0.8, f"distanza minima {dist:.2f} mm"))
 
-    fori = zampetta()
-    xs = [p[0] for p in fori]
-    copre = len(fori) >= 12 and min(xs) <= -ALTOPARLANTE[0] / 2 + 4 and max(xs) >= ALTOPARLANTE[0] / 2 - 4
-    esiti.append(Esito("Griglia a zampa sopra tutta la scatoletta dell'altoparlante", copre, f"{len(fori)} fori, da x {min(xs):.1f} a {max(xs):.1f} sulla scatoletta lunga {ALTOPARLANTE[0]:.0f}"))
+    griglia = griglia_2d()
+    aperture = [poly_multi(Sketch() + f) for f in griglia.faces()]
+    spazio = min(a.distance(b) for i, a in enumerate(aperture) for b in aperture[i + 1:])
+    vano = sbox(-ALTOPARLANTE[0] / 2, -ALTOPARLANTE[1] / 2, ALTOPARLANTE[0] / 2, ALTOPARLANTE[1] / 2)
+    dentro = all(vano.contains(a) and vano.boundary.distance(a) >= GRIGLIA_MARGINE - 0.01 for a in aperture)
+    area_minima = 0.18 * ALTOPARLANTE[0] * ALTOPARLANTE[1]
+    esiti.append(Esito("Griglia felina: cinque aperture separate dentro il vano speaker", len(aperture) == 5 and dentro and spazio >= 0.8 and griglia.area >= area_minima, f"apertura {griglia.area:.1f} mm², ponti minimi {spazio:.2f} mm"))
+    pelle = SPESSORE_RETRO - GRIGLIA_CAMERA
+    appoggi = appoggi_altoparlante_2d()
+    liberi = (appoggi & griglia).area < 0.01 and vano.contains(poly_multi(appoggi))
+    esiti.append(Esito("Camera acustica con quattro appoggi mantiene lo speaker alla quota prevista", 0 < GRIGLIA_CAMERA and pelle >= 1.2 and len(appoggi.faces()) == 4 and liberi, f"camera {GRIGLIA_CAMERA:.1f} mm, parete residua {pelle:.1f} mm, appoggi Ø {GRIGLIA_APPOGGIO:.1f} mm"))
 
     # viti filettate nella plastica
     punta = Z_PCB - SCHEDA_PCB + VITE_SCHEDA

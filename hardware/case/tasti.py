@@ -189,6 +189,13 @@ def provino_tasti() -> Part:
 
 def controlla() -> list[case.Esito]:
     esiti = []
+    cuscinetti = []
+    for faccia in zampa(1.0).faces():
+        bordo = faccia.outer_wire().positions([i / 300 for i in range(300)])
+        cuscinetti.append(SPoly([(p.X, p.Y) for p in bordo]))
+    ponti = min(a.distance(b) for i, a in enumerate(cuscinetti) for b in cuscinetti[i + 1:])
+    esiti.append(case.Esito("Zampa MENU: cinque cuscinetti separati e stampabili", len(cuscinetti) == 5 and ponti >= 0.8, f"ponte minimo {ponti:.2f} mm"))
+
     forme = {n: contorno_tasto(n) for n in case.TASTI}
     nomi = list(forme)
     gap = min(forme[a].distance(forme[b]) for i, a in enumerate(nomi) for b in nomi[i + 1:])

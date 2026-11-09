@@ -195,7 +195,7 @@ def main(argv: list[str] | None = None) -> int:
 
     viste = []
     viste.append(("fronte", [(fr, "frontale"), (re, "posteriore"), *sch, *caps, *orecchie], (0, 0, 1), (0, 1, 0), "Fronte"))
-    viste.append(("retro", [(fr, "frontale"), (re, "posteriore"), *[(Pos(0, 0, -0.01) * p, c) for p, c in segni_retro()]], (0, 0, -1), (0, 1, 0), "Retro"))
+    viste.append(("retro", [(fr, "frontale"), (re, "posteriore"), *interni(), *[(Pos(0, 0, -0.01) * p, c) for p, c in segni_retro()]], (0, 0, -1), (0, 1, 0), "Retro"))
     viste.append(("isometrica", [(fr, "frontale"), (re, "posteriore"), *sch, *caps, *orecchie], (0.45, 0.5, 1.0), (0, 1, 0), "Isometrica"))
     viste.append(("interno_frontale", [(fr, "frontale")], (0.25, 0.35, -1), (0, 1, 0), "Guscio frontale, interno"))
     viste.append(("interno_posteriore", [(re, "posteriore")], (0.25, 0.45, 1), (0, 1, 0), "Guscio posteriore, interno"))

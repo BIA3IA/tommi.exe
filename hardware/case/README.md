@@ -85,6 +85,18 @@ Il retro è liscio, senza scritte, cuori, zampine decorative o incavi per insert
 Restano la griglia dello speaker, le viti e i fori di accesso a RESET e BOOT.
 Il guscio posteriore si stampa in un solo colore, senza cambi di filamento.
 
+La zampa del pulsante MENU e della griglia usa lo stesso profilo: cuscinetto
+centrale a tre lobi, con una piccola rientranza alla base, e quattro dita ovali
+inclinate. Sulla griglia sono **cinque aperture sagomate**, anziché una trama di
+forellini tondi. Il disegno mantiene le proporzioni della zampa senza schiacciarla
+per riempire il rettangolo dello speaker.
+
+Dietro la griglia un incavo da **0,5 mm** collega l'intera faccia dello speaker
+alle aperture; quattro appoggi da Ø **1,8 mm** tengono la scatoletta alla quota
+originale, evitando che si appoggi sul fondo dell'incavo e chiuda il passaggio.
+La parete esterna resta spessa **1,5 mm**, con almeno **0,8 mm**
+di plastica tra i cuscinetti. La griglia si stampa a faccia in giù senza supporti.
+
 Tolleranze: 0,2 mm tra i gusci e 0,6 mm attorno alla finestra dello schermo.
 I fori per le viti, il foro dell'interruttore e quelli degli switch dipendono
 dalla stampante. Per questo esiste il **provino**, che contiene:
@@ -294,8 +306,9 @@ primi, con il guscio appoggiato su un panno.
    e 23; IO35). MENU richiede la resistenza da 10 kΩ verso il 3,3 V del
    connettore I2C. Far correre i fili lungo i bordi, lontano dal canale USB.
 4. **Altoparlante.** La scatoletta va nel recinto del guscio posteriore, dietro
-   la croce, con il **foro del suono verso la griglia a zampa**: la griglia copre
-   tutta la scatoletta, quindi non importa a quale estremità sia il foro.
+   la croce, con il **foro del suono verso la griglia a zampa**. L'incavo interno
+   sotto la scatoletta lascia passare il suono verso le cinque aperture anche
+   quando il foro dello speaker è decentrato.
    Spingerla giù finché i due dentini sui lati lunghi scattano sopra il bordo:
    non serve colla. Il filo esce dalla tacca sul lato corto verso il centro e va
    al connettore SPEAKER. Se la scatoletta misurata è diversa, aggiornare
