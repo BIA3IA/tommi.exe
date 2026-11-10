@@ -23,4 +23,4 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
-only-include = ["case.py", "render.py"]
+only-include = ["case.py", "render.py", "tasti.py"]

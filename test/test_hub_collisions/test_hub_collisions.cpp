@@ -28,7 +28,6 @@ const Prop floor_props[] = {
     {"cuscino", gen::img::images_hub_cushion, 96, 64, engine::Facing::Up},
     {"ciotola", gen::img::images_hub_empty_bowl, 128, 64, engine::Facing::Up},
     {"scrivania", gen::img::images_hub_desk, 304, 48, engine::Facing::Up, {}, 64, 24},
-    {"tower G5 nell'angolo", gen::img::images_hub_tower, 416, 48, engine::Facing::Up, {}, 80, 16},
     {"GPU rossa", gen::img::images_hub_gpus, 384, 104, engine::Facing::Left, {0, 0, 32, 16}},
     {"GPU grigia", gen::img::images_hub_gpus, 412, 116, engine::Facing::Up, {32, 0, 32, 16}},
     {"GPU rossa e nera", gen::img::images_hub_gpus, 372, 138, engine::Facing::Up, {0, 16, 32, 16}},
@@ -104,6 +103,20 @@ void test_every_prop_footprint_has_map_collision() {
       }
     }
   }
+}
+
+void test_procedural_g5_blocks_the_player_at_its_base() {
+  engine::GameState state;
+  set(state, "seen_hub_arrival");
+  game::StoryRoom room(scenes, state, synth);
+  TEST_ASSERT_TRUE(room.start_in("HUB", "start"));
+  scenes.start(&room);
+  for (int y = 80; y < 96; ++y) {
+    for (int x = 416; x < 448; ++x) TEST_ASSERT_TRUE(solid_at(*room.room(), x, y));
+  }
+  room.player().place(432, 108);
+  for (int t = 0; t < 20; ++t) hold(platform::BTN_UP);
+  TEST_ASSERT_INT_WITHIN(2, 106, room.player().y());
 }
 
 // Come la porta della Biblioteca: si entra camminando. Chiusi, il messaggio esce una volta per
@@ -232,6 +245,7 @@ void test_removed_window_leaves_no_interaction_on_the_east_wall() {
 
 int main(int, char**) {
   UNITY_BEGIN();
+  RUN_TEST(test_procedural_g5_blocks_the_player_at_its_base);
   RUN_TEST(test_every_solid_looking_floor_prop_blocks_the_actual_player_feet);
   RUN_TEST(test_every_prop_footprint_has_map_collision);
   RUN_TEST(test_walking_into_a_passage_enters_it_or_says_once_that_it_is_locked);

@@ -10,7 +10,7 @@ Tre script, da lanciare in quest'ordine dalla radice:
 ```sh
 uv run --project tools python art_src/hub/process.py           # panca, cuscino, ciotola, specchio, terminale, pianta, mensola, applique, tappeto, ciabatta
 uv run --project tools python art_src/hub/process_redesign.py  # scrivania
-uv run --project tools python art_src/hub/process_playtest.py  # porta finale, porta dell'aula, tacche, finestra, tower, GPU
+uv run --project tools python art_src/hub/process_playtest.py  # porta finale, porta dell'aula, tacche, GPU
 uv run --project tools python tools/build_assets.py
 ```
 
@@ -22,8 +22,8 @@ i prop rifatti dopo i playtest (per la porta finale riusa sopraluce e anta di
 
 Originali scartati ma tenuti: `bowl.png` (aveva le crocchette, la ciotola
 della storia è vuota: si usa `empty_bowl.png`), `rug.png` (frange troppo
-chiare: si usa `rug_v2.png`), `gpus.png`, `tower.png` e `window.png` (sostituiti
-dalle versioni disegnate in `process_playtest.py`).
+chiare: si usa `rug_v2.png`), `gpus.png` (sostituito dalla versione disegnata in
+`process_playtest.py`), `tower.png` e `window.png` (non usati dalla grafica attuale).
 
 Il G5 visibile nella stanza è disegnato in `hub_scenery.cpp`, non viene da un PNG.
 L'immagine pop-up originale del G5 è in `art_src/g5/`.

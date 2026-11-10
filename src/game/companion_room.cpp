@@ -45,6 +45,13 @@ constexpr uint16_t kPupil = 0x0841;
 
 constexpr char kLinePrefix[] = "companion_line_";
 
+bool any_button(const engine::Input& input) {
+  return input.pressed(platform::BTN_A) || input.pressed(platform::BTN_B) ||
+         input.pressed(platform::BTN_MENU) || input.pressed(platform::BTN_UP) ||
+         input.pressed(platform::BTN_DOWN) || input.pressed(platform::BTN_LEFT) ||
+         input.pressed(platform::BTN_RIGHT);
+}
+
 }  // namespace
 
 CompanionRoom::CompanionRoom(engine::SceneManager& scenes, engine::GameState& state, engine::Synth& synth,
@@ -128,11 +135,7 @@ void CompanionRoom::react(const engine::Input& input) {
     return;
   }
 
-  const bool any = input.pressed(platform::BTN_A) || input.pressed(platform::BTN_B) ||
-                   input.pressed(platform::BTN_MENU) || input.pressed(platform::BTN_UP) ||
-                   input.pressed(platform::BTN_DOWN) || input.pressed(platform::BTN_LEFT) ||
-                   input.pressed(platform::BTN_RIGHT);
-  if (!any) return;
+  if (!any_button(input)) return;
 
   if (mood_ == Mood::Asleep || mood_ == Mood::Sleepy) {
     platform::set_backlight(kAwakeLight);
@@ -161,8 +164,15 @@ void CompanionRoom::update(const engine::Input& input) {
   apply_sound_setting();
   ++ticks_;
   if (script_running() || dialog().is_open() || choice_menu().is_open() || changing_room()) {
-    const bool pressed = input.pressed(platform::BTN_A) || input.pressed(platform::BTN_B);
-    idle_ticks_ = pressed ? 0 : idle_ticks_ + 1;
+    int tx = 0, ty = 0;
+    const bool active = any_button(input) || (input.tapped(tx, ty) && on_eyes(tx, ty));
+    if (active && (mood_ == Mood::Asleep || mood_ == Mood::Sleepy)) {
+      react(input);
+      return;  // Il tasto che sveglia non risponde alla domanda rimasta aperta.
+    }
+    idle_ticks_ = active ? 0 : idle_ticks_ + 1;
+    update_sleep();
+    if (mood_ == Mood::Asleep) return;
     // Una battuta a cui nessuno risponde si chiude da sola, poi il gatto può dormire.
     if (idle_ticks_ > kUnattended && dialog().is_open() && dialog().page_complete()) dialog().close();
     StoryRoom::update(input);
@@ -185,12 +195,7 @@ void CompanionRoom::update(const engine::Input& input) {
     }
   }
   if (mood_ == Mood::Idle || mood_ == Mood::Sleepy) {
-    if (idle_ticks_ > kAsleepAfter) {
-      set_mood(Mood::Asleep, 0);
-      platform::set_backlight(kAsleepLight);
-    } else if (idle_ticks_ > kSleepyAfter) {
-      mood_ = Mood::Sleepy;
-    }
+    update_sleep();
   }
 
   if (--blink_in_ <= 0) {
@@ -210,6 +215,15 @@ void CompanionRoom::update(const engine::Input& input) {
   if (mood_ == Mood::Idle && chatter_in_ == 0 && idle_ticks_ < kUnattended) {
     chatter_in_ = 30 * (180 + (engine::lcg_next(random_) >> 16) % 180);  // tra tre e sei minuti
     start_chatter();
+  }
+}
+
+void CompanionRoom::update_sleep() {
+  if (idle_ticks_ > kAsleepAfter) {
+    set_mood(Mood::Asleep, 0);
+    platform::set_backlight(kAsleepLight);
+  } else if (idle_ticks_ > kSleepyAfter) {
+    set_mood(Mood::Sleepy, 0);
   }
 }
 

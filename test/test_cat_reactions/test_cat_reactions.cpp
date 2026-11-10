@@ -154,11 +154,61 @@ void test_accepted_kiss_shows_a_heart_above_bia() {
   TEST_ASSERT_EQUAL_HEX32(empty, render_hash(room, x - 6, top - 16, 12, 16));
 }
 
+void test_final_hub_petting_uses_the_cat_by_the_door() {
+  engine::GameState state;
+  for (const char* flag : {"seen_hub_arrival", "seen_hub_return_1", "seen_hub_return_2", "seen_hub_apparition",
+                           "memory_1", "memory_2", "memory_aula", "memory_3"}) set(state, flag);
+  game::StoryRoom room(scenes, state, synth);
+  TEST_ASSERT_TRUE(room.start_in("HUB", "start"));
+  scenes.start(&room);
+  room.player().place(280, 120);
+  room.player().face(engine::Facing::Up);
+  tick(platform::BTN_A);
+  TEST_ASSERT_TRUE(room.choice_menu().is_open());
+  tick(platform::BTN_RIGHT);
+  tick(platform::BTN_A);
+  for (int t = 0; t < 30 && !room.dialog().is_open(); ++t) tick();
+  TEST_ASSERT_TRUE(room.dialog().is_open());
+  TEST_ASSERT_EQUAL(1, pets(state));
+  const Frame frame = capture(room);
+  const auto heart_pixels = [&frame](int x, int y) {
+    int count = 0;
+    for (int py = y - 60; py < y - 30; ++py) {
+      for (int px = x - 10; px < x + 10; ++px) count += frame[py * 480 + px] == 0xB4F2;
+    }
+    return count;
+  };
+  TEST_ASSERT_GREATER_THAN(0, heart_pixels(280, 92));
+  TEST_ASSERT_EQUAL(0, heart_pixels(300, 250));
+  TEST_ASSERT_EQUAL(280, room.find_actor("cat")->x());
+  TEST_ASSERT_EQUAL(92, room.find_actor("cat")->y());
+}
+
+void test_scripted_walk_uses_the_visible_cat_when_the_map_has_two_instances() {
+  engine::GameState state;
+  set(state, "memory_3");
+  set(state, "seen_hub_arrival");
+  set(state, "seen_hub_apparition");
+  game::StoryRoom room(scenes, state, synth);
+  TEST_ASSERT_TRUE(room.start_in("HUB", "start"));
+  scenes.start(&room);
+  TEST_ASSERT_TRUE(room.walk("cat", 288, 100));
+  for (int t = 0; t < 100 && room.walking(); ++t) tick();
+  TEST_ASSERT_FALSE(room.walking());
+  TEST_ASSERT_EQUAL(288, room.find_actor("cat")->x());
+  TEST_ASSERT_EQUAL(100, room.find_actor("cat")->y());
+  set(state, "memory_3", 0);
+  TEST_ASSERT_EQUAL(300, room.find_actor("cat")->x());
+  TEST_ASSERT_EQUAL(250, room.find_actor("cat")->y());
+}
+
 int main(int, char**) {
   UNITY_BEGIN();
   RUN_TEST(test_petting_shows_a_heart_that_floats_away);
   RUN_TEST(test_tenth_pet_closes_the_eyes_until_after_the_line);
   RUN_TEST(test_reactions_freeze_in_pause_and_reset_on_room_change);
   RUN_TEST(test_accepted_kiss_shows_a_heart_above_bia);
+  RUN_TEST(test_final_hub_petting_uses_the_cat_by_the_door);
+  RUN_TEST(test_scripted_walk_uses_the_visible_cat_when_the_map_has_two_instances);
   return UNITY_END();
 }

@@ -182,7 +182,7 @@ bool = ["memory_1", "memory_2", "memory_3", "cat_drawing", "saw_heart", "trusted
 counter = ["library_errors", "clock_errors", "observer_errors"]
 
 [items]
-cat_drawing = { image = "zurich_drawing", name = "SMALL CAT DRAWING" }
+cat_drawing = { image = "pink_cat_notes", name = "POST-IT ROSA" }
 ```
 
 ### Linguaggio `.story`

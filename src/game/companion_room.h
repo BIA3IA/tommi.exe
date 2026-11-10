@@ -25,6 +25,7 @@ class CompanionRoom : public StoryRoom {
 
  private:
   void set_mood(Mood mood, int ticks);
+  void update_sleep();
   void react(const engine::Input& input);
   void start_chatter();
   void replay();

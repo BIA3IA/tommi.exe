@@ -93,6 +93,48 @@ void test_idp_no_makes_it_rain() {
   snapshot(w.companion, "companion_rain");
 }
 
+void test_unanswered_choice_sleeps_and_wakes_without_selecting_an_answer() {
+  World w;
+  wait_ticks(60);
+  TEST_ASSERT_TRUE(w.companion.run("companion_line_1"));
+  for (int t = 0; t < 300 && !w.companion.choice_menu().is_open(); ++t) {
+    tick(w.companion.dialog().is_open() && w.companion.dialog().page_complete() ? platform::BTN_A : platform::BTN_B);
+  }
+  TEST_ASSERT_TRUE(w.companion.choice_menu().is_open());
+  tick(platform::BTN_RIGHT);
+  TEST_ASSERT_EQUAL(1, w.companion.choice_menu().selected());
+  wait_ticks(30 * 130);
+  TEST_ASSERT_EQUAL(static_cast<int>(Mood::Asleep), static_cast<int>(w.companion.mood()));
+  TEST_ASSERT_TRUE(w.companion.choice_menu().is_open());
+  TEST_ASSERT_EQUAL(40, fake::backlight());
+
+  tick(platform::BTN_A);  // Sveglia soltanto: la risposta rimane da confermare.
+  TEST_ASSERT_EQUAL(static_cast<int>(Mood::Startled), static_cast<int>(w.companion.mood()));
+  TEST_ASSERT_TRUE(w.companion.choice_menu().is_open());
+  TEST_ASSERT_EQUAL(255, fake::backlight());
+  TEST_ASSERT_EQUAL(1, w.companion.choice_menu().selected());
+  tick(platform::BTN_A);
+  TEST_ASSERT_GREATER_OR_EQUAL(0, play(w.companion, nullptr, 0));
+  TEST_ASSERT_EQUAL(static_cast<int>(Mood::Rain), static_cast<int>(w.companion.mood()));
+}
+
+void test_navigating_a_choice_counts_as_activity() {
+  World w;
+  wait_ticks(60);
+  TEST_ASSERT_TRUE(w.companion.run("companion_line_1"));
+  for (int t = 0; t < 300 && !w.companion.choice_menu().is_open(); ++t) {
+    tick(w.companion.dialog().is_open() && w.companion.dialog().page_complete() ? platform::BTN_A : platform::BTN_B);
+  }
+  TEST_ASSERT_TRUE(w.companion.choice_menu().is_open());
+  for (int i = 0; i < 5; ++i) {
+    wait_ticks(30 * 45);
+    tick(i % 2 ? platform::BTN_LEFT : platform::BTN_RIGHT);
+  }
+  TEST_ASSERT_TRUE(w.companion.choice_menu().is_open());
+  TEST_ASSERT_NOT_EQUAL(static_cast<int>(Mood::Asleep), static_cast<int>(w.companion.mood()));
+  TEST_ASSERT_NOT_EQUAL(static_cast<int>(Mood::Sleepy), static_cast<int>(w.companion.mood()));
+}
+
 void test_talk_says_something() {
   World w;
   wait_ticks(60);
@@ -233,6 +275,8 @@ int main(int, char**) {
   RUN_TEST(test_kiss_from_the_menu);
   RUN_TEST(test_falls_asleep_and_wakes_up);
   RUN_TEST(test_idp_no_makes_it_rain);
+  RUN_TEST(test_unanswered_choice_sleeps_and_wakes_without_selecting_an_answer);
+  RUN_TEST(test_navigating_a_choice_counts_as_activity);
   RUN_TEST(test_talk_says_something);
   RUN_TEST(test_replay_keeps_name_and_unlock_and_starts_the_prologue);
   RUN_TEST(test_replay_starts_in_the_same_darkness_as_the_first_prologue);

@@ -1067,11 +1067,10 @@ def controlla(parti: dict[str, Part], scheda_step: Part | None = None) -> list[E
                     and bb.min.Z < ob.max.Z
                     and ob.min.Z < bb.max.Z
                 ):
-                    v = _vol(s, altro)
-                    if not math.isnan(v):
-                        risultati[chiave] += v
+                    risultati[chiave] += _vol(s, altro)
         for k, v in risultati.items():
-            esiti.append(Esito(f"STEP scheda / {k}", v < 0.05, f"volume in comune {v:.3f} mm³"))
+            dettaglio = f"volume in comune {v:.3f} mm³" if math.isfinite(v) else "intersezione non calcolabile"
+            esiti.append(Esito(f"STEP scheda / {k}", math.isfinite(v) and v < 0.05, dettaglio))
 
     if "supporto" in parti:
         sup = parti["supporto"]
@@ -1239,6 +1238,17 @@ def carica_scheda(percorso: str | None) -> Part | None:
     return None
 
 
+def scrivi_step(parte: Part, percorso: Path) -> None:
+    export_step(parte, percorso)
+    riletta = import_step(percorso)
+    if (
+        not riletta.is_valid
+        or len(riletta.solids()) != len(parte.solids())
+        or not math.isclose(riletta.volume, parte.volume, rel_tol=1e-6, abs_tol=1e-5)
+    ):
+        raise RuntimeError(f"STEP non valido dopo l'esportazione: {percorso}")
+
+
 def main(argv: list[str] | None = None) -> int:
     argv = sys.argv[1:] if argv is None else argv
     step = argv[argv.index("--scheda") + 1] if "--scheda" in argv else None
@@ -1249,7 +1259,10 @@ def main(argv: list[str] | None = None) -> int:
     for nome, p in parti.items():
         stampe[nome] = centratura(parti, nome) * per_stampa(nome, p)
         export_stl(stampe[nome], str(OUT / f"{nome}.stl"), tolerance=0.01, angular_tolerance=0.15)
-        export_step(p, str(OUT / f"{nome}.step"))
+        # Le superfici estruse dai profili offset degli inserti perdono facce nello STEP.
+        # Si converte solo la copia da esportare, con tolleranza molto più piccola di quella di stampa.
+        parte_step = p.to_splines(tolerance=1e-7, nurbs=True) if nome == "orecchie_interno" else p
+        scrivi_step(parte_step, OUT / f"{nome}.step")
     for nome in RIFERIMENTO:
         if nome not in stampe:
             for estensione in ("stl", "step"):
@@ -1260,7 +1273,7 @@ def main(argv: list[str] | None = None) -> int:
             scrivi_3mf(OUT / f"{file}.3mf", colori)
         else:
             (OUT / f"{file}.3mf").unlink(missing_ok=True)
-    export_step(Compound(list(parti.values())[:2]), str(OUT / "console_assemblata.step"))
+    scrivi_step(Compound(list(parti.values())[:2]), OUT / "console_assemblata.step")
 
     scheda = carica_scheda(step)
     esiti = controlla(parti, scheda)

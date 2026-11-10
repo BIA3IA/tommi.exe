@@ -50,7 +50,6 @@ pio run -e native -t exec -a --fresh   # parte dal prologo ignorando il salvatag
 | Ctrl+1…6 | — | zoom della finestra (Ctrl+L / Ctrl+R ruotano la finestra: evitali) |
 
 - All'avvio c'è sempre la schermata `tommi.exe` / `premi A`.
-- In alto a sinistra c'è il contatore `fps / ms`: è solo diagnostica.
 - Il LED della scheda compare come un **quadratino colorato in alto a destra**.
 - Per interagire con oggetti e personaggi ci si mette accanto e si preme A.
 

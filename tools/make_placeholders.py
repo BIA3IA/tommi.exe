@@ -1,4 +1,4 @@
-"""Grafica provvisoria in assets/ (tileset, disegnino), finché non arriva quella vera. Non sovrascrive senza --overwrite."""
+"""Rigenera il tileset di base in assets/. Non sovrascrive senza --overwrite."""
 
 from __future__ import annotations
 
@@ -41,25 +41,6 @@ def tileset() -> Image.Image:
     return img
 
 
-def drawing(heart: bool) -> Image.Image:
-    # Segnaposto del disegnino di Zurigo: va sostituito con la foto di un disegno vero di Bia.
-    img = Image.new("RGBA", (80, 60), (0, 0, 0, 0))
-    d = ImageDraw.Draw(img)
-    paper, ink = (240, 232, 214, 255), (40, 36, 44, 255)
-    d.rectangle([0, 0, 79, 59], fill=paper, outline=(200, 190, 170, 255))
-    d.ellipse([24, 22, 52, 46], outline=ink)  # testa
-    d.line([27, 25, 29, 14, 36, 22], fill=ink)  # orecchio sinistro
-    d.line([40, 22, 48, 14, 50, 25], fill=ink)  # orecchio destro
-    d.point([(33, 32), (43, 32)], fill=ink)
-    d.line([36, 38, 38, 39, 40, 38], fill=ink)
-    d.line([20, 36, 30, 36], fill=ink)  # baffi
-    d.line([46, 36, 56, 36], fill=ink)
-    if heart:
-        red = (210, 40, 70, 255)
-        d.polygon([(64, 45), (60, 41), (60, 39), (62, 37), (64, 39), (66, 37), (68, 39), (68, 41)], fill=red)
-    return img.resize((160, 120), Image.NEAREST)
-
-
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--overwrite", action="store_true")
@@ -67,8 +48,6 @@ def main() -> None:
 
     files = {
         "tilesets/placeholder.png": tileset().resize((256, 32), Image.NEAREST),
-        "images/zurich_drawing.png": drawing(heart=False),
-        "images/zurich_drawing_heart.png": drawing(heart=True),
     }
 
     for rel, img in files.items():

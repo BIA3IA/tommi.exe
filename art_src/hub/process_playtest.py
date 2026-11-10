@@ -1,4 +1,4 @@
-"""Prop ridisegnati dopo il playtest: porte incassate, finestra laterale, G5 e GPU.
+"""Prop ridisegnati dopo il playtest: porte incassate, tacche e GPU.
 
 Le due porte riusano il legno dell'originale generato; il resto è disegnato a mano.
 """
@@ -112,65 +112,6 @@ def aula_door():
     image.save(OUT / "hub_aula_door.png", optimize=True)
 
 
-def side_window():
-    """Finestra vista sulla parete laterale: stretta, dentro la faccia del muro."""
-    w, h = 18, 32
-    image = Image.new("RGBA", (w, h))
-    draw = ImageDraw.Draw(image)
-    frame, frame_light, frame_dark = (188, 95, 52), (238, 144, 60), (120, 54, 40)
-    draw.rectangle((0, 0, w - 1, h - 4), fill=SOFFIT)
-    draw.rectangle((1, 1, w - 2, h - 5), fill=frame)
-    draw.rectangle((3, 3, w - 4, h - 7), fill=(14, 27, 63))
-    for x, y, c in [(5, 8, (57, 107, 133)), (9, 5, (220, 220, 200)), (12, 11, (57, 107, 133)),
-                    (6, 15, (252, 212, 139)), (11, 19, (252, 212, 139)), (5, 21, (225, 123, 49))]:
-        draw.point((x, y), fill=c)
-    draw.rectangle((10, 6, 12, 8), fill=(240, 232, 200))
-    draw.point((12, 6), fill=(14, 27, 63))
-    draw.rectangle((3, 22, w - 4, h - 7), fill=(30, 26, 52))
-    for x in (4, 7, 10, 13):
-        draw.rectangle((x, 20 + x % 3, x + 1, h - 7), fill=(40, 34, 62))
-    draw.line((w // 2, 3, w // 2, h - 7), fill=frame)
-    draw.line((3, 13, w - 4, 13), fill=frame)
-    draw.line((1, 1, w - 2, 1), fill=frame_light)
-    draw.line((1, 1, 1, h - 5), fill=frame_light)
-    draw.line((w - 2, 2, w - 2, h - 5), fill=frame_dark)
-    draw.rectangle((0, h - 4, w - 1, h - 2), fill=frame_light)
-    draw.line((0, h - 1, w - 1, h - 1), fill=frame_dark)
-    image.save(OUT / "hub_window.png", optimize=True)
-
-
-def g5_tower():
-    """Power Mac G5: alluminio, maniglie ad anello e griglia frontale fitta e leggera."""
-    w, h = 32, 48
-    image = Image.new("RGBA", (w, h))
-    draw = ImageDraw.Draw(image)
-    edge, side, side_light, side_dark = (78, 80, 90), (196, 198, 204), (226, 228, 232), (150, 152, 160)
-    front, dot, top = (176, 178, 186), (138, 140, 150), (214, 216, 222)
-    floor_shadow = SHADOW
-    draw.rectangle((2, 44, 30, 47), fill=floor_shadow)
-    # Maniglie: due anelli sopra e due piedi sotto, sui bordi di fronte e retro.
-    for x0, x1 in ((2, 8), (18, 29)):
-        draw.rectangle((x0, 0, x1, 5), fill=side_light, outline=edge)
-        draw.rectangle((x0 + 2, 2, x1 - 2, 3), fill=(60, 58, 68))
-        draw.rectangle((x0, 41, x1, 45), fill=side, outline=edge)
-        draw.rectangle((x0 + 2, 43, x1 - 2, 44), fill=floor_shadow)
-    draw.rectangle((2, 5, 29, 9), fill=top, outline=edge)
-    draw.rectangle((2, 9, 18, 42), fill=side, outline=edge)
-    draw.line((3, 10, 3, 41), fill=side_light)
-    draw.line((4, 10, 17, 10), fill=side_light)
-    draw.rectangle((4, 34, 17, 41), fill=(186, 188, 196))
-    draw.line((17, 11, 17, 41), fill=side_dark)
-    draw.rectangle((18, 9, 29, 42), fill=front, outline=edge)
-    draw.line((19, 12, 28, 12), fill=(96, 98, 108))
-    for y in range(15, 40):
-        for x in range(20, 28):
-            if (x + y) % 2 == 0 and y % 2 == 1:
-                draw.point((x, y), fill=dot)
-    draw.point((27, 13), fill=(220, 222, 228))
-    draw.line((30, 10, 30, 42), fill=side_dark)
-    image.save(OUT / "hub_tower.png", optimize=True)
-
-
 GPU_STYLES = {
     "red": {"body": (196, 40, 44), "light": (236, 96, 86), "dark": (124, 22, 30), "accent": (236, 96, 86)},
     "red_black": {"body": (34, 32, 38), "light": (70, 66, 74), "dark": (18, 16, 20), "accent": (210, 40, 44)},
@@ -233,10 +174,8 @@ def main():
     tally()
     final_door()
     aula_door()
-    side_window()
-    g5_tower()
     gpus()
-    for name in ("tally", "final_door", "aula_door", "window", "tower", "gpus"):
+    for name in ("tally", "final_door", "aula_door", "gpus"):
         path = OUT / f"hub_{name}.png"
         finish(Image.open(path).convert("RGBA")).save(path, optimize=True)
 

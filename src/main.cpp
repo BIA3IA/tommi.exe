@@ -72,7 +72,6 @@ void setup() {
     room.run("boot");
   }
   synth.set_muted(state.flag(Flag::F_audio_muted));
-  app.set_show_stats(true);
   app.scenes().start(&title);
 }
 

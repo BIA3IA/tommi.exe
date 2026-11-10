@@ -275,19 +275,20 @@ const gen::map::Object* RoomScene::find_spawn(const char* name) const {
 }
 
 bool RoomScene::walk(const char* name, int x, int y) {
+  const Actor* actor = find_actor(name);
+  if (!actor) return false;
   Walker* walker = nullptr;
-  if (name && std::strcmp(name, "tommi") == 0) {
+  if (actor == &player_) {
     walker = &player_walk_;
   } else {
-    for (int i = 0; i < npc_count_ && name; ++i) {
-      if (std::strcmp(npcs_[i].name, name) == 0) {
+    for (int i = 0; i < npc_count_; ++i) {
+      if (&npcs_[i].actor == actor) {
         walker = &npcs_[i].walk;
         break;
       }
     }
   }
   if (!walker) return false;
-  const Actor* actor = find_actor(name);
   *walker = {Walk::Script, static_cast<int16_t>(x), static_cast<int16_t>(y), 0, 0};
   next_leg(*walker, *actor);
   return walker->mode != Walk::None;
@@ -394,10 +395,15 @@ void RoomScene::ask(const char* const* options, int count, bool force_bottom) {
 Actor* RoomScene::find_actor(const char* name) {
   if (!name) return nullptr;
   if (std::strcmp(name, "tommi") == 0) return &player_;
+  Actor* hidden = nullptr;
   for (int i = 0; i < npc_count_; ++i) {
-    if (std::strcmp(npcs_[i].name, name) == 0) return &npcs_[i].actor;
+    Npc& npc = npcs_[i];
+    if (std::strcmp(npc.name, name) != 0) continue;
+    if (shown(npc) && npc.actor.visible) return &npc.actor;
+    if (!hidden) hidden = &npc.actor;
   }
-  return nullptr;
+  // Gli script devono poter ritrovare anche chi hanno nascosto, per mostrarlo di nuovo.
+  return hidden;
 }
 
 bool RoomScene::shown(const Npc& npc) const {

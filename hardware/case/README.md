@@ -40,6 +40,16 @@ uv run make      # out/*.stl (già orientati per la stampa) e out/*.step + contr
 uv run render    # anteprime PNG in preview/
 ```
 
+Per salvare le anteprime altrove, usare `uv run render --out cartella`: in quel
+caso `preview/` non viene modificata. Gli STEP esportati vengono riletti per
+verificare che conservino solidi e volume.
+
+Test delle esportazioni e dei controlli, dalla radice del repository:
+
+```sh
+uv run --project hardware/case python -m unittest discover -s hardware/case/tests -v
+```
+
 Il controllo stampa le misure e una lista di verifiche `[ok]` / `[NO]`, ed esce
 con errore se qualcosa non torna. Per il controllo completo contro il modello 3D
 della scheda, scaricare lo STEP del produttore

@@ -5,7 +5,6 @@ uv run render [--scheda ref/E32R40T_3D.step] [--out cartella]
 
 from __future__ import annotations
 
-import shutil
 import sys
 from pathlib import Path
 
@@ -186,10 +185,8 @@ def disegna(oggetti, vista, su, file, titolo="", dimensione=(12, 7), luce=None, 
 def main(argv: list[str] | None = None) -> int:
     argv = sys.argv[1:] if argv is None else argv
     step = argv[argv.index("--scheda") + 1] if "--scheda" in argv else None
-    cartelle = [Path(argv[argv.index("--out") + 1])] if "--out" in argv else []
-    cartelle.append(case.QUI / "preview")
-    for c in cartelle:
-        c.mkdir(parents=True, exist_ok=True)
+    cartella = Path(argv[argv.index("--out") + 1]) if "--out" in argv else case.QUI / "preview"
+    cartella.mkdir(parents=True, exist_ok=True)
 
     parti = case.costruisci()
     scheda = case.carica_scheda(step)
@@ -283,9 +280,7 @@ def main(argv: list[str] | None = None) -> int:
     )
 
     for nome, oggetti, vista, su, titolo in viste:
-        disegna(oggetti, vista, su, cartelle[0] / f"{nome}.png", titolo)
-        for c in cartelle[1:]:
-            shutil.copy(cartelle[0] / f"{nome}.png", c / f"{nome}.png")
+        disegna(oggetti, vista, su, cartella / f"{nome}.png", titolo)
     return 0
 
 
