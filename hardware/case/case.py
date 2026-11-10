@@ -47,6 +47,7 @@ from build123d import (
     mirror,
     offset,
     scale,
+    sweep,
 )
 from shapely import affinity
 from shapely.geometry import MultiPoint
@@ -120,10 +121,26 @@ TASTO_B = (64.5, 9.5)
 TASTO_A = (85.0, 22.0)
 TASTO_MENU = (80.0, -21.0)
 
-# Canale del cavo USB-C nell'impugnatura destra
-USB_CANALE = (13.0, 7.0)  # larghezza e spessore massimi della spina, con gioco
-USB_APERTURA = (13.6, 7.6)
-USB_GUIDA_PARETE = 1.6
+# deleyCON MK6474, 50 cm: ingombri di progetto, da confermare sul provino.
+# Le lunghezze comprendono il passacavo rigido; il maschio è misurato fuori dalla presa.
+USB_MASCHIO = (28.0, 13.0, 7.0)
+USB_FEMMINA = (32.0, 13.0, 7.5)
+USB_PORTA_Z = -17.6
+USB_PORTA_Y = -15.5
+USB_PORTA_DAL_BORDO = 2.0
+USB_APERTURA = (10.4, 5.2)
+USB_ACCESSO = (17.0, 11.0)
+USB_BATTUTA = 0.8
+USB_GIOCO = 0.3
+USB_FERMO_X = 89.0
+USB_VITI_Y = 10.5
+USB_FERMO_SPESSORE = 1.6
+USB_BOSS_CIMA = -15.7
+USB_VITE = 8.0
+USB_CAVO_DIAMETRO = 4.4
+USB_CURVA_RAGGIO = 11.0
+USB_RACCOLTA = (102.0, 46.0, 15.0)
+USB_RACCOLTA_Z = (-14.4, -19.1)
 
 # VEXUNGA B0CSJTHZHR, variante Mini 2 Pin-Nero: foro dichiarato 13 x 9 mm.
 INTERRUTTORE_X = 70.0
@@ -375,8 +392,19 @@ def foro_mx(x: float, y: float) -> Part:
 def usb_apertura() -> Part:
     w, h = USB_APERTURA
     sk = Rot(0, 90, 0) * SlotCenterToCenter(w - h, h, rotation=90)
-    x_parete = LARGHEZZA / 2 - PARETE - 1
-    return Pos(x_parete, 0, USB_Z) * extrude(sk, PARETE + 3)
+    fronte = LARGHEZZA / 2 - USB_PORTA_DAL_BORDO
+    foro = Pos(fronte - 1, USB_PORTA_Y, USB_PORTA_Z) * extrude(sk, USB_PORTA_DAL_BORDO + 2)
+    accesso = scatola(
+        fronte + USB_BATTUTA,
+        LARGHEZZA / 2 + 1,
+        USB_PORTA_Y - USB_ACCESSO[0] / 2,
+        USB_PORTA_Y + USB_ACCESSO[0] / 2,
+        USB_PORTA_Z - USB_ACCESSO[1] / 2,
+        USB_PORTA_Z + USB_ACCESSO[1] / 2,
+    )
+    b = volume_usb_femmina()
+    sede = scatola(b[0] - USB_GIOCO, b[1], b[2] - USB_GIOCO, b[3] + USB_GIOCO, b[4] - USB_GIOCO, b[5] + USB_GIOCO)
+    return foro + accesso + sede
 
 
 def guscio_frontale() -> Part:
@@ -473,13 +501,91 @@ def interruttore_tasca() -> Part:
     )
 
 
-def usb_guida() -> Part:
-    x0 = SCHEDA_X1 + 1.8
-    x1 = LARGHEZZA / 2 - PARETE + 0.5
-    meta = USB_CANALE[0] / 2
-    blocco = scatola(x0, x1, -meta - USB_GUIDA_PARETE, meta + USB_GUIDA_PARETE, Z_RETRO_INTERNO - 0.1, Z_DIVISIONE)
-    canale = scatola(x0 - 1, x1 + 1, -meta, meta, USB_Z - USB_CANALE[1] / 2, Z_DIVISIONE + 1)
-    return blocco - canale
+def sede_usb() -> Part:
+    x0, x1, y0, y1, _, _ = volume_usb_femmina()
+    guida = Part()
+    for ya, yb in ((y0 - USB_GIOCO - 1.4, y0 - USB_GIOCO), (y1 + USB_GIOCO, y1 + USB_GIOCO + 1.4)):
+        guida += scatola(x0 - 1.2, x1 + 0.1, ya, yb, Z_RETRO_INTERNO - 0.1, USB_BOSS_CIMA)
+    for x, y in viti_usb():
+        guida += cilindro(x, y, 7.0, Z_RETRO_INTERNO - 0.1, USB_BOSS_CIMA)
+        guida -= cilindro(x, y, FORO_PILOTA_M3, -21.5, USB_BOSS_CIMA + 0.1)
+    battuta = scatola(x0 - 1.2, x0, y0 - 1.7, y1 + 1.7, Z_RETRO_INTERNO - 0.1, USB_PORTA_Z + USB_FEMMINA[2] / 2)
+    battuta -= scatola(x0 - 2, x0 + 1, USB_PORTA_Y - 3, USB_PORTA_Y + 3, USB_PORTA_Z - 3, Z_DIVISIONE + 1)
+    return guida + battuta
+
+
+def viti_usb() -> list[tuple[float, float]]:
+    return [(USB_FERMO_X - 3, USB_PORTA_Y - USB_VITI_Y), (USB_FERMO_X + 3, USB_PORTA_Y + USB_VITI_Y)]
+
+
+def fermo_usb() -> Part:
+    z0 = USB_PORTA_Z + USB_FEMMINA[2] / 2
+    (xa, ya), (xb, yb) = viti_usb()
+    profilo = Polygon((xa - 4, ya - 3.5), (xa + 4, ya - 3.5), (xb + 4, yb + 3.5), (xb - 4, yb + 3.5), align=None)
+    fermo = prisma(profilo, z0, z0 + USB_FERMO_SPESSORE)
+    for x, y in viti_usb():
+        fermo -= cilindro(x, y, VITE_M3_PASSANTE, z0 - 1, z0 + USB_FERMO_SPESSORE + 1)
+    return fermo
+
+
+def raccolta_usb() -> Part:
+    """Spazio riservato a due spire, non un modello del percorso del cavo reale."""
+    w, h, r = USB_RACCOLTA
+    profilo = Pos(BATTERIA_CENTRO[0], 0) * RectangleRounded(w, h, r)
+    d = USB_CAVO_DIAMETRO / 2
+    fascia = offset(profilo, d) - offset(profilo, -d)
+    return Compound([prisma(fascia, z - d, z + d) for z in USB_RACCOLTA_Z])
+
+
+def curva_usb() -> Part:
+    """Raccordo ipotizzato in uscita dal maschio, da provare senza forzare il cavo."""
+    x = volume_usb_maschio()[1]
+    punti = []
+    for angolo in np.linspace(0, math.pi, 41):
+        t = 1 - math.cos(angolo)
+        punti.append(
+            (x + USB_CURVA_RAGGIO * math.sin(angolo), USB_CURVA_RAGGIO * t, USB_Z + (USB_PORTA_Z - USB_Z) * t / 2)
+        )
+    percorso = Edge.make_spline(punti, tangents=((1, 0, 0), (-1, 0, 0)))
+    sezione = Plane(origin=percorso @ 0, z_dir=percorso % 0) * Circle(USB_CAVO_DIAMETRO / 2)
+    return sweep(sezione, percorso)
+
+
+def viti_fermo_usb() -> Part:
+    z = USB_PORTA_Z + USB_FEMMINA[2] / 2 + USB_FERMO_SPESSORE
+    return Compound([cilindro(x, y, 3, z - USB_VITE, z) + cilindro(x, y, 5.6, z, z + 3) for x, y in viti_usb()])
+
+
+def ancoraggi_usb() -> Part:
+    ancoraggi = Part()
+    for segno in (-1, 1):
+        y0, y1 = sorted((segno * 28, segno * 31))
+        blocco = scatola(-4, 4, y0, y1, Z_RETRO_INTERNO - 0.1, -16.5)
+        blocco -= scatola(-1.8, 1.8, y0 - 1, y1 + 1, -20.5, -19.0)
+        ancoraggi += blocco
+    return ancoraggi
+
+
+def passaggi_fascette_usb() -> Part:
+    return Compound(
+        [
+            scatola(-1.8, 1.8, *sorted((segno * 18, segno * 31.5)), Z_RETRO_INTERNO - 0.6, Z_RETRO_INTERNO + 0.1)
+            for segno in (-1, 1)
+        ]
+    )
+
+
+def provino_usb() -> Part:
+    x0 = volume_usb_femmina()[0] - 3
+    zona = scatola(
+        x0,
+        LARGHEZZA / 2 + 1,
+        USB_PORTA_Y - 18,
+        USB_PORTA_Y + 18,
+        -PROFONDITA - 1,
+        Z_DIVISIONE + LABBRO[1] + 0.1,
+    )
+    return guscio_posteriore() & zona
 
 
 def zampa_2d(scala: float = 1.0) -> Sketch:
@@ -613,7 +719,9 @@ def guscio_posteriore() -> Part:
     ax, ay = ALTOPARLANTE_CENTRO
     g += Pos(ax, ay) * alloggio_altoparlante()
 
-    g += usb_guida()
+    g += sede_usb()
+    g += ancoraggi_usb()
+    g -= passaggi_fascette_usb()
 
     for x, y in COLONNINE:
         g -= cilindro(x, y, VITE_M3_PASSANTE, -PROFONDITA - 1, Z_DIVISIONE + 1)
@@ -766,15 +874,22 @@ def volumi_scheda() -> dict[str, tuple]:
     return v
 
 
-def volume_usb_canale() -> tuple:
+def volume_usb_maschio() -> tuple:
+    l, w, h = USB_MASCHIO
     return (
         SCHEDA_X1 + 0.4,
-        LARGHEZZA / 2 + 1,
-        -USB_CANALE[0] / 2,
-        USB_CANALE[0] / 2,
-        USB_Z - USB_CANALE[1] / 2,
-        USB_Z + USB_CANALE[1] / 2,
+        SCHEDA_X1 + 0.4 + l,
+        -w / 2,
+        w / 2,
+        USB_Z - h / 2,
+        USB_Z + h / 2,
     )
+
+
+def volume_usb_femmina() -> tuple:
+    l, w, h = USB_FEMMINA
+    x1 = LARGHEZZA / 2 - USB_PORTA_DAL_BORDO
+    return (x1 - l, x1, USB_PORTA_Y - w / 2, USB_PORTA_Y + w / 2, USB_PORTA_Z - h / 2, USB_PORTA_Z + h / 2)
 
 
 def volume_batteria() -> tuple:
@@ -898,7 +1013,8 @@ def controlla(parti: dict[str, Part], scheda_step: Part | None = None) -> list[E
         "batteria": volume_batteria(),
         "interruttore": volume_interruttore(),
         "altoparlante": volume_altoparlante(),
-        "canale USB": volume_usb_canale(),
+        "USB maschio": volume_usb_maschio(),
+        "USB femmina": volume_usb_femmina(),
     }
     stesso_tasto = lambda a, b: a.split()[0] == b.split()[0]
     u = urti(vt, vt, 0.3, stesso_tasto)
@@ -906,15 +1022,82 @@ def controlla(parti: dict[str, Part], scheda_step: Part | None = None) -> list[E
     u = urti(vt, vs)
     esiti.append(Esito("Switch / scheda e connettori", not u, ", ".join(u)))
     u = urti(vt, vc) + urti(vt, ext)
-    esiti.append(Esito("Switch / colonnine, batteria, altoparlante, canale USB", not u, ", ".join(u)))
+    esiti.append(Esito("Switch / colonnine, batteria, altoparlante, prolunga USB", not u, ", ".join(u)))
     u = urti(vc, {k: b for k, b in vs.items() if k != "PCB"})
     esiti.append(Esito("Colonnine / scheda, connettori e spine", not u, ", ".join(u)))
     u = urti(ext, vc) + urti(ext, ext)
-    esiti.append(Esito("Batteria, interruttore, altoparlante, canale USB tra loro e colonnine", not u, ", ".join(u)))
-    u = urti({"canale USB": ext["canale USB"]}, {k: b for k, b in vs.items() if k != "USB-C"})
+    esiti.append(Esito("Batteria, interruttore, altoparlante, prolunga USB tra loro e colonnine", not u, ", ".join(u)))
+    u = urti({k: b for k, b in ext.items() if k.startswith("USB ")}, {k: b for k, b in vs.items() if k != "USB-C"})
+    esiti.append(Esito("Terminali della prolunga liberi dalla scheda (ingombri ipotizzati)", not u, ", ".join(u)))
+
+    raccolta = raccolta_usb()
+    ostacoli = {**vt, **vs, **vc, **ext}
+    urti_raccolta = []
+    for nome, b in ostacoli.items():
+        v = _vol(raccolta, scatola(*b))
+        if not math.isfinite(v) or v > 0.01:
+            urti_raccolta.append(nome)
+    for nome in ("frontale", "posteriore", "fermo_usb"):
+        if nome in parti:
+            v = _vol(raccolta, parti[nome])
+            if not math.isfinite(v) or v > 0.01:
+                urti_raccolta.append(nome)
     esiti.append(
-        Esito("Canale USB-C libero fino alla parete destra", not u and ext["canale USB"][0] > SCHEDA_X1, ", ".join(u))
+        Esito(
+            "Spazio raccolta USB libero (due spire ipotizzate)",
+            not urti_raccolta,
+            ", ".join(urti_raccolta) or f"diametro massimo di progetto {USB_CAVO_DIAMETRO:.1f} mm",
+        )
     )
+    gusci = Compound([parti[n] for n in ("frontale", "posteriore")])
+    terminali = []
+    for nome in ("USB maschio", "USB femmina"):
+        v = _vol(scatola(*ext[nome]), gusci)
+        if not math.isfinite(v) or v > 0.01:
+            terminali.append(nome)
+    esiti.append(Esito("Terminali USB senza compenetrazioni nei gusci", not terminali, ", ".join(terminali)))
+    curva = curva_usb()
+    ostacoli_curva = {**vt, **vs, **vc, **{k: b for k, b in ext.items() if k != "USB maschio"}}
+    curva_urti = []
+    for nome, b in ostacoli_curva.items():
+        v = _vol(curva, scatola(*b))
+        if not math.isfinite(v) or v > 0.01:
+            curva_urti.append(nome)
+    for nome, solido in {
+        "gusci": gusci,
+        "viti fermo USB": viti_fermo_usb(),
+        **({"fermo USB": parti["fermo_usb"]} if "fermo_usb" in parti else {}),
+    }.items():
+        v = _vol(curva, solido)
+        if not math.isfinite(v) or v > 0.01:
+            curva_urti.append(nome)
+    esiti.append(
+        Esito(
+            "Curva in uscita dal maschio libera (ipotesi da provare)",
+            curva.is_valid and not curva_urti,
+            ", ".join(curva_urti),
+        )
+    )
+    if "fermo_usb" in parti:
+        fermo = parti["fermo_usb"]
+        altri = {**vt, **vs, **vc, **ext}
+        contatti = [n for n, b in altri.items() if (v := _vol(fermo, scatola(*b))) > 0.01 or not math.isfinite(v)]
+        v = _vol(fermo, gusci)
+        if not math.isfinite(v) or v > 0.01:
+            contatti.append("gusci")
+        esiti.append(Esito("Fermo USB libero da componenti e gusci", not contatti, ", ".join(contatti)))
+        viti = viti_fermo_usb()
+        urti_viti = []
+        for nome, b in {**vt, **vs, **vc, **ext}.items():
+            v = _vol(viti, scatola(*b))
+            if not math.isfinite(v) or v > 0.01:
+                urti_viti.append(nome)
+        v = _vol(viti, parti["frontale"])
+        if not math.isfinite(v) or v > 0.01:
+            urti_viti.append("frontale")
+        esiti.append(
+            Esito("Viti M3 x 8 del fermo USB libere da componenti e frontale", not urti_viti, ", ".join(urti_viti))
+        )
 
     sk = scritta_retro_2d()
     if sk is not None:
@@ -1162,6 +1345,8 @@ def costruisci() -> dict[str, Part]:
         "posteriore": guscio_posteriore(),
         "supporto": supporto(),
         "provino": provino(),
+        "fermo_usb": fermo_usb(),
+        "provino_usb": provino_usb(),
         **parti_tasti(),
         **parti_colori(),
     }
@@ -1273,7 +1458,8 @@ def main(argv: list[str] | None = None) -> int:
             scrivi_3mf(OUT / f"{file}.3mf", colori)
         else:
             (OUT / f"{file}.3mf").unlink(missing_ok=True)
-    scrivi_step(Compound(list(parti.values())[:2]), OUT / "console_assemblata.step")
+    assemblata = [parti[n] for n in ("frontale", "posteriore", "fermo_usb") if n in parti]
+    scrivi_step(Compound(assemblata), OUT / "console_assemblata.step")
 
     scheda = carica_scheda(step)
     esiti = controlla(parti, scheda)

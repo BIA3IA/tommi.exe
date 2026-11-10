@@ -71,10 +71,10 @@ def interni():
 
 
 def cavo():
-    # solo il tratto che esce dalla parete destra: la spina resta dentro il canale
+    # Tratto esterno del caricatore, collegato alla femmina della prolunga.
     x0 = case.LARGHEZZA / 2 - 4
-    dritto = Pos(x0 + 14, 0, case.USB_Z) * (Rot(0, 90, 0) * Cylinder(2.0, 28))
-    giu = Pos(x0 + 28, -20, case.USB_Z) * (Rot(90, 0, 0) * Cylinder(2.0, 40))
+    dritto = Pos(x0 + 14, case.USB_PORTA_Y, case.USB_PORTA_Z) * (Rot(0, 90, 0) * Cylinder(2.0, 28))
+    giu = Pos(x0 + 28, case.USB_PORTA_Y - 20, case.USB_PORTA_Z) * (Rot(90, 0, 0) * Cylinder(2.0, 40))
     return dritto + giu
 
 
@@ -226,6 +226,38 @@ def main(argv: list[str] | None = None) -> int:
     viste.append(
         ("interno_posteriore", [(retro, "posteriore")], (0.25, 0.45, 1), (0, 1, 0), "Guscio posteriore, interno")
     )
+    if "fermo_usb" in parti:
+        zona = case.scatola(69, 112, case.USB_PORTA_Y - 20, case.USB_PORTA_Y + 20, -25, 0)
+        viste.append(
+            (
+                "presa_usb",
+                [
+                    (retro & zona, "posteriore"),
+                    (case.scatola(*case.volume_usb_femmina()), "componenti"),
+                    (Pos(0, 0, 12) * parti["fermo_usb"], "switch"),
+                ],
+                (0.85, -0.6, 1),
+                (0, 1, 0),
+                "USB: sede e fermo sollevato; ingombro della presa da confermare",
+            )
+        )
+        viste.append(
+            (
+                "raccolta_usb",
+                [
+                    (retro, "posteriore"),
+                    *interni(),
+                    (case.raccolta_usb(), "cavo"),
+                    (case.curva_usb(), "cavo"),
+                    (case.scatola(*case.volume_usb_maschio()), "componenti"),
+                    (case.scatola(*case.volume_usb_femmina()), "componenti"),
+                    (parti["fermo_usb"], "switch"),
+                ],
+                (0.1, -0.3, 1),
+                (0, 1, 0),
+                "Spazi riservati alla prolunga: schema, non percorso del cavo reale",
+            )
+        )
 
     posa = case.posa_su_supporto()
     sup = parti["supporto"]
