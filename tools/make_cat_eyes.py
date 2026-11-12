@@ -5,8 +5,8 @@ from pathlib import Path
 from PIL import Image, ImageDraw
 
 OUT = Path(__file__).resolve().parent.parent / "assets" / "images"
-IRIS = (248, 152, 40)
-RIM = (176, 80, 16)
+IRIS = (255, 128, 0)
+RIM = (200, 72, 0)
 PUPIL = (12, 10, 16)
 SHINE = (250, 250, 230)
 

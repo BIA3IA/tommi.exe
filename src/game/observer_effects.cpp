@@ -1,5 +1,6 @@
 #include "observer_effects.h"
 
+#include "../engine/color.h"
 #include "../engine/font.h"
 #include "../engine/image.h"
 
@@ -10,13 +11,13 @@ constexpr uint16_t kCase = 0x2947;
 constexpr uint16_t kEdge = 0x526C;
 constexpr uint16_t kScreen = 0x0863;
 constexpr uint16_t kSignal = 0x6D76;
-// L'occhio è arancione: il colore preferito di Tommi.
-constexpr uint16_t kSclera = 0xFDCC;
-constexpr uint16_t kRim = 0xE383;
-constexpr uint16_t kEyeEdge = 0x5942;
-constexpr uint16_t kEyeShade = 0x8AC7;
-constexpr uint16_t kIrisStripe = 0xFCC6;
-constexpr uint16_t kScanline = 0xE50A;
+// L'occhio va avanti e indietro tra l'arancione di Tommi e il viola di Bia.
+struct EyePalette {
+  uint16_t sclera, rim, edge, shade, stripe, scanline;
+};
+constexpr EyePalette kOrangeEye = {0xFDCC, 0xE383, 0x5942, 0x8AC7, 0xFCC6, 0xE50A};
+constexpr EyePalette kPurpleEye = {0xC4BF, 0x923C, 0x38AB, 0x6A91, 0xBBDF, 0xAC1C};
+constexpr int kTintTicks = 90;  // tre secondi per andare, tre per tornare
 constexpr uint16_t kShine = 0xFFFC;
 constexpr uint16_t kPurple = 0x7253;
 constexpr uint16_t kMana = 0x4E7F;
@@ -230,6 +231,12 @@ int ObserverEffects::aperture() const {
 
 void ObserverEffects::draw_eye(engine::Canvas& canvas) const {
   if (!canvas.touches(16, 56)) return;
+  const int phase = static_cast<int>(ticks_ % (2 * kTintTicks));
+  const int step = phase < kTintTicks ? phase : 2 * kTintTicks - phase;
+  const auto tint = [&](uint16_t EyePalette::*c) { return engine::mix565(kOrangeEye.*c, kPurpleEye.*c, step, kTintTicks); };
+  const uint16_t sclera = tint(&EyePalette::sclera), rim = tint(&EyePalette::rim);
+  const uint16_t edge = tint(&EyePalette::edge), shade = tint(&EyePalette::shade);
+  const uint16_t stripe = tint(&EyePalette::stripe), scanline = tint(&EyePalette::scanline);
   const int open = aperture();
   constexpr int kHalfWidth = 52;
   constexpr int kLook[] = {0, 1, 0, -1};
@@ -237,27 +244,27 @@ void ObserverEffects::draw_eye(engine::Canvas& canvas) const {
   if (open <= 0) {
     for (int x = -kHalfWidth; x <= kHalfWidth; x += 2) {
       const int y = 46 + (kHalfWidth * kHalfWidth - x * x) * 4 / (kHalfWidth * kHalfWidth);
-      canvas.fill_rect(240 + x, y, 2, 2, kRim);
+      canvas.fill_rect(240 + x, y, 2, 2, rim);
     }
     return;
   }
   // La mandorla arriva a punta; l'iride resta circolare anche quando la palpebra scende.
   for (int x = -kHalfWidth; x <= kHalfWidth; x += 2) {
     const int half = open * (kHalfWidth * kHalfWidth - x * x) / (kHalfWidth * kHalfWidth);
-    canvas.fill_rect(240 + x, 44 - half - 2, 2, 2, kEyeEdge);
-    canvas.fill_rect(240 + x, 44 + half, 2, 2, kRim);
+    canvas.fill_rect(240 + x, 44 - half - 2, 2, 2, edge);
+    canvas.fill_rect(240 + x, 44 + half, 2, 2, rim);
     for (int y = -half; y < half; y += 2) {
       if (!canvas.touches(44 + y, 2)) continue;
       const int ix = x - look;
       const int radius = ix * ix + y * y;
-      uint16_t color = y < -half + 4 ? kEyeShade : kSclera;
+      uint16_t color = y < -half + 4 ? shade : sclera;
       if (radius <= 19 * 19) {
-        color = radius > 16 * 16 ? kEyeEdge : kRim;
-        if (radius < 15 * 15 && ((ix + y + 48) % 8 < 2)) color = kIrisStripe;
+        color = radius > 16 * 16 ? edge : rim;
+        if (radius < 15 * 15 && ((ix + y + 48) % 8 < 2)) color = stripe;
         if (ix >= -2 && ix <= 2) color = kScreen;
         if (ix >= 4 && ix <= 8 && y >= -10 && y <= -6) color = kShine;
       }
-      if ((44 + y) % 4 == 0 && color == kSclera) color = kScanline;
+      if ((44 + y) % 4 == 0 && color == sclera) color = scanline;
       canvas.fill_rect(240 + x, 44 + y, 2, 2, color);
     }
   }

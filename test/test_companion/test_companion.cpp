@@ -44,8 +44,8 @@ int prologue_eye_pixels(game::StoryRoom& story) {
   return count;
 }
 
-constexpr int kLeftEyeX = 160;
-constexpr int kEyesY = 110;
+constexpr int kLeftEyeX = 155;
+constexpr int kEyesY = 140;
 
 // Il dito appoggiato che scorre: un tick per posizione, senza staccarlo.
 void drag(const int (*points)[2], int count) {
@@ -59,6 +59,22 @@ void drag(const int (*points)[2], int count) {
   tick();
 }
 
+// Dito fermo in (x, y) per qualche tick; con flicker il contatto salta per 20 ms a ogni tick,
+// come fa il touch resistivo della scheda.
+void hold_finger(int x, int y, int ticks, bool flicker) {
+  for (int k = 0; k < ticks; ++k) {
+    fake::set_touch(true, x, y);
+    for (int ms = 0; ms < 13; ++ms) input.poll(++now);
+    if (flicker) {
+      fake::set_touch(false);
+      for (int ms = 0; ms < 20; ++ms) input.poll(++now);
+      fake::set_touch(true, x, y);
+    }
+    input.update();
+    scenes.update(input);
+  }
+}
+
 int pets(const engine::GameState& state) { return counter(state, "companion_pets"); }
 
 class Listener : public game::CompanionRoom {
@@ -70,10 +86,18 @@ class Listener : public game::CompanionRoom {
   void dialogue(const engine::ScriptSpeaker*, const char*, const char* text) override { lines.emplace_back(text); }
 };
 
+// 17 B di fila, poi si chiude quello che il gatto stava dicendo: l'easter egg parte dopo.
+void press_for_egg(game::CompanionRoom& cat) {
+  for (int i = 0; i < game::CompanionRoom::kEggPresses; ++i) tick(platform::BTN_B);
+  for (int i = 0; i < 60 && cat.mood() != Mood::Rainbow; ++i) {
+    if (cat.script_running()) play(cat, nullptr, 0);
+    else tick();
+  }
+}
+
 // Ritorna la frase detta dopo la sfumatura viola.
 std::string trigger_egg(Listener& cat) {
-  for (int i = 0; i < game::CompanionRoom::kEggPresses; ++i) tick(platform::BTN_A);
-  for (int i = 0; i < 40 && cat.mood() != Mood::Rainbow; ++i) tick(platform::BTN_A);
+  press_for_egg(cat);
   TEST_ASSERT_EQUAL(static_cast<int>(Mood::Rainbow), static_cast<int>(cat.mood()));
   const std::size_t before = cat.lines.size();
   for (int i = 0; i < game::CompanionRoom::kEggTicks + 10 && cat.mood() == Mood::Rainbow; ++i) tick();
@@ -270,7 +294,7 @@ void test_petting_the_eyes_makes_it_happy() {
   TEST_ASSERT_EQUAL(static_cast<int>(Mood::Happy), static_cast<int>(w.companion.mood()));
   wait_ticks(60);
   TEST_ASSERT_EQUAL(static_cast<int>(Mood::Idle), static_cast<int>(w.companion.mood()));
-  tap(240, 70);  // tra i due occhi, appena sopra
+  tap(240, 80);  // tra i due occhi, appena sopra
   TEST_ASSERT_EQUAL(static_cast<int>(Mood::Happy), static_cast<int>(w.companion.mood()));
 }
 
@@ -278,7 +302,7 @@ void test_tap_away_from_the_eyes_does_nothing() {
   World w;
   wait_ticks(60);
   tap(20, 300);
-  tap(240, 220);
+  tap(240, 260);
   TEST_ASSERT_EQUAL(static_cast<int>(Mood::Idle), static_cast<int>(w.companion.mood()));
 }
 
@@ -352,12 +376,12 @@ void test_a_makes_the_cat_say_something() {
   TEST_ASSERT_TRUE(w.companion.script_running());
 }
 
-// 17 A in fretta: gli occhi vanno sul viola e tornano, poi una frase strana. Piano non succede.
-void test_seventeen_quick_a_presses_turn_the_eyes_purple() {
+// 17 B in fretta: gli occhi vanno sul viola e tornano, poi una frase strana. Piano non succede,
+// e 17 A fanno solo parlare il gatto.
+void test_seventeen_quick_b_presses_turn_the_eyes_purple() {
   World w;
   wait_ticks(60);
-  for (int i = 0; i < game::CompanionRoom::kEggPresses; ++i) tick(platform::BTN_A);
-  for (int i = 0; i < 20 && w.companion.mood() != Mood::Rainbow; ++i) tick(platform::BTN_A);
+  press_for_egg(w.companion);
   TEST_ASSERT_EQUAL(static_cast<int>(Mood::Rainbow), static_cast<int>(w.companion.mood()));
   wait_ticks(game::CompanionRoom::kEggTicks / 2);
   snapshot(w.companion, "companion_purple");
@@ -367,11 +391,20 @@ void test_seventeen_quick_a_presses_turn_the_eyes_purple() {
   World slow;
   wait_ticks(60);
   for (int i = 0; i < game::CompanionRoom::kEggPresses; ++i) {
-    tick(platform::BTN_A);
+    tick(platform::BTN_B);
     play(slow.companion, nullptr, 0);
     wait_ticks(game::CompanionRoom::kEggWindow / 4);
   }
   TEST_ASSERT_NOT_EQUAL(static_cast<int>(Mood::Rainbow), static_cast<int>(slow.companion.mood()));
+
+  World talky;
+  wait_ticks(60);
+  for (int i = 0; i < game::CompanionRoom::kEggPresses + 3; ++i) tick(platform::BTN_A);
+  for (int i = 0; i < 60; ++i) {
+    TEST_ASSERT_NOT_EQUAL(static_cast<int>(Mood::Rainbow), static_cast<int>(talky.companion.mood()));
+    if (talky.companion.script_running()) play(talky.companion, nullptr, 0);
+    else tick();
+  }
 }
 
 // Dal menu si torna a camminare nella stanza centrale; la porta grande riporta dal gatto.
@@ -452,6 +485,61 @@ void test_on_the_charger_it_never_sleeps() {
   TEST_ASSERT_EQUAL(255, fake::backlight());
 }
 
+// Il dito appoggiato: gli occhi restano aperti e lo guardano, a destra o a sinistra.
+// Anche se il contatto salta per qualche millisecondo, non diventano felici a ogni salto.
+void test_eyes_follow_a_resting_finger() {
+  World w;
+  wait_ticks(60);
+  hold_finger(kLeftEyeX - 40, kEyesY, 20, true);
+  TEST_ASSERT_EQUAL(static_cast<int>(Mood::Idle), static_cast<int>(w.companion.mood()));
+  const auto left = capture(w.companion);
+  hold_finger(480 - 20, kEyesY, 20, true);
+  TEST_ASSERT_EQUAL(static_cast<int>(Mood::Idle), static_cast<int>(w.companion.mood()));
+  const auto right = capture(w.companion);
+  fake::set_touch(false);
+  tick();
+  // Le pupille si sono spostate: cambia l'interno dell'occhio sinistro.
+  int moved = 0;
+  for (int y = kEyesY - 30; y < kEyesY + 30; ++y) {
+    for (int x = kLeftEyeX - 40; x < kLeftEyeX + 40; ++x) moved += left[y * 480 + x] != right[y * 480 + x];
+  }
+  TEST_ASSERT_GREATER_THAN(200, moved);
+}
+
+// Premendo A esce una frase dopo l'altra: nessuna torna prima che siano uscite tutte, anche
+// oltre le 32 (il mazzo arriva a 64).
+void test_a_goes_through_every_line_before_repeating() {
+  engine::GameState state;
+  std::strcpy(state.cat_name, "Pixel");
+  for (const char* f : {"companion_unlocked", "showed_drawing", "library_bookmark", "station_ticket", "read_access_log"}) {
+    set(state, f);
+  }
+  game::StoryRoom story{scenes, state, synth};
+  Listener cat{scenes, state, synth, story};
+  story.start_in("HUB", "start");
+  scenes.start(&cat);
+  wait_ticks(60);
+  int count = 0;
+  for (std::size_t i = 0; i < gen::story::kLabelCount; ++i) {
+    count += std::strncmp(gen::story::kLabels[i].name, "companion_line_", 15) == 0;
+  }
+  TEST_ASSERT_GREATER_THAN(32, count);
+  std::vector<std::string> first;
+  for (int i = 0; i < count; ++i) {
+    const std::size_t before = cat.lines.size();
+    tick(platform::BTN_A);
+    for (int t = 0; t < 120 && (cat.script_running() || cat.choice_menu().is_open()); ++t) {
+      tick(cat.choice_menu().is_open() ? platform::BTN_A : 0);
+    }
+    TEST_ASSERT_GREATER_THAN(before, cat.lines.size());
+    first.push_back(cat.lines[before]);
+    wait_ticks(5);
+  }
+  for (std::size_t i = 0; i < first.size(); ++i) {
+    for (std::size_t j = i + 1; j < first.size(); ++j) TEST_ASSERT_TRUE_MESSAGE(first[i] != first[j], first[i].c_str());
+  }
+}
+
 int main(int, char**) {
   UNITY_BEGIN();
   RUN_TEST(test_starts_happy_then_idles);
@@ -470,8 +558,10 @@ int main(int, char**) {
   RUN_TEST(test_tap_on_the_eyes_is_ignored_while_the_menu_is_open);
   RUN_TEST(test_b_pets_and_counts_up_to_a_milestone);
   RUN_TEST(test_rubbing_the_eyes_with_a_finger_pets);
+  RUN_TEST(test_eyes_follow_a_resting_finger);
   RUN_TEST(test_a_makes_the_cat_say_something);
-  RUN_TEST(test_seventeen_quick_a_presses_turn_the_eyes_purple);
+  RUN_TEST(test_a_goes_through_every_line_before_repeating);
+  RUN_TEST(test_seventeen_quick_b_presses_turn_the_eyes_purple);
   RUN_TEST(test_visit_the_game_and_come_back_through_the_door);
   RUN_TEST(test_left_alone_it_keeps_busy_before_sleeping);
   RUN_TEST(test_easter_egg_lines_do_not_repeat_until_all_are_said);

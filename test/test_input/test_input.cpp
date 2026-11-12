@@ -102,6 +102,34 @@ void test_stylus_bounce_is_one_tap() {
   TEST_ASSERT_FALSE(input.tapped(x, y));
 }
 
+// Col dito fermo il touch resistivo perde il contatto per qualche millisecondo: resta un solo
+// tocco, il punto segue il dito; staccarlo davvero e riappoggiarlo fa un tocco nuovo.
+void test_resting_finger_flicker_is_one_touch() {
+  int x = 0, y = 0;
+  fake::set_touch(true, 100, 120);
+  run_ms(20);
+  input.update();
+  TEST_ASSERT_TRUE(input.tapped(x, y));
+  for (int k = 0; k < 5; ++k) {
+    fake::set_touch(false);
+    run_ms(25);
+    fake::set_touch(true, 100 + k * 10, 120);
+    run_ms(20);
+    input.update();
+    TEST_ASSERT_FALSE(input.tapped(x, y));
+    TEST_ASSERT_TRUE(input.touching(x, y));
+    TEST_ASSERT_EQUAL(100 + k * 10, x);
+  }
+  fake::set_touch(false);
+  run_ms(engine::Input::kTouchReleaseMs + 5);
+  input.update();
+  TEST_ASSERT_FALSE(input.touching(x, y));
+  fake::set_touch(true, 30, 30);
+  run_ms(20);
+  input.update();
+  TEST_ASSERT_TRUE(input.tapped(x, y));
+}
+
 int main(int, char**) {
   UNITY_BEGIN();
   RUN_TEST(test_short_tap_between_ticks_is_not_lost);
@@ -110,5 +138,6 @@ int main(int, char**) {
   RUN_TEST(test_stylus_tap_reports_point_once);
   RUN_TEST(test_short_tap_between_ticks_is_kept);
   RUN_TEST(test_stylus_bounce_is_one_tap);
+  RUN_TEST(test_resting_finger_flicker_is_one_touch);
   return UNITY_END();
 }

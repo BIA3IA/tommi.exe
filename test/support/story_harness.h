@@ -45,7 +45,8 @@ inline void tap(int x, int y) {
   fake::set_touch(true, x, y);
   for (int ms = 0; ms < 33; ++ms) input.poll(++now);
   fake::set_touch(false);
-  for (int ms = 0; ms < 10; ++ms) input.poll(++now);
+  // Uno stacco vale solo dopo kTouchReleaseMs: come un dito vero tra un tocco e l'altro.
+  for (uint32_t ms = 0; ms <= engine::Input::kTouchReleaseMs; ++ms) input.poll(++now);
   input.update();
   scenes.update(input);
 }

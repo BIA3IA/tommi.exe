@@ -5,6 +5,7 @@
 #include <cstring>
 #include <iterator>
 
+#include "../engine/color.h"
 #include "../engine/font.h"
 #include "../engine/random.h"
 #include "../engine/save.h"
@@ -18,11 +19,12 @@ using engine::Canvas;
 using gen::story::Counter;
 using gen::story::Flag;
 
-constexpr int kCell = 6;  // gli occhi sono pixel art: celle da 6 px
+constexpr int kCell = 7;  // gli occhi sono pixel art: celle da 7 px
 constexpr int kEyeW = 16;
 constexpr int kEyeH = 14;
-constexpr int kEyeGap = 160;
-constexpr int kEyeY = 110;
+constexpr int kEyeGap = 170;
+constexpr int kEyeY = 140;
+constexpr int kNoseY = kEyeY + 42;  // sopra il riquadro dei dialoghi, che parte a y 208
 constexpr int kHappyTicks = 40;
 // Col dito si sbaglia di parecchi pixel: vale anche un tocco fuori dagli occhi o tra i due.
 constexpr int kPetMargin = 32;
@@ -39,11 +41,13 @@ constexpr uint32_t kUnattended = 30 * 20;
 constexpr uint8_t kAwakeLight = 255;
 constexpr uint8_t kAsleepLight = 40;
 
-constexpr uint16_t kIris = 0xFCC5;
-constexpr uint16_t kRim = 0xB282;
+constexpr uint16_t kIris = 0xFC00;
+constexpr uint16_t kRim = 0xC920;
 constexpr uint16_t kEggIris = 0x9A5F;  // il viola di Bia
 constexpr uint16_t kEggRim = 0x5810;
-constexpr uint16_t kBlush = 0xFB56;
+constexpr uint16_t kNose = 0xFB56;
+constexpr uint16_t kMouth = 0xD3D2;
+constexpr uint16_t kNoseLight = 0xFDBA;
 constexpr uint16_t kShine = 0xFFFC;
 constexpr uint16_t kHeart = 0xF94A;
 constexpr uint16_t kRain = 0x5D9F;
@@ -56,14 +60,6 @@ constexpr uint16_t kFlyBody = 0xA514;
 constexpr uint16_t kFlyWing = 0xC618;
 constexpr uint8_t kPetMilestones[] = {10, 50, 100, 255};
 
-uint16_t mix(uint16_t from, uint16_t to, int step, int steps) {
-  const auto channel = [&](int shift, int mask) {
-    const int a = (from >> shift) & mask, b = (to >> shift) & mask;
-    return ((a + (b - a) * step / steps) & mask) << shift;
-  };
-  return static_cast<uint16_t>(channel(11, 31) | channel(5, 63) | channel(0, 31));
-}
-
 int clamp(int v, int lo, int hi) { return v < lo ? lo : (v > hi ? hi : v); }
 
 bool any_button(const engine::Input& input) {
@@ -71,6 +67,19 @@ bool any_button(const engine::Input& input) {
          input.pressed(platform::BTN_MENU) || input.pressed(platform::BTN_UP) ||
          input.pressed(platform::BTN_DOWN) || input.pressed(platform::BTN_LEFT) ||
          input.pressed(platform::BTN_RIGHT);
+}
+
+// Il naso da gatto, un triangolo rosa a punta in giù tra gli occhi, con la bocca a "w" sotto.
+void draw_nose(Canvas& c) {
+  constexpr int x = Canvas::kWidth / 2;
+  if (!c.touches(kNoseY - 2, 26)) return;
+  c.fill_triangle(x - 12, kNoseY, x + 12, kNoseY, x, kNoseY + 12, kNose);
+  c.fill_rect(x - 8, kNoseY + 2, 5, 2, kNoseLight);
+  c.fill_rect(x - 1, kNoseY + 12, 2, 5, kMouth);
+  c.fill_rect(x - 8, kNoseY + 17, 8, 2, kMouth);
+  c.fill_rect(x, kNoseY + 17, 8, 2, kMouth);
+  c.fill_rect(x - 10, kNoseY + 15, 2, 2, kMouth);
+  c.fill_rect(x + 8, kNoseY + 15, 2, 2, kMouth);
 }
 
 }  // namespace
@@ -164,7 +173,8 @@ void CompanionRoom::pet() {
     run(label);
     return;
   }
-  if (pets % 5 != 0) return;
+  // Mentre si preme B a raffica (magari per l'easter egg) le fusa bastano: niente fumetti.
+  if (pets % 5 != 0 || b_presses_ > 2) return;
   std::snprintf(label, sizeof(label), "companion_pet_%d",
                 static_cast<int>((engine::lcg_next(random_) >> 8) % kPetLines) + 1);
   run(label);
@@ -175,13 +185,18 @@ void CompanionRoom::follow_finger(const engine::Input& input) {
   if (!input.touching(x, y)) {
     last_x_ = -1;
     rub_ = 0;
+    held_ticks_ = 0;
     return;
   }
   // Gli occhi seguono il dito, come un puntatore laser.
-  // Il dito vince sul giro di sguardi e sul moscerino.
-  if (mood_ == Mood::LookAround || mood_ == Mood::Fly) set_mood(Mood::Idle, 0);
-  look_ = clamp((x - Canvas::kWidth / 2) / 50, -3, 3);
-  look_y_ = clamp((y - kEyeY) / 50, -2, 2);
+  // Il dito vince sul giro di sguardi e sul moscerino; e se resta appoggiato gli occhi felici
+  // del tocco si riaprono, altrimenti lo sguardo che lo segue non si vedrebbe.
+  ++held_ticks_;
+  if (mood_ == Mood::LookAround || mood_ == Mood::Fly || (mood_ == Mood::Happy && held_ticks_ > 8)) {
+    set_mood(Mood::Idle, 0);
+  }
+  look_ = clamp((x - Canvas::kWidth / 2) / 40, -3, 3);
+  look_y_ = clamp((y - kEyeY) / 40, -2, 2);
   look_in_ = 60;
   idle_ticks_ = 0;
   // Mentre si gode una carezza le altre strofinate non contano: una carezza alla volta.
@@ -197,13 +212,13 @@ void CompanionRoom::follow_finger(const engine::Input& input) {
 }
 
 void CompanionRoom::count_presses(const engine::Input& input) {
-  if (!input.pressed(platform::BTN_A) || mood_ == Mood::Rainbow) return;
-  if (a_presses_ == 0 || ticks_ - a_since_ > kEggWindow) {
-    a_presses_ = 0;
-    a_since_ = ticks_;
+  if (!input.pressed(platform::BTN_B) || mood_ == Mood::Rainbow) return;
+  if (b_presses_ == 0 || ticks_ - b_since_ > kEggWindow) {
+    b_presses_ = 0;
+    b_since_ = ticks_;
   }
-  if (++a_presses_ >= kEggPresses) {
-    a_presses_ = 0;
+  if (++b_presses_ >= kEggPresses) {
+    b_presses_ = 0;
     egg_pending_ = true;
   }
 }
@@ -215,14 +230,14 @@ int CompanionRoom::egg_step() const {
   return t < kEggTicks / 2 ? t : kEggTicks - t;
 }
 
-int CompanionRoom::draw_from(uint32_t& used, int count) {
+int CompanionRoom::draw_from(uint64_t& used, int count) {
   if (count <= 0) return 0;
-  if (count > 32) count = 32;
-  const uint32_t all = count == 32 ? 0xFFFFFFFFu : (1u << count) - 1;
+  if (count > kMaxDeck) count = kMaxDeck;
+  const uint64_t all = count == 64 ? ~uint64_t{0} : (uint64_t{1} << count) - 1;
   if ((used & all) == all) used = 0;
   int pick = static_cast<int>((engine::lcg_next(random_) >> 8) % static_cast<uint32_t>(count));
-  while (used & (1u << pick)) pick = (pick + 1) % count;
-  used |= 1u << pick;
+  while (used & (uint64_t{1} << pick)) pick = (pick + 1) % count;
+  used |= uint64_t{1} << pick;
   return pick + 1;
 }
 
@@ -366,7 +381,7 @@ void CompanionRoom::update(const engine::Input& input) {
   if (--blink_in_ <= 0) {
     const uint32_t r = engine::lcg_next(random_);
     // Ogni tanto, invece di sbattere le palpebre, il battito lento dei gatti: vuol dire "ti voglio bene".
-    if (mood_ == Mood::Idle && (r >> 20) % 5 == 0) {
+    if (mood_ == Mood::Idle && held_ticks_ == 0 && (r >> 20) % 5 == 0) {  // col dito appoggiato resta attento
       set_mood(Mood::SlowBlink, 36);
     } else {
       blink_ticks_ = 5;
@@ -410,21 +425,21 @@ void CompanionRoom::update_sleep() {
 void CompanionRoom::draw_eye(Canvas& c, int cx, int cy, bool left) const {
   const int x0 = cx - kEyeW * kCell / 2;
   const int y0 = cy - kEyeH * kCell / 2;
-  if (!c.touches(y0, (kEyeH + 2) * kCell)) return;
+  if (!c.touches(y0, kEyeH * kCell)) return;
 
   const bool happy = mood_ == Mood::Happy || mood_ == Mood::Kiss;
   const bool content = mood_ == Mood::Content;
   const bool closed = mood_ == Mood::Asleep || blink_ticks_ > 0;
   const int step = egg_step();
-  const uint16_t iris = mix(kIris, kEggIris, step, kEggTicks / 2);
-  const uint16_t rim = mix(kRim, kEggRim, step, kEggTicks / 2);
+  const uint16_t iris = engine::mix565(kIris, kEggIris, step, kEggTicks / 2);
+  const uint16_t rim = engine::mix565(kRim, kEggRim, step, kEggTicks / 2);
   // open: quanta parte dell'occhio non è coperta dalla palpebra (1 tutto aperto).
   float open = mood_ == Mood::Sleepy ? 0.45f : 1.0f;
   if (mood_ == Mood::SlowBlink) open = std::abs(mood_ticks_ - 18) / 18.0f;
   // Pupilla larga pw e alta ph celle per lato: grande è un gatto contento di vederti,
   // piccola uno spaventato.
-  int pw = 2, ph = 3;
-  if (mood_ == Mood::Curious || mood_ == Mood::Rainbow) pw = 3, ph = 4;
+  int pw = 3, ph = 4;
+  if (mood_ == Mood::Curious || mood_ == Mood::Rainbow) pw = 4, ph = 5;
   if (mood_ == Mood::Startled) pw = 1, ph = 2;
   int look = mood_ == Mood::Rain ? 0 : look_;
   if (mood_ == Mood::Curious) look = left ? 2 : -2;
@@ -466,11 +481,6 @@ void CompanionRoom::draw_eye(Canvas& c, int cx, int cy, bool left) const {
       if (color) c.fill_rect(x0 + i * kCell, y0 + j * kCell, kCell, kCell, color);
     }
   }
-  if (happy || content || mood_ == Mood::SlowBlink) {
-    // Guance rosa sotto l'angolo esterno.
-    const int bx = left ? x0 - kCell : x0 + (kEyeW - 4) * kCell;
-    c.fill_rect(bx, y0 + (kEyeH + 1) * kCell - 2, 5 * kCell, kCell, kBlush);
-  }
 }
 
 void CompanionRoom::draw_overlay(Canvas& c) {
@@ -485,6 +495,7 @@ void CompanionRoom::draw_overlay(Canvas& c) {
   }
   draw_eye(c, Canvas::kWidth / 2 - kEyeGap / 2, kEyeY, true);
   draw_eye(c, Canvas::kWidth / 2 + kEyeGap / 2, kEyeY, false);
+  draw_nose(c);
 
   if (mood_ == Mood::Kiss) {
     engine::Font::draw_glyph(c, Canvas::kWidth / 2 - 12, 30 + (ticks_ / 6) % 4, 0x2661, kHeart, 4);

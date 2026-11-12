@@ -111,7 +111,7 @@ EYES: Duecentocinquantacinque. Ho finito i numeri.
 EYES: Da qui in poi le conto a cuore.
 end
 
-# A premuto 17 volte in fretta: gli occhi vanno sul viola e tornano.
+# B premuto 17 volte in fretta: gli occhi vanno sul viola e tornano.
 @companion_egg_1
 EYES: Per un secondo ero Bia. Non dirglielo.
 end
@@ -129,7 +129,7 @@ EYES: Ho visto il futuro. È viola. Poi è tornato arancione. Fine del futuro.
 end
 
 @companion_egg_5
-EYES: Diciassette volte A. Lo sai che si consuma, il tasto?
+EYES: Diciassette volte B. Lo sai che si consuma, il tasto?
 end
 
 @companion_egg_6
@@ -310,3 +310,39 @@ end
 
 @companion_line_32
 EYES: Venticinque anni. Io sono più giovane. Molto più saggio, però.
+
+@companion_line_33
+EYES: A me la chimica non piace. Lascio a te il compito di fare il piccolo chimico.
+end
+
+@companion_line_34
+EYES: Sai che guardarti saldare può anche essere rilassante? Kind of.
+end
+
+@companion_line_35
+EYES: Stiamo attenti a non perdere il tram, oggi.
+end
+
+@companion_line_36
+EYES: Il tempo è molto relativo. Ma il nostro relativo forse è diverso dal loro relativo?
+end
+
+@companion_line_37
+EYES: Che noia.
+end
+
+@companion_line_38
+EYES: Sai se i koala pensano?
+end
+
+@companion_line_39
+EYES: Oggi ho deciso di non decidere niente. Sta andando benissimo.
+end
+
+@companion_line_40
+EYES: Se chiudo gli occhi, sparisce lo schermo o sparisco io?
+end
+
+@companion_line_41
+EYES: Mi hanno detto che l'acqua è bagnata. Sto ancora verificando.
+end

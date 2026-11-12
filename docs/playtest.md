@@ -287,12 +287,13 @@ gli occhi e fa le fusa (suono). Con 5 o più carezze c'è una riga in più nel f
 
 ### Companion
 
-- [ ] Occhi da cartone, pupilla tonda con due riflessi; ogni tanto il battito lento dei gatti.
-- [ ] A = il gatto dice una frase a caso. B = carezza: occhi chiusi, guance rosa, fusa.
+- [ ] Occhi grandi e centrati, arancione vivo, pupilla con due riflessi, nasino rosa con la
+      bocca a "w"; ogni tanto il battito lento dei gatti.
+- [ ] A = il gatto dice una frase a caso. B = carezza: occhi chiusi a sorriso, fusa.
       Sinistra/destra = guarda.
 - [ ] **Tocco sugli occhi** = occhi felici. **Dito appoggiato** = gli occhi lo seguono.
       **Dito strofinato sugli occhi** = carezza. Alle carezze 10, 50, 100 e 255 un commento.
-- [ ] **17 volte A in fretta** (entro 5 secondi): gli occhi sfumano sul viola e tornano
+- [ ] **17 volte B in fretta** (entro 5 secondi): gli occhi sfumano sul viola e tornano
       arancioni, poi una frase strana.
 - [ ] MENU: `PARLA`, `BIA` → `CHIEDI UN BACINO`, `MEMORIE`, poi scorrendo `TORNA NEL GIOCO`,
       `AUDIO`, `RIGIOCA`, `CHIUDI`. `TORNA NEL GIOCO` porta nella stanza centrale; la porta

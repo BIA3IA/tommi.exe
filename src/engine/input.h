@@ -11,6 +11,9 @@ namespace engine {
 class Input {
  public:
   static constexpr uint32_t kDebounceMs = 5;
+  // Il touch resistivo, col dito fermo, perde il contatto per qualche millisecondo: uno stacco
+  // vale solo se dura di più, altrimenti ogni tremolio sembrerebbe un tocco nuovo.
+  static constexpr uint32_t kTouchReleaseMs = 80;
 
   void poll(uint32_t now_ms) {
     const uint8_t raw = platform::buttons();
@@ -28,7 +31,7 @@ class Input {
     if (down != touch_candidate_) {
       touch_candidate_ = down;
       touch_since_ms_ = now_ms;
-    } else if (down != touch_stable_ && now_ms - touch_since_ms_ >= kDebounceMs) {
+    } else if (down != touch_stable_ && now_ms - touch_since_ms_ >= (down ? kDebounceMs : kTouchReleaseMs)) {
       if (down) {
         pending_tap_ = true;
         pending_tap_x_ = x;

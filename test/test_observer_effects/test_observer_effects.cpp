@@ -19,13 +19,16 @@ Frame render(const game::ObserverEffects& effects, int band_height = 32) {
 
 uint16_t swapped(uint16_t color) { return static_cast<uint16_t>((color >> 8) | (color << 8)); }
 
+// L'occhio cambia colore di continuo: conta come occhio ogni pixel chiaro sullo schermo scuro.
+bool lit(uint16_t pixel) {
+  const uint16_t c = static_cast<uint16_t>((pixel >> 8) | (pixel << 8));
+  return ((c >> 11) & 31) * 8 + ((c >> 5) & 63) * 4 + (c & 31) * 8 > 200;
+}
+
 int eye_pixels(const Frame& pixels) {
   int count = 0;
   for (int y = 26; y < 74; ++y) {
-    for (int x = 164; x < 316; ++x) {
-      const uint16_t p = pixels[y * engine::Canvas::kWidth + x];
-      count += p == swapped(0xFDCC) || p == swapped(0xE383) || p == swapped(0xFFFC);
-    }
+    for (int x = 164; x < 316; ++x) count += lit(pixels[y * engine::Canvas::kWidth + x]);
   }
   return count;
 }
@@ -95,7 +98,10 @@ void test_static_moves_but_repeated_draw_does_not_advance_animation() {
   for (int i = 0; i < 8; ++i) effects.update();
   const Frame after = render(effects);
   TEST_ASSERT_TRUE(region_differs(before, after, 32, 34, 92, 30));
-  TEST_ASSERT_FALSE(region_differs(before, after, 164, 26, 152, 48));
+  // L'occhio cambia colore a ogni tick, ma la forma resta ferma.
+  for (int y = 26; y < 74; ++y) {
+    for (int x = 164; x < 316; ++x) TEST_ASSERT_EQUAL(lit(before[y * 480 + x]), lit(after[y * 480 + x]));
+  }
 }
 
 void test_all_states_render_identically_in_full_frame_and_bands() {
@@ -118,10 +124,9 @@ void test_eye_has_balanced_proportions_and_a_complete_blink() {
   effects.reset(false, false);
   const Frame open = render(effects);
   int min_x = 480, min_y = 320, max_x = 0, max_y = 0;
-  for (int y = 16; y < 80; ++y) {
+  for (int y = 16; y < 76; ++y) {  // sotto c'è la riga del segnale, chiara anche lei
     for (int x = 164; x < 316; ++x) {
-      const uint16_t pixel = open[y * 480 + x];
-      if (pixel != swapped(0xFDCC) && pixel != swapped(0xE383) && pixel != swapped(0xFFFC)) continue;
+      if (!lit(open[y * 480 + x])) continue;
       if (x < min_x) min_x = x;
       if (x > max_x) max_x = x;
       if (y < min_y) min_y = y;
@@ -287,6 +292,24 @@ void test_pipe_states_render_identically_in_bands() {
   }
 }
 
+// L'occhio va dall'arancione al viola e torna, di continuo.
+void test_eye_loops_between_orange_and_purple() {
+  game::ObserverEffects effects;
+  effects.reset(false, false);
+  const auto sclera_at = [&](int ticks) {
+    game::ObserverEffects e;
+    e.reset(false, false);
+    for (int i = 0; i < ticks; ++i) e.update();
+    return swapped(render(e)[36 * 480 + 240 + 30]);
+  };
+  const uint16_t orange = sclera_at(0);
+  const uint16_t purple = sclera_at(90);
+  TEST_ASSERT_TRUE((orange >> 11) > (orange & 31));  // più rosso che blu
+  TEST_ASSERT_TRUE((purple & 31) > (purple >> 11));  // più blu che rosso
+  TEST_ASSERT_NOT_EQUAL(orange, sclera_at(45));
+  TEST_ASSERT_EQUAL_HEX16(orange, sclera_at(180));
+}
+
 int main(int, char**) {
   UNITY_BEGIN();
   RUN_TEST(test_reveal_narrows_the_eye_and_reentry_keeps_it_narrow);
@@ -297,5 +320,6 @@ int main(int, char**) {
   RUN_TEST(test_mana_shows_only_when_the_whole_network_is_right);
   RUN_TEST(test_visual_clues_are_drawn);
   RUN_TEST(test_pipe_states_render_identically_in_bands);
+  RUN_TEST(test_eye_loops_between_orange_and_purple);
   return UNITY_END();
 }
