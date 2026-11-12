@@ -95,7 +95,7 @@ Ispirazione: i box di dialogo di Undertale e Deltarune. È solo un riferimento d
   - al massimo 3 righe per box, con a capo automatico e più pagine se serve;
   - lettere accentate (à è é ì ò ù Ü) e il simbolo ♡;
   - sostituzione di `{CAT_NAME}`.
-- **FR-05 Scelte**: da 2 a 4 opzioni dentro il box, con un cuore ♡ come cursore. Un'opzione può comparire solo se è vera una condizione.
+- **FR-05 Scelte**: da 2 a 8 opzioni dentro il box (oltre quattro la lista scorre), con un cuore ♡ come cursore. Un'opzione può comparire solo se è vera una condizione.
 - **FR-06 Indizi**: ogni indizio di un enigma resta riesaminabile finché l'enigma non è risolto, e anche dopo.
 - **FR-07 Suggerimenti**: la politica 2/4 errori vale per L, C e O-PUZZLE. Il contatore degli errori è salvato.
 - **FR-08 Salvataggio**:

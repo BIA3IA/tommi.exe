@@ -78,10 +78,10 @@ Gli altri Pokémon della creazione restano allusioni: tempo nella Stazione, spaz
 ## Gli altri ricordi, sparsi
 - **"Entra nel team IT di PoliNetwork. Link in bio!"**: poster in Stazione e in aula; il gatto la
   ripete nei momenti sbagliati.
-- **Le cose che Bia dimentica in giro:** in ogni memoria c'è un suo oggetto dimenticato (occhiali,
-  caricabatterie, borraccia, tessera). Riportarli tutti a lei dà un bonus nel finale.
+- **Le cose che Bia dimentica in giro:** in ogni memoria c'è un suo oggetto dimenticato (molletta,
+  chiavi di Nyx, ESP32 col saldatore, switch di tastiera). Riportarli tutti a lei dà un bonus nel finale.
 - **Sempre in ritardo:** il gatto all'inizio: «Siete in ritardo. Come sempre.»
-- **Minecraft:** il libro di incantesimi Art Nouveau di Bia in Biblioteca (oggetto facoltativo,
+- **Minecraft:** il libro di incantesimi di Ars Nouveau di Bia in Biblioteca (oggetto facoltativo,
   con una "magia" che fa qualcosa di buffo).
 - **Luci di Natale volumetriche:** nell'HUB, sull'albero (decorazione e battuta).
 - **Halloween:** seconda lettura dello specchio dopo una memoria: il riflesso di Tommi con il trucco
@@ -150,11 +150,11 @@ Wi-Fi e Bluetooth del companion restano per un lavoro successivo.
   specchio dopo la prima memoria mostra il trucco di Halloween. Alberello con
   luci a cubetti, collocato sul pavimento e raggiungibile senza bloccare i varchi.
 - **Oggetti di Bia:** un oggetto visibile e facoltativo in ogni memoria
-  (occhiali, caricabatterie, borraccia, tessera). Si possono lasciare o raccogliere;
+  (molletta, chiavi di Nyx, ESP32 col saldatore, switch di tastiera). Si possono lasciare o raccogliere;
   quando si parla a Bia le vengono restituiti. Raccolta e restituzione si salvano,
   ogni premio si ottiene una volta sola e quattro restituzioni aggiungono una
   breve battuta al finale senza influire sui sigilli o sul nome del gatto.
-- **Libro Art Nouveau:** volume facoltativo in Biblioteca, raggiungibile e
+- **Libro di Ars Nouveau:** volume facoltativo in Biblioteca, raggiungibile e
   riconoscibile; leggerlo o provare un incantesimo produce una piccola gag visiva
   con mana e gatto. Nessun effetto sulla soluzione degli enigmi. Richiami a tempo,
   spazio e mondo distorto restano brevi allusioni in oggetti facoltativi.

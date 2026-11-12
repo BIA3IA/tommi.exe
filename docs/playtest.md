@@ -12,16 +12,18 @@ dei percorsi e delle verifiche.
   la scena già vista. Il dialogo resta in basso per lasciare visibile lo specchio.
 - Halloween alla seconda lettura dello specchio dopo la prima memoria; il
   riflesso temporaneo finisce con il dialogo e la visita viene salvata.
+- Nell'angolo in basso a sinistra, il compressore: due battute del gatto, poi una sola.
 - Alberello con luci animate, collisione e passaggio libero intorno. Alberello e
   libro hanno quattro varianti di rilettura senza ripetizioni nel loro mazzo.
-- Occhiali sul tappeto della Biblioteca, caricabatterie accanto agli oggetti
-  smarriti in Stazione, borraccia nel corridoio laterale dell'Aula, tessera sul
-  pavimento dell'Osservatore: LASCIA mantiene l'oggetto, PRENDI lo rimuove e salva.
+- Molletta accanto al tappeto della Biblioteca, chiavi di Nyx accanto agli oggetti
+  smarriti in Stazione, ESP32 col saldatore nel corridoio laterale dell'Aula, switch
+  di tastiera sul pavimento dell'Osservatore: sono solidi finché stanno per terra.
+  LASCIA mantiene l'oggetto, PRENDI lo rimuove e salva.
   Parlando a Bia si restituiscono gli oggetti raccolti, anche in un'altra stanza.
 - Quattro restituzioni danno una breve battuta bonus nel finale. Zero o tre
   restituzioni, oppure quattro raccolte senza restituzione, non la sbloccano.
-- Libro Art Nouveau sul tappeto della Biblioteca: LEGGI contiene il richiamo a
-  Palkia; PROVA UN INCANTESIMO fa levitare un gatto di carta tra scintille di mana.
+- Libro di Ars Nouveau sul tappeto della Biblioteca: LEGGI contiene il richiamo a
+  Palkia; PROVA UN INCANTESIMO fa levitare un gatto di carta tra scintille viola.
   La pausa ferma l'effetto; la sua conclusione e il cambio stanza lo eliminano.
   Gli enigmi non cambiano stato. Dialga e Giratina restano nelle letture esistenti.
 - RIGIOCA azzera raccolte e restituzioni conservando nome e sblocco del gatto.
@@ -109,7 +111,7 @@ gli occhi e fa le fusa (suono). Con 5 o più carezze c'è una riga in più nel f
       metà stanza; il C fa parlare il Bibliotecario la prima volta) e l'orologio a palette sul
       terzo scaffale. L'ora si legge **solo guardando** l'orologio.
 - [ ] Bibliotecario: `HO CAPITO.` (testimone, poi «Perché è impossibile?» con 4 motivi),
-      `I NOMI?`, `ALTRO…` → `IL GATTO?`, `IL REGISTRO?`.
+      `I NOMI?`, `IL GATTO?`, `IL REGISTRO?` (il menu scorre verso il basso).
 - [ ] Sbaglia apposta due volte (anche testimone giusto con motivo sbagliato): la risposta è
       sempre la stessa e compare `CHIEDI AIUTO A BIA` (due livelli, nessuno dice chi mente).
 - [ ] Scaffale dei nomi: titoli consumati, solo colori e altezze. Sfilando un libro il posto
@@ -150,7 +152,7 @@ gli occhi e fa le fusa (suono). Con 5 o più carezze c'è una riga in più nel f
 ### Memoria II — La stazione sotto la pioggia
 
 - [ ] Arrivo del Clockkeeper ("Arrivederci!"); Bia va al banco del MERCATINO e parla di IdP.
-- [ ] Clockkeeper: `ORDINA LE SCHEDE`, `GLI OROLOGI?`, `LA PIOGGIA?`, `ALTRO…` → `LA BIBLIOTECA?`.
+- [ ] Clockkeeper: `ORDINA LE SCHEDE`, `GLI OROLOGI?`, `LA PIOGGIA?`, `LA BIBLIOTECA?` (scorrendo).
 - [ ] Bia: `AIUTO`, `I MAC VECCHI?`.
 - [ ] Oggetti con seconda lettura: terminale meteo, orologio destro, cartelli, panchina,
       distributore, pozzanghera, oggetti smarriti, tavolino. Più orologi sinistro e
@@ -186,7 +188,7 @@ gli occhi e fa le fusa (suono). Con 5 o più carezze c'è una riga in più nel f
 
 <details><summary>Soluzione</summary>
 
-- Schede: **`STUDYQUEST` → `LA PIOGGIA` → `IL BADGE` → `IL DISEGNO DEL GATTO`**
+- Schede: **`STUDYQUEST` → `LA PIOGGIA` → `FASTWEB HACK` → `IL DISEGNO DEL GATTO`**
   (nel gioco si scelgono le prime tre; il disegno va in fondo da solo). Indizi: i tre retri
   leggibili e l'**orario sul terzo palo** (sole, pioggia, pioggia, sole): la pioggia è arrivata
   fradicia, quindi seconda o terza; da terza i retri non tornano.
@@ -287,7 +289,7 @@ gli occhi e fa le fusa (suono). Con 5 o più carezze c'è una riga in più nel f
 
 - [ ] Occhi grandi; A = curioso poi contento, B = contento, sinistra/destra = guarda.
 - [ ] **Clic sugli occhi** = carezza (occhi felici).
-- [ ] MENU: `PARLA`, `BIA` → `CHIEDI UN BACINO`, `MEMORIE`, `ALTRO…` → `AUDIO`,
+- [ ] MENU: `PARLA`, `BIA` → `CHIEDI UN BACINO`, `MEMORIE`, poi scorrendo `AUDIO`,
       `RIGIOCA`, `CHIUDI`.
 - [ ] `MEMORIE` elenca solo ciò che hai raccolto (post-it, Kuromi, segnalibro, biglietto).
 - [ ] Senza tasti: dopo 1 minuto assonnato, dopo 2 dorme con le "z"; un tasto lo

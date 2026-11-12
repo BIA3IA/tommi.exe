@@ -46,7 +46,7 @@ tabelle. La colonna «operandi» elenca le parole **dopo** l'opcode.
 | Valore | `Op` | Operandi | Effetto |
 |---:|---|---|---|
 | 1 | `DIALOGUE` | `speaker, expression:str, text:str` | Mostra una battuta. `speaker = kNone` è narrazione. L'espressione è il nome breve (`smile`), già risolto al valore predefinito dal compilatore; è `kNone` senza ritratto. |
-| 2 | `CHOICE` | `count`, poi `count × (text:str, target, condition, flag)` | Menu di 2–4 opzioni; vedi sotto. |
+| 2 | `CHOICE` | `count`, poi `count × (text:str, target, condition, flag)` | Menu di 2–8 opzioni; vedi sotto. |
 | 3 | `SET` | `flag` | Imposta il flag a vero. |
 | 4 | `CLEAR` | `flag` | Imposta il flag a falso. |
 | 5 | `INC` | `counter` | Incrementa il contatore `uint8_t`, saturando a 255. |

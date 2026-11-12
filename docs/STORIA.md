@@ -76,7 +76,7 @@ La stima conta circa 3–4 secondi per battuta (testo a comparsa più lettura) e
 - `: testo` = descrizione senza personaggio (voce neutra), come nel linguaggio `.story`.
 - `[ESAMINA id]` = oggetto interagibile. L'`id` in snake_case è stabile e diventa l'etichetta dello script (`@hub_bowl`) e la proprietà `script` dell'oggetto in Tiled.
 - **Seconda lettura:** quando un oggetto ha un testo "Di nuovo", la prima lettura imposta il flag `ex_<id>` e le letture successive mostrano il testo "Di nuovo". Le varianti "dopo `memory_N`" hanno la precedenza sulla seconda lettura.
-- `[MENU id]` = menu di dialogo ripetibile con un NPC: da 2 a 4 opzioni, alcune visibili solo se una condizione è vera (indicata tra parentesi quadre). L'ultima opzione chiude sempre il menu.
+- `[MENU id]` = menu di dialogo ripetibile con un NPC: da 2 a 8 opzioni (oltre quattro la lista scorre), alcune visibili solo se una condizione è vera (indicata tra parentesi quadre). L'ultima opzione chiude sempre il menu.
 - `{p:400}` e `{shake}…{/shake}` sono usati con parsimonia, solo dove indicato.
 - Le battute stanno sotto i ~100 caratteri, per non superare una pagina del box nel caso peggiore.
 
@@ -601,7 +601,7 @@ CAT: Imparo. Da voi due. Purtroppo.
   ```
 - `CIAO` → `BIA: Ciao. Io resto a leggere.`
 
-**`[MENU librarian]`** (parlando di nuovo col Bibliotecario dopo L01). Nel gioco: `HO CAPITO.` / `I NOMI?` / `ALTRO…` / `CIAO`, e sotto `ALTRO…` ci sono `IL GATTO?` / `IL REGISTRO?` / `CIAO`, così l'ultima opzione chiude sempre.
+**`[MENU librarian]`** (parlando di nuovo col Bibliotecario dopo L01). Nel gioco: `HO CAPITO.` / `I NOMI?` / `IL GATTO?` / `IL REGISTRO?` / `CIAO`, così l'ultima opzione chiude sempre.
 - `I NOMI?`
   ```text
   LIBRARIAN: Ogni nome appartiene a un libro.
@@ -868,8 +868,8 @@ vista l'anagramma di NAYRU, il server di Tommi, risolverebbe tutto senza indizi)
 | 4 | `RESTITUIRE ENTRO MAI` | verde, basso |
 | 5 | `UNA VITA TRANQUILLA` | giallo, alto |
 
-- Menu: `SCAMBIA DUE LIBRI` / `LEGGI I DORSI` / `CHIUDI`. Si sceglie un posto (1–5 da sinistra, su
-  due pagine: `1 (A SINISTRA)`, `2`, `3`, `4, 5…` e `4`, `5 (A DESTRA)`, `1, 2, 3…`, `LASCIA STARE`),
+- Menu: `SCAMBIA DUE LIBRI` / `LEGGI I DORSI` / `CHIUDI`. Si sceglie un posto (1–5 da sinistra, in
+  un menu che scorre: `1 (A SINISTRA)`, `2`, `3`, `4`, `5 (A DESTRA)`, `LASCIA STARE`),
   il libro si sfila («Sfili il libro rosso. Con quale lo scambi?») e **lascia il posto vuoto**;
   poi un secondo posto, e i due si scambiano («Lo scambi con il libro nero.»). Lo stesso posto
   due volte: «Lo rimetti dov'era.» `LEGGI I DORSI` li descrive da sinistra («Dorso rosso, alto. Il
@@ -910,7 +910,7 @@ vista l'anagramma di NAYRU, il server di Tommi, risolverebbe tutto senza indizi)
   Kind of per questo siamo andati fuori traccia. / E quando sfili un libro, guarda dietro. Il
   legno, dico.» Secondo livello, il metodo: «Dove un libro è stato per anni, il legno è rimasto
   più scuro. Alto o basso. / Prima metti alti e bassi dove c'erano. Restano poche file. / Le frasi
-  dei testimoni e dei fogli scartano le altre. Una alla volta. Kind of.» Nessun colore, titolo o
+  dei testimoni e dei fogli scartano le altre. Una alla volta, ig.» Nessun colore, titolo o
   posto.
 - **Successo:**
   ```text
@@ -998,7 +998,7 @@ CAT: Hai aperto un banco al mercatino?
 BIA: Sto solo guardando.
 CAT: Con i computer rotti.
 BIA: Mi trovo bene.
-CAT: Sei in VENDITA?
+CAT: Li ripari?
 BIA: No. Faccio assistenza morale.
 ```
 
@@ -1197,11 +1197,11 @@ SYSTEM: PER CONTINUARE, INSERIRE L'ORA IN CUI IL TEMPO SI È FERMATO.
 Tre schede rappresentano ricordi di hackathon. Non si chiede a Tommi di ricordare l'ordine cronologico reale, che non è stato ancora stabilito: il puzzle usa indizi interni autonomi.
 
 **Schede:**
-- `A — IL BADGE`: un badge con scritto `PRIMA DEL DISEGNO DEL GATTO`.
-- `B — IL DISEGNO DEL GATTO`: un bigliettino con un gatto, annotato `DOPO IL BADGE, PRIMA DELLA PIOGGIA`.
+- `A — FASTWEB HACK`: una scheda con scritto `PRIMA DEL DISEGNO DEL GATTO`.
+- `B — IL DISEGNO DEL GATTO`: un bigliettino con un gatto, annotato `DOPO FASTWEB, PRIMA DELLA PIOGGIA`.
 - `C — LA PIOGGIA`: una nuvola, annotata `DOPO IL DISEGNO DEL GATTO`.
 
-**Enigma C-PUZZLE:** disporre i tre simboli nell'ordine `BADGE → DISEGNO DEL GATTO → PIOGGIA`. È una sequenza interna al mondo, non una dichiarazione sull'ordine effettivo degli eventi vissuti. Meccanica: selezione dei tre simboli nell'ordine corretto; reset automatico se errato.
+**Enigma C-PUZZLE:** disporre i tre simboli nell'ordine `FASTWEB → DISEGNO DEL GATTO → PIOGGIA`. È una sequenza interna al mondo, non una dichiarazione sull'ordine effettivo degli eventi vissuti. Meccanica: selezione dei tre simboli nell'ordine corretto; reset automatico se errato.
 
 **Errore:** `CLOCKKEEPER: Il tempo non è d'accordo. / CAT: Parti dall'indizio di mezzo.`
 
@@ -1328,7 +1328,7 @@ da cercare in giro, senza dire cosa.
 
 | Scheda | Davanti | Sul retro |
 |---|---|---|
-| `IL BADGE` | GDG AI HACK, TEMA: BRAINER | ARRIVATO DOPO STUDYQUEST. |
+| `FASTWEB HACK` | Milano. Stropicciata, angoli piegati e ripiegati: chi la teneva era agitata (Bia, all'hackathon Fastweb). | ARRIVATO DOPO STUDYQUEST. |
 | `STUDYQUEST` | Un'app per studiare, un po' gioco. Non ha vinto. | TRA ME E IL DISEGNO DEL GATTO, ALMENO UNA SCHEDA. |
 | `IL DISEGNO DEL GATTO` | Un post-it rosa, piegato. | TRA ME E LA PIOGGIA, ALMENO UNA SCHEDA. |
 | `LA PIOGGIA` | Una nuvola a matita. È arrivata fradicia. | Lavato via: «L'acqua se l'è preso tutto.» |
@@ -1343,17 +1343,17 @@ terza. È la regola che prima stava sul suo retro, spostata nella stanza.
   Si scelgono la prima, la seconda e la terza; l'ultima va in fondo da sola. Le schede già messe
   spariscono dal menu. Il controllo avviene solo a fila finita, così un errore non dice quale
   scheda era sbagliata. Ogni fila sbagliata incrementa `clock_errors`.
-- **Soluzione unica:** `STUDYQUEST → LA PIOGGIA → IL BADGE → IL DISEGNO DEL GATTO`. La pioggia è
-  seconda o terza (orario); se fosse terza il disegno andrebbe primo, StudyQuest ultima e il badge
+- **Soluzione unica:** `STUDYQUEST → LA PIOGGIA → FASTWEB HACK → IL DISEGNO DEL GATTO`. La pioggia è
+  seconda o terza (orario); se fosse terza il disegno andrebbe primo, StudyQuest ultima e Fastweb
   non avrebbe posto dopo StudyQuest. I test provano tutte le 24 file e ne trovano una sola; senza
-  l'orario i tre retri ne lasciano due (anche `PIOGGIA, STUDYQUEST, BADGE, DISEGNO`), e togliendo
-  qualsiasi altra regola ne restano almeno due: nessuna è superflua. L'ordine "naturale" (badge,
+  l'orario i tre retri ne lasciano due (anche `PIOGGIA, STUDYQUEST, FASTWEB, DISEGNO`), e togliendo
+  qualsiasi altra regola ne restano almeno due: nessuna è superflua. L'ordine "naturale" (Fastweb,
   StudyQuest, disegno, pioggia) non passa.
 - **Aiuto di Bia** (come prima: secondo livello nella stessa conversazione o da 4 errori). Il primo
   dice dove guardare, il secondo il metodo; nessuno dei due nomina un posto nella fila:
   «Boh. Il retro della pioggia non si legge più. / Però è arrivata fradicia. Io cercherei in giro
   quando pioveva, I guess.» → «L'orario lascia pochi posti alla pioggia. Mettila in uno, poi segui
-  gli altri retri. / Se un retro non torna, la pioggia andava nell'altro posto. Kind of.»
+  gli altri retri. / Se un retro non torna, la pioggia andava nell'altro posto, ig.»
 - **Successo:** `station_cards_done=true`, checkpoint, e il Clockkeeper spiega gli orologi.
 
 **Passo 2 — Gli orologi** (`station_clock_left/middle/right`, girabili solo con `station_cards_done`).
@@ -1438,7 +1438,7 @@ padrone del tempo.» / «Tipo un Pokémon leggendario. Boh.»
 dice «ADESSO».
 
 **Stato nuovo:** flag `station_cards_done`, `heard_clock_hint`, `ex_station_clock_middle`; flag di
-lavoro `tmp_card_badge/quest/drawing/rain`, `tmp_cards_slip`; contatori `clock_left`,
+lavoro `tmp_card_fastweb/quest/drawing/rain`, `tmp_cards_slip`; contatori `clock_left`,
 `clock_middle`, `clock_right` e quello di lavoro `station_card_slot`. `clock_errors` conta sia le
 file sbagliate sia le cariche sbagliate: l'aiuto delle schede, che lo legge, a quel punto non
 serve più.
@@ -1460,10 +1460,8 @@ serve più.
 (Bia lo raggiunge)
 : Bia ti prende la mano. Per un po' guarda solo il banco.
 BIA: Sì. Era qui.
-BIA: Quando ci siamo conosciuti, abbiamo parlato tantissimo.
-BIA: Ti ascoltavo e pensavo: ma queste cose le faccio anch'io.
-BIA: Mi hai aiutata a capire un sacco di cose su di me.
-BIA: Poi un giorno eravamo qui. A una lezione che non era nemmeno la nostra.
+BIA: Non era nemmeno la nostra lezione.
+BIA: Del prof non ho sentito una parola. I guess non stavo ascoltando lui.
 : Restate in piedi accanto al banco. Il monitor ne illumina il bordo.
 (sfx kiss, cuore sopra Bia)
 BIA: Mwah.
@@ -1558,7 +1556,7 @@ BIA: Sì.
   BIA: Forse.
   ```
 - `BACINO?` [`memory_3=true` e `kiss_3=false`] → il bacino opzionale 3 (sotto).
-- `CIAO` → `BIA: Io giro ancora un po'.`
+- `CIAO` → `BIA: Io giro ancora un po'.` e Bia fa un giro su se stessa.
 
 **`[MENU observer]`** (parlando con l'occhio dopo O01)
 - `CHI SEI?`
@@ -1828,8 +1826,8 @@ CAT: ...Immagino di doverti una spiegazione.
 ```text
 BIA: Non posso dirti come finisce.
 BIA: Però sono contenta che sei qui.
-BIA: E comunque... buon quasi-compleanno.
-CAT: Sottile. Leggerissimamente sottile.
+BIA: E comunque... buon compleanno.
+CAT: Spoiler. Leggerissimamente spoiler.
 ```
 - **APRI LA PORTA:** procede alla scena finale. È possibile tornare a parlare con Bia prima di entrare.
 
@@ -1851,39 +1849,32 @@ CAT: Sottile. Leggerissimamente sottile.
 **Schermo:** nero. Solo gli occhi del gatto. Niente sprite di Tommi. La musica si ferma.
 
 ```text
-CAT: Non è mai mancato nessun file.
-CAT: Nessuno ti ha rubato il nome.
-CAT: E non sei mai stato intrappolato qui.
+CAT: Allora.
+CAT: Il file col tuo nome non era rotto.
+CAT: E non eri intrappolato da nessuna parte.
 
-CAT: Quella parte me la sono inventata.
+CAT: Ho un po' esagerato. Per l'atmosfera.
 ```
 
 **[SCELTA F01]** `PERCHÉ?` / `ERA TUTTO FINTO?` / `WTF`
 
-- **PERCHÉ?:** `CAT: Perché avevo paura che te ne andassi.`
-- **ERA TUTTO FINTO?:** `CAT: La cornice sì. / CAT: I ricordi no. Quelli erano tutti veri.`
-- **WTF:** `CAT: ...Giusto. / CAT: Non ne vado fiero.`
+- **PERCHÉ?:** `CAT: Se ti dicevo "dai, giochiamo", rispondevi "dopo". / CAT: E poi avevo paura che te ne andassi. Ma soprattutto la prima.`
+- **ERA TUTTO FINTO?:** `CAT: La cornice sì. Cartongesso. / CAT: I ricordi no. Quelli erano tutti veri.`
+- **WTF:** `CAT: Sì. Giusto. / CAT: Non ne vado fiero. Un pochino sì.`
 
 ```text
-CAT: Sono stato fatto per restare qui.
-CAT: Ma nessuno mi ha mai finito.
-CAT: Non ho un nome.
-CAT: E senza un nome, questo posto si resetta.
-CAT: Ogni volta.
+CAT: Il fatto è che sono un gatto senza nome.
+CAT: E qui dentro un gatto senza nome si resetta. Ogni volta.
 
 [se read_access_log]
-CAT: "Magari la prossima volta."
-CAT: L'ho scritto un sacco di volte.
+CAT: "Magari la prossima volta." L'ho scritto un sacco di volte.
 
-CAT: Mi serviva qualcuno che trovasse i pezzi.
-CAT: Qualcuno che notasse i dettagli.
-CAT: Qualcuno che si tenesse un disegnino scemo.
-CAT: Qualcuno che tornasse anche dopo tutto questo giro.
-[se cat_clues >= 3] CAT: Qualcuno che notasse gli spazi vuoti che facevo finta di non vedere.
-[se cat_clues >= 6] CAT: Tutti quanti. Leggerissimamente terrificante.
-[se cat_pets >= 5]  CAT: Qualcuno che accarezzasse un gatto maleducato. Più volte.
+CAT: Serviva qualcuno che trovasse i pezzi.
+CAT: E che si tenesse un disegnino scemo. Tu, per esempio.
+[se cat_clues >= 3] CAT: Hai notato pure dove io non c'ero. Leggerissimamente inquietante.
+[se cat_clues >= 6] CAT: Tutte le volte. Adesso ti tengo d'occhio anch'io.
+[se cat_pets >= 5]  CAT: E mi hai accarezzato. Più volte. Senza chiedere.
 
-CAT: Tu l'hai fatto.
 CAT: ...Quindi tenerti vale la pena. I guess.
 ```
 
@@ -1901,28 +1892,21 @@ CAT: Non posso lavorare in queste condizioni.
 [se non trusted_bia]  BIA: E hai fatto bene a dubitare. Un pochino.
 
 BIA: Tommi, in realtà volevo farti un regalo.
-BIA: Qualcosa che potessi tenere sulla scrivania.
-BIA: Una cosa un po' strana.
-BIA: Kind of come noi.
-
-CAT: Ti prego, non farla diventare una cosa sentimentale.
-BIA: Decidi tu.
-CAT: ...
+BIA: Questa console. Gatto compreso.
+CAT: "Gatto compreso." Come le batterie.
+BIA: Le batterie non sono comprese.
 ```
 
 **[EVENTO]** appaiono i due gattini sui post-it rosa (`pink_cat_notes`). Se `kuromi_kept=true`, durante il ricordo del ritorno viene mostrato anche il foglietto di Kuromi (`pink_kuromi_note`), poi si torna ai gattini.
 
 ```text
-BIA: Ti ricordi i gattini che ti avevo disegnato?
-BIA: Quello triste e poi quello felice. Sui post-it rosa.
+BIA: Lui l'ho preso da lì. Dal post-it.
+CAT: Ero quello triste. Adesso sono quello felice. Più o meno.
 [se kuromi_kept]
-  BIA: E Kuromi. Non mi piaceva, volevo lasciarla lì.
-  BIA: Tu sei tornato indietro a prenderla.
-  CAT: Anche qui.
-BIA: Mi piaceva che li avessi tenuti.
-BIA: Quindi ne ho fatto uno che potesse restare con te.
+  BIA: E Kuromi. Tu sei tornato indietro a prenderla.
+  CAT: Lei almeno non parla.
 
-CAT: Tecnicamente, io non sono il disegno.
+CAT: Per la cronaca, io non sono un disegno.
 BIA: Boh.
 CAT: Giusto.
 ```
@@ -1930,9 +1914,8 @@ CAT: Giusto.
 ### Scena F02 — Will You Keep Me?
 
 ```text
-CAT: Non posso uscire da questo schermo.
-CAT: Però posso restare qui.
-CAT: Se vuoi.
+CAT: Da questo schermo non esco.
+CAT: Però posso restare. Se vuoi.
 CAT: ...Mi tieni con te?
 ```
 
@@ -1944,15 +1927,13 @@ CAT: ...Mi tieni con te?
 
 ```text
 CAT: ...Davvero?
-CAT: Mh.
-CAT: Non me l'aspettavo.
-CAT: C'è solo un problema.
-CAT: Non ho ancora un nome.
+CAT: Ok. Non piango. Non ho le ghiandole.
+CAT: Resta un problema: non ho ancora un nome.
 
 BIA: Quello lo scegli tu.
 CAT: Aspetta. Il nome me lo dà LUI?
 BIA: Sì.
-CAT: ...Mi sembra giusto.
+CAT: ...Ho un po' paura.
 ```
 
 ---
@@ -2007,10 +1988,9 @@ BIA: Buon compleanno, amore. ♡
 BIA: Venticinque. Un quarto di secolo.
 CAT_NAME: E ti è servito comunque un gatto per aprire una porta.
 BIA: Era una porta difficile.
-
-BIA: Spero che questa piccola cosa ti faccia sorridere.
-
-CAT_NAME: È dolce da far schifo.
+CAT_NAME: Io ho un nome da trenta secondi. Quindi è anche il mio compleanno.
+BIA: Non funziona così.
+CAT_NAME: Adesso sì.
 BIA: Vuoi un bacino anche tu?
 CAT_NAME: ...
 CAT_NAME: Kind of.
@@ -2051,7 +2031,7 @@ CAT_NAME: Quindi adesso siamo coinquilini. I guess.
 **Interazioni:**
 - **A breve:** il gatto guarda verso il pulsante, poi reagisce con occhi felici o curiosi.
 - **B breve:** il gatto chiude gli occhi soddisfatto per un attimo; nei menu torna indietro.
-- **MENU:** apre il menu `PARLA / BIA / MEMORIE / ALTRO…`; sotto `ALTRO…` ci sono `AUDIO / RIGIOCA / CHIUDI` (le scelte sono al massimo quattro).
+- **MENU:** apre il menu `PARLA / BIA / MEMORIE / AUDIO / RIGIOCA / CHIUDI`, che scorre oltre la quarta riga.
 - **Tocco sugli occhi (pennino):** carezza → stato `HAPPY`. Facoltativo.
 - **Inattività:** occhi lenti → sonno → risveglio al pulsante. Durante il sonno si può abbassare la retroilluminazione per non stancare il display.
 - **BIA:** `CHIEDI UN BACINO` → compare un cuore e una mini battuta di Bia. Nessuna connessione al PC necessaria.

@@ -92,7 +92,7 @@ test/                         test Unity nativi (pio test -e test)
 
 #### Scelte (`ChoiceMenu`)
 - Dentro lo stesso box.
-- 2 opzioni affiancate (sinistra/destra), 3–4 una sotto l'altra (su/giù).
+- 2 opzioni affiancate (sinistra/destra), da 3 a 8 una sotto l'altra (su/giù). Si vedono quattro righe: oltre, la lista scorre con il cursore e due frecce a destra indicano le opzioni nascoste sopra o sotto.
 - Cuore ♡ come cursore; A conferma; suoni di selezione e conferma.
 
 #### Stanze (`Room`)
@@ -236,7 +236,7 @@ L'output è `src/generated/story.{h,cpp}`:
 | `interact` | `script`, `visible_if` (facoltativa) |
 | `exit` | `to_room`, `to_spawn`, `enabled_if` (facoltativa) |
 | `trigger` | `script`, `once` (bool) |
-| `wall` | rettangolo di collisione in più |
+| `wall` | rettangolo di collisione in più; con `visible_if` vale solo finché la condizione è vera (gli oggetti di Bia, finché sono per terra) |
 
 `maps.py` controlla che script, flag e spawn esistano. I flag dei tile (H/V) non sono supportati e producono un errore.
 

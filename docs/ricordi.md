@@ -17,8 +17,9 @@ stanze, oggetti, indizi e battute; la sceneggiatura vera resta in `STORIA.md`.
   8 di sera.
 
 ## Minecraft moddato
-- Tommi vuole automatizzare tutto: sta facendo cose wireless, persino per trasferire il mana.
-- Bia invece fa magie col mana, con il suo libro di incantesimi in stile Art Nouveau.
+- Tommi vuole automatizzare tutto con Mekanism (la mod tecnologica): cose wireless, persino per
+  trasferire il mana.
+- Bia invece fa magie con Ars Nouveau, la mod col libro degli incantesimi. Sul mana non insistere.
 
 ## Natale
 - Tommi vuole fare per l'albero delle luci di Natale tutte custom, costruite da lui (tipo
@@ -34,6 +35,21 @@ stanze, oggetti, indizi e battute; la sceneggiatura vera resta in `STORIA.md`.
 - Hanno fatto StudyQuest, un'app di studio un po' gamificata. Non hanno vinto.
 - Tommi non aveva visto il file con le spiegazioni; Bia l'aveva visto ma era lungo e non aveva voglia
   di leggerlo. Solo Gabri insisteva per leggerlo. Infatti sono usciti fuori traccia proprio per questo.
+
+## L'hackathon Fastweb
+- Dopo il GDG AI Hack sono andati insieme all'hackathon Fastweb, a Milano.
+- Bia era particolarmente agitata.
+- Non hanno mai avuto badge: niente badge nel gioco.
+
+## Tommi
+- È nato e cresciuto a Morbegno, in Valtellina: nella Stazione il quadro sul pilastro è casa sua.
+
+## Le cose di Bia
+- Cose sue che possono stare in giro: un ESP32 da saldare (Tommi le ha insegnato a saldare), una
+  molletta animata, le chiavi della macchina, switch di tastiera.
+- La macchina è una Mercedes viola, tutta custom, che si chiama Nyx.
+- Tiene un peluche di Kuromi in macchina (non usato: nel gioco Kuromi è il post-it della stazione).
+- Una volta sono venuti a casa sua con un compressore per soffiarle il Mac.
 
 ## Come sono
 - Bia si scorda molte cose in giro.
