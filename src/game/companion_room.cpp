@@ -42,9 +42,9 @@ constexpr uint32_t kUnattended = 30 * 20;
 constexpr uint8_t kAwakeLight = 255;
 constexpr uint8_t kAsleepLight = 40;
 
-constexpr uint16_t kIris = 0xFB20;
+constexpr uint16_t kIris = engine::DialogBox::kCatOrange;
 constexpr uint16_t kRim = 0xC920;
-constexpr uint16_t kEggIris = 0x9A5F;  // il viola di Bia
+constexpr uint16_t kEggIris = engine::DialogBox::kCatPurple;  // il viola di Bia
 constexpr uint16_t kEggRim = 0x5810;
 constexpr uint16_t kNose = 0x1082;
 constexpr uint16_t kNoseRim = 0x738E;
@@ -112,6 +112,7 @@ CompanionRoom::CompanionRoom(engine::SceneManager& scenes, engine::GameState& st
 
 void CompanionRoom::enter() {
   StoryRoom::enter();
+  egg_dialogue_pending_ = false;
   start_in("VOID", "center");
   if (engine::Actor* tommi = find_actor("tommi")) tommi->visible = false;
   if (engine::Actor* bia = find_actor("bia")) bia->visible = false;
@@ -452,6 +453,10 @@ void CompanionRoom::update(const engine::Input& input) {
     if (mood_ == Mood::Asleep) return;
     if (idle_ticks_ > kUnattended && dialog().is_open() && dialog().page_complete()) dialog().close();
     StoryRoom::update(controls);
+    if (egg_dialogue_pending_ && dialog().is_open()) {
+      dialog().set_frame(engine::DialogBox::Frame::CatEgg);
+      egg_dialogue_pending_ = false;
+    }
     return;
   }
   if (grumpy_pending_) {
@@ -481,6 +486,7 @@ void CompanionRoom::update(const engine::Input& input) {
       char label[32];
       std::snprintf(label, sizeof(label), "%s%d", kEggPrefix, draw_from(eggs_used_, egg_count_));
       run(label);
+      egg_dialogue_pending_ = true;
       return;
     } else if (mood_ == Mood::Dizzy) {
       set_mood(Mood::Idle, 0);

@@ -19,11 +19,15 @@ class DialogBox {
   static constexpr int kTopY = 12;
   static constexpr int kBorder = 4;
 
-  enum class Frame : uint8_t { Plain, Cat, Kiss, Rain, Mana, Bia, Librarian, Clockkeeper, Observer, System };
+  static constexpr uint16_t kCatOrange = 0xFB20;
+  static constexpr uint16_t kCatPurple = 0x9A5F;
+  static constexpr int kCatTintTicks = 90;
+
+  enum class Frame : uint8_t { Plain, Cat, CatEgg, Kiss, Rain, Mana, Bia, Librarian, Clockkeeper, Observer, System };
 
   // Il riquadro vuoto, condiviso con ChoiceMenu.
   static int box_y(bool on_top) { return on_top ? kTopY : kBottomY; }
-  static void draw_frame(Canvas& canvas, int y, Frame frame = Frame::Plain);
+  static void draw_frame(Canvas& canvas, int y, Frame frame = Frame::Plain, uint32_t ticks = 0);
 
   struct Line {
     const char* text = "";
@@ -36,6 +40,7 @@ class DialogBox {
 
   void open(const Line& line);
   void close() { open_ = false; }
+  void set_frame(Frame frame) { frame_ = frame; }
   void set_on_top(bool on_top) { on_top_ = on_top; }
 
   void update(const Input& input);
@@ -60,6 +65,7 @@ class DialogBox {
   int shown_ = 0;  // caratteri visibili nella pagina
   int wait_ = 0;   // tick di pausa prima del prossimo carattere
   uint32_t ticks_ = 0;
+  uint32_t opened_at_ = 0;
   uint32_t letter_this_tick_ = 0;
 };
 

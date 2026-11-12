@@ -2033,7 +2033,7 @@ CAT_NAME: Quindi adesso siamo coinquilini. I guess.
 
 **Interazioni:**
 - **A breve:** occhi curiosi e una frase a caso.
-- **Freccia giù per 17 volte in 5 secondi** (il compleanno è il 17): gli occhi sfumano sul viola di Bia e tornano arancioni, poi una frase strana.
+- **Freccia giù per 17 volte in 5 secondi** (il compleanno è il 17): gli occhi sfumano sul viola di Bia e tornano arancioni, poi una frase strana. Il bordo della battuta ripete la stessa sfumatura in loop finché il dialogo si chiude.
 - **B breve:** carezza. Occhi chiusi ad archetto all'insù e fusa; ogni cinque carezze un commento, e alle carezze 10, 50, 100 e 255 (contatore salvato) una battuta apposta.
 - **MENU:** apre il menu `PARLA / BIA / MEMORIE / TORNA NEL GIOCO / AUDIO / RIGIOCA / CHIUDI`, che scorre oltre la quarta riga. `TORNA NEL GIOCO` riporta nella stanza centrale senza ricominciare; lì la porta grande riporta dal gatto.
 - **Touch (col dito):** un tap breve ovunque equivale ad A al rilascio, anche nei dialoghi e nelle scelte. Tenere il dito appoggiato fa seguire il punto con le pupille; muoverlo avanti e indietro sugli occhi è una carezza. Due giri attorno al centro, nello stesso verso, danno gli occhi a spirale, senza contare carezze. Un contatto riconosciuto come carezza non diventa poi una spirale: per cambiare gesto si alza il dito. Una pressione lunga o un trascinamento non diventano A al rilascio. Otto tap rapidi provocano il broncio; la sua battuta aspetta la fine di quella corrente.

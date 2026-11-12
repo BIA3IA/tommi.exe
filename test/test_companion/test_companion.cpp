@@ -1,6 +1,7 @@
 #include <unity.h>
 
 #include <cmath>
+#include <cstdio>
 #include <cstring>
 #include <vector>
 #include <string>
@@ -436,6 +437,49 @@ void test_tap_confirms_the_selected_choice_like_a() {
   TEST_ASSERT_FALSE(w.companion.choice_menu().is_open());
 }
 
+void test_easter_egg_dialogue_border_loops_until_a_closes_it() {
+  World w;
+  wait_ticks(60);
+  press_for_egg(w.companion);
+  for (int t = 0; t < game::CompanionRoom::kEggTicks + 5 && !w.companion.dialog().is_open(); ++t) tick();
+  TEST_ASSERT_TRUE(w.companion.dialog().is_open());
+  const auto border_color = [&]() {
+    const auto pixels = capture(w.companion);
+    const uint16_t pixel = pixels[engine::DialogBox::kBottomY * 480 + 76];
+    return static_cast<uint16_t>((pixel >> 8) | (pixel << 8));
+  };
+  TEST_ASSERT_EQUAL_HEX16(0xFB20, border_color());
+  tick(platform::BTN_B);
+  wait_ticks(game::CompanionRoom::kEggTicks / 2 - 1);
+  TEST_ASSERT_TRUE(w.companion.dialog().is_open());
+  TEST_ASSERT_EQUAL_HEX16(0x9A5F, border_color());
+  snapshot(w.companion, "egg_dialogue_purple");
+  wait_ticks(game::CompanionRoom::kEggTicks / 2);
+  TEST_ASSERT_EQUAL_HEX16(0xFB20, border_color());
+  snapshot(w.companion, "egg_dialogue_orange");
+  for (int t = 0; t < game::CompanionRoom::kEggTicks; ++t) {
+    if (t % 3 == 0) {
+      char shot[32];
+      std::snprintf(shot, sizeof(shot), "egg_loop_%02d", t / 3);
+      snapshot(w.companion, shot);
+    }
+    tick();
+  }
+  wait_ticks(game::CompanionRoom::kEggTicks / 2);
+  TEST_ASSERT_EQUAL_HEX16(0x9A5F, border_color());
+  TEST_ASSERT_TRUE(w.companion.dialog().page_complete());
+  tick(platform::BTN_A);
+  TEST_ASSERT_FALSE(w.companion.dialog().is_open());
+  TEST_ASSERT_EQUAL_HEX16(0, border_color());
+  snapshot(w.companion, "egg_dialogue_closed");
+
+  TEST_ASSERT_TRUE(w.companion.run("companion_line_3"));
+  tick();
+  TEST_ASSERT_EQUAL_HEX16(0xFB20, border_color());
+  wait_ticks(game::CompanionRoom::kEggTicks / 2);
+  TEST_ASSERT_EQUAL_HEX16(0xFB20, border_color());
+}
+
 // 17 volte giù in fretta: gli occhi vanno sul viola e tornano, poi una frase strana. Piano non
 // succede, e 17 A fanno solo parlare il gatto.
 void test_seventeen_quick_down_presses_turn_the_eyes_purple() {
@@ -737,6 +781,7 @@ int main(int, char**) {
   RUN_TEST(test_a_short_tap_anywhere_says_something);
   RUN_TEST(test_tap_confirms_the_selected_choice_like_a);
   RUN_TEST(test_a_goes_through_every_line_before_repeating);
+  RUN_TEST(test_easter_egg_dialogue_border_loops_until_a_closes_it);
   RUN_TEST(test_seventeen_quick_down_presses_turn_the_eyes_purple);
   RUN_TEST(test_visit_the_game_and_come_back_through_the_door);
   RUN_TEST(test_left_alone_it_keeps_busy_before_sleeping);

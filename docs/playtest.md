@@ -312,6 +312,8 @@ gli occhi e fa le fusa (suono). Con 5 o più carezze c'è una riga in più nel f
 - [ ] Otto tap rapidi lo fanno imbronciare; la battuta aspetta la fine del dialogo corrente.
 - [ ] **17 volte giù in fretta** (entro 5 secondi): gli occhi sfumano sul viola e tornano
       arancioni, poi una frase strana.
+- [ ] La battuta dopo la sfumatura ha bordo e impronte che continuano arancione–viola–arancione
+      ogni tre secondi, anche a testo completo. A chiude; la battuta normale successiva torna al bordo fermo.
 - [ ] MENU: `PARLA`, `BIA` → `CHIEDI UN BACINO`, `MEMORIE`, poi scorrendo `TORNA NEL GIOCO`,
       `AUDIO`, `RIGIOCA`, `CHIUDI`. `TORNA NEL GIOCO` porta nella stanza centrale; la porta
       grande riporta dal gatto.

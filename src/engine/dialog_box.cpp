@@ -1,5 +1,6 @@
 #include "dialog_box.h"
 
+#include "color.h"
 #include "font.h"
 #include "image.h"
 
@@ -75,6 +76,7 @@ void DialogBox::open(const Line& line) {
 
   portrait_ = line.portrait;
   frame_ = line.frame;
+  opened_at_ = ticks_;
   default_speed_ = line.speed > 0 ? line.speed : 1;
   page_ = 0;
   shown_ = 0;
@@ -82,14 +84,14 @@ void DialogBox::open(const Line& line) {
   open_ = true;
 }
 
-void DialogBox::draw_frame(Canvas& canvas, int y, Frame frame) {
+void DialogBox::draw_frame(Canvas& canvas, int y, Frame frame, uint32_t ticks) {
   if (frame == Frame::Plain) {
     canvas.fill_rect(kX, y, kWidth, kHeight, TFT_WHITE);
     canvas.fill_rect(kX + kBorder, y + kBorder, kWidth - 2 * kBorder, kHeight - 2 * kBorder, TFT_BLACK);
     return;
   }
   canvas.fill_rect(kX, y, kWidth, kHeight, TFT_BLACK);
-  constexpr uint16_t kCat = 0xFB20, kKiss = 0xF94A, kRain = 0x5D9F, kMana = 0xA29F;
+  constexpr uint16_t kCat = kCatOrange, kKiss = 0xF94A, kRain = 0x5D9F, kMana = 0xA29F;
   constexpr uint16_t kParchment = 0xD5F2, kObserver = 0x4ED5, kSystem = 0x9E7F, kClockHands = 0xFFE0;
   // La stessa impronta della scocca: quattro ovali inclinati e cuscinetto a tre lobi.
   constexpr const char* kPaw[] = {
@@ -116,6 +118,12 @@ void DialogBox::draw_frame(Canvas& canvas, int y, Frame frame) {
     case Frame::Cat:
       mark = {kPaw, 17, 16, 1, kCat};
       break;
+    case Frame::CatEgg: {
+      const int phase = static_cast<int>(ticks % kCatTintTicks);
+      const int step = phase < kCatTintTicks / 2 ? phase : kCatTintTicks - phase;
+      mark = {kPaw, 17, 16, 1, mix565(kCatOrange, kCatPurple, step, kCatTintTicks / 2)};
+      break;
+    }
     case Frame::Kiss:
       mark = {kHeart, 7, 6, 2, kKiss};
       break;
@@ -142,7 +150,7 @@ void DialogBox::draw_frame(Canvas& canvas, int y, Frame frame) {
     case Frame::Plain:
       break;
   }
-  if (frame == Frame::Cat || frame == Frame::Rain) {
+  if (frame == Frame::Cat || frame == Frame::CatEgg || frame == Frame::Rain) {
     jagged_frame(canvas, y, mark.color);
   } else {
     stepped_frame(canvas, y, mark.color);
@@ -212,7 +220,7 @@ void DialogBox::draw(Canvas& canvas) const {
   if (!open_) return;
   const int y = box_y(on_top_);
   if (!canvas.touches(y, kHeight)) return;
-  draw_frame(canvas, y, frame_);
+  draw_frame(canvas, y, frame_, ticks_ - opened_at_);
 
   if (portrait_) {
     // I ritratti provvisori sono 32×32, quelli veri 64×64: entrambi occupano lo stesso spazio.

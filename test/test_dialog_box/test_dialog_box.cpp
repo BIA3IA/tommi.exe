@@ -99,7 +99,7 @@ void test_empty_text_closes_with_a() {
 
 void test_decorated_frames_preserve_text_and_render_identically_in_bands() {
   using Frame = engine::DialogBox::Frame;
-  const Frame styles[] = {Frame::Plain, Frame::Cat, Frame::Kiss, Frame::Rain, Frame::Mana,
+  const Frame styles[] = {Frame::Plain, Frame::Cat, Frame::CatEgg, Frame::Kiss, Frame::Rain, Frame::Mana,
                           Frame::Bia, Frame::Librarian, Frame::Clockkeeper, Frame::Observer, Frame::System};
   engine::DialogBox box;
   auto speech = line("Il testo resta leggibile.\nAnche sulla seconda riga.");
@@ -148,6 +148,21 @@ void test_decorated_frames_preserve_text_and_render_identically_in_bands() {
   }
 }
 
+void test_easter_egg_frame_animation_is_identical_in_full_frame_and_bands() {
+  for (bool on_top : {false, true}) {
+    for (uint32_t tick : {0u, 22u, 45u, 67u, 90u, 135u}) {
+      const auto draw = [&](engine::Canvas& canvas) {
+        engine::DialogBox::draw_frame(canvas, engine::DialogBox::box_y(on_top), engine::DialogBox::Frame::CatEgg, tick);
+      };
+      const auto full = harness::capture(draw, 320);
+      for (int height : {32, 64}) {
+        const auto bands = harness::capture(draw, height);
+        TEST_ASSERT_EQUAL_UINT16_ARRAY(full.data(), bands.data(), full.size());
+      }
+    }
+  }
+}
+
 int main(int, char**) {
   UNITY_BEGIN();
   RUN_TEST(test_letters_appear_one_per_tick_at_speed_one);
@@ -157,5 +172,6 @@ int main(int, char**) {
   RUN_TEST(test_a_advances_through_pages);
   RUN_TEST(test_empty_text_closes_with_a);
   RUN_TEST(test_decorated_frames_preserve_text_and_render_identically_in_bands);
+  RUN_TEST(test_easter_egg_frame_animation_is_identical_in_full_frame_and_bands);
   return UNITY_END();
 }
