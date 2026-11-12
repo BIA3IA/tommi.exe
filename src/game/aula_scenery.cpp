@@ -89,6 +89,8 @@ void poster(engine::Canvas& canvas, int x, int y) {
   canvas.fill_rect(x, y, kW, kH, kPoliDark);
   canvas.fill_rect(x + 1, y + 1, kW - 2, kH - 2, kPoliBlue);
   canvas.fill_rect(x + 1, y + 1, kW - 2, 1, kPoliLight);
+  // Il logo è blu come il poster: senza la carta sotto resterebbe solo il contorno.
+  canvas.fill_rect(x + 3, y + 3, 18, 18, kPaper);
   engine::draw_image(canvas, gen::img::images_polinetwork_logo_16, x + 4, y + 4);
   engine::Font::draw_centered(canvas, x + 22, kW - 22, y + 3, "ENTRA NEL", kPaper);
   engine::Font::draw_centered(canvas, x + 22, kW - 22, y + 13, "TEAM IT DI", kPaper);

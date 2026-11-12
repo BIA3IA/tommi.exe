@@ -42,6 +42,7 @@ void test_every_drawn_object_answers() {
       {"OBSERVER", "from_hub", 240, 214, Facing::Up, "observer_chair"},
       {"AULA", "from_hub", 100, 70, Facing::Up, "aula_board"},
       {"HUB", "start", 380, 74, Facing::Up, "hub_polinetwork"},
+      {"HUB", "start", 362, 98, Facing::Up, "hub_polinetwork"},
       {"LIBRARY", "from_hub", 438, 246, Facing::Right, "library_polinetwork"},
       {"OBSERVER", "from_hub", 144, 74, Facing::Up, "observer_polinetwork"},
   };
