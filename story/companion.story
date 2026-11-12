@@ -111,7 +111,45 @@ EYES: Duecentocinquantacinque. Ho finito i numeri.
 EYES: Da qui in poi le conto a cuore.
 end
 
-# B premuto 17 volte in fretta: gli occhi vanno sul viola e tornano.
+# Dopo i giri (dito in cerchio o frecce in tondo), con gli occhi a spirale.
+@companion_dizzy_1
+EYES: Il mondo gira. Lo faceva anche prima?
+end
+
+@companion_dizzy_2
+EYES: Vedo tre Tommi. Uno bastava e avanzava.
+end
+
+@companion_dizzy_3
+EYES: Mi gira la testa. Ever so slightly. Tanto.
+end
+
+@companion_dizzy_4
+EYES: Basta giostre. Ho uno stomaco virtuale, ma ci tiene.
+end
+
+@companion_dizzy_5
+EYES: Il tempo è un'opinione soggettiva. Anche l'orizzonte, adesso.
+end
+
+# Troppi tocchi in fila.
+@companion_grumpy_1
+EYES: Ehi. Non sono un tasto.
+end
+
+@companion_grumpy_2
+EYES: Un tocco alla volta. Sono un gatto, non un touchpad.
+end
+
+@companion_grumpy_3
+EYES: Mrrr. Basta, ig.
+end
+
+@companion_grumpy_4
+EYES: Lo dico a Bia.
+end
+
+# Freccia giù premuta 17 volte in fretta: gli occhi vanno sul viola e tornano.
 @companion_egg_1
 EYES: Per un secondo ero Bia. Non dirglielo.
 end
@@ -129,7 +167,7 @@ EYES: Ho visto il futuro. È viola. Poi è tornato arancione. Fine del futuro.
 end
 
 @companion_egg_5
-EYES: Diciassette volte B. Lo sai che si consuma, il tasto?
+EYES: Diciassette volte giù. Più giù di così c'è solo il pavimento.
 end
 
 @companion_egg_6
@@ -261,7 +299,7 @@ EYES: Ho contato i pixel dello schermo. Sono tanti. Non rifarlo.
 end
 
 @companion_line_20
-EYES: Se metti il dito sullo schermo, lo seguo. Non è un gioco. È lavoro.
+EYES: Ho fatto la guardia allo schermo tutto il giorno. Nessun intruso. Prego.
 end
 
 @companion_line_21

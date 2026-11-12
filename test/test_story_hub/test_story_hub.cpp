@@ -168,7 +168,7 @@ void test_bia_after_memory_3_offers_the_last_kiss() {
   TEST_ASSERT_EQUAL(0, flag(state, "kiss_3"));
 
   said = talk(room, "bia_hub", {1});
-  expect(said, "Io sono qui. Anche dopo.");
+  expect(said, "Io direi di aprire quella porta.");
   expect_not(said, "quasi-compleanno");
 
   said = talk(room, "hub_door", {1, 0});  // PARLA CON BIA → SÌ

@@ -490,7 +490,7 @@ void StoryRoom::on_room_entered(const char* room, const char* spawn) {
     station_effects_.reset(state_.flag(Flag::F_memory_2));
   } else if (std::strcmp(room, "OBSERVER") == 0) {
     visual_room_ = VisualRoom::Observer;
-    observer_effects_.reset(state_.flag(Flag::F_memory_3), state_.flag(Flag::F_seen_observer_exit));
+    observer_effects_.reset(state_.flag(Flag::F_memory_3));
     observer_effects_.set_pipes(state_);
   }
   led(0, 0, 0);
@@ -576,11 +576,6 @@ void StoryRoom::special(const char* scene) {
     observer_effects_.reveal();
     return;
   }
-  if (visual_room_ == VisualRoom::Observer && std::strcmp(scene, "observer_close") == 0) {
-    observer_effects_.close_eye();
-    waiting_ = Waiting::ObserverEye;
-    return;
-  }
   if (visual_room_ == VisualRoom::Hub && std::strcmp(scene, "hub_ring") == 0) {
     ring_step_ = 8;
     return;
@@ -661,7 +656,6 @@ bool StoryRoom::action_done() const {
     case Waiting::Dialogue: return !dialog().is_open();
     case Waiting::Choice: return !choice_menu().is_open();
     case Waiting::StationTrain: return station_effects_.train_ready();
-    case Waiting::ObserverEye: return observer_effects_.eye_closed();
     case Waiting::Timer: return timer_ticks_ == 0;
     case Waiting::Fade: return fade_step_ == 0;
     case Waiting::Room: return !changing_room();

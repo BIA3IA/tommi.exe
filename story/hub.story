@@ -225,7 +225,7 @@ call bia_return_things
 if not bia_met -> bia_hub_first
 # salvataggi di prima che lo seguisse: la prima volta che le si parla si aggrega
 if not bia_following -> bia_hub_join
-# dopo memory_3 niente menu (§7): la prima volta le battute della porta, poi "Vai, dai."
+# dopo memory_3 niente menu (§7): la prima volta le battute della porta, poi bia_hub_door
 if memory_3 -> bia_hub_three
 goto bia_hub_menu
 
@@ -270,10 +270,7 @@ special bia_follow
 end
 
 @bia_hub_door
-BIA: Vai, dai.
-BIA: Io sono qui. Anche dopo.
-CAT: È una cosa dolce o una minaccia?
-BIA: Kind of.
+BIA: Io direi di aprire quella porta.
 goto bia_hub_kiss
 
 # tmp_a: c'è un bacino rimandato (kiss_1, oppure kiss_2 dopo memory_2)
@@ -637,7 +634,7 @@ if ex_hub_compressor -> hub_compressor_again
 set ex_hub_compressor
 : Un compressore enorme, rosso, col tubo arrotolato sopra.
 CAT: L'hanno portato fino a casa di Bia. Per soffiare la polvere dal suo Mac.
-CAT: Un uragano per un portatile. Mi piace il vostro senso della misura.
+CAT: Un uragano per un computer fisso. Mi piace il vostro senso della misura.
 end
 
 @hub_compressor_again

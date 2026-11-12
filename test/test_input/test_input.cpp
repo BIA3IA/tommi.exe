@@ -130,6 +130,15 @@ void test_resting_finger_flicker_is_one_touch() {
   TEST_ASSERT_TRUE(input.tapped(x, y));
 }
 
+void test_added_press_is_local_and_does_not_hold_the_button() {
+  const engine::Input confirm = input.with_press(BTN_A);
+  TEST_ASSERT_TRUE(confirm.pressed(BTN_A));
+  TEST_ASSERT_FALSE(confirm.held(BTN_A));
+  TEST_ASSERT_FALSE(input.pressed(BTN_A));
+  input.update();
+  TEST_ASSERT_FALSE(input.pressed(BTN_A));
+}
+
 int main(int, char**) {
   UNITY_BEGIN();
   RUN_TEST(test_short_tap_between_ticks_is_not_lost);
@@ -139,5 +148,6 @@ int main(int, char**) {
   RUN_TEST(test_short_tap_between_ticks_is_kept);
   RUN_TEST(test_stylus_bounce_is_one_tap);
   RUN_TEST(test_resting_finger_flicker_is_one_touch);
+  RUN_TEST(test_added_press_is_local_and_does_not_hold_the_button);
   return UNITY_END();
 }

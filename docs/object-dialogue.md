@@ -16,7 +16,7 @@ Gli oggetti coperti sono:
 - Stazione: terminale meteo, cartelli, panchina, pozzanghera, oggetti smarriti e distributore.
 - Osservatore: occhio, monitor con disturbi, cavi, mele, NAYRU e monitor del pirata.
 
-Le letture dell'occhio distinguono lo stato aperto da quello già chiuso. La panchina e il
+Le letture dell'occhio cambiano dopo il saluto dell'Observer; l'occhio resta aperto. La panchina e il
 terminale meteo distinguono prima e dopo la cessazione della pioggia. Tutte le varianti di
 NAYRU ricordano che il canale di mana parte da lui. I cartelli mantengono i nomi delle città
 o il gattino di ZÜRICH. Dopo `memory_3`, le tacche ricordano che il gatto ha smesso di aggiungerle:

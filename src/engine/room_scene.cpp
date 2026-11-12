@@ -504,6 +504,12 @@ void RoomScene::interact() {
     if (!shown(npc)) continue;
     const char* script = npc.object ? npc.object->script : follower_script();
     const Actor& a = npc.actor;
+    // La testa può sporgere davanti a Tommi anche quando i piedi sono dietro di lui.
+    const bool ahead = player_.facing() == Facing::Up      ? a.y() < y
+                       : player_.facing() == Facing::Down ? a.y() > y
+                       : player_.facing() == Facing::Left ? a.x() < x
+                                                         : a.x() > x;
+    if (!ahead) continue;
     const int s = script ? score(a.x() - 18, a.y() - 44, a.x() + 18, a.y() + 4) : 0;
     if (s > best) {
       best = s;

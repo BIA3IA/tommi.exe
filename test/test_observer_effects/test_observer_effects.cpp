@@ -48,50 +48,28 @@ bool region_differs(const Frame& a, const Frame& b, int x, int y, int w, int h) 
 void setUp() {}
 void tearDown() {}
 
-void test_reveal_narrows_the_eye_and_reentry_keeps_it_narrow() {
+void test_reveal_and_reentry_keep_the_eye_open() {
   game::ObserverEffects effects;
-  effects.reset(false, false);
+  effects.reset(false);
   const Frame open = render(effects);
   TEST_ASSERT_GREATER_THAN(1000, eye_pixels(open));
   snapshot(open, "observer_effects_open");
   effects.reveal();
   for (int i = 0; i < 24; ++i) effects.update();
-  const Frame narrow = render(effects);
-  TEST_ASSERT_GREATER_THAN(0, eye_pixels(narrow));
-  TEST_ASSERT_LESS_THAN(eye_pixels(open), eye_pixels(narrow));
-  TEST_ASSERT_TRUE(region_differs(open, narrow, 256, 90, 36, 38));
-  TEST_ASSERT_FALSE(effects.eye_closed());
-  snapshot(narrow, "observer_effects_reveal");
+  const Frame solved = render(effects);
+  TEST_ASSERT_GREATER_THAN(0, eye_pixels(solved));
+  TEST_ASSERT_EQUAL(eye_pixels(open), eye_pixels(solved));
+  TEST_ASSERT_TRUE(region_differs(open, solved, 256, 90, 36, 38));
+  snapshot(solved, "observer_effects_reveal");
 
   game::ObserverEffects reentered;
-  reentered.reset(true, false);
-  TEST_ASSERT_EQUAL(eye_pixels(narrow), eye_pixels(render(reentered)));
-}
-
-void test_eye_closes_over_time_and_stays_closed_after_reentry() {
-  game::ObserverEffects effects;
-  effects.reset(true, false);
-  const Frame before = render(effects);
-  effects.close_eye();
-  for (int i = 0; i < 30; ++i) effects.update();
-  TEST_ASSERT_FALSE(effects.eye_closed());
-  const Frame middle = render(effects);
-  TEST_ASSERT_LESS_THAN(eye_pixels(before), eye_pixels(middle));
-  for (int i = 0; i < 30; ++i) effects.update();
-  TEST_ASSERT_TRUE(effects.eye_closed());
-  const Frame closed = render(effects);
-  TEST_ASSERT_TRUE(region_differs(before, closed, 164, 26, 152, 48));
-  TEST_ASSERT_LESS_THAN(eye_pixels(middle), eye_pixels(closed));
-  snapshot(closed, "observer_effects_closed");
-  game::ObserverEffects reentered;
-  reentered.reset(true, true);
-  TEST_ASSERT_TRUE(reentered.eye_closed());
-  TEST_ASSERT_EQUAL(eye_pixels(closed), eye_pixels(render(reentered)));
+  reentered.reset(true);
+  TEST_ASSERT_EQUAL(eye_pixels(solved), eye_pixels(render(reentered)));
 }
 
 void test_static_moves_but_repeated_draw_does_not_advance_animation() {
   game::ObserverEffects effects;
-  effects.reset(false, false);
+  effects.reset(false);
   const Frame before = render(effects);
   const Frame same = render(effects);
   TEST_ASSERT_EQUAL_UINT16_ARRAY(before.data(), same.data(), before.size());
@@ -106,9 +84,9 @@ void test_static_moves_but_repeated_draw_does_not_advance_animation() {
 
 void test_all_states_render_identically_in_full_frame_and_bands() {
   game::ObserverEffects effects;
-  for (int state = 0; state < 3; ++state) {
+  for (int state = 0; state < 2; ++state) {
     for (int tick : {0, 24, 151, 153, 158}) {
-      effects.reset(state > 0, state == 2);
+      effects.reset(state > 0);
       for (int i = 0; i < tick; ++i) effects.update();
       const Frame full = render(effects, 320);
       for (int band_height : {32, 64}) {
@@ -121,7 +99,7 @@ void test_all_states_render_identically_in_full_frame_and_bands() {
 
 void test_eye_has_balanced_proportions_and_a_complete_blink() {
   game::ObserverEffects effects;
-  effects.reset(false, false);
+  effects.reset(false);
   const Frame open = render(effects);
   int min_x = 480, min_y = 320, max_x = 0, max_y = 0;
   for (int y = 16; y < 76; ++y) {  // sotto c'è la riga del segnale, chiara anche lei
@@ -139,7 +117,6 @@ void test_eye_has_balanced_proportions_and_a_complete_blink() {
   const Frame looking = render(effects);
   for (int i = 80; i < 153; ++i) effects.update();
   TEST_ASSERT_LESS_THAN(eye_pixels(open), eye_pixels(render(effects)));
-  TEST_ASSERT_FALSE(effects.eye_closed());
   for (int i = 153; i < 158; ++i) effects.update();
   TEST_ASSERT_EQUAL(eye_pixels(looking), eye_pixels(render(effects)));
 }
@@ -178,7 +155,7 @@ int runs(const Frame& pixels, uint16_t color, int x, int y, int w) {
 void test_mana_shows_only_when_the_whole_network_is_right() {
   engine::GameState state;
   game::ObserverEffects effects;
-  effects.reset(false, false);
+  effects.reset(false);
   effects.set_pipes(state);
   const Frame scrambled = render(effects);
   snapshot(scrambled, "observer_effects_pipes_scrambled");
@@ -216,7 +193,7 @@ void test_mana_shows_only_when_the_whole_network_is_right() {
 
   // Rientrando nella stanza già risolta il mana è già arrivato, senza animazione.
   game::ObserverEffects reentered;
-  reentered.reset(false, false);
+  reentered.reset(false);
   reentered.set_pipes(state);
   TEST_ASSERT_EQUAL(mana_pixels(solved, 160, 84, 6, 62), mana_pixels(render(reentered), 160, 84, 6, 62));
 }
@@ -226,7 +203,7 @@ void test_visual_clues_are_drawn() {
   engine::GameState state;
   solve(state);
   game::ObserverEffects effects;
-  effects.reset(false, false);
+  effects.reset(false);
   effects.set_pipes(state);
   for (int i = 0; i < 40; ++i) effects.update();
   const Frame lit = render(effects);
@@ -253,7 +230,7 @@ void test_visual_clues_are_drawn() {
 
   // Il led di NAYRU: in un ciclo si accende kReach volte, poi resta spento a lungo.
   game::ObserverEffects led;
-  led.reset(false, false);
+  led.reset(false);
   int blinks = 0, longest_dark = 0, dark = 0;
   bool was_on = false;
   for (int t = 0; t < 400; ++t) {
@@ -267,8 +244,8 @@ void test_visual_clues_are_drawn() {
   TEST_ASSERT_EQUAL(game::ObserverEffects::kReach, blinks);
   TEST_ASSERT_GREATER_OR_EQUAL(40, longest_dark);
   game::ObserverEffects on, off;
-  on.reset(false, false);
-  off.reset(false, false);
+  on.reset(false);
+  off.reset(false);
   for (int i = 0; i < 8; ++i) off.update();
   TEST_ASSERT_TRUE(on.nayru_led_on());
   TEST_ASSERT_FALSE(off.nayru_led_on());
@@ -281,7 +258,7 @@ void test_pipe_states_render_identically_in_bands() {
   for (int step = 0; step < 3; ++step) {
     if (step == 1) state.counters[static_cast<uint16_t>(gen::story::Counter::C_pipe_2_2)] = 1;
     if (step == 2) solve(state);
-    effects.reset(false, false);
+    effects.reset(false);
     effects.set_pipes(state);
     for (int i = 0; i < 30; ++i) effects.update();
     const Frame full = render(effects, 320);
@@ -295,10 +272,10 @@ void test_pipe_states_render_identically_in_bands() {
 // L'occhio va dall'arancione al viola e torna, di continuo.
 void test_eye_loops_between_orange_and_purple() {
   game::ObserverEffects effects;
-  effects.reset(false, false);
+  effects.reset(false);
   const auto sclera_at = [&](int ticks) {
     game::ObserverEffects e;
-    e.reset(false, false);
+    e.reset(false);
     for (int i = 0; i < ticks; ++i) e.update();
     return swapped(render(e)[36 * 480 + 240 + 30]);
   };
@@ -312,8 +289,7 @@ void test_eye_loops_between_orange_and_purple() {
 
 int main(int, char**) {
   UNITY_BEGIN();
-  RUN_TEST(test_reveal_narrows_the_eye_and_reentry_keeps_it_narrow);
-  RUN_TEST(test_eye_closes_over_time_and_stays_closed_after_reentry);
+  RUN_TEST(test_reveal_and_reentry_keep_the_eye_open);
   RUN_TEST(test_static_moves_but_repeated_draw_does_not_advance_animation);
   RUN_TEST(test_all_states_render_identically_in_full_frame_and_bands);
   RUN_TEST(test_eye_has_balanced_proportions_and_a_complete_blink);

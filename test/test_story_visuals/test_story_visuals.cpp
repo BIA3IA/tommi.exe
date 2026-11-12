@@ -28,6 +28,19 @@ void image_visible(game::StoryRoom& room, const gen::img::Image& image, int x, i
   }
 }
 
+void assert_observer_eye_open(game::StoryRoom& room) {
+  const Frame pixels = capture([&](engine::Canvas& canvas) { room.draw(canvas); });
+  int lit = 0;
+  for (int y = 26; y < 74; ++y) {
+    for (int x = 164; x < 316; ++x) {
+      const uint16_t pixel = pixels[y * engine::Canvas::kWidth + x];
+      const uint16_t color = static_cast<uint16_t>((pixel >> 8) | (pixel << 8));
+      if (((color >> 11) & 31) * 8 + ((color >> 5) & 63) * 4 + (color & 31) * 8 > 200) ++lit;
+    }
+  }
+  TEST_ASSERT_GREATER_THAN(1000, lit);
+}
+
 std::vector<uint16_t> g5_area(game::StoryRoom& room) {
   std::vector<uint16_t> pixels;
   LGFX_Sprite band;
@@ -95,20 +108,25 @@ void test_station_train_blocks_the_exit_and_freezes_during_pause() {
   TEST_ASSERT_EQUAL_STRING("HUB", room.room()->name);
 }
 
-void test_observer_closure_finishes_before_the_farewell() {
+void test_observer_eye_stays_open_through_farewell_and_reentry() {
   engine::GameState state;
   set(state, "memory_3");
   set(state, "seen_observer_arrival");
   game::StoryRoom room(scenes, state, synth);
   room.start_in("OBSERVER", "from_hub");
   scenes.start(&room);
+  assert_observer_eye_open(room);
   snapshot(room, "observer_solved");
   TEST_ASSERT_TRUE(room.run("observer_exit"));
   tick();
-  TEST_ASSERT_FALSE(room.dialog().is_open());
+  TEST_ASSERT_TRUE(room.dialog().is_open());
   TEST_ASSERT_GREATER_OR_EQUAL(0, play(room, nullptr, 0));
+  assert_observer_eye_open(room);
   TEST_ASSERT_EQUAL(1, flag(state, "seen_observer_exit"));
-  snapshot(room, "observer_closed");
+  snapshot(room, "observer_open_after_exit");
+  TEST_ASSERT_TRUE(room.start_in("OBSERVER", "from_hub"));
+  assert_observer_eye_open(room);
+  snapshot(room, "observer_open_after_reentry");
 }
 
 void test_g5_props_are_always_in_the_room_and_terminal_dialogue_has_no_popup() {
@@ -157,6 +175,6 @@ int main(int, char**) {
   RUN_TEST(test_g5_props_are_always_in_the_room_and_terminal_dialogue_has_no_popup);
   RUN_TEST(test_kuromi_stays_visible_above_dialogues_and_choices_at_the_table);
   RUN_TEST(test_station_train_blocks_the_exit_and_freezes_during_pause);
-  RUN_TEST(test_observer_closure_finishes_before_the_farewell);
+  RUN_TEST(test_observer_eye_stays_open_through_farewell_and_reentry);
   return UNITY_END();
 }

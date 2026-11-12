@@ -1,5 +1,6 @@
 #include <unity.h>
 
+#include <cmath>
 #include <cstring>
 #include <vector>
 #include <string>
@@ -77,6 +78,19 @@ void hold_finger(int x, int y, int ticks, bool flicker) {
 
 int pets(const engine::GameState& state) { return counter(state, "companion_pets"); }
 
+int pupil_center(const Frame& frame, bool vertical) {
+  int total = 0, count = 0;
+  for (int y = kEyesY - 45; y < kEyesY + 45; ++y) {
+    for (int x = kLeftEyeX - 50; x < kLeftEyeX + 50; ++x) {
+      if (frame[y * 480 + x] != 0x4108) continue;  // RGB565 0x0841, con byte scambiati.
+      total += vertical ? y : x;
+      ++count;
+    }
+  }
+  TEST_ASSERT_GREATER_THAN(100, count);
+  return total / count;
+}
+
 class Listener : public game::CompanionRoom {
  public:
   using CompanionRoom::CompanionRoom;
@@ -86,9 +100,9 @@ class Listener : public game::CompanionRoom {
   void dialogue(const engine::ScriptSpeaker*, const char*, const char* text) override { lines.emplace_back(text); }
 };
 
-// 17 B di fila, poi si chiude quello che il gatto stava dicendo: l'easter egg parte dopo.
+// 17 volte giù di fila, poi si chiude quello che il gatto stava dicendo: l'easter egg parte dopo.
 void press_for_egg(game::CompanionRoom& cat) {
-  for (int i = 0; i < game::CompanionRoom::kEggPresses; ++i) tick(platform::BTN_B);
+  for (int i = 0; i < game::CompanionRoom::kEggPresses; ++i) tick(platform::BTN_DOWN);
   for (int i = 0; i < 60 && cat.mood() != Mood::Rainbow; ++i) {
     if (cat.script_running()) play(cat, nullptr, 0);
     else tick();
@@ -286,49 +300,50 @@ void test_audio_setting_is_saved_in_companion_and_preserved_by_replay() {
   TEST_ASSERT_EQUAL(0, flag(saved, "memory_1"));
 }
 
-void test_petting_the_eyes_makes_it_happy() {
+void test_tapping_the_eyes_acts_like_a() {
   World w;
   wait_ticks(60);
   TEST_ASSERT_EQUAL(static_cast<int>(Mood::Idle), static_cast<int>(w.companion.mood()));
   tap(kLeftEyeX, kEyesY);
-  TEST_ASSERT_EQUAL(static_cast<int>(Mood::Happy), static_cast<int>(w.companion.mood()));
-  wait_ticks(60);
-  TEST_ASSERT_EQUAL(static_cast<int>(Mood::Idle), static_cast<int>(w.companion.mood()));
-  tap(240, 80);  // tra i due occhi, appena sopra
-  TEST_ASSERT_EQUAL(static_cast<int>(Mood::Happy), static_cast<int>(w.companion.mood()));
+  TEST_ASSERT_EQUAL(static_cast<int>(Mood::Curious), static_cast<int>(w.companion.mood()));
+  TEST_ASSERT_TRUE(w.companion.script_running());
+  TEST_ASSERT_EQUAL(0, pets(w.state));
 }
 
-void test_tap_away_from_the_eyes_does_nothing() {
+void test_a_tap_waits_for_release_before_starting_a_dialogue() {
   World w;
   wait_ticks(60);
-  tap(20, 300);
-  tap(240, 260);
-  TEST_ASSERT_EQUAL(static_cast<int>(Mood::Idle), static_cast<int>(w.companion.mood()));
+  hold_finger(20, 300, 1, false);
+  TEST_ASSERT_FALSE(w.companion.script_running());
+  fake::set_touch(false);
+  wait_ticks(3);
+  TEST_ASSERT_TRUE(w.companion.script_running());
 }
 
-void test_petting_wakes_it_up_happy() {
+void test_touch_wakes_without_starting_a_dialogue() {
   World w;
   wait_ticks(static_cast<int>(game::CompanionRoom::kAsleepAfter) + 30 * 10);
   TEST_ASSERT_EQUAL(static_cast<int>(Mood::Asleep), static_cast<int>(w.companion.mood()));
   tap(320, 120);
-  TEST_ASSERT_EQUAL(static_cast<int>(Mood::Happy), static_cast<int>(w.companion.mood()));
+  TEST_ASSERT_EQUAL(static_cast<int>(Mood::Startled), static_cast<int>(w.companion.mood()));
+  TEST_ASSERT_FALSE(w.companion.script_running());
   wait_ticks(60);
   TEST_ASSERT_EQUAL(static_cast<int>(Mood::Idle), static_cast<int>(w.companion.mood()));
 }
 
-void test_tap_on_the_eyes_is_ignored_while_the_menu_is_open() {
+void test_a_held_finger_does_not_confirm_a_choice() {
   World w;
   wait_ticks(60);
   tick(platform::BTN_MENU);
   tick();
   TEST_ASSERT_TRUE(w.companion.dialog().is_open());
-  tap(kLeftEyeX, kEyesY);
-  TEST_ASSERT_NOT_EQUAL(static_cast<int>(Mood::Happy), static_cast<int>(w.companion.mood()));
   for (int i = 0; i < 30 && !w.companion.choice_menu().is_open(); ++i) tick(i % 2 ? 0 : platform::BTN_A);
   TEST_ASSERT_TRUE(w.companion.choice_menu().is_open());
-  tap(kLeftEyeX, kEyesY);
+  hold_finger(kLeftEyeX, kEyesY, 20, false);
+  fake::set_touch(false);
+  wait_ticks(3);
   TEST_ASSERT_TRUE(w.companion.choice_menu().is_open());
-  TEST_ASSERT_NOT_EQUAL(static_cast<int>(Mood::Happy), static_cast<int>(w.companion.mood()));
+  TEST_ASSERT_EQUAL(0, pets(w.state));
 }
 
 // B è una carezza: occhi chiusi contenti, fusa, contatore; alla decima il gatto lo dice.
@@ -376,9 +391,31 @@ void test_a_makes_the_cat_say_something() {
   TEST_ASSERT_TRUE(w.companion.script_running());
 }
 
-// 17 B in fretta: gli occhi vanno sul viola e tornano, poi una frase strana. Piano non succede,
-// e 17 A fanno solo parlare il gatto.
-void test_seventeen_quick_b_presses_turn_the_eyes_purple() {
+void test_a_short_tap_anywhere_says_something() {
+  World w;
+  wait_ticks(60);
+  tap(20, 300);
+  TEST_ASSERT_TRUE(w.companion.script_running());
+  TEST_ASSERT_EQUAL(0, pets(w.state));
+}
+
+void test_tap_confirms_the_selected_choice_like_a() {
+  World w;
+  wait_ticks(60);
+  TEST_ASSERT_TRUE(w.companion.run("companion_line_1"));
+  for (int t = 0; t < 300 && !w.companion.choice_menu().is_open(); ++t) {
+    tick(w.companion.dialog().is_open() && w.companion.dialog().page_complete() ? platform::BTN_A : platform::BTN_B);
+  }
+  TEST_ASSERT_TRUE(w.companion.choice_menu().is_open());
+  tick(platform::BTN_RIGHT);
+  TEST_ASSERT_EQUAL(1, w.companion.choice_menu().selected());
+  tap(20, 300);
+  TEST_ASSERT_FALSE(w.companion.choice_menu().is_open());
+}
+
+// 17 volte giù in fretta: gli occhi vanno sul viola e tornano, poi una frase strana. Piano non
+// succede, e 17 A fanno solo parlare il gatto.
+void test_seventeen_quick_down_presses_turn_the_eyes_purple() {
   World w;
   wait_ticks(60);
   press_for_egg(w.companion);
@@ -391,7 +428,7 @@ void test_seventeen_quick_b_presses_turn_the_eyes_purple() {
   World slow;
   wait_ticks(60);
   for (int i = 0; i < game::CompanionRoom::kEggPresses; ++i) {
-    tick(platform::BTN_B);
+    tick(platform::BTN_DOWN);
     play(slow.companion, nullptr, 0);
     wait_ticks(game::CompanionRoom::kEggWindow / 4);
   }
@@ -504,6 +541,76 @@ void test_eyes_follow_a_resting_finger() {
     for (int x = kLeftEyeX - 40; x < kLeftEyeX + 40; ++x) moved += left[y * 480 + x] != right[y * 480 + x];
   }
   TEST_ASSERT_GREATER_THAN(200, moved);
+  TEST_ASSERT_GREATER_THAN(pupil_center(left, false) + 20, pupil_center(right, false));
+  hold_finger(240, 60, 20, true);
+  const auto up = capture(w.companion);
+  hold_finger(240, 220, 20, true);
+  const auto down = capture(w.companion);
+  TEST_ASSERT_GREATER_THAN(pupil_center(up, true) + 15, pupil_center(down, true));
+}
+
+void test_petting_and_spinning_are_exclusive_until_the_finger_is_lifted() {
+  for (int sign : {-1, 1}) {
+    input = engine::Input();
+    fake::set_touch(false);
+    World w;
+    wait_ticks(60);
+    int circle[40][2];
+    for (int i = 0; i < 40; ++i) {
+      const float angle = sign * i * 2 * 3.14159265f / 16;
+      circle[i][0] = 240 + static_cast<int>(100 * std::cos(angle));
+      circle[i][1] = kEyesY + static_cast<int>(80 * std::sin(angle));
+    }
+    drag(circle, 40);
+    TEST_ASSERT_EQUAL(0, pets(w.state));
+    TEST_ASSERT_EQUAL(static_cast<int>(Mood::Dizzy), static_cast<int>(w.companion.mood()));
+    TEST_ASSERT_FALSE(w.companion.script_running());
+  }
+
+  input = engine::Input();
+  fake::set_touch(false);
+  World pet;
+  wait_ticks(60);
+  int points[110][2];
+  for (int i = 0; i < 110; ++i) {
+    if (i < 8) {
+      points[i][0] = i % 2 ? 140 : 190;
+      points[i][1] = kEyesY;
+    } else {
+      const float a = (i - 8) * 2 * 3.14159265f / 16;
+      points[i][0] = 240 + static_cast<int>(100 * std::cos(a));
+      points[i][1] = kEyesY + static_cast<int>(80 * std::sin(a));
+    }
+  }
+  drag(points, 110);
+  TEST_ASSERT_EQUAL(1, pets(pet.state));
+  TEST_ASSERT_NOT_EQUAL(static_cast<int>(Mood::Dizzy), static_cast<int>(pet.companion.mood()));
+  TEST_ASSERT_FALSE(pet.companion.script_running());
+  wait_ticks(3);
+  int circle[40][2];
+  for (int i = 0; i < 40; ++i) {
+    const float a = i * 2 * 3.14159265f / 16;
+    circle[i][0] = 240 + static_cast<int>(100 * std::cos(a));
+    circle[i][1] = kEyesY + static_cast<int>(80 * std::sin(a));
+  }
+  drag(circle, 40);
+  TEST_ASSERT_EQUAL(1, pets(pet.state));
+  TEST_ASSERT_EQUAL(static_cast<int>(Mood::Dizzy), static_cast<int>(pet.companion.mood()));
+}
+
+void test_long_hold_and_drag_release_do_not_act_as_a() {
+  World w;
+  wait_ticks(60);
+  hold_finger(240, 140, 30, true);
+  fake::set_touch(false);
+  wait_ticks(3);
+  TEST_ASSERT_FALSE(w.companion.script_running());
+  TEST_ASSERT_EQUAL(0, pets(w.state));
+  const int drag_points[][2] = {{100, 140}, {140, 140}, {190, 140}, {230, 140}};
+  drag(drag_points, 4);
+  wait_ticks(3);
+  TEST_ASSERT_FALSE(w.companion.script_running());
+  TEST_ASSERT_EQUAL(0, pets(w.state));
 }
 
 // Premendo A esce una frase dopo l'altra: nessuna torna prima che siano uscite tutte, anche
@@ -540,6 +647,45 @@ void test_a_goes_through_every_line_before_repeating() {
   }
 }
 
+// Frecce in tondo due volte, o il dito che gira due volte attorno al centro: occhi a spirale,
+// poi gli gira la testa.
+void test_spinning_makes_it_dizzy() {
+  World w;
+  wait_ticks(60);
+  const uint8_t round[] = {platform::BTN_UP, platform::BTN_RIGHT, platform::BTN_DOWN, platform::BTN_LEFT};
+  for (int i = 0; i < game::CompanionRoom::kSpinSteps; ++i) tick(round[i % 4]);
+  TEST_ASSERT_EQUAL(static_cast<int>(Mood::Dizzy), static_cast<int>(w.companion.mood()));
+  wait_ticks(20);
+  snapshot(w.companion, "companion_dizzy");
+  wait_ticks(game::CompanionRoom::kDizzyTicks);
+  TEST_ASSERT_TRUE(w.companion.script_running());
+
+  World finger;
+  wait_ticks(60);
+  int circle[40][2];
+  for (int k = 0; k < 40; ++k) {
+    const float a = k * 2 * 3.14159265f / 16;
+    circle[k][0] = 240 + static_cast<int>(100 * std::cos(a));
+    circle[k][1] = 140 + static_cast<int>(80 * std::sin(a));
+  }
+  drag(circle, 40);
+  TEST_ASSERT_EQUAL(static_cast<int>(Mood::Dizzy), static_cast<int>(finger.companion.mood()));
+  TEST_ASSERT_EQUAL_MESSAGE(0, pets(finger.state), "Un giro non deve essere contato anche come carezza");
+}
+
+// Il tap parla come A; toccarlo a raffica lo fa comunque imbronciare.
+void test_too_many_taps_make_it_grumpy() {
+  World w;
+  wait_ticks(60);
+  tap(kLeftEyeX, kEyesY);
+  const Mood first = w.companion.mood();
+  TEST_ASSERT_EQUAL(static_cast<int>(Mood::Curious), static_cast<int>(first));
+  for (int i = 1; i < game::CompanionRoom::kGrumpyTaps; ++i) tap(kLeftEyeX, kEyesY);
+  TEST_ASSERT_EQUAL(static_cast<int>(Mood::Grumpy), static_cast<int>(w.companion.mood()));
+  TEST_ASSERT_TRUE(w.companion.script_running());
+  snapshot(w.companion, "companion_grumpy");
+}
+
 int main(int, char**) {
   UNITY_BEGIN();
   RUN_TEST(test_starts_happy_then_idles);
@@ -552,16 +698,22 @@ int main(int, char**) {
   RUN_TEST(test_replay_keeps_name_and_unlock_and_starts_the_prologue);
   RUN_TEST(test_replay_starts_in_the_same_darkness_as_the_first_prologue);
   RUN_TEST(test_audio_setting_is_saved_in_companion_and_preserved_by_replay);
-  RUN_TEST(test_petting_the_eyes_makes_it_happy);
-  RUN_TEST(test_tap_away_from_the_eyes_does_nothing);
-  RUN_TEST(test_petting_wakes_it_up_happy);
-  RUN_TEST(test_tap_on_the_eyes_is_ignored_while_the_menu_is_open);
+  RUN_TEST(test_tapping_the_eyes_acts_like_a);
+  RUN_TEST(test_a_tap_waits_for_release_before_starting_a_dialogue);
+  RUN_TEST(test_touch_wakes_without_starting_a_dialogue);
+  RUN_TEST(test_a_held_finger_does_not_confirm_a_choice);
   RUN_TEST(test_b_pets_and_counts_up_to_a_milestone);
   RUN_TEST(test_rubbing_the_eyes_with_a_finger_pets);
   RUN_TEST(test_eyes_follow_a_resting_finger);
+  RUN_TEST(test_petting_and_spinning_are_exclusive_until_the_finger_is_lifted);
+  RUN_TEST(test_long_hold_and_drag_release_do_not_act_as_a);
+  RUN_TEST(test_spinning_makes_it_dizzy);
+  RUN_TEST(test_too_many_taps_make_it_grumpy);
   RUN_TEST(test_a_makes_the_cat_say_something);
+  RUN_TEST(test_a_short_tap_anywhere_says_something);
+  RUN_TEST(test_tap_confirms_the_selected_choice_like_a);
   RUN_TEST(test_a_goes_through_every_line_before_repeating);
-  RUN_TEST(test_seventeen_quick_b_presses_turn_the_eyes_purple);
+  RUN_TEST(test_seventeen_quick_down_presses_turn_the_eyes_purple);
   RUN_TEST(test_visit_the_game_and_come_back_through_the_door);
   RUN_TEST(test_left_alone_it_keeps_busy_before_sleeping);
   RUN_TEST(test_easter_egg_lines_do_not_repeat_until_all_are_said);

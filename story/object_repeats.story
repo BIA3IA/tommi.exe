@@ -316,47 +316,47 @@ CAT: Il mistero è chi abbia riempito questo distributore.
 end
 
 @repeat_observer_eye_1
-if seen_observer_exit -> repeat_observer_eye_closed_1
+if seen_observer_exit -> repeat_observer_eye_after_exit_1
 : L'occhio resta sul muro. La sensazione di essere guardato ti segue comunque.
 CAT: Non puoi interrogarlo finché non sbatte la palpebra.
 end
 
-@repeat_observer_eye_closed_1
-: L'occhio è chiuso. La stanza sembra meno affollata.
-CAT: Non fare rumore. È un muro molto stanco.
+@repeat_observer_eye_after_exit_1
+: L'occhio è ancora aperto. Ti ha visto rientrare.
+CAT: Non gli sfugge proprio niente.
 end
 
 @repeat_observer_eye_2
-if seen_observer_exit -> repeat_observer_eye_closed_2
+if seen_observer_exit -> repeat_observer_eye_after_exit_2
 : Guardi l'occhio. L'occhio guarda te.
 CAT: Una conversazione senza un solo verbo interessante.
 end
 
-@repeat_observer_eye_closed_2
-: La palpebra chiusa disegna una linea sottile sul monitor.
-CAT: Anche osservare può aspettare.
+@repeat_observer_eye_after_exit_2
+: L'occhio si sposta sul monitor, poi torna a guardarti.
+CAT: Sì, siamo ancora noi.
 end
 
 @repeat_observer_eye_3
-if seen_observer_exit -> repeat_observer_eye_closed_3
+if seen_observer_exit -> repeat_observer_eye_after_exit_3
 : Da qui non riesci a capire dove guardi esattamente.
 CAT: Magari la pianta nell'altra stanza. Chi può dirlo.
 end
 
-@repeat_observer_eye_closed_3
-: Nessuna pupilla. Nessun inseguimento. Solo il ronzio degli schermi.
+@repeat_observer_eye_after_exit_3
+: L'occhio ti segue. Dietro di te ronzano gli schermi.
 CAT: Possiamo smettere di fissarlo, adesso?
 end
 
 @repeat_observer_eye_4
-if seen_observer_exit -> repeat_observer_eye_closed_4
+if seen_observer_exit -> repeat_observer_eye_after_exit_4
 : L'occhio non ha sopracciglia. Deve essere difficile fare una faccia perplessa.
 CAT: Si arrangia. Lo vedi benissimo.
 end
 
-@repeat_observer_eye_closed_4
-: L'occhio continua a riposare.
-CAT: Io non lo sveglierei per chiedergli se sta dormendo.
+@repeat_observer_eye_after_exit_4
+: L'occhio sbatte la palpebra e riprende a osservare la stanza.
+CAT: Credevi si fosse distratto?
 end
 
 @repeat_observer_static_1

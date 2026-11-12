@@ -246,7 +246,8 @@ gli occhi e fa le fusa (suono). Con 5 o più carezze c'è una riga in più nel f
       monitor era sbagliato. Soluzione → **LED rosso**, occhio che si restringe, **bacino 3**.
 - [ ] Salva e chiudi a metà griglia: riaprendo le piastrelle sono come le avevi lasciate.
 - [ ] Facoltativo, solo dopo l'enigma: terminale a destra (registro accessi).
-- [ ] Uscendo dall'alto: l'occhio si chiude piano, battuta "Ci vediamo alla porta".
+- [ ] Uscendo dall'alto: battuta "Ci vediamo alla porta". L'occhio resta aperto dopo la soluzione e al rientro, salvo i normali battiti di palpebra.
+- [ ] A rivolto verso uno spazio vuoto non fa rispondere Bia alle spalle di Tommi; girandosi verso di lei, da vicino, si può parlarle.
 
 <details><summary>Soluzione</summary>
 
@@ -287,13 +288,21 @@ gli occhi e fa le fusa (suono). Con 5 o più carezze c'è una riga in più nel f
 
 ### Companion
 
-- [ ] Occhi grandi e centrati, arancione vivo, pupilla con due riflessi, nasino rosa con la
-      bocca a "w"; ogni tanto il battito lento dei gatti.
-- [ ] A = il gatto dice una frase a caso. B = carezza: occhi chiusi a sorriso, fusa.
+- [ ] Occhi grandi e centrati, arancione vivo, pupilla con due riflessi, naso nero arrotondato
+      con bordo grigio sotto gli occhi, senza bocca né baffi; ogni tanto il battito lento dei gatti.
+- [ ] A = il gatto dice una frase a caso. B = carezza: occhi chiusi ad archetto all'insù, fusa.
       Sinistra/destra = guarda.
-- [ ] **Tocco sugli occhi** = occhi felici. **Dito appoggiato** = gli occhi lo seguono.
-      **Dito strofinato sugli occhi** = carezza. Alle carezze 10, 50, 100 e 255 un commento.
-- [ ] **17 volte B in fretta** (entro 5 secondi): gli occhi sfumano sul viola e tornano
+- [ ] **Tap breve ovunque** = A al rilascio: parla o conferma la scelta selezionata.
+      Tenere il dito appoggiato e poi alzarlo non deve aprire un dialogo.
+- [ ] **Dito appoggiato** = le pupille seguono il dito a destra, sinistra, su e giù.
+      Sulla scheda provare anche i bordi, per verificare la correzione dell'asse X.
+- [ ] **Avanti e indietro sugli occhi** = una carezza, occhi chiusi e fusa.
+      Alle carezze 10, 50, 100 e 255 un commento.
+- [ ] **Due giri attorno al centro**, in entrambi i versi = spirali, senza contare carezze.
+      Dopo una carezza, altri giri nello stesso contatto non devono attivare le spirali:
+      alzare il dito e ricominciare permette di cambiare gesto. Il rilascio non vale come A.
+- [ ] Otto tap rapidi lo fanno imbronciare; la battuta aspetta la fine del dialogo corrente.
+- [ ] **17 volte giù in fretta** (entro 5 secondi): gli occhi sfumano sul viola e tornano
       arancioni, poi una frase strana.
 - [ ] MENU: `PARLA`, `BIA` → `CHIEDI UN BACINO`, `MEMORIE`, poi scorrendo `TORNA NEL GIOCO`,
       `AUDIO`, `RIGIOCA`, `CHIUDI`. `TORNA NEL GIOCO` porta nella stanza centrale; la porta
@@ -301,7 +310,7 @@ gli occhi e fa le fusa (suono). Con 5 o più carezze c'è una riga in più nel f
 - [ ] `MEMORIE` elenca solo ciò che hai raccolto (post-it, Kuromi, segnalibro, biglietto).
 - [ ] Senza tasti non si addormenta subito: si guarda in giro, segue un moscerino,
       sonnecchia qualche secondo. Dopo 8 minuti è assonnato, dopo 10 dorme con le "z";
-      un tasto lo fa sobbalzare, un tocco sugli occhi lo sveglia piano.
+      un tasto o un tocco lo svegliano senza rispondere alle scelte rimaste aperte.
 - [ ] Chiudi e riapri: dopo `premi A` si torna dritti al companion.
 - [ ] `RIGIOCA`: riparte dal prologo, nella tastiera del nome c'è già il nome scelto,
       l'audio resta com'era. Se chiudi a metà della replay, riapri nella storia.

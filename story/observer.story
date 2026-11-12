@@ -52,8 +52,7 @@ end
 if not memory_3 -> observer_done
 if seen_observer_exit -> observer_done
 set seen_observer_exit
-special observer_close
-: Il grande occhio si chiude, piano. Non dorme. Riposa.
+: Il grande occhio ti segue fino all'uscita.
 OBSERVER: UTENTE TOMMI.
 OBSERVER: CI VEDIAMO ALLA PORTA.
 CAT: Alla porta sarà strano, vero?
@@ -679,7 +678,6 @@ set ex_observer_nayru
 call observer_nayru_stickers
 CAT: Come la redstone. Dopo un po' si spegne.
 CAT: Le altre due sono in ferie. Sono dee, si danno delle arie.
-BIA: Nomi alla Zelda. Ovviamente.
 end
 
 @observer_nayru_again

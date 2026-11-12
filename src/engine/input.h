@@ -60,6 +60,11 @@ class Input {
 
   bool held(platform::Button b) const { return held_ & b; }
   bool pressed(platform::Button b) const { return presses_ & b; }
+  Input with_press(platform::Button button) const {
+    Input result = *this;
+    result.presses_ |= button;
+    return result;
+  }
   // Un tocco del pennino in questo tick, come pressed(): uno per appoggio.
   bool tapped(int& x, int& y) const {
     x = tap_x_;

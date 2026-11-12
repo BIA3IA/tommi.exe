@@ -1797,7 +1797,7 @@ La risposta si deduce dal gioco stesso: la palette di Bia e il LED viola quando 
 ### Scena O03 — Uscita (`observer_exit`, la prima volta che si esce dopo `memory_3`)
 
 ```text
-: Il grande occhio si chiude, piano. Non dorme. Riposa.
+: Il grande occhio ti segue fino all'uscita.
 OBSERVER: UTENTE TOMMI.
 OBSERVER: CI VEDIAMO ALLA PORTA.
 CAT: Alla porta sarà strano, vero?
@@ -1835,10 +1835,7 @@ CAT: Spoiler. Leggerissimamente spoiler.
 - Dopo le battute di `PARLA CON BIA`, se c'è un bacino rimandato, Bia lo offre con la regola di §3.1 (`SÌ / NON ORA`).
 - Parlando di nuovo con Bia (dopo la prima volta):
   ```text
-  BIA: Vai, dai.
-  BIA: Io sono qui. Anche dopo.
-  CAT: È una cosa dolce o una minaccia?
-  BIA: Kind of.
+  BIA: Io direi di aprire quella porta.
   ```
 - Prima di aprire la porta si può ancora girare per l'HUB: specchio, tacche, terminale e gatto hanno le loro varianti "dopo `memory_3`" (§3.2–3.3). Il gatto non segue più Tommi da vicino: resta seduto davanti alla porta, e accarezzarlo funziona ancora.
 
@@ -2024,16 +2021,16 @@ CAT_NAME: Quindi adesso siamo coinquilini. I guess.
 
 ## 11. COMPANION MODE — DOPO LA STORIA
 
-**Aspetto principale:** sfondo nero, soltanto due occhi espressivi. Il gatto non deve mostrare costantemente il corpo. Il nome scelto compare nel menu, non fisso sopra gli occhi.
+**Aspetto principale:** sfondo nero, due occhi espressivi e un naso nero arrotondato con bordo grigio sotto gli occhi, senza bocca né baffi. Il gatto non deve mostrare costantemente il corpo. Il nome scelto compare nel menu, non fisso sopra gli occhi.
 
-**Loop di stati:** `IDLE`, `BLINK`, `SLOW BLINK`, `CURIOUS`, `HAPPY`, `CONTENT` (carezza), `SLEEPY`, `ASLEEP`, `STARTLED`, `RAIN`, `KISS`, `RAINBOW` (easter egg). Gli stati sono animazioni leggere, non video. Timer locali e input generano transizioni.
+**Loop di stati:** `IDLE`, `BLINK`, `SLOW BLINK`, `CURIOUS`, `HAPPY`, `CONTENT` (carezza), `SLEEPY`, `ASLEEP`, `STARTLED`, `RAIN`, `KISS`, `RAINBOW` (easter egg), `DIZZY`, `WINK`, `GRUMPY`. Gli stati sono animazioni leggere, non video. Timer locali e input generano transizioni.
 
 **Interazioni:**
 - **A breve:** occhi curiosi e una frase a caso.
-- **B per 17 volte in 5 secondi** (il compleanno è il 17): gli occhi sfumano sul viola di Bia e tornano arancioni, poi una frase strana.
-- **B breve:** carezza. Occhi chiusi a sorriso e fusa; ogni cinque carezze un commento, e alle carezze 10, 50, 100 e 255 (contatore salvato) una battuta apposta.
+- **Freccia giù per 17 volte in 5 secondi** (il compleanno è il 17): gli occhi sfumano sul viola di Bia e tornano arancioni, poi una frase strana.
+- **B breve:** carezza. Occhi chiusi ad archetto all'insù e fusa; ogni cinque carezze un commento, e alle carezze 10, 50, 100 e 255 (contatore salvato) una battuta apposta.
 - **MENU:** apre il menu `PARLA / BIA / MEMORIE / TORNA NEL GIOCO / AUDIO / RIGIOCA / CHIUDI`, che scorre oltre la quarta riga. `TORNA NEL GIOCO` riporta nella stanza centrale senza ricominciare; lì la porta grande riporta dal gatto.
-- **Touch (col dito):** un tocco sugli occhi → `HAPPY`; il dito appoggiato viene seguito dagli occhi come un puntatore laser; strofinato sugli occhi è una carezza.
+- **Touch (col dito):** un tap breve ovunque equivale ad A al rilascio, anche nei dialoghi e nelle scelte. Tenere il dito appoggiato fa seguire il punto con le pupille; muoverlo avanti e indietro sugli occhi è una carezza. Due giri attorno al centro, nello stesso verso, danno gli occhi a spirale, senza contare carezze. Un contatto riconosciuto come carezza non diventa poi una spirale: per cambiare gesto si alza il dito. Una pressione lunga o un trascinamento non diventano A al rilascio. Otto tap rapidi provocano il broncio; la sua battuta aspetta la fine di quella corrente.
 - **Inattività:** ogni 6-15 secondi una cosa da gatto: si guarda in giro, segue un moscerino che attraversa lo schermo (a volte lo prende), fa un pisolino di pochi secondi e si risveglia da solo, fa il battito lento. Dopo 8 minuti senza nessuno è assonnato, dopo 10 dorme davvero e la retroilluminazione si abbassa; un tasto o un tocco lo svegliano.
 - **Frasi:** quelle di A e quelle dell'easter egg girano a caso, senza ripetersi finché non sono uscite tutte.
 - **BIA:** `CHIEDI UN BACINO` → compare un cuore e una mini battuta di Bia. Nessuna connessione al PC necessaria.

@@ -25,8 +25,6 @@ constexpr uint16_t kManaDeep = 0x2B9C;
 constexpr uint16_t kChannel = 0x0841;
 constexpr uint16_t kDry = 0x3A0B;
 constexpr uint16_t kPlate = 0x1905;
-constexpr int kRevealTicks = 24;
-constexpr int kCloseTicks = 60;
 constexpr int kStepTicks = 3;
 constexpr int kFlowTicks = 6 * kStepTicks + 16;
 // I monitor a muro finiscono sulla linea del muro (y 64): sotto c'è pavimento calpestabile.
@@ -140,13 +138,9 @@ void cable(engine::Canvas& canvas, int x, int y, int length, uint16_t color) {
 
 }  // namespace
 
-void ObserverEffects::reset(bool solved, bool exited) {
+void ObserverEffects::reset(bool solved) {
   ticks_ = 0;
   solved_ = solved;
-  closing_ = exited;
-  reveal_ticks_ = solved ? kRevealTicks : 0;
-  close_ticks_ = exited ? kCloseTicks : 0;
-  close_from_ = solved ? 12 : 24;
   pipes_known_ = false;
   flow_ticks_ = kFlowTicks;
 }
@@ -196,31 +190,12 @@ bool ObserverEffects::nayru_led_on() const {
 void ObserverEffects::update() {
   ++ticks_;
   if (flow_ticks_ < kFlowTicks) ++flow_ticks_;
-  if (closing_) {
-    if (close_ticks_ < kCloseTicks) ++close_ticks_;
-  } else if (solved_ && reveal_ticks_ < kRevealTicks) {
-    ++reveal_ticks_;
-  }
 }
 
-void ObserverEffects::reveal() {
-  if (solved_) return;
-  solved_ = true;
-  reveal_ticks_ = 0;
-}
-
-void ObserverEffects::close_eye() {
-  if (closing_) return;
-  close_from_ = aperture();
-  closing_ = true;
-  close_ticks_ = 0;
-}
-
-bool ObserverEffects::eye_closed() const { return closing_ && close_ticks_ >= kCloseTicks; }
+void ObserverEffects::reveal() { solved_ = true; }
 
 int ObserverEffects::aperture() const {
-  if (closing_) return close_from_ * (kCloseTicks - close_ticks_) / kCloseTicks;
-  const int open = solved_ ? 24 - 12 * reveal_ticks_ / kRevealTicks : 24;
+  constexpr int open = 24;
   const int blink = static_cast<int>(ticks_ % 180) - 150;
   if (blink >= 0 && blink < 8) {
     const int distance = blink < 4 ? 3 - blink : blink - 4;
@@ -240,7 +215,7 @@ void ObserverEffects::draw_eye(engine::Canvas& canvas) const {
   const int open = aperture();
   constexpr int kHalfWidth = 52;
   constexpr int kLook[] = {0, 1, 0, -1};
-  const int look = closing_ ? 0 : kLook[(ticks_ / 80) % 4] * 2;
+  const int look = kLook[(ticks_ / 80) % 4] * 2;
   if (open <= 0) {
     for (int x = -kHalfWidth; x <= kHalfWidth; x += 2) {
       const int y = 46 + (kHalfWidth * kHalfWidth - x * x) * 4 / (kHalfWidth * kHalfWidth);
@@ -383,7 +358,7 @@ void ObserverEffects::draw_background(engine::Canvas& canvas) const {
     for (int y = 16; y < 74; y += 4) canvas.fill_rect(166, y, 148, 1, 0x0841);
     draw_eye(canvas);
     canvas.fill_rect(164, 77, 104, 1, kPurple);
-    canvas.fill_rect(304, 77, 4, 2, closing_ ? kPurple : kSignal);
+    canvas.fill_rect(304, 77, 4, 2, kSignal);
     for (int x = 272; x < 298; x += 4) canvas.fill_rect(x, 77, 2, 3, 0x0842);
     static_monitor(canvas, 32, ticks_, 1);
     static_monitor(canvas, 64, ticks_, 2);

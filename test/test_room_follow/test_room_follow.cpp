@@ -129,6 +129,33 @@ void test_follower_leaves_her_map_spot_and_trails_tommi() {
   TEST_ASSERT_EQUAL(y1, bia->y());
 }
 
+void test_follower_only_answers_when_tommi_faces_her() {
+  ProbeRoom room;
+  room.companion = "bia";
+  room.companion_script = "probe_talk";
+  start(room, "VOID", "center");
+  engine::Actor* bia = room.find_actor("bia");
+  TEST_ASSERT_NOT_NULL(bia);
+  const engine::Facing directions[] = {engine::Facing::Up, engine::Facing::Down, engine::Facing::Left,
+                                       engine::Facing::Right};
+  for (engine::Facing facing : directions) {
+    const int dx = facing == engine::Facing::Right ? 24 : facing == engine::Facing::Left ? -24 : 0;
+    const int dy = facing == engine::Facing::Down ? 24 : facing == engine::Facing::Up ? -24 : 0;
+    tick();
+    room.player().place(240, 160);
+    room.player().face(facing);
+    bia->place(240 - dx, 160 - dy);
+    room.last_script = nullptr;
+    tick(platform::BTN_A);
+    TEST_ASSERT_NULL_MESSAGE(room.last_script, "Bia risponde da dietro Tommi");
+
+    tick();
+    bia->place(240 + dx, 160 + dy);
+    tick(platform::BTN_A);
+    TEST_ASSERT_EQUAL_STRING("probe_talk", room.last_script);
+  }
+}
+
 void test_follower_never_blocks_tommi() {
   ProbeRoom room;
   room.companion = "bia";
@@ -395,6 +422,7 @@ void test_npcs_without_spots_stay_put() {
 int main(int, char**) {
   UNITY_BEGIN();
   RUN_TEST(test_follower_leaves_her_map_spot_and_trails_tommi);
+  RUN_TEST(test_follower_only_answers_when_tommi_faces_her);
   RUN_TEST(test_follower_never_blocks_tommi);
   RUN_TEST(test_talking_to_the_follower_runs_her_map_script_and_freezes_her);
   RUN_TEST(test_a_follower_without_a_map_npc_uses_the_fallback_script);

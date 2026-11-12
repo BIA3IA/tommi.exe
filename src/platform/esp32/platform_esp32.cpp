@@ -210,7 +210,12 @@ uint8_t buttons() {
 }
 
 // Con l'IRQ configurato, a schermo libero è solo una lettura di GPIO: niente SPI.
-bool touch(int& x, int& y) { return lcd.getTouch(&x, &y) > 0; }
+bool touch(int& x, int& y) {
+  if (!lcd.getTouch(&x, &y)) return false;
+  // Sulla E32R40T in orizzontale il touch ha X specchiata rispetto al display.
+  x = kScreenWidth - 1 - x;
+  return true;
+}
 
 uint32_t millis() { return ::millis(); }
 

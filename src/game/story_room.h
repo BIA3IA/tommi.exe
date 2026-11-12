@@ -66,7 +66,7 @@ class StoryRoom : public engine::RoomScene, private engine::ScriptHost {
   void apply_sound_setting();
 
  private:
-  enum class Waiting : uint8_t { Nothing, Dialogue, Choice, Timer, Fade, Room, Side, StationTrain, ObserverEye, Walk };
+  enum class Waiting : uint8_t { Nothing, Dialogue, Choice, Timer, Fade, Room, Side, StationTrain, Walk };
 
   void dialogue(const engine::ScriptSpeaker* speaker, const char* expression, const char* text) override;
   void choice(const engine::ScriptChoice* options, uint16_t count) override;

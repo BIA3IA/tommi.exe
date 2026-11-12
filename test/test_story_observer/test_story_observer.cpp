@@ -444,10 +444,10 @@ void test_observer_room_snapshots() {
   snapshot(room, "observer_apples");
   set(state, "memory_3");
   TEST_ASSERT_TRUE(room.start_in("OBSERVER", "from_hub"));
-  snapshot(room, "observer_narrowed");
+  snapshot(room, "observer_solved");
   set(state, "seen_observer_exit");
   TEST_ASSERT_TRUE(room.start_in("OBSERVER", "from_hub"));
-  snapshot(room, "observer_closed");
+  snapshot(room, "observer_reentered");
 }
 
 void test_apples_are_reachable_and_run_their_script() {
@@ -504,7 +504,7 @@ void solve_pipes(engine::GameState& state) {
 
 game::ObserverEffects pipes_of(const engine::GameState& state) {
   game::ObserverEffects effects;
-  effects.reset(false, false);
+  effects.reset(false);
   effects.set_pipes(state);
   return effects;
 }

@@ -16,13 +16,11 @@ class ObserverEffects {
   // Lampi del led di NAYRU: il mana bagna al massimo tante piastrelle, la prima compresa.
   static constexpr int kReach = 9;
 
-  void reset(bool solved, bool exited);
+  void reset(bool solved);
   // Legge le rotazioni della griglia dai contatori pipe_R_C del salvataggio.
   void set_pipes(const engine::GameState& state);
   void update();
   void reveal();
-  void close_eye();
-  bool eye_closed() const;
   // Il mana arriva all'occhio senza perdite, lontano da DIN e entro i lampi: è la soluzione.
   bool mana_flowing() const { return flowing_; }
   // Bagnata solo a griglia risolta: prima non c'è nessuna spia.
@@ -41,10 +39,6 @@ class ObserverEffects {
 
   uint32_t ticks_ = 0;
   bool solved_ = false;
-  bool closing_ = false;
-  int reveal_ticks_ = 0;
-  int close_ticks_ = 0;
-  int close_from_ = 24;
   uint8_t pipes_[kPipeRows * kPipeCols] = {};
   bool lit_[kPipeRows * kPipeCols] = {};
   uint8_t depth_[kPipeRows * kPipeCols] = {};

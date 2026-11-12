@@ -234,7 +234,7 @@ void test_leaving_north_changes_room_before_tommi_leaves_the_screen() {
 
 void test_rack_names_fit_inside_their_plates() {
   game::ObserverEffects effects;
-  effects.reset(false, false);
+  effects.reset(false);
   const Frame pixels = capture([&](engine::Canvas& canvas) { effects.draw_background(canvas); });
   // NAYRU ronza in azzurro mana (0x4E7F, byte scambiati nel buffer): tutte le lettere sopra il rack.
   const uint16_t mana = 0x7F4E;

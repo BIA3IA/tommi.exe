@@ -329,7 +329,7 @@ Lo stato avanza soltanto in `update`, una volta per tick: il disegno delle fasce
 
 - `special station_calm`: attenua la pioggia per 90 tick e avvia l'orologio centrale. Il rientro con `memory_2` ripristina subito il tempo asciutto.
 - `special station_train`: attende l'arrivo del treno (72 tick) e l'apertura delle porte (18 tick) prima della battuta e del ritorno all'HUB.
-- `special observer_reveal`: restringe l'occhio in 24 tick.
-- `special observer_close`: attende 60 tick per chiudere l'occhio prima del saluto. Al rientro, `memory_3` e `seen_observer_exit` ripristinano l'occhio ristretto o chiuso.
+- `special observer_reveal`: attiva gli effetti della stanza risolta senza cambiare l'apertura dell'occhio.
+- L'occhio resta aperto dopo la soluzione, durante il saluto e al rientro; continua a sbattere la palpebra. `memory_3` ripristina gli effetti della stanza risolta, `seen_observer_exit` evita di ripetere il saluto.
 - `special cat_heart` e `special bia_heart`: cuoricino che sale per 45 tick sopra la testa del gatto (a ogni `ACCAREZZA`) o di Bia (bacino accettato), in tutte le stanze.
 - `special cat_purr`: dalla decima carezza il gatto si gira verso lo schermo e chiude gli occhi per tutta la battuta e altri 30 tick, accompagnato da `sfx purr`. Le palpebre si disegnano in punti fissi, quindi in quel periodo lo sprite resta fermo sul fotogramma 0 (`Actor::still`).
