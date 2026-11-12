@@ -66,6 +66,7 @@ void test_memory_drawings_are_unobscured_and_eyes_return_after_dismissal() {
   expect_drawing(capture(companion), gen::img::images_pink_kuromi_note, 176, 32);
 
   TEST_ASSERT_GREATER_OR_EQUAL(0, play(companion, nullptr, 0));
+  for (int i = 0; i < 12; ++i) tick();  // il muso torna giù dal posto che lasciava al riquadro
   const Frame dismissed = capture(companion);
   TEST_ASSERT_TRUE(eyes == dismissed);
 }

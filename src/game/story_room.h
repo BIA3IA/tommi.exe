@@ -104,6 +104,8 @@ class StoryRoom : public engine::RoomScene, private engine::ScriptHost {
   // Battute delle carezze: si pescano senza ripetizioni finché non sono uscite tutte.
   void pick_cat_pet_line(bool with_purr);
   const gen::map::Object* bia_spot() const;
+  // L'attore della mappa che parla con questo script, se è un personaggio.
+  const char* npc_for(const char* script) const;
   AulaState aula_state() const;
 
   enum class VisualRoom { None, Hub, Library, Aula, Station, Observer };
@@ -141,7 +143,9 @@ class StoryRoom : public engine::RoomScene, private engine::ScriptHost {
   char pending_label_[32] = {};
   // L'oggetto che ha avviato lo script in corso: la sua narrazione prende la sua cornice.
   const char* object_script_ = nullptr;
-  // Una scelta prende la cornice dell'ultima battuta dello stesso script; senza battute, quella del narratore.
+  // Il personaggio a cui si sta parlando: le sue scelte vestono la sua cornice, qualunque battuta venga prima.
+  const char* talker_ = nullptr;
+  // Altrimenti una scelta prende la cornice dell'ultima battuta dello stesso script; senza battute, quella del narratore.
   bool spoke_ = false;
   // Stanza in cui Bia si è fermata a fare le sue cose; nullptr se segue Tommi.
   const char* stay_room_ = nullptr;

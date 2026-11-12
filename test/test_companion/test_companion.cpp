@@ -46,8 +46,8 @@ int prologue_eye_pixels(game::StoryRoom& story) {
   return count;
 }
 
-constexpr int kLeftEyeX = 155;
-constexpr int kEyesY = 140;
+constexpr int kLeftEyeX = 135;
+constexpr int kEyesY = 150;
 
 // Il dito appoggiato che scorre: un tick per posizione, senza staccarlo.
 void drag(const int (*points)[2], int count) {
@@ -81,8 +81,8 @@ int pets(const engine::GameState& state) { return counter(state, "companion_pets
 
 int pupil_center(const Frame& frame, bool vertical) {
   int total = 0, count = 0;
-  for (int y = kEyesY - 45; y < kEyesY + 45; ++y) {
-    for (int x = kLeftEyeX - 50; x < kLeftEyeX + 50; ++x) {
+  for (int y = kEyesY - 60; y < kEyesY + 60; ++y) {
+    for (int x = kLeftEyeX - 68; x < kLeftEyeX + 68; ++x) {
       if (frame[y * 480 + x] != 0x4108) continue;  // RGB565 0x0841, con byte scambiati.
       total += vertical ? y : x;
       ++count;
@@ -90,6 +90,42 @@ int pupil_center(const Frame& frame, bool vertical) {
   }
   TEST_ASSERT_GREATER_THAN(100, count);
   return total / count;
+}
+
+// Righe con almeno un pixel acceso in [from, to): la prima, l'ultima e quanti pixel in tutto.
+struct Lit {
+  int first = -1, last = -1, count = 0;
+};
+
+Lit lit_rows(const Frame& frame, int from, int to) {
+  Lit lit;
+  for (int y = from; y < to; ++y) {
+    for (int x = 0; x < 480; ++x) {
+      if (frame[y * 480 + x] == 0) continue;
+      if (lit.first < 0) lit.first = y;
+      lit.last = y;
+      ++lit.count;
+    }
+  }
+  return lit;
+}
+
+// Tutto il muso visto da fermo sta in [from, to), e la fascia di margine verso il riquadro è nera.
+void expect_whole_face_in(const Frame& frame, const Lit& idle, int from, int to, int margin_from, int margin_to) {
+  TEST_ASSERT_EQUAL_MESSAGE(idle.count, lit_rows(frame, from, to).count, "il muso non è tutto fuori dal riquadro");
+  TEST_ASSERT_EQUAL_MESSAGE(0, lit_rows(frame, margin_from, margin_to).count, "il muso tocca il riquadro");
+}
+
+// Un tick alla volta finché il riquadro è aperto (o chiuso): la riga più alta del muso a ogni tick.
+std::vector<int> face_tops(game::CompanionRoom& cat, int ticks, int below, const char* mid_shot = nullptr) {
+  std::vector<int> tops;
+  for (int t = 0; t < ticks; ++t) {
+    tick();
+    const auto frame = capture(cat);
+    if (mid_shot && t == 2) snapshot(frame, mid_shot);
+    tops.push_back(lit_rows(frame, below, 320).first);
+  }
+  return tops;
 }
 
 class Listener : public game::CompanionRoom {
@@ -668,12 +704,12 @@ void test_petting_and_spinning_are_exclusive_until_the_finger_is_lifted() {
 void test_long_hold_and_drag_release_do_not_act_as_a() {
   World w;
   wait_ticks(60);
-  hold_finger(240, 140, 30, true);
+  hold_finger(240, kEyesY, 30, true);
   fake::set_touch(false);
   wait_ticks(3);
   TEST_ASSERT_FALSE(w.companion.script_running());
   TEST_ASSERT_EQUAL(0, pets(w.state));
-  const int drag_points[][2] = {{100, 140}, {140, 140}, {190, 140}, {230, 140}};
+  const int drag_points[][2] = {{100, kEyesY}, {140, kEyesY}, {190, kEyesY}, {230, kEyesY}};
   drag(drag_points, 4);
   wait_ticks(3);
   TEST_ASSERT_FALSE(w.companion.script_running());
@@ -733,7 +769,7 @@ void test_spinning_makes_it_dizzy() {
   for (int k = 0; k < 40; ++k) {
     const float a = k * 2 * 3.14159265f / 16;
     circle[k][0] = 240 + static_cast<int>(100 * std::cos(a));
-    circle[k][1] = 140 + static_cast<int>(80 * std::sin(a));
+    circle[k][1] = kEyesY + static_cast<int>(80 * std::sin(a));
   }
   drag(circle, 40);
   TEST_ASSERT_EQUAL(static_cast<int>(Mood::Dizzy), static_cast<int>(finger.companion.mood()));
@@ -751,6 +787,144 @@ void test_too_many_taps_make_it_grumpy() {
   TEST_ASSERT_EQUAL(static_cast<int>(Mood::Grumpy), static_cast<int>(w.companion.mood()));
   TEST_ASSERT_TRUE(w.companion.script_running());
   snapshot(w.companion, "companion_grumpy");
+}
+
+// Senza riquadri il muso sta in mezzo allo schermo, grande, con gli occhi ben distanziati.
+void test_face_is_centered_when_nothing_is_open() {
+  World w;
+  wait_ticks(60);
+  TEST_ASSERT_EQUAL(static_cast<int>(Mood::Idle), static_cast<int>(w.companion.mood()));
+  const auto frame = capture(w.companion);
+  const Lit face = lit_rows(frame, 0, 320);
+  TEST_ASSERT_INT_WITHIN(1, face.first, 319 - face.last);
+  TEST_ASSERT_GREATER_OR_EQUAL(140, face.last - face.first + 1);
+  int left = 480, right = -1;
+  for (int y = face.first; y <= face.last; ++y) {
+    for (int x = 0; x < 480; ++x) {
+      if (frame[y * 480 + x] == 0) continue;
+      left = x < left ? x : left;
+      right = x > right ? x : right;
+    }
+  }
+  TEST_ASSERT_INT_WITHIN(1, left, 479 - right);
+  TEST_ASSERT_GREATER_OR_EQUAL(32, left);
+  TEST_ASSERT_GREATER_OR_EQUAL(340, right - left + 1);
+  // Tra i due occhi, all'altezza del centro, c'è nero per circa mezzo occhio.
+  int gap = 0;
+  for (int x = left; x <= right; ++x) gap += frame[kEyesY * 480 + x] == 0;
+  TEST_ASSERT_INT_WITHIN(12, 66, gap);
+}
+
+// Quando parla il muso sale piano finché occhi e naso stanno tutti sopra il riquadro; quando
+// il riquadro si chiude torna giù allo stesso modo.
+void test_face_slides_above_an_open_dialogue_and_back() {
+  constexpr int kBox = engine::DialogBox::kBottomY;
+  World w;
+  wait_ticks(60);
+  const Lit idle = lit_rows(capture(w.companion), 0, 320);
+  TEST_ASSERT_GREATER_THAN(kBox, idle.last);  // da fermo il naso scende dove andrebbe il riquadro
+
+  TEST_ASSERT_TRUE(w.companion.run("companion_line_3"));
+  for (int t = 0; t < 10 && !w.companion.dialog().is_open(); ++t) tick();
+  TEST_ASSERT_TRUE(w.companion.dialog().is_open());
+  const std::vector<int> up = face_tops(w.companion, 14, 0, "companion_slide_up");
+  TEST_ASSERT_TRUE(w.companion.dialog().is_open());
+  for (std::size_t t = 1; t < up.size(); ++t) TEST_ASSERT_LESS_OR_EQUAL(up[t - 1], up[t]);
+  TEST_ASSERT_LESS_THAN(idle.first - 20, up.back());
+  TEST_ASSERT_EQUAL(up.back(), up[10]);
+  int moved = 0;
+  for (std::size_t t = 1; t < up.size(); ++t) moved += up[t] != up[t - 1];
+  TEST_ASSERT_GREATER_OR_EQUAL(5, moved);  // scivola, non salta
+  const auto above = capture(w.companion);
+  snapshot(above, "companion_dialogue_raised");
+  expect_whole_face_in(above, idle, 0, kBox - 4, kBox - 4, kBox);
+
+  for (int t = 0; t < 120 && !w.companion.dialog().page_complete(); ++t) tick(platform::BTN_B);
+  tick(platform::BTN_A);
+  TEST_ASSERT_FALSE(w.companion.dialog().is_open());
+  const std::vector<int> down = face_tops(w.companion, 14, 0);
+  for (std::size_t t = 1; t < down.size(); ++t) TEST_ASSERT_GREATER_OR_EQUAL(down[t - 1], down[t]);
+  TEST_ASSERT_EQUAL(idle.first, down.back());
+  TEST_ASSERT_EQUAL(down.back(), down[10]);
+  const Lit back = lit_rows(capture(w.companion), 0, 320);
+  TEST_ASSERT_EQUAL(idle.last, back.last);
+  TEST_ASSERT_EQUAL(idle.count, back.count);
+}
+
+// Anche il menu, che è una scelta, fa salire il muso.
+void test_face_rises_above_the_menu() {
+  World w;
+  wait_ticks(60);
+  const Lit idle = lit_rows(capture(w.companion), 0, 320);
+  tick(platform::BTN_MENU);
+  for (int i = 0; i < 30 && !w.companion.choice_menu().is_open(); ++i) tick(i % 2 ? 0 : platform::BTN_A);
+  TEST_ASSERT_TRUE(w.companion.choice_menu().is_open());
+  wait_ticks(12);
+  TEST_ASSERT_TRUE(w.companion.choice_menu().is_open());
+  constexpr int kBox = engine::DialogBox::kBottomY;
+  expect_whole_face_in(capture(w.companion), idle, 0, kBox - 4, kBox - 4, kBox);
+}
+
+// PARLA chiude il menu e la battuta parte con un altro script: il muso non deve abbassarsi nel mezzo.
+void test_face_stays_up_from_menu_to_chatter() {
+  World w;
+  wait_ticks(60);
+  tick(platform::BTN_MENU);
+  for (int i = 0; i < 30 && !w.companion.choice_menu().is_open(); ++i) tick(i % 2 ? 0 : platform::BTN_A);
+  TEST_ASSERT_TRUE(w.companion.choice_menu().is_open());
+  wait_ticks(12);
+  const int raised = lit_rows(capture(w.companion), 0, 320).first;
+  tick(platform::BTN_A);  // PARLA è la prima voce
+  const std::vector<int> tops = face_tops(w.companion, 14, 0);
+  TEST_ASSERT_TRUE(w.companion.dialog().is_open());
+  for (int top : tops) TEST_ASSERT_EQUAL(raised, top);
+}
+
+// Col riquadro in alto il muso scende invece di salire.
+void test_face_slides_below_a_dialogue_on_top() {
+  constexpr int kBoxEnd = engine::DialogBox::kTopY + engine::DialogBox::kHeight;
+  World w;
+  wait_ticks(60);
+  const Lit idle = lit_rows(capture(w.companion), 0, 320);
+  w.companion.player().place(240, 260);
+  TEST_ASSERT_TRUE(w.companion.run("companion_line_3"));
+  for (int t = 0; t < 10 && !w.companion.dialog().is_open(); ++t) tick();
+  TEST_ASSERT_TRUE(w.companion.dialog().is_open());
+  const std::vector<int> tops = face_tops(w.companion, 14, kBoxEnd);
+  snapshot(w.companion, "companion_dialogue_on_top");
+  for (std::size_t t = 1; t < tops.size(); ++t) TEST_ASSERT_GREATER_OR_EQUAL(tops[t - 1], tops[t]);
+  expect_whole_face_in(capture(w.companion), idle, kBoxEnd + 4, 320, kBoxEnd, kBoxEnd + 4);
+}
+
+// La carezza vale dove si vedono gli occhi: fino al loro bordo basso, non sotto il naso.
+void test_pet_area_follows_the_drawn_eyes() {
+  World w;
+  wait_ticks(60);
+  const auto frame = capture(w.companion);
+  int eye_bottom = -1;
+  for (int y = 0; y < 320; ++y) {
+    if (frame[y * 480 + kLeftEyeX] != 0) eye_bottom = y;
+  }
+  const Lit face = lit_rows(frame, 0, 320);
+  TEST_ASSERT_GREATER_THAN(kEyesY + 50, eye_bottom);
+  int low[24][2];
+  for (int k = 0; k < 24; ++k) low[k][0] = k % 2 ? kLeftEyeX - 25 : kLeftEyeX + 25, low[k][1] = eye_bottom;
+  drag(low, 24);
+  TEST_ASSERT_EQUAL(1, pets(w.state));
+  int high[24][2];
+  for (int k = 0; k < 24; ++k) high[k][0] = k % 2 ? kLeftEyeX - 25 : kLeftEyeX + 25, high[k][1] = face.first;
+  wait_ticks(60);
+  play(w.companion, nullptr, 0);
+  wait_ticks(12);
+  drag(high, 24);
+  TEST_ASSERT_EQUAL(2, pets(w.state));
+  int below[24][2];
+  for (int k = 0; k < 24; ++k) below[k][0] = k % 2 ? 215 : 265, below[k][1] = face.last + 40;
+  wait_ticks(60);
+  play(w.companion, nullptr, 0);
+  wait_ticks(12);
+  drag(below, 24);
+  TEST_ASSERT_EQUAL(2, pets(w.state));
 }
 
 int main(int, char**) {
@@ -787,5 +961,11 @@ int main(int, char**) {
   RUN_TEST(test_left_alone_it_keeps_busy_before_sleeping);
   RUN_TEST(test_easter_egg_lines_do_not_repeat_until_all_are_said);
   RUN_TEST(test_on_the_charger_it_never_sleeps);
+  RUN_TEST(test_face_is_centered_when_nothing_is_open);
+  RUN_TEST(test_face_slides_above_an_open_dialogue_and_back);
+  RUN_TEST(test_face_stays_up_from_menu_to_chatter);
+  RUN_TEST(test_face_rises_above_the_menu);
+  RUN_TEST(test_face_slides_below_a_dialogue_on_top);
+  RUN_TEST(test_pet_area_follows_the_drawn_eyes);
   return UNITY_END();
 }

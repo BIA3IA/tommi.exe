@@ -57,6 +57,8 @@ class CompanionRoom : public StoryRoom {
   int egg_step() const;
   void start_activity();
   void fly_position(int& x, int& y) const;
+  int face_target() const;
+  void slide_face();
   // Pesca da un mazzo senza ripetizioni: rimescola solo quando le ha usate tutte.
   static constexpr int kMaxDeck = 64;
   int draw_from(uint64_t& used, int count);
@@ -110,6 +112,11 @@ class CompanionRoom : public StoryRoom {
   int activity_in_ = 30 * 8;
   bool fly_from_left_ = true;
   bool chatter_pending_ = false;
+  // Il muso si sposta per lasciare spazio al riquadro dei dialoghi: y del centro degli occhi.
+  int face_y_ = 0;
+  int slide_from_ = 0;
+  int slide_to_ = 0;
+  int slide_tick_ = 0;
 };
 
 }  // namespace game

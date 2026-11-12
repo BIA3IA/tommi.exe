@@ -24,6 +24,7 @@ class ChoiceMenu {
   void draw(Canvas& canvas) const;
 
   bool is_open() const { return open_; }
+  bool on_top() const { return on_top_; }
   // Indice dell'opzione confermata, valido quando il menu si è chiuso.
   int selected() const { return selected_; }
   // Prima opzione visibile nel riquadro.

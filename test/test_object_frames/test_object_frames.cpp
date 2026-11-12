@@ -243,10 +243,14 @@ void test_choices_take_the_frame_of_the_line_before() {
   snapshot(room, "story_choice_after_narration");
   stop(room);
 
-  // Nessuna battuta prima: la scelta non eredita quella di uno script precedente.
-  TEST_ASSERT_TRUE(room.run("companion_bia"));
+  // Il sottomenu BIA del companion arriva senza battute nuove: resta quello degli occhi.
+  TEST_ASSERT_TRUE(room.run("companion_menu"));
   until_choice(room);
-  assert_choice_look(room, BoxFrame::Narrator, nullptr, "senza battute");
+  assert_choice_look(room, BoxFrame::Cat, nullptr, "menu del companion");
+  tick(platform::BTN_DOWN);
+  tick(platform::BTN_A);
+  until_choice(room);
+  assert_choice_look(room, BoxFrame::Cat, nullptr, "sottomenu BIA");
   stop(room);
 
   // Il registro dell'osservatore: prima parla lui, poi la narrazione del monitor con la sua cornice.
@@ -260,6 +264,42 @@ void test_choices_take_the_frame_of_the_line_before() {
   snapshot(room, "story_choice_after_object");
 }
 
+// Il menu di un personaggio ha la sua cornice, che prima ci sia una battuta o no.
+void test_character_menus_keep_their_frame_every_visit() {
+  engine::GameState state;
+  Probe room(scenes, state, synth);
+  enter(room, state);
+  set(state, "bia_met");
+  set(state, "bia_following");
+
+  room.on_script("bia_hub");
+  until_choice(room);
+  assert_choice_look(room, BoxFrame::Bia, nullptr, "Bia senza battute");
+  stop(room);
+
+  // Restituire la molletta fa parlare prima anche il gatto.
+  set(state, "bia_clip_found");
+  room.on_script("bia_hub");
+  until_choice(room);
+  TEST_ASSERT_EQUAL(1, flag(state, "bia_clip_returned"));
+  assert_choice_look(room, BoxFrame::Bia, nullptr, "Bia dopo la molletta");
+  stop(room);
+
+  // Lo stesso script avviato a mano, non parlando con lei, resta della narrazione.
+  TEST_ASSERT_TRUE(room.run("bia_hub"));
+  until_choice(room);
+  assert_choice_look(room, BoxFrame::Narrator, nullptr, "senza personaggio");
+  stop(room);
+
+  TEST_ASSERT_TRUE(room.start_in("OBSERVER", "from_hub"));
+  tick();
+  room.on_script("observer_npc");
+  until_choice(room);
+  assert_choice_look(room, BoxFrame::Observer, nullptr, "osservatore");
+  snapshot(room, "story_choice_observer_menu");
+  stop(room);
+}
+
 int main(int, char**) {
   UNITY_BEGIN();
   RUN_TEST(test_lookup_matches_exact_names_and_prefixes);
@@ -269,5 +309,6 @@ int main(int, char**) {
   RUN_TEST(test_no_story_line_falls_back_to_the_plain_frame);
   RUN_TEST(test_plain_narration_uses_the_narrator_frame);
   RUN_TEST(test_choices_take_the_frame_of_the_line_before);
+  RUN_TEST(test_character_menus_keep_their_frame_every_visit);
   return UNITY_END();
 }

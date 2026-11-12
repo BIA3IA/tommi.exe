@@ -105,10 +105,22 @@ void StoryRoom::on_script(const char* script) {
   run(variant ? variant : script);
   // Il nome base, non la variante: la cornice è dell'oggetto, qualunque battuta esca.
   object_script_ = script;
+  talker_ = npc_for(script);
+}
+
+const char* StoryRoom::npc_for(const char* script) const {
+  const gen::map::Room* current = room();
+  for (int i = 0; current && i < current->object_count; ++i) {
+    const auto& o = current->objects[i];
+    if (o.kind == gen::map::Kind::Npc && o.script && std::strcmp(o.script, script) == 0) return o.actor;
+  }
+  const char* talk = follower_script();
+  return talk && std::strcmp(talk, script) == 0 ? "bia" : nullptr;
 }
 
 bool StoryRoom::run(const char* label) {
   object_script_ = nullptr;
+  talker_ = nullptr;
   spoke_ = false;
   led(0, 0, 0);
   waiting_ = Waiting::Nothing;
@@ -390,7 +402,12 @@ void StoryRoom::choice(const engine::ScriptChoice* options, uint16_t count) {
     texts[i] = options[i].text;
     choice_index_[i] = options[i].original_index;
   }
-  if (spoke_) ask(texts, n, image_ != nullptr, dialog().frame(), dialog().style());
+  if (talker_) {
+    // Gli attori delle mappe si chiamano come le voci: il menu di un personaggio ha sempre la sua cornice.
+    engine::ScriptSpeaker npc = {};
+    npc.voice = talker_;
+    ask(texts, n, image_ != nullptr, dialogue_frame(&npc, ""));
+  } else if (spoke_) ask(texts, n, image_ != nullptr, dialog().frame(), dialog().style());
   else ask(texts, n, image_ != nullptr, engine::DialogBox::Frame::Narrator);
   last_selected_ = 0;
   waiting_ = Waiting::Choice;

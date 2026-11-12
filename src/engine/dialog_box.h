@@ -61,7 +61,7 @@ class DialogBox {
   static constexpr uint8_t kMotifLeft = 1, kMotifRight = 2, kMotifCenter = 4, kAllMotifs = 7;
 
   // Il riquadro vuoto, condiviso con ChoiceMenu.
-  static int box_y(bool on_top) { return on_top ? kTopY : kBottomY; }
+  static constexpr int box_y(bool on_top) { return on_top ? kTopY : kBottomY; }
   static void draw_frame(Canvas& canvas, int y, Frame frame = Frame::Plain, uint32_t ticks = 0);
   static void draw_frame(Canvas& canvas, int y, const FrameStyle& style, uint8_t motifs = kAllMotifs);
   // Plain non ha uno stile: chiederlo dà quello del narratore.
@@ -90,6 +90,7 @@ class DialogBox {
   Frame frame() const { return frame_; }
   const FrameStyle* style() const { return style_; }
   void set_on_top(bool on_top) { on_top_ = on_top; }
+  bool on_top() const { return on_top_; }
 
   void update(const Input& input);
   void draw(Canvas& canvas) const;

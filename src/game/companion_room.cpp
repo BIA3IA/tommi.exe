@@ -20,22 +20,36 @@ using engine::Canvas;
 using gen::story::Counter;
 using gen::story::Flag;
 
-constexpr int kCell = 7;  // gli occhi sono pixel art: celle da 7 px
+constexpr int kCell = 9;  // gli occhi sono pixel art: celle da 9 px
 constexpr int kEyeW = 16;
 constexpr int kEyeH = 14;
-constexpr int kEyeGap = 170;
-constexpr int kEyeY = 140;
-constexpr int kNoseY = kEyeY + 34;  // sopra il riquadro dei dialoghi, che parte a y 208
+// Tra un occhio e l'altro c'è circa mezzo occhio, come in un muso di gatto vero.
+constexpr int kEyeGap = 210;
+constexpr int kNosePixel = 4;
+constexpr int kNoseCols = 17;
+constexpr int kNoseRows = 10;
+constexpr int kNoseDrop = 44;  // il naso parte qui sotto il centro degli occhi, nell'incavo tra i due
+constexpr int kFaceTop = -kEyeH * kCell / 2;
+constexpr int kFaceBottom = kNoseDrop + kNoseRows * kNosePixel;
+constexpr int kFaceCenterY = Canvas::kHeight / 2 - (kFaceTop + kFaceBottom) / 2;
+constexpr int kBoxMargin = 6;
+constexpr int kSlideTicks = 9;
+static_assert(Canvas::kWidth / 2 - (kEyeGap + kEyeW * kCell) / 2 >= 48, "gli occhi restano dentro lo schermo");
+static_assert(engine::DialogBox::box_y(false) - kBoxMargin - kFaceBottom + kFaceTop >= 40,
+              "sopra il riquadro in basso il muso entra tutto");
+static_assert(engine::DialogBox::box_y(true) + engine::DialogBox::kHeight + kBoxMargin - kFaceTop + kFaceBottom <=
+                  Canvas::kHeight,
+              "sotto il riquadro in alto il muso entra tutto");
 constexpr int kHappyTicks = 40;
 // Col dito si sbaglia di parecchi pixel: vale anche un tocco fuori dagli occhi o tra i due.
 constexpr int kPetMargin = 32;
 constexpr int kRubForPet = 140;  // pixel di strofinata per una carezza
 
-bool on_eyes(int x, int y) {
+bool on_eyes(int x, int y, int eye_y) {
   const int half_w = (kEyeGap + kEyeW * kCell) / 2 + kPetMargin;
   const int half_h = kEyeH * kCell / 2 + kPetMargin;
-  return x >= Canvas::kWidth / 2 - half_w && x < Canvas::kWidth / 2 + half_w && y >= kEyeY - half_h &&
-         y < kEyeY + half_h;
+  return x >= Canvas::kWidth / 2 - half_w && x < Canvas::kWidth / 2 + half_w && y >= eye_y - half_h &&
+         y < eye_y + half_h;
 }
 
 constexpr uint32_t kUnattended = 30 * 20;
@@ -47,7 +61,6 @@ constexpr uint16_t kRim = 0xC920;
 constexpr uint16_t kEggIris = engine::DialogBox::kCatPurple;  // il viola di Bia
 constexpr uint16_t kEggRim = 0x5810;
 constexpr uint16_t kNose = 0x1082;
-constexpr uint16_t kNoseRim = 0x738E;
 constexpr uint16_t kShine = 0xFFFC;
 constexpr uint16_t kHeart = 0xF94A;
 constexpr uint16_t kRain = 0x5D9F;
@@ -72,26 +85,19 @@ bool any_button(const engine::Input& input) {
          input.pressed(platform::BTN_RIGHT);
 }
 
-constexpr int kNosePixel = 3;
-constexpr const char* kNoseShape[] = {
+constexpr const char* kNoseShape[kNoseRows] = {
     "...###########...", "..#############..", ".###############.", "#################", "#################",
     ".###############.", "..#############..", "...###########...", ".....#######.....", "......#####......",
 };
 
-void draw_nose(Canvas& c) {
-  constexpr int cols = 17, rows = static_cast<int>(std::size(kNoseShape));
+void draw_nose(Canvas& c, int y0) {
+  constexpr int cols = kNoseCols, rows = kNoseRows;
   constexpr int x0 = Canvas::kWidth / 2 - cols * kNosePixel / 2;
-  if (!c.touches(kNoseY, rows * kNosePixel)) return;
+  if (!c.touches(y0, rows * kNosePixel)) return;
   for (int r = 0; r < rows; ++r) {
     for (int k = 0; k < cols; ++k) {
       if (kNoseShape[r][k] != '#') continue;
-      const int left = 2 * (k == 0 || kNoseShape[r][k - 1] != '#');
-      const int right = 2 * (k == cols - 1 || kNoseShape[r][k + 1] != '#');
-      const int top = 2 * (r == 0 || kNoseShape[r - 1][k] != '#');
-      const int bottom = 2 * (r == rows - 1 || kNoseShape[r + 1][k] != '#');
-      const int x = x0 + k * kNosePixel, y = kNoseY + r * kNosePixel;
-      c.fill_rect(x, y, kNosePixel, kNosePixel, kNoseRim);
-      c.fill_rect(x + left, y + top, kNosePixel - left - right, kNosePixel - top - bottom, kNose);
+      c.fill_rect(x0 + k * kNosePixel, y0 + r * kNosePixel, kNosePixel, kNosePixel, kNose);
     }
   }
 }
@@ -101,6 +107,8 @@ void draw_nose(Canvas& c) {
 CompanionRoom::CompanionRoom(engine::SceneManager& scenes, engine::GameState& state, engine::Synth& synth,
                              StoryRoom& story)
     : StoryRoom(scenes, state, synth), story_(story) {
+  face_y_ = slide_from_ = slide_to_ = kFaceCenterY;
+  slide_tick_ = kSlideTicks;
   for (std::size_t i = 0; i < gen::story::kLabelCount; ++i) {
     const char* name = gen::story::kLabels[i].name;
     if (std::strncmp(name, kLinePrefix, sizeof(kLinePrefix) - 1) == 0) ++line_count_;
@@ -120,6 +128,34 @@ void CompanionRoom::enter() {
   chatter_in_ = 30 * 20;
   set_mood(Mood::Happy, 45);
   platform::set_backlight(kAwakeLight);
+  face_y_ = slide_from_ = slide_to_ = face_target();
+  slide_tick_ = kSlideTicks;
+}
+
+int CompanionRoom::face_target() const {
+  bool box = true, on_top = false;
+  if (choice_menu().is_open()) on_top = choice_menu().on_top();
+  else if (dialog().is_open()) on_top = dialog().on_top();
+  // Tra una battuta e l'altra il riquadro sparisce per un attimo, anche quando la prossima arriva da
+  // un nuovo script (PARLA nel menu, il broncio): il muso resta dov'è.
+  else if (script_running() || chatter_pending_ || grumpy_pending_) return slide_to_;
+  else box = false;
+  if (!box) return kFaceCenterY;
+  return on_top ? engine::DialogBox::box_y(true) + engine::DialogBox::kHeight + kBoxMargin - kFaceTop
+                : engine::DialogBox::box_y(false) - kBoxMargin - kFaceBottom;
+}
+
+// Ease-out cubico a tick interi: parte svelto e si posa piano, sempre nella stessa direzione.
+void CompanionRoom::slide_face() {
+  const int target = face_target();
+  if (target != slide_to_) {
+    slide_from_ = face_y_;
+    slide_to_ = target;
+    slide_tick_ = 0;
+  }
+  if (slide_tick_ >= kSlideTicks) return;
+  const int left = kSlideTicks - ++slide_tick_;
+  face_y_ = slide_to_ - (slide_to_ - slide_from_) * left * left * left / (kSlideTicks * kSlideTicks * kSlideTicks);
 }
 
 void CompanionRoom::set_mood(Mood mood, int ticks) {
@@ -230,14 +266,14 @@ bool CompanionRoom::follow_finger(const engine::Input& input, bool gestures_allo
         ((mood_ == Mood::Happy || mood_ == Mood::Wink) && held_ticks_ > 8))
       set_mood(Mood::Idle, 0);
     look_ = clamp((x - Canvas::kWidth / 2) / 40, -3, 3);
-    look_y_ = clamp((y - kEyeY) / 40, -2, 2);
+    look_y_ = clamp((y - face_y_) / 40, -2, 2);
     look_in_ = 60;
     idle_ticks_ = 0;
     activity_in_ = 30 * 8;
   }
 
   if (gestures_allowed && gesture_ != Gesture::Pet && gesture_ != Gesture::Consumed) {
-    const int dx = x - Canvas::kWidth / 2, dy = y - kEyeY;
+    const int dx = x - Canvas::kWidth / 2, dy = y - face_y_;
     if (dx * dx + dy * dy >= kSpinRadius * kSpinRadius) {
       const float angle = std::atan2(static_cast<float>(dy), static_cast<float>(dx));
       if (finger_angle_valid_) {
@@ -264,7 +300,8 @@ bool CompanionRoom::follow_finger(const engine::Input& input, bool gestures_allo
     }
   }
 
-  if (gestures_allowed && gesture_ == Gesture::Tracking && on_eyes(x, y) && on_eyes(last_x_, last_y_)) {
+  if (gestures_allowed && gesture_ == Gesture::Tracking && on_eyes(x, y, face_y_) &&
+      on_eyes(last_x_, last_y_, face_y_)) {
     const int span_x = max_x_ - min_x_, span_y = max_y_ - min_y_;
     if (stroke_axis_ == 0 && (span_x >= kStroke || span_y >= kStroke)) {
       stroke_axis_ = span_x >= span_y ? 1 : 2;
@@ -395,7 +432,7 @@ void CompanionRoom::fly_position(int& x, int& y) const {
   const int across = -10 + t * (Canvas::kWidth + 20) / kFlyTicks;
   x = fly_from_left_ ? across : Canvas::kWidth - across;
   const int wave = (t * 5) % 80;
-  y = 40 + (wave < 40 ? wave : 80 - wave) + t / 3;
+  y = face_y_ - 110 + (wave < 40 ? wave : 80 - wave) + t / 3;
 }
 
 void CompanionRoom::react(const engine::Input& input) {
@@ -432,6 +469,7 @@ void CompanionRoom::react(const engine::Input& input) {
 void CompanionRoom::update(const engine::Input& input) {
   apply_sound_setting();
   ++ticks_;
+  slide_face();
   count_presses(input);
   const bool busy = script_running() || dialog().is_open() || choice_menu().is_open() || changing_room();
   const bool tapped = follow_finger(input, !busy);
@@ -507,7 +545,7 @@ void CompanionRoom::update(const engine::Input& input) {
     int fx = 0, fy = 0;
     fly_position(fx, fy);
     look_ = clamp((fx - Canvas::kWidth / 2) / 50, -3, 3);
-    look_y_ = clamp((fy - kEyeY) / 40, -2, 2);
+    look_y_ = clamp((fy - face_y_) / 40, -2, 2);
     look_in_ = 30;
   } else if (mood_ == Mood::LookAround) {
     constexpr int kSweepX[] = {-3, 0, 3, 0};
@@ -649,17 +687,19 @@ void CompanionRoom::draw_overlay(Canvas& c) {
     c.fill_rect(fx - 4, fy - 6 + flap, 4, 3, kFlyWing);
     c.fill_rect(fx + 1, fy - 6 + flap, 4, 3, kFlyWing);
   }
-  draw_eye(c, Canvas::kWidth / 2 - kEyeGap / 2, kEyeY, true);
-  draw_eye(c, Canvas::kWidth / 2 + kEyeGap / 2, kEyeY, false);
-  draw_nose(c);
+  draw_eye(c, Canvas::kWidth / 2 - kEyeGap / 2, face_y_, true);
+  draw_eye(c, Canvas::kWidth / 2 + kEyeGap / 2, face_y_, false);
+  draw_nose(c, face_y_ + kNoseDrop);
 
+  const int top = face_y_ + kFaceTop;
   if (mood_ == Mood::Kiss) {
-    engine::Font::draw_glyph(c, Canvas::kWidth / 2 - 12, 30 + (ticks_ / 6) % 4, 0x2661, kHeart, 4);
+    engine::Font::draw_glyph(c, Canvas::kWidth / 2 - 12, face_y_ - 44 + (ticks_ / 6) % 4, 0x2661, kHeart, 4);
   }
   if (mood_ == Mood::Asleep) {
     const int t = static_cast<int>(ticks_ % 90);
-    engine::Font::draw_text(c, 330 + t / 6, 70 - t / 3, "z", 0x8410, 2);
-    engine::Font::draw_text(c, 350 + t / 9, 50 - t / 4, "z", 0x8410, 3);
+    const int right = Canvas::kWidth / 2 + kEyeGap / 2;
+    engine::Font::draw_text(c, right + 5 + t / 6, top - 10 - t / 3, "z", 0x8410, 2);
+    engine::Font::draw_text(c, right + 25 + t / 9, top - 26 - t / 4, "z", 0x8410, 3);
   }
   if (mood_ == Mood::Rain) {
     for (int k = 0; k < 24; ++k) {
