@@ -4,6 +4,7 @@
 #include <string>
 #include <vector>
 
+#include "../support/script_reader.h"
 #include "../support/story_harness.h"
 #include "engine/save.h"
 #include "game/bia_things.h"
@@ -87,16 +88,6 @@ class Listener : public game::StoryRoom {
  private:
   void dialogue(const engine::ScriptSpeaker*, const char*, const char* text) override { lines.emplace_back(text); }
 };
-
-std::vector<std::string> read(engine::GameState& state, const char* label) {
-  Listener room(scenes, state, synth);
-  TEST_ASSERT_TRUE(room.start_in("VOID", "center"));
-  scenes.start(&room);
-  TEST_ASSERT_TRUE(room.run(label));
-  for (int t = 0; t < 100 && room.script_running(); ++t) tick();
-  TEST_ASSERT_FALSE(room.script_running());
-  return room.lines;
-}
 
 class ThingsScene : public engine::Scene {
  public:
@@ -207,7 +198,7 @@ void test_talking_to_bia_returns_carried_objects_once_and_saves_them() {
   TEST_ASSERT_TRUE(engine::load_game(loaded, point));
   TEST_ASSERT_EQUAL_STRING("HUB", point.room);
   for (const Thing& thing : kThings) TEST_ASSERT_EQUAL(1, flag(loaded, thing.returned));
-  TEST_ASSERT_TRUE(read(loaded, "bia_return_things").empty());
+  TEST_ASSERT_TRUE(Reader(loaded, "bia_return_things").lines.empty());
 }
 
 void test_each_memory_bia_entry_returns_an_item_before_its_usual_menu() {
@@ -229,13 +220,13 @@ void test_each_memory_bia_entry_returns_an_item_before_its_usual_menu() {
 
 void test_finale_bonus_needs_all_four_returns_not_just_collections() {
   engine::GameState state;
-  TEST_ASSERT_TRUE(read(state, "bia_things_finale").empty());
+  TEST_ASSERT_TRUE(Reader(state, "bia_things_finale").lines.empty());
   for (const Thing& thing : kThings) set(state, thing.found);
-  TEST_ASSERT_TRUE(read(state, "bia_things_finale").empty());
+  TEST_ASSERT_TRUE(Reader(state, "bia_things_finale").lines.empty());
   for (int i = 0; i < 3; ++i) set(state, kThings[i].returned);
-  TEST_ASSERT_TRUE(read(state, "bia_things_finale").empty());
+  TEST_ASSERT_TRUE(Reader(state, "bia_things_finale").lines.empty());
   set(state, kThings[3].returned);
-  const auto lines = read(state, "bia_things_finale");
+  const auto lines = Reader(state, "bia_things_finale").lines;
   TEST_ASSERT_EQUAL(3, lines.size());
   TEST_ASSERT_TRUE(lines[0].find("tutte le cose") != std::string::npos);
   TEST_ASSERT_EQUAL(0, flag(state, "companion_unlocked"));

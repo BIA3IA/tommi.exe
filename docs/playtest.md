@@ -142,8 +142,8 @@ gli occhi e fa le fusa (suono). Con 5 o più carezze c'è una riga in più nel f
 
 - [ ] Rientrando, il simbolo del libro sopra la porta si accende; domanda del gatto
       con 4 risposte (`I GUESS` → "È quello che dice LEI").
-- [ ] **Terminale G5**: ora mostra le GPU e l'immagine del Power Mac; la seconda volta
-      `GPU RILEVATE: 5`. Si vede solo tra la memoria 1 e la 3: se lo salti, lo perdi.
+- [ ] **Terminale G5**: Power Mac e GPU sono sempre nella stanza. Tra la memoria 1 e la 3
+      il terminale racconta il mercatino; la seconda volta `GPU RILEVATE: 5`. Se lo salti, lo perdi.
 - [ ] Menu di Bia cambia (`IL BIBLIOTECARIO?`); specchio e porta `1/4`.
 - [ ] Il passaggio a destra ora porta alla Stazione.
 

@@ -154,7 +154,10 @@ void TextLayout::feed(uint32_t cp) {
     }
     return;
   }
-  if (word_len_ == kMaxWord) flush_word();  // parola lunghissima: va a capo a pezzi
+  if (word_len_ == kMaxWord) {
+    flush_word();  // parola lunghissima: va a capo a pezzi
+    if (overflow_) return;
+  }
   word_[word_len_++] = g;
 }
 

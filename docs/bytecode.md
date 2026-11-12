@@ -60,7 +60,7 @@ tabelle. La colonna «operandi» elenca le parole **dopo** l'opcode.
 | 13 | `WAIT` | `milliseconds` | Attende `0..65535` ms. |
 | 14 | `FADE` | `direction` | Dissolvenza: `0 = out`, `1 = in`. |
 | 15 | `ROOM` | `room:str, spawn:str` | Cambia stanza e salva il checkpoint di ingresso. |
-| 16 | `MOVE_TO` | `actor:str, spawn:str` | Muove l'attore verso uno spawn della stanza attuale. |
+| 16 | `MOVE_TO` | `actor:str, spawn:str` | Sposta subito l'attore su uno spawn della stanza attuale. |
 | 17 | `MOVE_BY` | `actor:str, dx:i16, dy:i16` | Movimento relativo in pixel, con coordinate firmate. |
 | 18 | `FACE` | `actor:str, direction` | `0 = up`, `1 = down`, `2 = left`, `3 = right`. |
 | 19 | `SHOW_ACTOR` | `actor:str` | Rende visibile l'attore. |
@@ -138,9 +138,9 @@ extern const std::size_t kStringCount;
 extern const LabelEntry kLabels[];
 extern const std::size_t kLabelCount;
 extern const StateName kFlagNames[];
-extern const std::size_t kFlagCount;
+inline constexpr std::size_t kFlagCount = /* quanti flag */;
 extern const StateName kCounterNames[];
-extern const std::size_t kCounterCount;
+inline constexpr std::size_t kCounterCount = /* quanti contatori */;
 extern const Speaker kSpeakers[];
 extern const std::size_t kSpeakerCount;
 extern const Item kItems[];
@@ -254,10 +254,10 @@ L'hash descrive lo schema dello stato, non l'integrità del bytecode.
   `* ` non viene aggiunto al conteggio; un prefisso presente nel testo conta.
 - Sono errori `common.BuildError(path, line, message)` le istruzioni
   malformate, risorse/dichiarazioni inesistenti, tipi di stato scambiati,
-  etichette mancanti o duplicate e istruzioni dopo `goto`, `end` o `return`
-  fino alla prossima etichetta nello stesso file. I commenti non ripristinano
-  la raggiungibilità. L'analisi è locale, senza dimostrazione dei percorsi
-  condizionali e senza trattare `choice` come terminatore del blocco.
+  etichette mancanti o duplicate e istruzioni dopo `goto`, `end`, `return` o
+  `choice` fino alla prossima etichetta nello stesso file. I commenti non
+  ripristinano la raggiungibilità. L'analisi è locale, senza dimostrazione dei
+  percorsi condizionali.
 - Le opzioni con errore indicano la propria riga; un numero errato di opzioni
   indica la riga `choice`. Gli errori di definizione indicano `defs.toml`;
   un TOML invalido indica il file TOML e la posizione del parser.

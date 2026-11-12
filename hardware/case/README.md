@@ -130,9 +130,8 @@ Riportare il valore migliore in `case.py` (`MX_FORO`, `FORO_PILOTA_M3`,
 La presa USB-C della scheda resta dov'è. Una
 [prolunga deleyCON MK6474 da 50 cm](https://www.amazon.it/dp/B0FXXNRQLL),
 maschio–femmina, la porta sul lato destro. Non tagliare il cavo.
-Il vecchio tunnel è stato eliminato: nel posteriore ci sono la sede della
-femmina, una battuta anteriore, un fermo rimovibile e due ancoraggi per fascette.
-Il frontale non ha più la vecchia apertura USB.
+Nel posteriore ci sono la sede della femmina, una battuta anteriore, un fermo
+rimovibile e due ancoraggi per fascette. Il frontale non ha aperture per l'USB.
 
 Il fermo si avvita con **due M3 × 8**, testa cilindrica Ø ≤ 5,6 mm e alta ≤ 3 mm.
 È inclinato in pianta per lasciare spazio ai tasti e alle viti dei gusci.
@@ -202,8 +201,8 @@ dello switch. Il controllo verifica le altezze:
 | A, B | 14,2 mm | 10,2 mm | il fondo passa 0,4 mm sopra l'alloggiamento |
 
 I fori quadrati da 14 × 14 mm fissano il **meccanismo MX**, non guidano i keycap.
-A e B restano tondi, ma sono stati allargati a Ø 22,4 mm e leggermente distanziati
-per coprire gli angoli dell'alloggiamento da 15,6 mm senza toccarsi. MENU è da
+A e B sono tondi da Ø 22,4 mm: coprono gli angoli dell'alloggiamento da 15,6 mm
+e sono distanziati quanto basta per non toccarsi. MENU è da
 18 mm con raggi di 1,5 mm: copre anch'esso gli angoli del suo switch.
 Il controllo verifica copertura, distanza tra i cappucci, distanza dal bordo
 della console e corsa completa. I keycap sporgono da 12,4 a 14,2 mm a riposo:
@@ -287,7 +286,7 @@ keycap. Il retro usa soltanto `posteriore.stl`: è liscio e monocolore.
 | Viti M3 × 8, testa cilindrica Ø ≤ 5,6 mm, alta ≤ 3 mm | 2 | fermo della presa USB |
 | Prolunga USB-C deleyCON MK6474, 50 cm | 1 | dalla scheda alla presa esterna |
 | Fascette, larghezza ≤ 2,5 mm e spessore ≤ 0,8 mm; spessori di gomma isolante | 2 + quanto serve | raccolta cavo e centraggio della presa |
-| Switch MX (keycap stampati, vedi sotto) | 7 | |
+| Switch MX (keycap stampati, vedi [sopra](#keycap-stampati)) | 7 | |
 | Interruttore a bilanciere KCD11 2 pin | 1 | bordo superiore, a destra |
 | Altoparlante a scatoletta 6 Ω 1 W (kit Waveshare ESP32-C6-LCD-1.69) e LiPo 1100 mAh (JST 1,25) | 1 + 1 | |
 | Resistenza 10 kΩ | 1 | pull-up di MENU (IO35) verso 3,3 V |
@@ -354,8 +353,7 @@ accesa anche se l'interruttore è OFF; per ricaricare la batteria, l'interruttor
 deve essere ON.
 
 Per leggere i tasti cablati servirà il firmware **esp32**; il profilo
-**esp32_usb** usato nella prova con la tastiera del PC li esclude. In questa
-revisione della scocca non viene caricato alcun firmware sulla scheda.
+**esp32_usb** usato nella prova con la tastiera del PC li esclude.
 
 ## Montaggio
 
@@ -433,19 +431,19 @@ scheda è coperto dalla batteria; il firmware lo tiene comunque spento.
 
 ## Verifica del carrello
 
-Controllo del **9 novembre 2026** sui link indicati da Bia. Le descrizioni dei
+Controllo del **9 novembre 2026** sulle inserzioni Amazon. Le descrizioni dei
 venditori sono riportate come tali, senza considerarle disegni dimensionali
 certificati.
 
 | Componente | Riscontro | Stato rispetto alla scocca attuale |
 |---|---|---|
 | [Viti B0DR1ZTWWX](https://www.amazon.it/dp/B0DR1ZTWWX) | La confezione dichiara M3×6 e M3×12, rispettivamente 55 e 30 pezzi. | Lunghezze corrette: 4 M3×6 per la scheda e 6 M3×12 per chiudere, più una per il provino. Verificare la testa: Ø ≤ 5,6 mm sulla scheda, Ø ≤ 6 mm per chiudere. Niente inserti in ottone. |
-| [Interruttore VEXUNGA B0CSJTHZHR](https://www.amazon.it/dp/B0CSJTHZHR) | Variante **Mini Interruttore 2 Pin – Nero**, ON/OFF; il venditore dichiara un foro di circa **13 × 9 mm** e un ingombro totale di 15 × 10 × 20 mm. | Il foro CAD è ora **13 × 9 mm**, come dichiarato dal venditore. Il provino offre anche 13,4 × 9,4 mm. Sono riservati **21 mm dietro il pannello**: 18 mm indicati nel disegno del venditore fino ai terminali, più spazio per i fili. L'innesto a scatto va confermato col provino. I 3 A/250 V e 6 A/125 V dichiarati sono valori **AC**, non una portata DC verificata. |
+| [Interruttore VEXUNGA B0CSJTHZHR](https://www.amazon.it/dp/B0CSJTHZHR) | Variante **Mini Interruttore 2 Pin – Nero**, ON/OFF; il venditore dichiara un foro di circa **13 × 9 mm** e un ingombro totale di 15 × 10 × 20 mm. | Il foro CAD è **13 × 9 mm**, come dichiarato dal venditore. Il provino offre anche 13,4 × 9,4 mm. Sono riservati **21 mm dietro il pannello**: 18 mm indicati nel disegno del venditore fino ai terminali, più spazio per i fili. L'innesto a scatto va confermato col provino. I 3 A/250 V e 6 A/125 V dichiarati sono valori **AC**, non una portata DC verificata. |
 | [Resistenze BOJACK B08FD1XVL6](https://www.amazon.it/dp/B08FD1XVL6) | Assortimento che include 10 kΩ, ¼ W. | Adatto: serve una sola resistenza, tra IO35 e 3,3 V. |
 | [Kit saldatore B09B3GRVTM](https://www.amazon.it/dp/B09B3GRVTM) | Il venditore dichiara saldatore regolabile da 80 W, spina EU, punte, stagno, pompetta e supporto con spugna. | Dotazione adatta al cablaggio; non è un componente da inserire nella scocca. |
 | [Kit cavetti B0D33JCWM2](https://www.amazon.it/dp/B0D33JCWM2) | Include corpi e fili precablati SH1.0 e PB1.25/PicoBlade, anche da 2 e 4 poli. | Usare i **PB1.25**, non gli SH1.0. Il confronto delle quote nello STEP ufficiale con il disegno Molex PicoBlade 53261 è coerente: corpi da 4,25 mm a 2 poli, 6,75 mm a 4 poli e profondità 4,2 mm. È un'identificazione geometrica, non un codice componente dichiarato da LCDwiki: confermare l'innesto sul pezzo reale. Servono due cavetti da 4 poli e uno da 2 poli per i tasti. |
 | [Switch B0H2HPJPKW](https://www.amazon.it/dp/B0H2HPJPKW) | Descritti come compatibili Cherry MX, blu, 3 pin; la descrizione del rumore è contraddittoria. | Compatibili come principio elettrico e attacco previsto. Foro da 14 mm e innesto dei keycap devono essere provati: mancano quote complete di questo modello. I 3 pin indicano normalmente due contatti metallici più il perno plastico. |
-| [Batterie B0HBQBDXJ5](https://www.amazon.it/dp/B0HBQBDXJ5) | Variante selezionata **2pcs 1100mAh**, ma titolo e descrizione indicano 2000 mAh e **65 × 35 × 10 mm**; dichiarati 3,7 V, 1S, protezione e connettore Micro JST 1,25. | Il vano CAD accoglie ora l'ingombro dichiarato **65 × 35 × 10 mm**, con 1 mm di gioco per lato. È spostato di 5 mm per evitare il modulo ESP32 e lascia **1,55 mm** sotto i componenti. Con biadesivo da 0,5 mm rimangono 1,05 mm di aria. Se la variante 1100 mAh è più piccola si fissa con lo stesso biadesivo sottile. Capacità effettiva, forma della spina e polarità restano da confermare: le informazioni del venditore sono contraddittorie. |
+| [Batterie B0HBQBDXJ5](https://www.amazon.it/dp/B0HBQBDXJ5) | Variante selezionata **2pcs 1100mAh**, ma titolo e descrizione indicano 2000 mAh e **65 × 35 × 10 mm**; dichiarati 3,7 V, 1S, protezione e connettore Micro JST 1,25. | Il vano CAD accoglie l'ingombro dichiarato **65 × 35 × 10 mm**, con 1 mm di gioco per lato. È spostato di 5 mm per evitare il modulo ESP32 e lascia **1,55 mm** sotto i componenti. Con biadesivo da 0,5 mm rimangono 1,05 mm di aria. Se la variante 1100 mAh è più piccola si fissa con lo stesso biadesivo sottile. Capacità effettiva, forma della spina e polarità restano da confermare: le informazioni del venditore sono contraddittorie. |
 
 La [documentazione LCDwiki della E32R40T](https://www.lcdwiki.com/4.0inch_ESP32-32E_Display)
 conferma l'ingresso per una LiPo da 3,7 V e la ricarica sulla scheda (corrente

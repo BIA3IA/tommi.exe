@@ -59,10 +59,6 @@ from shapely.ops import unary_union
 QUI = Path(__file__).resolve().parent
 OUT = QUI / "out"
 
-# ---------------------------------------------------------------------------
-# Parametri
-# ---------------------------------------------------------------------------
-
 # Corpo
 LARGHEZZA = 218.0
 ALTEZZA = 84.0
@@ -93,7 +89,6 @@ ORECCHIE_INTERNO_GIOCO = 0.15
 # Scheda E32R40T (disegno LCDwiki E32R40T_Size.pdf)
 SCHEDA = (111.11, 60.88)
 SCHEDA_FORI_INTERASSE = (104.11, 53.28)
-SCHEDA_FORO = 3.2
 SCHEDA_PCB = 1.6
 SCHEDA_PILA_SCHERMO = 4.05  # dal fronte del touch alla faccia anteriore del PCB
 TOUCH_VISIBILE = (85.22, 56.88)
@@ -112,7 +107,6 @@ MX_PLACCA = 1.5
 MX_TASCA = 16.4  # sotto la placca, per le clip e il corpo da 15.6
 MX_CORPO = 15.6
 MX_CORPO_PROFONDITA = 5.0
-MX_PERNO_PROFONDITA = 8.3
 MX_CAVI_PROFONDITA = 11.0
 KEYCAP = 18.0
 PASSO_DPAD = 19.0
@@ -172,7 +166,7 @@ GRIGLIA_APPOGGIO = 1.8
 # Il foro stampato esce di solito 0,1-0,2 mm più stretto: 2,7 a disegno è circa 2,5-2,6 reale.
 FORO_PILOTA_M3 = 2.7
 PILOTA_COLONNINA = 6.5  # M3x12: 5,5 mm di filetto, 1 mm di margine sul fondo
-PILOTA_SCHEDA = 5.5  # M3x6 attraverso il PCB: 4,35 mm di filetto
+PILOTA_SCHEDA = 5.5  # M3x6 attraverso il PCB: 4,4 mm di filetto
 VITE_M3_PASSANTE = 3.4
 TESTA_M3 = (6.4, 7.7)  # svaso dal retro: diametro e profondità
 VITE_SCHEDA = 6.0
@@ -210,10 +204,6 @@ SUPPORTO_GIOCO = 0.8
 
 PIATTI = {"220 x 220": 220.0, "256 x 256": 256.0}
 MARGINE_PIATTO = 5.0
-
-# ---------------------------------------------------------------------------
-# Geometria derivata
-# ---------------------------------------------------------------------------
 
 Z_TOUCH = -(SPESSORE_FRONTALE + GIOCO_VETRO)
 Z_PCB = Z_TOUCH - SCHEDA_PILA_SCHERMO
@@ -285,11 +275,6 @@ def prisma(sk, z0, z1) -> Part:
     return extrude(Pos(0, 0, z0) * sk, z1 - z0)
 
 
-# ---------------------------------------------------------------------------
-# Contorno
-# ---------------------------------------------------------------------------
-
-
 def _orecchio(cx: float, verso: int, base: float, alto: float, inclinazione: float, pancia: float, y0: float) -> Face:
     """Lato interno quasi dritto, lato esterno gonfio: curve di Bézier quadratiche."""
     y_cima = ALTEZZA / 2
@@ -346,11 +331,6 @@ def interno_orecchio(cx: float, verso: int, gioco: float = 0.0) -> Sketch:
 
 def interni_orecchie(gioco: float = 0.0) -> list[Sketch]:
     return [interno_orecchio(cx, v, gioco) for cx, v in ((-ORECCHIE_X, -1), (ORECCHIE_X, 1))]
-
-
-# ---------------------------------------------------------------------------
-# Guscio frontale
-# ---------------------------------------------------------------------------
 
 
 def guscio_esterno(z0: float, z1: float, smusso_fronte: float = 0, smusso_retro: float = 0) -> Part:
@@ -422,15 +402,9 @@ def guscio_frontale() -> Part:
         g -= cilindro(x, y, FORO_PILOTA_M3, Z_PCB - 1, Z_PCB + PILOTA_SCHEDA)
     for x, y in COLONNINE:
         g -= cilindro(x, y, FORO_PILOTA_M3, Z_DIVISIONE - 1, Z_DIVISIONE + PILOTA_COLONNINA)
-    g -= usb_apertura()
     for sk in interni_orecchie():
         g -= prisma(sk, -ORECCHIE_INTERNO[2], 1)
     return g
-
-
-# ---------------------------------------------------------------------------
-# Guscio posteriore
-# ---------------------------------------------------------------------------
 
 
 def griglia_2d() -> Sketch:
@@ -742,11 +716,6 @@ def guscio_posteriore() -> Part:
     return g
 
 
-# ---------------------------------------------------------------------------
-# Supporto da scrivania
-# ---------------------------------------------------------------------------
-
-
 def _profilo_supporto() -> tuple[Sketch, float]:
     a = math.radians(SUPPORTO_ANGOLO)
     d = (math.cos(a), math.sin(a))  # lungo la console, dal basso verso l'alto
@@ -799,11 +768,6 @@ def posa_su_supporto() -> Location:
     return Pos(0, 0, -v_min) * Rot(SUPPORTO_ANGOLO, 0, 0) * Pos(0, ALTEZZA / 2, PROFONDITA)
 
 
-# ---------------------------------------------------------------------------
-# Provino per tarare i fori
-# ---------------------------------------------------------------------------
-
-
 def provino() -> Part:
     p = Box(96, 26, SPESSORE_FRONTALE, align=(Align.CENTER, Align.CENTER, Align.MIN))
     p -= Pos(-34, 0, SPESSORE_FRONTALE) * foro_mx(0, 0)
@@ -823,11 +787,6 @@ def provino() -> Part:
     return p
 
 
-# ---------------------------------------------------------------------------
-# Controllo degli ingombri
-# ---------------------------------------------------------------------------
-
-
 @dataclass
 class Esito:
     nome: str
@@ -841,6 +800,11 @@ def _vol(a: Part, b: Part) -> float:
         return sum(s.volume for s in r.solids()) if r else 0.0
     except Exception:  # noqa: BLE001 - un'intersezione che OCCT non sa calcolare non deve fermare gli altri controlli
         return float("nan")
+
+
+def _urta(a: Part, b: Part) -> bool:
+    v = _vol(a, b)
+    return not math.isfinite(v) or v > 0.01
 
 
 def _sovrapposte(b1, b2, margine=0.0) -> bool:
@@ -954,7 +918,6 @@ def controlla(parti: dict[str, Part], scheda_step: Part | None = None) -> list[E
 
     interno = poly(interno_2d())
 
-    # scheda dentro la cavità
     sch = sbox(SCHEDA_X0, SCHEDA_Y0, SCHEDA_X1, -SCHEDA_Y0)
     gap = interno.exterior.distance(sch) if interno.contains(sch) else -1
     esiti.append(Esito("Scheda dentro la cavità", gap >= 0.5, f"distanza minima dalle pareti {gap:.1f} mm"))
@@ -965,7 +928,6 @@ def controlla(parti: dict[str, Part], scheda_step: Part | None = None) -> list[E
     ok = all(dentro_labbro.contains(s) for s in spine)
     esiti.append(Esito("Spine JST lontane dal labbro di centraggio", ok))
 
-    # finestra
     fw = TOUCH_VISIBILE[0] + 2 * FINESTRA_MARGINE
     fh = TOUCH_VISIBILE[1] + 2 * FINESTRA_MARGINE
     t0 = SCHEDA_X0 + TOUCH_ESTERNO_DAL_BORDO
@@ -979,7 +941,6 @@ def controlla(parti: dict[str, Part], scheda_step: Part | None = None) -> list[E
     )
     esiti.append(Esito("Cornice copre i bordi del touch", sovr >= 0.8, f"sovrapposizione minima {sovr:.2f} mm"))
 
-    # keycap
     nomi = list(TASTI)
     peggiore = 99.0
     for i in range(len(nomi)):
@@ -1000,7 +961,6 @@ def controlla(parti: dict[str, Part], scheda_step: Part | None = None) -> list[E
     corpi_ok = all(interno.contains(sbox(b[0], b[2], b[1], b[3])) for k, b in vt.items() if k.endswith("corpo"))
     esiti.append(Esito("Switch e keycap dentro il contorno", caps_ok and corpi_ok))
 
-    # collisioni tra volumi
     def urti(gruppo_a: dict, gruppo_b: dict, margine=0.3, salta=lambda a, b: False):
         out = []
         for ka, ba in gruppo_a.items():
@@ -1032,16 +992,8 @@ def controlla(parti: dict[str, Part], scheda_step: Part | None = None) -> list[E
 
     raccolta = raccolta_usb()
     ostacoli = {**vt, **vs, **vc, **ext}
-    urti_raccolta = []
-    for nome, b in ostacoli.items():
-        v = _vol(raccolta, scatola(*b))
-        if not math.isfinite(v) or v > 0.01:
-            urti_raccolta.append(nome)
-    for nome in ("frontale", "posteriore", "fermo_usb"):
-        if nome in parti:
-            v = _vol(raccolta, parti[nome])
-            if not math.isfinite(v) or v > 0.01:
-                urti_raccolta.append(nome)
+    urti_raccolta = [n for n, b in ostacoli.items() if _urta(raccolta, scatola(*b))]
+    urti_raccolta += [n for n in ("frontale", "posteriore", "fermo_usb") if n in parti and _urta(raccolta, parti[n])]
     esiti.append(
         Esito(
             "Spazio raccolta USB libero (due spire ipotizzate)",
@@ -1050,27 +1002,17 @@ def controlla(parti: dict[str, Part], scheda_step: Part | None = None) -> list[E
         )
     )
     gusci = Compound([parti[n] for n in ("frontale", "posteriore")])
-    terminali = []
-    for nome in ("USB maschio", "USB femmina"):
-        v = _vol(scatola(*ext[nome]), gusci)
-        if not math.isfinite(v) or v > 0.01:
-            terminali.append(nome)
+    terminali = [n for n in ("USB maschio", "USB femmina") if _urta(scatola(*ext[n]), gusci)]
     esiti.append(Esito("Terminali USB senza compenetrazioni nei gusci", not terminali, ", ".join(terminali)))
     curva = curva_usb()
     ostacoli_curva = {**vt, **vs, **vc, **{k: b for k, b in ext.items() if k != "USB maschio"}}
-    curva_urti = []
-    for nome, b in ostacoli_curva.items():
-        v = _vol(curva, scatola(*b))
-        if not math.isfinite(v) or v > 0.01:
-            curva_urti.append(nome)
-    for nome, solido in {
+    solidi_curva = {
         "gusci": gusci,
         "viti fermo USB": viti_fermo_usb(),
         **({"fermo USB": parti["fermo_usb"]} if "fermo_usb" in parti else {}),
-    }.items():
-        v = _vol(curva, solido)
-        if not math.isfinite(v) or v > 0.01:
-            curva_urti.append(nome)
+    }
+    curva_urti = [n for n, b in ostacoli_curva.items() if _urta(curva, scatola(*b))]
+    curva_urti += [n for n, solido in solidi_curva.items() if _urta(curva, solido)]
     esiti.append(
         Esito(
             "Curva in uscita dal maschio libera (ipotesi da provare)",
@@ -1080,20 +1022,13 @@ def controlla(parti: dict[str, Part], scheda_step: Part | None = None) -> list[E
     )
     if "fermo_usb" in parti:
         fermo = parti["fermo_usb"]
-        altri = {**vt, **vs, **vc, **ext}
-        contatti = [n for n, b in altri.items() if (v := _vol(fermo, scatola(*b))) > 0.01 or not math.isfinite(v)]
-        v = _vol(fermo, gusci)
-        if not math.isfinite(v) or v > 0.01:
+        contatti = [n for n, b in ostacoli.items() if _urta(fermo, scatola(*b))]
+        if _urta(fermo, gusci):
             contatti.append("gusci")
         esiti.append(Esito("Fermo USB libero da componenti e gusci", not contatti, ", ".join(contatti)))
         viti = viti_fermo_usb()
-        urti_viti = []
-        for nome, b in {**vt, **vs, **vc, **ext}.items():
-            v = _vol(viti, scatola(*b))
-            if not math.isfinite(v) or v > 0.01:
-                urti_viti.append(nome)
-        v = _vol(viti, parti["frontale"])
-        if not math.isfinite(v) or v > 0.01:
+        urti_viti = [n for n, b in ostacoli.items() if _urta(viti, scatola(*b))]
+        if _urta(viti, parti["frontale"]):
             urti_viti.append("frontale")
         esiti.append(
             Esito("Viti M3 x 8 del fermo USB libere da componenti e frontale", not urti_viti, ", ".join(urti_viti))
@@ -1116,15 +1051,13 @@ def controlla(parti: dict[str, Part], scheda_step: Part | None = None) -> list[E
             )
         )
 
-    # orecchie: incavo interno lontano dal bordo, punta dentro i piatti
     cont = poly(contorno())
     pareti_orecchie = min(cont.exterior.distance(poly(sk)) for sk in interni_orecchie())
-    base_piena = ORECCHIE_BASE
     esiti.append(
         Esito(
             "Orecchie piene, incavo interno lontano dal bordo",
-            pareti_orecchie >= 1.5 and base_piena >= 3.0,
-            f"parete attorno all'incavo {pareti_orecchie:.2f} mm, orecchie piene alla base ({base_piena:.0f} mm di larghezza, {PROFONDITA} mm di spessore)",
+            pareti_orecchie >= 1.5 and ORECCHIE_BASE >= 3.0,
+            f"parete attorno all'incavo {pareti_orecchie:.2f} mm, orecchie piene alla base ({ORECCHIE_BASE:.0f} mm di larghezza, {PROFONDITA} mm di spessore)",
         )
     )
 
@@ -1178,7 +1111,6 @@ def controlla(parti: dict[str, Part], scheda_step: Part | None = None) -> list[E
         )
     )
 
-    # viti filettate nella plastica
     punta = Z_PCB - SCHEDA_PCB + VITE_SCHEDA
     fondo = Z_PCB + PILOTA_SCHEDA
     filetto = punta - Z_PCB
@@ -1304,10 +1236,6 @@ def ingombro_su_piatto(hull: SPoly, lato: float) -> tuple[bool, str]:
             return True, f"{w:.0f} x {h:.0f} mm" + (f" ruotato di {a}°" if a else "")
     return False, f"serve almeno {migliore[1] + 2 * MARGINE_PIATTO:.0f} mm"
 
-
-# ---------------------------------------------------------------------------
-# Esportazione
-# ---------------------------------------------------------------------------
 
 # Parti che si stampano nello stesso sistema di riferimento di un'altra.
 # Quelle "a registro" devono anche condividere l'origine, per essere caricate
@@ -1476,7 +1404,7 @@ def main(argv: list[str] | None = None) -> int:
     for nome, p in parti.items():
         stampa = per_stampa(nome, p)
         b = stampa.bounding_box()
-        riga = f"  {nome:<11} {b.size.X:6.1f} x {b.size.Y:6.1f} x {b.size.Z:5.1f} mm"
+        riga = f"  {nome:<17} {b.size.X:6.1f} x {b.size.Y:6.1f} x {b.size.Z:5.1f} mm"
         hull = impronta(stampa)
         for piatto, lato in PIATTI.items():
             ok, info = ingombro_su_piatto(hull, lato)

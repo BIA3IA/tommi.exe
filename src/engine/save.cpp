@@ -104,9 +104,10 @@ bool save_game(const GameState& state, const SavePoint& where) {
   }
 
   if (w.overflowed()) return false;
-  const uint32_t crc = crc32(buffer, w.size());
-  for (size_t i = 0; i < kCrcSize; ++i) w.byte(static_cast<uint8_t>(crc >> (8 * i)));
-  return platform::save_write(buffer, w.size());
+  const size_t size = w.size();
+  const uint32_t crc = crc32(buffer, size);
+  for (size_t i = 0; i < kCrcSize; ++i) buffer[size + i] = static_cast<uint8_t>(crc >> (8 * i));
+  return platform::save_write(buffer, size + kCrcSize);
 }
 
 bool load_game(GameState& state, SavePoint& where) {

@@ -72,14 +72,14 @@ test/                         test Unity nativi (pio test -e test)
 - I dati stanno in flash come `const` e non vengono mai copiati in RAM.
 
 #### Font
-- Font bitmap a larghezza variabile, letto da un'immagine PNG: altezza 8 px e interlinea 10.
+- Font bitmap a larghezza variabile, letto da un'immagine PNG: celle alte 12 px, interlinea 10.
 - Caratteri: ASCII stampabile più `à è é ì ò ù Ü ♡ …`.
-- Il testo è UTF-8 e viene decodificato solo per questo sottoinsieme: un carattere sconosciuto diventa `?`, e la build lo segnala come avviso.
+- Il testo è UTF-8 e viene decodificato solo per questo sottoinsieme: un carattere sconosciuto diventa `?`.
 
 #### Testo
 - `TextLayout`: a capo per parole, calcolato con le larghezze reali dei caratteri, divisione in pagine da 3 righe, rientro dopo `* `.
 - Comandi dentro il testo: `{p:ms}`, `{s:n}`, `{shake}…{/shake}`, `{CAT_NAME}`.
-- L'impaginazione si fa **in esecuzione**, perché `{CAT_NAME}` cambia la lunghezza delle righe. La build calcola lo stesso a capo nel caso peggiore (nome di 10 caratteri larghi) e avvisa se una battuta va su più di 2 pagine.
+- L'impaginazione si fa **in esecuzione**, perché `{CAT_NAME}` cambia la lunghezza delle righe. La build non rifà l'impaginazione: avvisa se una battuta supera i 102 caratteri visibili (3 righe da 34), contando `{CAT_NAME}` come 10.
 
 #### Box di dialogo (`DialogBox`)
 - **Geometria** (pixel del display, 480×320; testo ingrandito 2×):
@@ -105,8 +105,7 @@ test/                         test Unity nativi (pio test -e test)
 - Posizione in pixel e direzione (4 direzioni).
 - Animazione da `sprites.toml` (`idle_down`, `walk_down`…).
 - Collisione con un rettangolo 12×8 ai piedi.
-- Movimento: 1,5 px per tick (45 px/s), con accumulo frazionario.
-- Il gatto segue il giocatore ripercorrendo la sua scia: un buffer circolare di 16 posizioni.
+- Movimento: 3 px per tick (`kSpeed`, 90 px/s).
 - Chi segue Tommi (`RoomScene::follower()`, oggi Bia) ricalca gli ultimi 10 passi di Tommi (`kTrail`). Se Tommi torna su un punto già nella scia, il giro intermedio si cancella e lei resta ferma invece di andargli incontro attraversandolo. Se le cammina addosso si scansa di lato, appena in tempo perché i piedi non si tocchino, e riprende la scia dopo che lui è passato.
 - `follower_arrives_later(tick)`: entrando in una stanza chi segue resta nascosto per quei tick, poi compare sulla soglia dell'uscita più vicina allo spawn di Tommi (aspettando dietro la porta finché lui ci sta sopra) e lo insegue con il percorso a mezzi tile finché non può tornare sulla scia in linea retta. `StoryRoom` lo usa nell'HUB quando il flag salvato `bia_catching_up` è acceso (`special bia_follow_later`, fine della Biblioteca); il flag si spegne entrando nell'HUB, prima del salvataggio.
 - Ordine di disegno per y.
@@ -144,7 +143,7 @@ test/                         test Unity nativi (pio test -e test)
 - Mixer a 8 bit senza segno.
 - **Blip**: brevi inviluppi (20–60 ms) sulla voce dedicata ai dialoghi, con altezza ± una variazione casuale.
 - **Effetti sonori**: sweep di frequenza e inviluppo, definiti in `sfx.toml`.
-- **Musica**: sequenze a note su 3 canali, in loop.
+- **Musica**: una melodia a note in loop sul canale triangolare, che lascia il posto agli effetti triangolari.
 - **Comunicazione con il motore**: attraverso una coda di comandi lock-free (un produttore, un consumatore). Su PC la callback SDL gira in un altro thread, sull'ESP32 nell'ISR o nel task I2S.
 
 ### Gioco (`src/game/`)
@@ -200,11 +199,11 @@ Una istruzione per riga. `#` inizia un commento. Il rientro conta solo dentro `c
 | `wait 500` | attesa in ms |
 | `fade out` / `fade in` | dissolvenza |
 | `room HUB spawn_name` | cambio stanza (salva il checkpoint) |
-| `move CAT to spawn_name` / `move BIA 2 0` / `face CAT left` | personaggi |
+| `move cat to spawn_name` / `move bia 2 0` / `face cat left` | personaggi |
 | `walk bia to spawn_name` | l'attore cammina fino allo spawn; lo script aspetta che arrivi |
 | `special bia_follow` / `special bia_stay` | Bia segue Tommi da una stanza all'altra / si ferma dov'è (flag `bia_following`) |
 | `special bia_follow_later` | Bia resta nella stanza e lo raggiunge nell'HUB dopo che lui è uscito (flag `bia_catching_up`) |
-| `show actor BIA` / `hide actor BIA` / `show image seal_book 120 40` / `hide image` | visibilità |
+| `show actor bia` / `hide actor bia` / `show image seal_book 120 40` / `hide image` | visibilità |
 | `music library` / `music stop` / `sfx kiss` | audio |
 | `led #ff0000` / `led off` | LED |
 | `give cat_drawing` | inventario (imposta il flag dell'oggetto) |
@@ -217,7 +216,7 @@ Il compilatore (`tools/storyc.py`) controlla e si ferma con un errore `file:riga
 - `choice` senza opzioni;
 - codice irraggiungibile dopo `goto` o `end`.
 
-Una battuta che va su più di 2 pagine nel caso peggiore produce solo un avviso.
+Una battuta oltre i 102 caratteri visibili produce solo un avviso.
 
 L'output è `src/generated/story.{h,cpp}`:
 - un array `uint16_t` di bytecode;

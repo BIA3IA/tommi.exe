@@ -1,9 +1,9 @@
 import contextlib
 import io
-from pathlib import Path
 import sys
 import tempfile
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -43,8 +43,7 @@ class ExportTests(unittest.TestCase):
                     self.assertAlmostEqual(getattr(point_a, axis), getattr(point_b, axis), delta=1e-5)
 
     def test_indeterminate_board_intersections_are_not_reported_as_clear(self):
-        out = Path(__file__).resolve().parents[1] / "out"
-        parts = {name: import_step(out / f"{name}.step") for name in ("frontale", "posteriore")}
+        parts = {"frontale": Box(20, 20, 2), "posteriore": Pos(0, 0, -10) * Box(20, 20, 2)}
         with patch.object(case, "_vol", return_value=float("nan")) as volume:
             results = case.controlla(parts, Box(200, 200, 50))
         board = [result for result in results if result.nome.startswith("STEP scheda /")]
@@ -60,9 +59,11 @@ class ExportTests(unittest.TestCase):
             def incomplete_export(shape, destination):
                 return real_export(Box(1, 1, 1), destination)
 
-            with patch.object(case, "export_step", side_effect=incomplete_export):
-                with self.assertRaisesRegex(RuntimeError, "partial.step"):
-                    case.scrivi_step(Box(2, 2, 2), path)
+            with (
+                patch.object(case, "export_step", side_effect=incomplete_export),
+                self.assertRaisesRegex(RuntimeError, "partial.step"),
+            ):
+                case.scrivi_step(Box(2, 2, 2), path)
 
 
 if __name__ == "__main__":

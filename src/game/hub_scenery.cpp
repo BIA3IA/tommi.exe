@@ -164,6 +164,7 @@ void fill_glass(engine::Canvas& canvas, uint16_t color) { glass_rect(canvas, kMi
 void ring_band(engine::Canvas& canvas, int cx, int cy, int r_in, int r_out, uint16_t color) {
   if (r_out <= 0 || !canvas.touches(cy - r_out, 2 * r_out + 1)) return;
   for (int dy = -r_out; dy <= r_out; ++dy) {
+    if (!canvas.touches(cy + dy, 1)) continue;
     for (int dx = -r_out; dx <= r_out; ++dx) {
       const int d = 4 * (dx * dx + dy * dy);
       if (d >= (2 * r_in - 1) * (2 * r_in - 1) && d < (2 * r_out + 1) * (2 * r_out + 1)) {

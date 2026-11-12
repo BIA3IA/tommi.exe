@@ -8,7 +8,7 @@
 **Lingua dialoghi:** italiano parlato, con le espressioni inglesi di Bia e Tommi (§0)  
 **Stato:** storia completa, contenuti personalizzabili segnalati in appendice
 
-> **Logline.** Tommi si risveglia dentro una piccola macchina che ha dimenticato perché esiste. Tre memorie sembrano necessarie per ripristinare la sua identità. Un gatto senza nome lo guida, mentendo su ciò che sa; Bia compare dove non dovrebbe, offre indizi e bacini, e sembra conoscere la verità. Alla fine Tommi scopre che non era lui a dover essere salvato: era il gatto, in attesa di qualcuno che gli desse un nome e una casa.
+> **Logline.** Tommi si risveglia dentro una piccola macchina che ha dimenticato perché esiste. Quattro memorie sembrano necessarie per ripristinare la sua identità. Un gatto senza nome lo guida, tacendo quello che sa; Bia compare dove non dovrebbe, offre indizi e bacini, e sembra conoscere la verità. Alla fine Tommi scopre che non era lui a dover essere salvato: era il gatto, in attesa di qualcuno che gli desse un nome e una casa.
 
 ### Changelog v1.3
 
@@ -80,7 +80,7 @@ La stima conta circa 3–4 secondi per battuta (testo a comparsa più lettura) e
 - `{p:400}` e `{shake}…{/shake}` sono usati con parsimonia, solo dove indicato.
 - Le battute stanno sotto i ~100 caratteri, per non superare una pagina del box nel caso peggiore.
 
-**Controlli:** D-pad per muoversi o scegliere; A per interagire/confermare; B per annullare o aprire inventario; MENU (tasto dedicato) per il menu. Il touch con pennino è facoltativo e serve solo per momenti speciali: il gioco deve essere sempre completabile solo con i tasti. Il nome finale si inserisce tramite tastiera su schermo navigabile col D-pad (oppure toccando i tasti col pennino). Limite suggerito: 10 caratteri, con lettere, numeri, spazio e backspace; conferma separata per evitare errori.
+**Controlli:** D-pad per muoversi o scegliere; A per interagire/confermare; B per mostrare subito tutta la pagina o tornare indietro nei menu; MENU (tasto dedicato) per la pausa e gli oggetti. Il touch con pennino è facoltativo e serve solo per momenti speciali: il gioco deve essere sempre completabile solo con i tasti. Il nome finale si inserisce tramite tastiera su schermo navigabile col D-pad (oppure toccando i tasti col pennino). Limite suggerito: 10 caratteri, con lettere, numeri, spazio e backspace; conferma separata per evitare errori.
 
 **Vincoli della console (da rispettare in tutte le scene):**
 - **Risoluzione piena 480×320.** Tile da 32×32 px: una schermata mostra 15×10 tile.
@@ -91,9 +91,9 @@ La stima conta circa 3–4 secondi per battuta (testo a comparsa più lettura) e
 - **Testo:** font pixel ingrandito 2× sullo schermo. Circa 40 caratteri per riga accanto al ritratto e 3 righe per box di dialogo.
 - **LED RGB sulla scheda:** utilizzabile per piccoli effetti (es. viola quando compare Bia, rosso nel momento del reveal).
 
-**Mappa complessiva:** BOOT → HUB (porta con tre sigilli) → LIBRARY OF NAMES → CLOCK THAT FORGOT (Zurigo) → THE OBSERVER → HUB / PORTA → REVEAL → NAME THE CAT → BIRTHDAY → COMPANION.
+**Mappa complessiva:** BOOT → HUB (porta con quattro sigilli) → LIBRARY OF NAMES → CLOCK THAT FORGOT (Zurigo) → AULA → THE OBSERVER → HUB / PORTA → REVEAL → NAME THE CAT → BIRTHDAY → COMPANION.
 
-**Progressione:** i tre sigilli possono essere lineari per semplicità: `memory_1`, `memory_2`, `memory_3`. Le scelte cambiano battute e piccoli dettagli, non impediscono il finale. Un disegno di gattino ottenuto nella seconda memoria è il vero oggetto narrativo chiave.
+**Progressione:** i quattro sigilli sono lineari per semplicità: `memory_1`, `memory_2`, `memory_aula`, `memory_3`. Le scelte cambiano battute e piccoli dettagli, non impediscono il finale. Un disegno di gattino ottenuto nella seconda memoria è il vero oggetto narrativo chiave.
 
 **Stanze già risolte:** restano visitabili fino all'apertura della porta, con battute "dopo la soluzione" per NPC e oggetti. Così nessun contenuto facoltativo (bacini, mini-enigmi, indizi) si perde per sempre.
 
@@ -846,7 +846,7 @@ LIBRARIAN: Un suono si può ricordare male.
 LIBRARIAN: Una contraddizione è più difficile da nascondere.
 CAT: Leggerissimamente sospetto.
 CAT: Allora? Il registro?
-LIBRARIAN: Ho detto che è vostro. Non ho detto quando.
+LIBRARIAN: Ho detto che potrebbe tornare. Non ho detto quando.
 LIBRARIAN: Qualcuno ha riordinato lo scaffale dei nomi. In ordine ALFABETICO.
 CAT: Mostri.
 LIBRARIAN: Rimettete i cinque libri al loro posto. I titoli? Consumati.
@@ -927,7 +927,7 @@ vista l'anagramma di NAYRU, il server di Tommi, risolverebbe tutto senza indizi)
   Poi le due frasi del registro (L02), `memory_1`, «FRAMMENTO DI MEMORIA: NOME», checkpoint. Da
   qui le iniziali sono disegnate sui dorsi, e lo scaffale dice solo: «Il tuo server, in
   biblioteca. Ever so slightly inquietante.»
-  Se Bia c'è: «Chiudo il libro. Ormai è tutto in ordine. Kind of.» / «Tu vai pure, finisco la
+  Se Bia c'è: «Ormai è tutto in ordine. Kind of.» / «Tu vai pure, finisco la
   pagina e ti raggiungo.» Non lo segue subito: resta sul tappeto (`special bia_follow_later`,
   flag salvato `bia_catching_up`, anche ricaricando è ancora lì). Quando Tommi esce, nell'HUB lei
   compare un attimo dopo dalla porta della Biblioteca, lo raggiunge girando attorno ai mobili e
@@ -1818,7 +1818,7 @@ I quattro sigilli si illuminano. Il gatto è insolitamente silenzioso. Bia è ac
 SYSTEM: 4/4 MEMORIE RIPRISTINATE.
 SYSTEM: ACCESSO CONSENTITO.
 CAT: Le hai trovate.
-CAT: Tutte e tre.
+CAT: Tutte e quattro.
 CAT: ...Immagino di doverti una spiegazione.
 ```
 
@@ -1884,7 +1884,7 @@ CAT: Qualcuno che tornasse anche dopo tutto questo giro.
 [se cat_pets >= 5]  CAT: Qualcuno che accarezzasse un gatto maleducato. Più volte.
 
 CAT: Tu l'hai fatto.
-CAT: ...Quindi tenerti ne vale la pena. I guess.
+CAT: ...Quindi tenerti vale la pena. I guess.
 ```
 
 **Bia entra nello schermo, accanto agli occhi del gatto.**

@@ -66,8 +66,13 @@ void test_dialogue_letters_make_the_speaker_blip() {
   game::StoryRoom room(scenes, state, synth);
   room.start_in("HUB", "start");
   scenes.start(&room);
+  tick();
+  // Senza il tema dell'HUB e i suoni dei test prima, resta solo la voce del dialogo.
+  TEST_ASSERT_TRUE(synth.stop_all());
   uint8_t samples[512];
-  synth.fill(samples, sizeof(samples));  // svuota quello che è rimasto dai test prima
+  synth.fill(samples, sizeof(samples));
+  synth.fill(samples, sizeof(samples));
+  for (uint8_t v : samples) TEST_ASSERT_EQUAL_UINT8(128, v);
 
   room.run("hub_door");
   bool heard = false;

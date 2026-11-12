@@ -42,9 +42,9 @@ dopo la Stazione. L'Osservatore si sblocca dopo l'aula.
 
 ### Stazione: gli orologi (ruotare)
 - L'enigma delle schede degli hackathon resta, più difficile (più schede e indizi incrociati).
-- Poi i tre orologi: si ruotano le lancette (A avanti, B indietro). Il Clockkeeper dice che ogni
-  orologio "ha la sua opinione" sul tempo: uno è avanti, uno è indietro di un tot, uno è fermo.
-  Bisogna mettere tutti e tre sulla stessa ora vera, 17:11, tenendo conto delle loro bugie.
+- Poi i tre orologi: si ruotano le lancette (`AVANTI` / `INDIETRO` / `LASCIA`). Il Clockkeeper
+  dice che ogni orologio "ha la sua opinione" sul tempo. Ognuno va messo sull'ora che crede
+  giusta alle 17:11 (sinistra 2:11, mezzo 5:11, destra 8:11), poi li si carica dal Clockkeeper.
 - "Il tempo è un'opinione soggettiva", detto da Bia. Allusione a Dialga: un orologio con un
   diamante blu.
 
@@ -93,7 +93,7 @@ Gli altri Pokémon della creazione restano allusioni: tempo nella Stazione, spaz
    anche mentre si muove, e che in alcune stanze va a fare cose sue.
 2. **Oggetti con stato visibile:** libri scambiabili, lancette e tubi ruotabili, PC accesi o
    spenti. Lo stato sta nei contatori del salvataggio; la stanza lo disegna.
-3. **Quarta memoria:** nuova mappa AULA, grafica (subagent Codex, come le altre stanze), quarto
+3. **Quarta memoria:** nuova mappa AULA, grafica, quarto
    sigillo e contatore `0/4` nell'HUB, porta nuova.
 4. **Effetti:** sfocatura del sonno nell'aula, apparizione dell'anello dorato.
 5. **Documenti e test:** `STORIA.md` aggiornata, test per ogni enigma (soluzione, aiuti, salvataggio

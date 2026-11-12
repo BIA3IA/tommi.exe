@@ -124,8 +124,9 @@ bool save_read(uint8_t* data, size_t capacity, size_t& size) {
   FILE* f = std::fopen(kSavePath, "rb");
   if (!f) return false;
   size = std::fread(data, 1, capacity, f);
+  const bool whole = std::fgetc(f) == EOF && !std::ferror(f);
   std::fclose(f);
-  return size > 0;
+  return whole && size > 0;
 }
 
 bool save_write(const uint8_t* data, size_t size) {

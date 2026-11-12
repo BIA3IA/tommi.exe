@@ -911,7 +911,7 @@ void test_every_object_answers_from_where_you_stand() {
     room.player().face(Facing::Right);
     tick(platform::BTN_A);
     const int bye = 2;
-    TEST_ASSERT_GREATER_OR_EQUAL(0, play(room, &bye, 1));
+    TEST_ASSERT_GREATER_OR_EQUAL(0, play(room, &bye, arrived));
     TEST_ASSERT_EQUAL(arrived, flag(state, "bia_met_station"));
   }
 }

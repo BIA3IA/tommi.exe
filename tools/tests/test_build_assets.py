@@ -45,7 +45,7 @@ def pipeline(tmp_path, monkeypatch):
 def test_up_to_date_build_keeps_its_outputs(pipeline):
     out, _, calls = pipeline
     assert build_assets.main() == 0
-    assert set(p.name for p in out.iterdir()) == {".stamp", *(p for files in OUTPUTS.values() for p in files)}
+    assert {p.name for p in out.iterdir()} == {".stamp", *(p for files in OUTPUTS.values() for p in files)}
     calls.clear()
     assert build_assets.main() == 0
     assert calls == []

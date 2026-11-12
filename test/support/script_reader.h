@@ -2,7 +2,6 @@
 
 // Legge uno script senza stanza né grafica: tiene il testo delle battute e dei menu, così si
 // può controllare *quale* aiuto o quale seconda lettura compare.
-// Uso: #include "../support/script_reader.h" e poi using namespace harness;
 
 #include <unity.h>
 

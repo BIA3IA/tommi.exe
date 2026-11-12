@@ -47,8 +47,8 @@ D-pad per muoversi. A interagisce con ciò che il personaggio ha davanti (NPC, o
 - Prologo, finale e scene di inserimento del nome/compleanno mantengono i propri controlli; MENU nel companion apre il menu del gatto.
 
 ### Dialogo e scelte
-- Il testo compare lettera per lettera. A completa la riga, poi passa alla successiva.
-- Le scelte si fanno con su/giù e si confermano con A. B non annulla le scelte obbligatorie.
+- Il testo compare lettera per lettera. B mostra subito tutta la pagina; A, a pagina completa, passa alla successiva o chiude.
+- Le scelte si fanno con il D-pad, secondo la disposizione delle opzioni, e si confermano con A. B non annulla le scelte obbligatorie.
 
 ### Enigma
 - Gli indizi si possono riesaminare quando si vuole.

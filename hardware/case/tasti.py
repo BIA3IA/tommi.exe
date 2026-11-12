@@ -11,6 +11,7 @@ import os
 
 from build123d import (
     Align,
+    Axis,
     Box,
     Circle,
     Compound,
@@ -123,9 +124,7 @@ def _quadro(direzione: str) -> tuple[Part, Part]:
     )
     cielo = QUADRO_ALTEZZA - SPESSORE_CIELO
     t = Pos(0, 0, QUADRO_GONNA) * extrude(esterno, QUADRO_ALTEZZA - QUADRO_GONNA)
-    t = t.chamfer(
-        SMUSSO_CIMA, None, t.edges().filter_by_position(case.Axis.Z, QUADRO_ALTEZZA - 0.01, QUADRO_ALTEZZA + 0.01)
-    )
+    t = t.chamfer(SMUSSO_CIMA, None, t.edges().filter_by_position(Axis.Z, QUADRO_ALTEZZA - 0.01, QUADRO_ALTEZZA + 0.01))
     t -= Pos(0, 0, QUADRO_GONNA - 0.01) * extrude(interno, cielo - QUADRO_GONNA + 0.01)
     t += stelo(cielo)
     return _incidi(t, freccia(direzione), QUADRO_ALTEZZA)
@@ -133,7 +132,7 @@ def _quadro(direzione: str) -> tuple[Part, Part]:
 
 def _sospeso(forma: Sketch, z_cima: float, smusso: float, segno: Sketch) -> tuple[Part, Part]:
     t = Pos(0, 0, SOSPESO_SOTTO) * extrude(forma, z_cima - SOSPESO_SOTTO)
-    t = t.chamfer(smusso, None, t.edges().filter_by_position(case.Axis.Z, z_cima - 0.01, z_cima + 0.01))
+    t = t.chamfer(smusso, None, t.edges().filter_by_position(Axis.Z, z_cima - 0.01, z_cima + 0.01))
     t += stelo(SOSPESO_SOTTO)
     return _incidi(t, segno, z_cima)
 
@@ -155,10 +154,6 @@ def contorno_tasto(nome: str):
     raggio = MENU_RAGGIO if nome == "MENU" else QUADRO_RAGGIO
     meta = lato / 2 - raggio
     return sbox(x - meta, y - meta, x + meta, y + meta).buffer(raggio, 64)
-
-
-def assemblati() -> dict[str, Part]:
-    return {n: Pos(x, y, 0) * tasto(n)[0] for n, (x, y) in case.TASTI.items()}
 
 
 def _a_testa_in_giu(p: Part, z_cima: float) -> Part:

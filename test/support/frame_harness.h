@@ -1,6 +1,6 @@
 #pragma once
 
-// Schermate intere per i test di disegno. Uso: #include "../support/frame_harness.h".
+// Schermate intere per i test di disegno.
 
 #include <unity.h>
 

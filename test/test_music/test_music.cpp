@@ -7,7 +7,6 @@
 #include <vector>
 
 #include "engine/synth.h"
-#include "game/music_tracks.h"
 #include "generated/audio.h"
 
 using engine::Music;
@@ -116,7 +115,7 @@ void test_rest_notes_stop_only_the_melody() {
 
 void test_generated_music_registry_and_invalid_scores() {
   for (const char* name : {"calm", "library", "station", "aula", "observer"}) {
-    const auto* track = game::find_music(name);
+    const auto* track = gen::audio::find_music(name);
     TEST_ASSERT_NOT_NULL(track);
     Synth synth;
     TEST_ASSERT_TRUE(synth.play_music(track));
@@ -124,8 +123,8 @@ void test_generated_music_registry_and_invalid_scores() {
     synth.fill(samples.data(), samples.size());
     TEST_ASSERT_FALSE(silent(samples.data(), samples.size()));
   }
-  TEST_ASSERT_NULL(game::find_music(nullptr));
-  TEST_ASSERT_NULL(game::find_music("missing"));
+  TEST_ASSERT_NULL(gen::audio::find_music(nullptr));
+  TEST_ASSERT_NULL(gen::audio::find_music("missing"));
   constexpr MusicNote bad_notes[] = {{440, 0}};
   const Music bad{bad_notes, 1, 20};
   const Music empty{nullptr, 0, 20};

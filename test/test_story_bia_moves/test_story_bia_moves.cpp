@@ -357,7 +357,7 @@ void test_talking_to_her_works_at_her_spot_and_while_following() {
   room.said.clear();
   tick(platform::BTN_A);
   TEST_ASSERT_TRUE(room.script_running());
-  const int bye = 3;
+  const int bye = 2;
   play(room, &bye, 1);
   TEST_ASSERT_NOT_EQUAL(std::string::npos, room.said.find("Hai aperto un banco al mercatino?"));
 
@@ -528,7 +528,7 @@ void test_old_saves_without_follow_join_when_talked_to() {
   scenes.start(&room);
   settle(room);
   TEST_ASSERT_TRUE(room.run("bia_hub"));
-  const int bye = 3;
+  const int bye = 2;
   play(room, &bye, 1);
   TEST_ASSERT_EQUAL(1, flag(state, "bia_following"));
 }

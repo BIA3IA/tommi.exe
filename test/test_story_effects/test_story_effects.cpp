@@ -1,7 +1,7 @@
 #include <unity.h>
 
 #include "../support/story_harness.h"
-#include "game/music_tracks.h"
+#include "generated/audio.h"
 
 using namespace harness;
 
@@ -47,7 +47,7 @@ void test_each_room_plays_its_own_theme() {
   for (const auto& room : rooms) {
     World w(room[0], room[1]);
     engine::Synth reference;
-    TEST_ASSERT_TRUE(reference.play_music(game::find_music(room[2])));
+    TEST_ASSERT_TRUE(reference.play_music(gen::audio::find_music(room[2])));
     uint8_t samples[2048], expected[2048];
     w.audio.fill(samples, sizeof(samples));
     reference.fill(expected, sizeof(expected));

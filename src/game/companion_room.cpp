@@ -243,6 +243,7 @@ void CompanionRoom::draw_eye(Canvas& c, int cx, int cy, bool left) const {
   if (mood_ == Mood::Curious) look = left ? 2 : -2;
 
   for (int j = 0; j < kEyeH; ++j) {
+    if (!c.touches(y0 + j * kCell, kCell)) continue;
     for (int i = 0; i < kEyeW; ++i) {
       const float nx = (i + 0.5f - kEyeW / 2.0f) / (kEyeW / 2.0f);
       const float ny = (j + 0.5f - kEyeH / 2.0f) / (kEyeH / 2.0f);

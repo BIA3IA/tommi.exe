@@ -13,7 +13,6 @@
 #include "bia_things.h"
 #include "hub_scenery.h"
 #include "library_scenery.h"
-#include "music_tracks.h"
 
 namespace game {
 
@@ -442,7 +441,7 @@ void StoryRoom::sfx(const char* sound) {
 }
 
 void StoryRoom::music(const char* name) {
-  desired_music_ = name ? find_music(name) : nullptr;
+  desired_music_ = gen::audio::find_music(name);
   music_pending_ = true;
   apply_music();
 }

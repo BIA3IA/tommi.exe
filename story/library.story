@@ -177,7 +177,7 @@ LIBRARIAN: Un suono si può ricordare male.
 LIBRARIAN: Una contraddizione è più difficile da nascondere.
 CAT: Leggerissimamente sospetto.
 CAT: Allora? Il registro?
-LIBRARIAN: Ho detto che è vostro. Non ho detto quando.
+LIBRARIAN: Ho detto che potrebbe tornare. Non ho detto quando.
 LIBRARIAN: Qualcuno ha riordinato lo scaffale dei nomi. In ordine ALFABETICO.
 CAT: Mostri.
 LIBRARIAN: Rimettete i cinque libri al loro posto. I titoli? Consumati.
@@ -559,7 +559,7 @@ set memory_1
 : Hai trovato un FRAMMENTO DI MEMORIA: NOME.
 checkpoint
 if not bia_met -> library_done
-BIA: Chiudo il libro. Ormai è tutto in ordine. Kind of.
+BIA: Ormai è tutto in ordine. Kind of.
 BIA: Tu vai pure, finisco la pagina e ti raggiungo.
 call bia_rejoin_later
 end

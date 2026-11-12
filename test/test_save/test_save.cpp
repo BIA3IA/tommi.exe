@@ -60,17 +60,33 @@ void test_round_trip_keeps_flags_counters_name_and_place() {
 void test_no_save_and_damaged_save_leave_state_untouched() {
   engine::GameState state;
   state.flags[flag_id("memory_3")] = true;
+  state.counters[counter_id("cat_pets")] = 4;
+  std::strcpy(state.cat_name, "Pixel");
   engine::SavePoint where;
+  std::strcpy(where.room, "AULA");
+  std::strcpy(where.spawn, "from_hub");
+  auto untouched = [&] {
+    TEST_ASSERT_TRUE(state.flags[flag_id("memory_3")]);
+    TEST_ASSERT_FALSE(state.flags[flag_id("memory_1")]);
+    TEST_ASSERT_EQUAL(4, state.counters[counter_id("cat_pets")]);
+    TEST_ASSERT_EQUAL_STRING("Pixel", state.cat_name);
+    TEST_ASSERT_EQUAL_STRING("AULA", where.room);
+    TEST_ASSERT_EQUAL_STRING("from_hub", where.spawn);
+  };
   TEST_ASSERT_FALSE(engine::load_game(state, where));
+  untouched();
 
   engine::GameState saved;
-  std::strcpy(where.room, "HUB");
-  engine::save_game(saved, where);
+  saved.flags[flag_id("memory_1")] = true;
+  engine::SavePoint hub;
+  std::strcpy(hub.room, "HUB");
+  std::strcpy(hub.spawn, "start");
+  TEST_ASSERT_TRUE(engine::save_game(saved, hub));
   size_t size;
   uint8_t* bytes = fake::save_bytes(size);
   bytes[6] ^= 0x40;  // un bit cambiato a metà: il CRC non torna più
   TEST_ASSERT_FALSE(engine::load_game(state, where));
-  TEST_ASSERT_TRUE(state.flags[flag_id("memory_3")]);
+  untouched();
 }
 
 void test_unknown_names_from_an_older_story_are_ignored() {

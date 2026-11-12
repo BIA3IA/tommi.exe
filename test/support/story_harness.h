@@ -1,7 +1,7 @@
 #pragma once
 
 // Giocatore automatico per i test della storia: chiude i dialoghi, risponde alle scelte,
-// salva le schermate. Uso: #include "../support/story_harness.h" e poi using namespace harness;
+// salva le schermate.
 
 #include <unity.h>
 
@@ -72,11 +72,13 @@ inline int play(game::StoryRoom& room, const int* answers, int answer_count, con
       const int target = answered < answer_count ? answers[answered] : 0;
       for (int i = 0; i < 4; ++i) tick(platform::BTN_LEFT | platform::BTN_UP);
       for (int i = 0; i < target; ++i) tick(platform::BTN_RIGHT | platform::BTN_DOWN);
+      TEST_ASSERT_EQUAL_MESSAGE(target, room.choice_menu().selected(), "opzione inesistente");
       tick(platform::BTN_A);
       ++answered;
     } else if (room.dialog().is_open()) {
       tick(room.dialog().page_complete() ? platform::BTN_A : platform::BTN_B);
     } else if (!room.script_running()) {
+      TEST_ASSERT_GREATER_OR_EQUAL_MESSAGE(answer_count, answered, "risposte non usate");
       return t;
     } else {
       tick();

@@ -248,6 +248,12 @@ void test_overflow_flag() {
   layout.layout(many.c_str(), plain(240));
   TEST_ASSERT_TRUE(layout.overflow());
   TEST_ASSERT_TRUE(layout.glyph_count() <= TextLayout::kMaxGlyphs);
+
+  std::string past_last_page(TextLayout::kMaxPages * TextLayout::kMaxLines, '\n');
+  past_last_page += std::string(100, 'a');
+  layout.layout(past_last_page.c_str(), plain(240));
+  TEST_ASSERT_TRUE(layout.overflow());
+  TEST_ASSERT_EQUAL_INT(0, layout.glyph_count());
 }
 
 void test_typical_line_fits_with_portrait() {

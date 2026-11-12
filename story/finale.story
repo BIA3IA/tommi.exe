@@ -59,7 +59,7 @@ EYES: Qualcuno che accarezzasse un gatto maleducato. Più volte.
 
 @finale_worth
 EYES: Tu l'hai fatto.
-EYES: ...Quindi tenerti ne vale la pena. I guess.
+EYES: ...Quindi tenerti vale la pena. I guess.
 wait 600
 show actor bia
 BIA: Non dovevi spaventarlo così tanto.
