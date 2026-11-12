@@ -14,6 +14,56 @@ constexpr int kTextTop = 20;
 
 int text_left(bool portrait) { return portrait ? kPadding + kPortraitSize + kPadding : kPadding; }
 
+void motif(Canvas& canvas, int x, int y, const char* const* rows, int width, int height, uint16_t color,
+           int scale = 2) {
+  if (!canvas.touches(y, height * scale)) return;
+  canvas.fill_rect(x, y, width * scale, height * scale, TFT_BLACK);
+  for (int row = 0; row < height; ++row) {
+    for (int col = 0; col < width; ++col) {
+      if (rows[row][col] == '#') canvas.fill_rect(x + col * scale, y + row * scale, scale, scale, color);
+    }
+  }
+}
+
+void jagged_frame(Canvas& canvas, int y, uint16_t color) {
+  constexpr int x = DialogBox::kX, w = DialogBox::kWidth, h = DialogBox::kHeight;
+  for (int i = 0; i < w; i += 8) {
+    const int inset = (i / 8) % 2 ? 4 : 0;
+    const int length = i + 8 <= w ? 8 : w - i;
+    canvas.fill_rect(x + i, y + inset, length, 2, color);
+    canvas.fill_rect(x + i, y + h - inset - 2, length, 2, color);
+    if (i > 0) {
+      canvas.fill_rect(x + i, y, 2, 6, color);
+      canvas.fill_rect(x + i, y + h - 6, 2, 6, color);
+    }
+  }
+  for (int i = 0; i < h; i += 8) {
+    const int inset = (i / 8) % 2 ? 4 : 0;
+    const int length = i + 8 <= h ? 8 : h - i;
+    canvas.fill_rect(x + inset, y + i, 2, length, color);
+    canvas.fill_rect(x + w - inset - 2, y + i, 2, length, color);
+    if (i > 0) {
+      canvas.fill_rect(x, y + i, 6, 2, color);
+      canvas.fill_rect(x + w - 6, y + i, 6, 2, color);
+    }
+  }
+}
+
+void stepped_frame(Canvas& canvas, int y, uint16_t color) {
+  constexpr int x = DialogBox::kX, w = DialogBox::kWidth, h = DialogBox::kHeight;
+  canvas.fill_rect(x + 8, y + 2, w - 16, 2, color);
+  canvas.fill_rect(x + 8, y + h - 4, w - 16, 2, color);
+  canvas.fill_rect(x + 2, y + 8, 2, h - 16, color);
+  canvas.fill_rect(x + w - 4, y + 8, 2, h - 16, color);
+  for (int side = 0; side < 2; ++side) {
+    const int sx = side ? x + w - 8 : x + 4;
+    canvas.fill_rect(sx, y + 4, 4, 2, color);
+    canvas.fill_rect(sx, y + h - 6, 4, 2, color);
+    canvas.fill_rect(side ? x + w - 6 : x + 4, y + 6, 2, 2, color);
+    canvas.fill_rect(side ? x + w - 6 : x + 4, y + h - 8, 2, 2, color);
+  }
+}
+
 }  // namespace
 
 void DialogBox::open(const Line& line) {
@@ -24,6 +74,7 @@ void DialogBox::open(const Line& line) {
   layout_.layout(line.text, options);
 
   portrait_ = line.portrait;
+  frame_ = line.frame;
   default_speed_ = line.speed > 0 ? line.speed : 1;
   page_ = 0;
   shown_ = 0;
@@ -31,9 +82,84 @@ void DialogBox::open(const Line& line) {
   open_ = true;
 }
 
-void DialogBox::draw_frame(Canvas& canvas, int y) {
-  canvas.fill_rect(kX, y, kWidth, kHeight, TFT_WHITE);
-  canvas.fill_rect(kX + kBorder, y + kBorder, kWidth - 2 * kBorder, kHeight - 2 * kBorder, TFT_BLACK);
+void DialogBox::draw_frame(Canvas& canvas, int y, Frame frame) {
+  if (frame == Frame::Plain) {
+    canvas.fill_rect(kX, y, kWidth, kHeight, TFT_WHITE);
+    canvas.fill_rect(kX + kBorder, y + kBorder, kWidth - 2 * kBorder, kHeight - 2 * kBorder, TFT_BLACK);
+    return;
+  }
+  canvas.fill_rect(kX, y, kWidth, kHeight, TFT_BLACK);
+  constexpr uint16_t kCat = 0xFB20, kKiss = 0xF94A, kRain = 0x5D9F, kMana = 0xA29F;
+  constexpr uint16_t kParchment = 0xD5F2, kObserver = 0x4ED5, kSystem = 0x9E7F, kClockHands = 0xFFE0;
+  // La stessa impronta della scocca: quattro ovali inclinati e cuscinetto a tre lobi.
+  constexpr const char* kPaw[] = {
+      ".....#.....#.....", "....###...###....", "....####.####....", "....####.####....",
+      "....####.####....", ".##...#...#...##.", "####.........####", ".###....#....###.",
+      ".###...###...###.", "......#####......", "......#####......", "....#########....",
+      "....#########....", "...###########...", "...###########...", "....###...###....",
+  };
+  constexpr const char* kHeart[] = {".##.##.", "#######", "#######", ".#####.", "..###..", "...#..."};
+  constexpr const char* kDrop[] = {"..#..", "..#..", ".###.", "#####", "#####", ".###."};
+  constexpr const char* kRune[] = {"..#..", ".###.", "##.##", "#...#", "##.##", ".###.", "..#.."};
+  constexpr const char* kStar[] = {"...#...", "...#...", "..###..", "#######", "..###..", "...#...", "...#..."};
+  constexpr const char* kBook[] = {"####.####", "#...#...#", "#.#.#.#.#", "#.#.#.#.#", "#...#...#", ".#######."};
+  constexpr const char* kClock[] = {"..###..", ".#...#.", "#.....#", "#.....#", "#.....#", ".#...#.", "..###.."};
+  constexpr const char* kEye[] = {"...###...", ".##...##.", "#...#...#", ".##...##.", "...###..."};
+  constexpr const char* kTerminal[] = {"##...##", "#.....#", "#.#...#", "#..#..#", "#.#.#.#", "#.....#", "##...##"};
+  struct FrameMotif {
+    const char* const* rows;
+    int width, height, scale;
+    uint16_t color;
+  };
+  FrameMotif mark = {kRune, 5, 7, 2, kMana};
+  switch (frame) {
+    case Frame::Cat:
+      mark = {kPaw, 17, 16, 1, kCat};
+      break;
+    case Frame::Kiss:
+      mark = {kHeart, 7, 6, 2, kKiss};
+      break;
+    case Frame::Rain:
+      mark = {kDrop, 5, 6, 2, kRain};
+      break;
+    case Frame::Mana:
+      break;
+    case Frame::Bia:
+      mark = {kStar, 7, 7, 2, kMana};
+      break;
+    case Frame::Librarian:
+      mark = {kBook, 9, 6, 2, kParchment};
+      break;
+    case Frame::Clockkeeper:
+      mark = {kClock, 7, 7, 2, kRain};
+      break;
+    case Frame::Observer:
+      mark = {kEye, 9, 5, 2, kObserver};
+      break;
+    case Frame::System:
+      mark = {kTerminal, 7, 7, 2, kSystem};
+      break;
+    case Frame::Plain:
+      break;
+  }
+  if (frame == Frame::Cat || frame == Frame::Rain) {
+    jagged_frame(canvas, y, mark.color);
+  } else {
+    stepped_frame(canvas, y, mark.color);
+  }
+  const int width = mark.width * mark.scale, height = mark.height * mark.scale;
+  for (int side = 0; side < 2; ++side) {
+    const int yy = side ? y + kHeight - height : y;
+    const int xx[] = {kX + 24, kX + kWidth - 24 - width, kX + (kWidth - width) / 2};
+    const int count = frame == Frame::Kiss || frame == Frame::Mana ? 3 : 2;
+    for (int i = 0; i < count; ++i) {
+      motif(canvas, xx[i], yy, mark.rows, mark.width, mark.height, mark.color, mark.scale);
+      if (frame == Frame::Clockkeeper) {
+        canvas.fill_rect(xx[i] + 6, yy + 4, 2, 4, kClockHands);
+        canvas.fill_rect(xx[i] + 6, yy + 6, 4, 2, kClockHands);
+      }
+    }
+  }
 }
 
 bool DialogBox::page_complete() const {
@@ -86,7 +212,7 @@ void DialogBox::draw(Canvas& canvas) const {
   if (!open_) return;
   const int y = box_y(on_top_);
   if (!canvas.touches(y, kHeight)) return;
-  draw_frame(canvas, y);
+  draw_frame(canvas, y, frame_);
 
   if (portrait_) {
     // I ritratti provvisori sono 32×32, quelli veri 64×64: entrambi occupano lo stesso spazio.

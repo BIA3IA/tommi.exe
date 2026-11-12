@@ -1,6 +1,7 @@
 #include <unity.h>
 
 #include "engine/dialog_box.h"
+#include "../support/frame_harness.h"
 #include "platform/fake/fake_control.h"
 
 namespace fake = platform::fake;
@@ -96,6 +97,57 @@ void test_empty_text_closes_with_a() {
   TEST_ASSERT_FALSE(box.is_open());
 }
 
+void test_decorated_frames_preserve_text_and_render_identically_in_bands() {
+  using Frame = engine::DialogBox::Frame;
+  const Frame styles[] = {Frame::Plain, Frame::Cat, Frame::Kiss, Frame::Rain, Frame::Mana,
+                          Frame::Bia, Frame::Librarian, Frame::Clockkeeper, Frame::Observer, Frame::System};
+  engine::DialogBox box;
+  auto speech = line("Il testo resta leggibile.\nAnche sulla seconda riga.");
+  speech.portrait = gen::img::find("portraits/bia_neutral");
+  TEST_ASSERT_NOT_NULL(speech.portrait);
+  box.open(speech);
+  tick(box, platform::BTN_B);
+  const auto plain = harness::capture([&](engine::Canvas& canvas) { box.draw(canvas); });
+  for (bool on_top : {false, true}) {
+    box.set_on_top(on_top);
+    const int top = engine::DialogBox::box_y(on_top);
+    for (Frame style : styles) {
+      speech.frame = style;
+      box.open(speech);
+      tick(box, platform::BTN_B);
+      const auto full = harness::capture([&](engine::Canvas& canvas) { box.draw(canvas); }, 320);
+      for (int height : {32, 64}) {
+        const auto bands = harness::capture([&](engine::Canvas& canvas) { box.draw(canvas); }, height);
+        TEST_ASSERT_EQUAL_UINT16_ARRAY(full.data(), bands.data(), full.size());
+      }
+      // I motivi restano sul perimetro: testo e ritratto occupano gli stessi pixel.
+      for (int y = 18; y < engine::DialogBox::kHeight - 24; ++y) {
+        for (int x = 8; x < engine::DialogBox::kWidth - 8; ++x) {
+          TEST_ASSERT_EQUAL_HEX16(plain[(engine::DialogBox::kBottomY + y) * 480 + engine::DialogBox::kX + x],
+                                  full[(top + y) * 480 + engine::DialogBox::kX + x]);
+        }
+      }
+      for (int y = 0; y < 320; ++y) {
+        for (int x = 0; x < 480; ++x) {
+          if (y >= top && y < top + engine::DialogBox::kHeight && x >= engine::DialogBox::kX &&
+              x < engine::DialogBox::kX + engine::DialogBox::kWidth) continue;
+          TEST_ASSERT_EQUAL_HEX16(0, full[y * 480 + x]);
+        }
+      }
+    }
+  }
+  speech.frame = Frame::Plain;
+  box.set_on_top(false);
+  box.open(speech);
+  tick(box, platform::BTN_B);
+  const auto reset = harness::capture([&](engine::Canvas& canvas) { box.draw(canvas); });
+  // L'indicatore di avanzamento lampeggia: confronta il bordo, che deve tornare neutro.
+  for (int y = 0; y < 8; ++y) {
+    TEST_ASSERT_EQUAL_UINT16_ARRAY(plain.data() + (engine::DialogBox::kBottomY + y) * 480,
+                                  reset.data() + (engine::DialogBox::kBottomY + y) * 480, 480);
+  }
+}
+
 int main(int, char**) {
   UNITY_BEGIN();
   RUN_TEST(test_letters_appear_one_per_tick_at_speed_one);
@@ -104,5 +156,6 @@ int main(int, char**) {
   RUN_TEST(test_explicit_pause_holds_next_letter);
   RUN_TEST(test_a_advances_through_pages);
   RUN_TEST(test_empty_text_closes_with_a);
+  RUN_TEST(test_decorated_frames_preserve_text_and_render_identically_in_bands);
   return UNITY_END();
 }

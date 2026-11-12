@@ -42,12 +42,12 @@ constexpr uint32_t kUnattended = 30 * 20;
 constexpr uint8_t kAwakeLight = 255;
 constexpr uint8_t kAsleepLight = 40;
 
-constexpr uint16_t kIris = 0xFC00;
+constexpr uint16_t kIris = 0xFB20;
 constexpr uint16_t kRim = 0xC920;
 constexpr uint16_t kEggIris = 0x9A5F;  // il viola di Bia
 constexpr uint16_t kEggRim = 0x5810;
-constexpr uint16_t kNose = 0x0000;
-constexpr uint16_t kNoseRim = 0x8410;
+constexpr uint16_t kNose = 0x1082;
+constexpr uint16_t kNoseRim = 0x738E;
 constexpr uint16_t kShine = 0xFFFC;
 constexpr uint16_t kHeart = 0xF94A;
 constexpr uint16_t kRain = 0x5D9F;

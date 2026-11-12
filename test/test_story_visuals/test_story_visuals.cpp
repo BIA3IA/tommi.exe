@@ -1,8 +1,10 @@
 #include <unity.h>
 
+#include <cstring>
 #include <vector>
 
 #include "../support/story_harness.h"
+#include "../support/script_reader.h"
 #include "engine/image.h"
 
 using namespace harness;
@@ -61,6 +63,117 @@ std::vector<uint16_t> g5_area(game::StoryRoom& room) {
 
 void setUp() { input = engine::Input(); fake::clear_save(); }
 void tearDown() {}
+
+void test_polinetwork_logos_are_visible_on_interactive_props() {
+  struct Sticker {
+    const char* map;
+    const char* spawn;
+    const char* script;
+    int x, y;
+    const char* shot;
+  };
+  const Sticker stickers[] = {
+      {"HUB", "start", "hub_bench", 74, 72, "polinetwork_hub"},
+      {"LIBRARY", "from_hub", "library_cart", 40, 196, "polinetwork_library"},
+      {"STATION", "from_hub", "station_billboard", 132, 140, "polinetwork_station"},
+      {"AULA", "from_hub", "aula_poster", 304, 9, "polinetwork_aula"},
+      {"OBSERVER", "from_hub", "observer_farore", 456, 78, "polinetwork_observer"},
+  };
+  for (const auto& sticker : stickers) {
+    engine::GameState state;
+    for (const char* flag : {"seen_hub_arrival", "seen_library_arrival", "seen_station_arrival", "seen_aula_arrival",
+                             "seen_observer_arrival", "library_bookmark"}) set(state, flag);
+    game::StoryRoom room(scenes, state, synth);
+    TEST_ASSERT_TRUE(room.start_in(sticker.map, sticker.spawn));
+    scenes.start(&room);
+    image_visible(room, gen::img::images_polinetwork_logo_16, sticker.x, sticker.y);
+    snapshot(room, sticker.shot);
+    bool interactive = false;
+    for (int i = 0; i < room.room()->object_count; ++i) {
+      const auto& object = room.room()->objects[i];
+      if (object.kind == gen::map::Kind::Interact && object.script &&
+          std::strcmp(object.script, sticker.script) == 0) interactive = true;
+    }
+    TEST_ASSERT_TRUE_MESSAGE(interactive, sticker.script);
+    Reader reading(state, sticker.script);
+    TEST_ASSERT_TRUE_MESSAGE(reading.said("PoliNetwork"), sticker.script);
+  }
+}
+
+void test_every_speaker_has_a_dialogue_frame_in_the_adventure() {
+  struct Example {
+    const char* map;
+    const char* spawn;
+    const char* script;
+    uint16_t color;
+    const char* shot;
+  };
+  const Example examples[] = {
+      {"HUB", "start", "bia_hub_door", 0xA29F, "dialogue_bia"},
+      {"LIBRARY", "from_hub", "librarian_intro", 0xD5F2, "dialogue_librarian"},
+      {"STATION", "from_hub", "clockkeeper_rain", 0x5D9F, "dialogue_clockkeeper"},
+      {"OBSERVER", "from_hub", "observer_who", 0x4ED5, "dialogue_observer"},
+      {"STATION", "from_hub", "station_weather_terminal_again", 0x9E7F, "dialogue_system"},
+      {"HUB", "start", "cat_talk_hub_1", 0xFB20, "dialogue_cat_adventure"},
+  };
+  for (const auto& example : examples) {
+    engine::GameState state;
+    for (const char* flag : {"seen_hub_arrival", "seen_library_arrival", "seen_station_arrival", "seen_observer_arrival"}) {
+      set(state, flag);
+    }
+    game::StoryRoom room(scenes, state, synth);
+    TEST_ASSERT_TRUE(room.start_in(example.map, example.spawn));
+    scenes.start(&room);
+    TEST_ASSERT_TRUE(room.run(example.script));
+    tick();
+    tick(platform::BTN_B);
+    TEST_ASSERT_TRUE(room.dialog().is_open());
+    const auto pixels = capture(room);
+    snapshot(room, example.shot);
+    const int top = engine::DialogBox::box_y(room.player().y() > 200);
+    int colored = 0, yellow = 0;
+    for (int y = top; y < top + 16; ++y) {
+      for (int x = 12; x < 468; ++x) {
+        const uint16_t color = static_cast<uint16_t>((pixels[y * 480 + x] >> 8) | (pixels[y * 480 + x] << 8));
+        colored += color == example.color;
+        yellow += color == 0xFFE0;
+      }
+    }
+    TEST_ASSERT_GREATER_THAN_MESSAGE(100, colored, example.script);
+    if (std::strcmp(example.script, "clockkeeper_rain") == 0) TEST_ASSERT_GREATER_THAN(10, yellow);
+  }
+}
+
+void test_dialogue_frames_follow_rain_and_mana() {
+  engine::GameState state;
+  game::StoryRoom room(scenes, state, synth);
+  TEST_ASSERT_TRUE(room.start_in("STATION", "from_hub"));
+  scenes.start(&room);
+  TEST_ASSERT_TRUE(room.run("station_arrival"));
+  tick();
+  tick(platform::BTN_B);
+  TEST_ASSERT_TRUE(room.dialog().is_open());
+  const auto rain = capture(room);
+  snapshot(room, "dialogue_frame_rain");
+  room.dialog().close();
+  set(state, "seen_observer_arrival");
+  TEST_ASSERT_TRUE(room.start_in("OBSERVER", "from_hub"));
+  TEST_ASSERT_TRUE(room.run("observer_mana_flows"));
+  for (int t = 0; t < 40 && !room.dialog().is_open(); ++t) tick();
+  tick(platform::BTN_B);
+  TEST_ASSERT_TRUE(room.dialog().is_open());
+  const auto mana = capture(room);
+  snapshot(room, "dialogue_frame_mana");
+  int blue = 0, purple = 0;
+  for (int y = 208; y < 216; ++y) {
+    for (int x = 12; x < 468; ++x) {
+      blue += rain[y * 480 + x] == 0x9F5D;
+      purple += mana[y * 480 + x] == 0x9FA2;
+    }
+  }
+  TEST_ASSERT_GREATER_THAN(100, blue);
+  TEST_ASSERT_GREATER_THAN(100, purple);
+}
 
 void test_kuromi_stays_visible_above_dialogues_and_choices_at_the_table() {
   engine::GameState state;
@@ -173,6 +286,9 @@ void test_g5_props_are_always_in_the_room_and_terminal_dialogue_has_no_popup() {
 int main(int, char**) {
   UNITY_BEGIN();
   RUN_TEST(test_g5_props_are_always_in_the_room_and_terminal_dialogue_has_no_popup);
+  RUN_TEST(test_polinetwork_logos_are_visible_on_interactive_props);
+  RUN_TEST(test_every_speaker_has_a_dialogue_frame_in_the_adventure);
+  RUN_TEST(test_dialogue_frames_follow_rain_and_mana);
   RUN_TEST(test_kuromi_stays_visible_above_dialogues_and_choices_at_the_table);
   RUN_TEST(test_station_train_blocks_the_exit_and_freezes_during_pause);
   RUN_TEST(test_observer_eye_stays_open_through_farewell_and_reentry);

@@ -86,8 +86,9 @@ void poster(engine::Canvas& canvas, int x, int y) {
   if (!canvas.touches(y, kH)) return;
   canvas.fill_rect(x, y, kW, kH, kPlumDark);
   canvas.fill_rect(x + 1, y + 1, kW - 2, kH - 2, kPlum);
-  engine::Font::draw_centered(canvas, x, kW, y + 3, "ENTRA NEL", kPaper);
-  engine::Font::draw_centered(canvas, x, kW, y + 13, "TEAM IT DI", kPaper);
+  engine::draw_image(canvas, gen::img::images_polinetwork_logo_16, x + 4, y + 4);
+  engine::Font::draw_centered(canvas, x + 22, kW - 22, y + 3, "ENTRA NEL", kPaper);
+  engine::Font::draw_centered(canvas, x + 22, kW - 22, y + 13, "TEAM IT DI", kPaper);
   canvas.fill_rect(x + 3, y + 23, kW - 6, 10, kPaper);
   engine::Font::draw_centered(canvas, x, kW, y + 24, "POLINETWORK", kPlum);
   const int text = engine::Font::draw_text(canvas, x + 4, y + 36, "LINK IN BIO!", kPaper);

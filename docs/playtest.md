@@ -243,7 +243,7 @@ gli occhi e fa le fusa (suono). Con 5 o più carezze c'è una riga in più nel f
       Controlla che nessuno dei due ti dia la soluzione.
 - [ ] Monitor della scrivania: guarda gli schermi da vicino (quadratini). `RICOSTRUISCI`:
       sbaglia due volte apposta → compare `CHIEDI AIUTO A BIA`; l'errore non dice quale
-      monitor era sbagliato. Soluzione → **LED rosso**, occhio che si restringe, **bacino 3**.
+      monitor era sbagliato. Soluzione → **LED rosso**, confronto tra l'occhio dell'Observer e quello del gatto, **bacino 3**.
 - [ ] Salva e chiudi a metà griglia: riaprendo le piastrelle sono come le avevi lasciate.
 - [ ] Facoltativo, solo dopo l'enigma: terminale a destra (registro accessi).
 - [ ] Uscendo dall'alto: battuta "Ci vediamo alla porta". L'occhio resta aperto dopo la soluzione e al rientro, salvo i normali battiti di palpebra.
@@ -288,8 +288,13 @@ gli occhi e fa le fusa (suono). Con 5 o più carezze c'è una riga in più nel f
 
 ### Companion
 
-- [ ] Occhi grandi e centrati, arancione vivo, pupilla con due riflessi, naso nero arrotondato
+- [ ] Occhi grandi e centrati, arancione vivo, pupilla con due riflessi, naso grigio quasi nero arrotondato
       con bordo grigio sotto gli occhi, senza bocca né baffi; ogni tanto il battito lento dei gatti.
+- [ ] Dialogo del gatto: contorno arancione frastagliato con impronte a quattro dita inclinate e cuscinetto a tre lobi; bacini di Bia: cuoricini rosa.
+      Battute su pioggia e mana: bordi blu con gocce e viola con rombi. Testo e ritratti restano leggibili,
+      anche con il riquadro in alto; una battuta neutra non conserva il bordo precedente.
+- [ ] Nell'avventura: Bia viola, Bibliotecario pergamena con libri, Clockkeeper azzurro con orologi gialli,
+      Observer verde acqua e SYSTEM azzurro chiaro. Il gatto usa le stesse impronte del companion.
 - [ ] A = il gatto dice una frase a caso. B = carezza: occhi chiusi ad archetto all'insù, fusa.
       Sinistra/destra = guarda.
 - [ ] **Tap breve ovunque** = A al rilascio: parla o conferma la scelta selezionata.

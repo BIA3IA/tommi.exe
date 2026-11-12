@@ -19,9 +19,11 @@ class DialogBox {
   static constexpr int kTopY = 12;
   static constexpr int kBorder = 4;
 
+  enum class Frame : uint8_t { Plain, Cat, Kiss, Rain, Mana, Bia, Librarian, Clockkeeper, Observer, System };
+
   // Il riquadro vuoto, condiviso con ChoiceMenu.
   static int box_y(bool on_top) { return on_top ? kTopY : kBottomY; }
-  static void draw_frame(Canvas& canvas, int y);
+  static void draw_frame(Canvas& canvas, int y, Frame frame = Frame::Plain);
 
   struct Line {
     const char* text = "";
@@ -29,6 +31,7 @@ class DialogBox {
     bool asterisk = true;
     int speed = 1;  // lettere per tick
     const char* cat_name = "";
+    Frame frame = Frame::Plain;
   };
 
   void open(const Line& line);
@@ -49,6 +52,7 @@ class DialogBox {
 
   TextLayout layout_;
   const gen::img::Image* portrait_ = nullptr;
+  Frame frame_ = Frame::Plain;
   int default_speed_ = 1;
   bool open_ = false;
   bool on_top_ = false;

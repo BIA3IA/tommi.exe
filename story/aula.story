@@ -88,10 +88,12 @@ CAT: Gli orologi della stazione non possono prendersi la colpa anche qui.
 end
 
 @aula_poster
-: Un poster: "ENTRA NEL TEAM IT DI POLINETWORK. LINK IN BIO!"
+: Il logo di PoliNetwork su un poster: "ENTRA NEL TEAM IT DI POLINETWORK. LINK IN BIO!"
 CAT: C'è un QR code. Non inquadrarlo.
 BIA: Ormai lo sai a memoria.
 CAT: Contro la mia volontà.
+BIA: Ora fallo con la voce di Tommi nel video.
+CAT: No.
 end
 
 @aula_sequence_wrong

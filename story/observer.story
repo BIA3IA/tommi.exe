@@ -181,7 +181,7 @@ SYSTEM: SOGGETTO — ENTITÀ SENZA NOME.
 show image cat_eyes 176 110
 wait 500
 show image cat_eyes_half 176 110
-: L'occhio al centro si restringe. È identico a quello del gatto.
+: L'occhio al centro ha la stessa pupilla di quello del gatto.
 CAT: ...Oh.
 hide image
 CAT: Non dovevi accorgertene.
@@ -435,6 +435,9 @@ end
 @observer_farore
 : Un altro armadio server. Sulla targhetta: FARORE.
 CAT: Dea del coraggio. Il coraggio di stare in un angolo al buio.
+: Sotto le ventole, un adesivo di PoliNetwork.
+BIA: Entra nel team IT di PoliNetwork. Link in bio!
+CAT: Tommi, il tuo video ha contagiato un server spento.
 end
 
 @observer_chair

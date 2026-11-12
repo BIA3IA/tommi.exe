@@ -139,6 +139,29 @@ void test_starts_happy_then_idles() {
   snapshot(w.companion, "companion_idle");
 }
 
+void test_companion_dialogues_use_paws_and_hearts() {
+  World w;
+  wait_ticks(60);
+  TEST_ASSERT_TRUE(w.companion.run("companion_line_3"));
+  tick();
+  tick(platform::BTN_B);
+  TEST_ASSERT_TRUE(w.companion.dialog().is_open());
+  snapshot(w.companion, "companion_dialogue_paws");
+  const auto cat = capture(w.companion);
+  w.companion.dialog().close();
+  TEST_ASSERT_TRUE(w.companion.run("companion_kiss"));
+  for (int t = 0; t < 30 && !w.companion.dialog().is_open(); ++t) tick();
+  tick(platform::BTN_B);
+  TEST_ASSERT_TRUE(w.companion.dialog().is_open());
+  snapshot(w.companion, "companion_dialogue_kiss");
+  const auto kiss = capture(w.companion);
+  int changed = 0;
+  for (int y = engine::DialogBox::kBottomY; y < engine::DialogBox::kBottomY + 8; ++y) {
+    for (int x = 12; x < 468; ++x) changed += cat[y * 480 + x] != kiss[y * 480 + x];
+  }
+  TEST_ASSERT_GREATER_THAN(100, changed);
+}
+
 void test_kiss_from_the_menu() {
   World w;
   wait_ticks(60);
@@ -689,6 +712,7 @@ void test_too_many_taps_make_it_grumpy() {
 int main(int, char**) {
   UNITY_BEGIN();
   RUN_TEST(test_starts_happy_then_idles);
+  RUN_TEST(test_companion_dialogues_use_paws_and_hearts);
   RUN_TEST(test_kiss_from_the_menu);
   RUN_TEST(test_falls_asleep_and_wakes_up);
   RUN_TEST(test_idp_no_makes_it_rain);

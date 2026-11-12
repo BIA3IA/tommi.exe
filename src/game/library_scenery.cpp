@@ -192,7 +192,10 @@ void draw_library_objects(engine::Canvas& canvas, int min_y, int max_y, bool mem
     witness(canvas, 224, "B");
     witness(canvas, 352, "C");
   }
-  if (at(224)) engine::draw_image(canvas, gen::img::images_library_cart, 32, 192);
+  if (at(224)) {
+    engine::draw_image(canvas, gen::img::images_library_cart, 32, 192);
+    engine::draw_image(canvas, gen::img::images_polinetwork_logo_16, 40, 196);
+  }
   if (at(256)) engine::draw_image(canvas, gen::img::images_library_catalogue, 352, 192);
 }
 

@@ -396,6 +396,7 @@ void ObserverEffects::draw_background(engine::Canvas& canvas) const {
   engine::draw_image(canvas, gen::img::images_observer_rack, 0, 208);
   rack_plate(canvas, 0, 32, "DIN", kDin, false);
   rack_plate(canvas, 448, 32, "FARORE", kFarore, false);
+  engine::draw_image(canvas, gen::img::images_polinetwork_logo_16, 456, 78);
   rack_plate(canvas, 0, 208, "NAYRU", kMana, true);
   // Solo NAYRU ha il led vivo: lampeggia kReach volte, poi una pausa lunga, così si contano.
   if (canvas.touches(232, 6)) {

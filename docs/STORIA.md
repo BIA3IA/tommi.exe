@@ -2021,7 +2021,7 @@ CAT_NAME: Quindi adesso siamo coinquilini. I guess.
 
 ## 11. COMPANION MODE — DOPO LA STORIA
 
-**Aspetto principale:** sfondo nero, due occhi espressivi e un naso nero arrotondato con bordo grigio sotto gli occhi, senza bocca né baffi. Il gatto non deve mostrare costantemente il corpo. Il nome scelto compare nel menu, non fisso sopra gli occhi.
+**Aspetto principale:** sfondo nero, due occhi espressivi e un naso grigio quasi nero arrotondato con bordo grigio sotto gli occhi, senza bocca né baffi. Il gatto non deve mostrare costantemente il corpo. Il nome scelto compare nel menu, non fisso sopra gli occhi.
 
 **Loop di stati:** `IDLE`, `BLINK`, `SLOW BLINK`, `CURIOUS`, `HAPPY`, `CONTENT` (carezza), `SLEEPY`, `ASLEEP`, `STARTLED`, `RAIN`, `KISS`, `RAINBOW` (easter egg), `DIZZY`, `WINK`, `GRUMPY`. Gli stati sono animazioni leggere, non video. Timer locali e input generano transizioni.
 

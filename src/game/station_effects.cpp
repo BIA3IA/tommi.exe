@@ -354,8 +354,9 @@ void billboard(engine::Canvas& canvas) {
   canvas.fill_rect(129, 137, 78, 38, rgb(16, 90, 180));
   canvas.fill_rect(129, 137, 78, 2, rgb(80, 150, 230));
   canvas.fill_rect(129, 173, 78, 2, rgb(10, 56, 120));
-  Font::draw_centered(canvas, 128, 80, 139, "ENTRA NEL", kCream);
-  Font::draw_centered(canvas, 128, 80, 148, "TEAM IT DI", kCream);
+  engine::draw_image(canvas, gen::img::images_polinetwork_logo_16, 132, 140);
+  Font::draw_centered(canvas, 149, 55, 139, "ENTRA NEL", kCream);
+  Font::draw_centered(canvas, 149, 55, 148, "TEAM IT DI", kCream);
   Font::draw_centered(canvas, 128, 80, 157, "POLINETWORK.", kAmber);
   Font::draw_centered(canvas, 128, 80, 166, "LINK IN BIO!", 0xFFFF);
 }

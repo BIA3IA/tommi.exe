@@ -850,9 +850,10 @@ CAT: Non è così che funzionano le domande.
 end
 
 @station_billboard
-: ENTRA NEL TEAM IT DI POLINETWORK. LINK IN BIO!
+: Il logo di PoliNetwork. Sotto: ENTRA NEL TEAM IT DI POLINETWORK. LINK IN BIO!
 CAT: Anche qui. Ci seguono.
 BIA: Ormai lo sai a memoria.
+CAT: Quel video ha raggiunto anche le stazioni immaginarie.
 end
 
 # C-OPT, la biglietteria: niente contatore di errori, l'aiuto è solo nel menu di Bia

@@ -84,7 +84,9 @@ test/                         test Unity nativi (pio test -e test)
 #### Box di dialogo (`DialogBox`)
 - **Geometria** (pixel del display, 480×320; testo ingrandito 2×):
   - box x 12–467, alto 100 px; in basso (y 208), o in alto (y 12) se il giocatore ha y > 192;
-  - bordo bianco di 4 px, ritratto 64×64 a x+16, testo a x+96 con il ritratto e a x+16 senza.
+  - bordo neutro bianco di 4 px; ritratto 64×64 a x+16, testo a x+96 con il ritratto e a x+16 senza.
+- **Bordi contestuali**: gatto arancione frastagliato con impronte feline; Bia viola con scintille, bacini rosa con cuori; Bibliotecario pergamena con libri; Clockkeeper azzurro con orologi gialli; Observer verde acqua con occhietti; SYSTEM azzurro chiaro con parentesi. Pioggia blu con gocce, mana viola con rombi. I bordi laterali occupano al massimo 8 px; i motivi in alto e in basso arrivano a 16 px, prima del ritratto e del testo. Le scelte mantengono il bordo neutro.
+- `StoryRoom` sceglie il bordo a ogni battuta: bacini di Bia, poi parole intere sul mana, identità del Clockkeeper, parole sulla pioggia, infine voce del personaggio. La battuta successiva riparte dal proprio stile; niente stato grafico nel salvataggio.
 - **Avanzamento**: alla velocità del personaggio (lettere per tick).
 - **Voce**: a ogni lettera "sonora" (lettere e numeri, ogni `voice_every` lettere) parte `Audio::blip(voice)`.
 - **Tasti**: B mostra subito tutta la pagina; A, a pagina completa, passa alla successiva o chiude.

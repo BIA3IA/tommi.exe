@@ -39,6 +39,40 @@ bool has_label(const char* name) {
   return false;
 }
 
+bool word_in(const char* text, const char* word) {
+  const auto lower = [](unsigned char c) { return c >= 'A' && c <= 'Z' ? c + ('a' - 'A') : c; };
+  const auto letter = [&](unsigned char c) { return (lower(c) >= 'a' && lower(c) <= 'z') || c >= 128; };
+  for (const char* at = text; *at; ++at) {
+    if (at != text && letter(static_cast<unsigned char>(at[-1]))) continue;
+    const char* a = at;
+    const char* b = word;
+    while (*a && *b && lower(static_cast<unsigned char>(*a)) == *b) {
+      ++a;
+      ++b;
+    }
+    if (!*b && !letter(static_cast<unsigned char>(*a))) return true;
+  }
+  return false;
+}
+
+engine::DialogBox::Frame dialogue_frame(const engine::ScriptSpeaker* speaker, const char* text) {
+  using Frame = engine::DialogBox::Frame;
+  const char* voice = speaker && speaker->voice ? speaker->voice : "";
+  if (std::strcmp(voice, "bia") == 0 &&
+      (word_in(text, "mwah") || word_in(text, "muah") || word_in(text, "bacino") || word_in(text, "bacini") ||
+       word_in(text, "bacio") || word_in(text, "baci") || std::strstr(text, "♡")))
+    return Frame::Kiss;
+  if (word_in(text, "mana")) return Frame::Mana;
+  if (std::strcmp(voice, "clockkeeper") == 0) return Frame::Clockkeeper;
+  if (word_in(text, "pioggia") || word_in(text, "piove")) return Frame::Rain;
+  if (std::strcmp(voice, "cat") == 0) return Frame::Cat;
+  if (std::strcmp(voice, "bia") == 0) return Frame::Bia;
+  if (std::strcmp(voice, "librarian") == 0) return Frame::Librarian;
+  if (std::strcmp(voice, "observer") == 0) return Frame::Observer;
+  if (std::strcmp(voice, "system") == 0) return Frame::System;
+  return Frame::Plain;
+}
+
 const gen::img::Image* portrait(const char* name, const char* expression) {
   if (!name) return nullptr;
   char path[48];
@@ -319,6 +353,7 @@ void StoryRoom::dialogue(const engine::ScriptSpeaker* speaker, const char* expre
   engine::DialogBox::Line line;
   line.text = text ? text : "";
   line.cat_name = state_.cat_name;
+  line.frame = dialogue_frame(speaker, line.text);
   voice_ = gen::audio::find_voice(speaker && speaker->voice ? speaker->voice : "narrator");
   if (!voice_) voice_ = &gen::audio::voice_narrator;
   letters_ = 0;

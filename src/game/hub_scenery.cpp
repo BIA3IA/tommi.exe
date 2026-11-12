@@ -368,6 +368,7 @@ void draw_hub_objects(engine::Canvas& canvas, int min_y, int max_y, uint32_t tic
   }
   if (at(96)) {
     engine::draw_image(canvas, gen::img::images_hub_bench, 32, 64);
+    engine::draw_image(canvas, gen::img::images_polinetwork_logo_16, 74, 72);
     power_mac(canvas);
   }
   // Entrando nell'aula Tommi passa sotto l'architrave: cartello, architrave e stipiti gli stanno davanti
