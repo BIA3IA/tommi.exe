@@ -716,7 +716,7 @@
     },
     {
      "id": 34,
-     "name": "bia_charger",
+     "name": "bia_keys",
      "type": "interact",
      "x": 104,
      "y": 224,
@@ -728,12 +728,66 @@
       {
        "name": "script",
        "type": "string",
-       "value": "bia_charger"
+       "value": "bia_keys"
       },
       {
        "name": "visible_if",
        "type": "string",
-       "value": "!bia_charger_found"
+       "value": "!bia_keys_found"
+      }
+     ]
+    },
+    {
+     "height": 15,
+     "id": 35,
+     "name": "bia_keys_collision",
+     "rotation": 0,
+     "type": "wall",
+     "visible": true,
+     "width": 17,
+     "x": 106,
+     "y": 226,
+     "properties": [
+      {
+       "name": "visible_if",
+       "type": "string",
+       "value": "!bia_keys_found"
+      }
+     ]
+    },
+    {
+     "height": 44,
+     "id": 36,
+     "name": "station_poster",
+     "rotation": 0,
+     "type": "interact",
+     "visible": true,
+     "width": 28,
+     "x": 156,
+     "y": 52,
+     "properties": [
+      {
+       "name": "script",
+       "type": "string",
+       "value": "station_poster"
+      }
+     ]
+    },
+    {
+     "height": 34,
+     "id": 37,
+     "name": "station_big_puddle",
+     "rotation": 0,
+     "type": "interact",
+     "visible": true,
+     "width": 44,
+     "x": 340,
+     "y": 100,
+     "properties": [
+      {
+       "name": "script",
+       "type": "string",
+       "value": "station_big_puddle"
       }
      ]
     }
@@ -746,7 +800,7 @@
   }
  ],
  "nextlayerid": 3,
- "nextobjectid": 35,
+ "nextobjectid": 38,
  "orientation": "orthogonal",
  "renderorder": "right-down",
  "tiledversion": "1.12.2",

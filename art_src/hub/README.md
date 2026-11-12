@@ -8,7 +8,7 @@ Posizioni e collisioni stanno in `assets/maps/HUB.tmj` e in
 Tre script, da lanciare in quest'ordine dalla radice:
 
 ```sh
-uv run --project tools python art_src/hub/process.py           # panca, cuscino, ciotola, specchio, terminale, pianta, mensola, applique, tappeto, ciabatta
+uv run --project tools python art_src/hub/process.py           # panca, cuscino, ciotola, specchio, terminale, pianta, mensola, applique, tappeto
 uv run --project tools python art_src/hub/process_redesign.py  # scrivania
 uv run --project tools python art_src/hub/process_playtest.py  # porta finale, porta dell'aula, tacche, GPU
 uv run --project tools python tools/build_assets.py

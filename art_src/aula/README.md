@@ -8,7 +8,7 @@ uv run --project tools python art_src/aula/process.py
 uv run --project tools python tools/build_assets.py
 ```
 
-`process.py` ritaglia i sette prop con rettangoli espliciti (così gli aloni
+`process.py` ritaglia i cinque prop con rettangoli espliciti (così gli aloni
 dell'atlante non sconfinano nelle celle vicine), poi segue la pipeline del HUB
 conservando l'alpha binario. Il poster di PoliNetwork nella stanza è disegnato
 in codice e non richiede un PNG separato.

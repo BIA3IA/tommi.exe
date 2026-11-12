@@ -11,7 +11,7 @@
  "infinite": false,
  "compressionlevel": -1,
  "nextlayerid": 3,
- "nextobjectid": 45,
+ "nextobjectid": 49,
  "layers": [
   {
    "id": 1,
@@ -160,19 +160,19 @@
     2,
     4,
     4,
-    4,
-    4,
-    4,
-    4,
-    4,
-    4,
     1,
-    4,
-    4,
-    4,
-    4,
-    4,
-    4,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
     4
    ]
   },
@@ -589,7 +589,7 @@
       {
        "name": "facing",
        "type": "string",
-       "value": "right"
+       "value": "left"
       }
      ]
     },
@@ -923,24 +923,82 @@
     },
     {
      "id": 44,
-     "name": "bia_bottle",
+     "name": "bia_esp32",
      "type": "interact",
-     "x": 40,
-     "y": 176,
-     "width": 16,
-     "height": 18,
+     "x": 36,
+     "y": 174,
+     "width": 22,
+     "height": 22,
      "rotation": 0,
      "visible": true,
      "properties": [
       {
        "name": "script",
        "type": "string",
-       "value": "bia_bottle"
+       "value": "bia_esp32"
       },
       {
        "name": "visible_if",
        "type": "string",
-       "value": "!bia_bottle_found"
+       "value": "!bia_esp32_found"
+      }
+     ]
+    },
+    {
+     "height": 18,
+     "id": 45,
+     "name": "bia_esp32_collision",
+     "rotation": 0,
+     "type": "wall",
+     "visible": true,
+     "width": 19,
+     "x": 37,
+     "y": 176,
+     "properties": [
+      {
+       "name": "visible_if",
+       "type": "string",
+       "value": "!bia_esp32_found"
+      }
+     ]
+    },
+    {
+     "height": 20,
+     "id": 46,
+     "name": "south_wall_left",
+     "rotation": 0,
+     "type": "wall",
+     "visible": true,
+     "width": 192,
+     "x": 32,
+     "y": 300
+    },
+    {
+     "height": 20,
+     "id": 47,
+     "name": "south_wall_right",
+     "rotation": 0,
+     "type": "wall",
+     "visible": true,
+     "width": 192,
+     "x": 256,
+     "y": 300
+    },
+    {
+     "height": 40,
+     "id": 48,
+     "name": "aula_board",
+     "rotation": 0,
+     "type": "interact",
+     "visible": true,
+     "width": 96,
+     "x": 76,
+     "y": 8,
+     "properties": [
+      {
+       "name": "script",
+       "type": "string",
+       "value": "aula_board"
       }
      ]
     }

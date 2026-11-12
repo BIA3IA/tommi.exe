@@ -776,7 +776,7 @@
     },
     {
      "id": 33,
-     "name": "bia_card",
+     "name": "bia_switch",
      "type": "interact",
      "x": 300,
      "y": 216,
@@ -788,12 +788,84 @@
       {
        "name": "script",
        "type": "string",
-       "value": "bia_card"
+       "value": "bia_switch"
       },
       {
        "name": "visible_if",
        "type": "string",
-       "value": "!bia_card_found"
+       "value": "!bia_switch_found"
+      }
+     ]
+    },
+    {
+     "height": 14,
+     "id": 34,
+     "name": "bia_switch_collision",
+     "rotation": 0,
+     "type": "wall",
+     "visible": true,
+     "width": 13,
+     "x": 305,
+     "y": 217,
+     "properties": [
+      {
+       "name": "visible_if",
+       "type": "string",
+       "value": "!bia_switch_found"
+      }
+     ]
+    },
+    {
+     "height": 80,
+     "id": 35,
+     "name": "observer_din",
+     "rotation": 0,
+     "type": "interact",
+     "visible": true,
+     "width": 32,
+     "x": 0,
+     "y": 32,
+     "properties": [
+      {
+       "name": "script",
+       "type": "string",
+       "value": "observer_din"
+      }
+     ]
+    },
+    {
+     "height": 80,
+     "id": 36,
+     "name": "observer_farore",
+     "rotation": 0,
+     "type": "interact",
+     "visible": true,
+     "width": 32,
+     "x": 448,
+     "y": 32,
+     "properties": [
+      {
+       "name": "script",
+       "type": "string",
+       "value": "observer_farore"
+      }
+     ]
+    },
+    {
+     "height": 48,
+     "id": 37,
+     "name": "observer_chair",
+     "rotation": 0,
+     "type": "interact",
+     "visible": true,
+     "width": 48,
+     "x": 216,
+     "y": 148,
+     "properties": [
+      {
+       "name": "script",
+       "type": "string",
+       "value": "observer_chair"
       }
      ]
     }
@@ -806,7 +878,7 @@
   }
  ],
  "nextlayerid": 3,
- "nextobjectid": 34,
+ "nextobjectid": 38,
  "orientation": "orthogonal",
  "renderorder": "right-down",
  "tiledversion": "1.12.2",

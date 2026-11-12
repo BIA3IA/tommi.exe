@@ -11,7 +11,7 @@
  "infinite": false,
  "compressionlevel": -1,
  "nextlayerid": 3,
- "nextobjectid": 28,
+ "nextobjectid": 30,
  "layers": [
   {
    "id": 1,
@@ -619,7 +619,7 @@
     },
     {
      "id": 26,
-     "name": "bia_glasses",
+     "name": "bia_clip",
      "type": "interact",
      "x": 154,
      "y": 252,
@@ -631,12 +631,12 @@
       {
        "name": "script",
        "type": "string",
-       "value": "bia_glasses"
+       "value": "bia_clip"
       },
       {
        "name": "visible_if",
        "type": "string",
-       "value": "!bia_glasses_found"
+       "value": "!bia_clip_found"
       }
      ]
     },
@@ -655,6 +655,35 @@
        "name": "script",
        "type": "string",
        "value": "library_spellbook"
+      }
+     ]
+    },
+    {
+     "height": 22,
+     "id": 28,
+     "name": "library_spellbook_collision",
+     "rotation": 0,
+     "type": "wall",
+     "visible": true,
+     "width": 29,
+     "x": 240,
+     "y": 224
+    },
+    {
+     "height": 12,
+     "id": 29,
+     "name": "bia_clip_collision",
+     "rotation": 0,
+     "type": "wall",
+     "visible": true,
+     "width": 19,
+     "x": 157,
+     "y": 254,
+     "properties": [
+      {
+       "name": "visible_if",
+       "type": "string",
+       "value": "!bia_clip_found"
       }
      ]
     }

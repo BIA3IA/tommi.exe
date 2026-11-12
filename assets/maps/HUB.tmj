@@ -11,7 +11,7 @@
  "infinite": false,
  "compressionlevel": -1,
  "nextlayerid": 3,
- "nextobjectid": 924,
+ "nextobjectid": 930,
  "layers": [
   {
    "id": 1,
@@ -715,7 +715,7 @@
     },
     {
      "id": 910,
-     "name": "floor_clutter_collision",
+     "name": "hub_compressor_collision",
      "type": "wall",
      "x": 48,
      "y": 256,
@@ -975,6 +975,114 @@
        "name": "visible_if",
        "type": "string",
        "value": "memory_3"
+      }
+     ]
+    },
+    {
+     "id": 924,
+     "name": "hub_compressor",
+     "type": "interact",
+     "x": 48,
+     "y": 248,
+     "width": 64,
+     "height": 32,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "script",
+       "type": "string",
+       "value": "hub_compressor"
+      }
+     ]
+    },
+    {
+     "height": 32,
+     "id": 925,
+     "name": "hub_bench_corner",
+     "rotation": 0,
+     "type": "interact",
+     "visible": true,
+     "width": 64,
+     "x": 32,
+     "y": 64,
+     "properties": [
+      {
+       "name": "script",
+       "type": "string",
+       "value": "hub_bench"
+      }
+     ]
+    },
+    {
+     "height": 48,
+     "id": 926,
+     "name": "hub_g5",
+     "rotation": 0,
+     "type": "interact",
+     "visible": true,
+     "width": 32,
+     "x": 416,
+     "y": 48,
+     "properties": [
+      {
+       "name": "script",
+       "type": "string",
+       "value": "hub_g5"
+      }
+     ]
+    },
+    {
+     "height": 56,
+     "id": 927,
+     "name": "hub_gpus",
+     "rotation": 0,
+     "type": "interact",
+     "visible": true,
+     "width": 72,
+     "x": 372,
+     "y": 104,
+     "properties": [
+      {
+       "name": "script",
+       "type": "string",
+       "value": "hub_gpus"
+      }
+     ]
+    },
+    {
+     "height": 64,
+     "id": 928,
+     "name": "hub_seals_left",
+     "rotation": 0,
+     "type": "interact",
+     "visible": true,
+     "width": 24,
+     "x": 192,
+     "y": 0,
+     "properties": [
+      {
+       "name": "script",
+       "type": "string",
+       "value": "hub_seals"
+      }
+     ]
+    },
+    {
+     "height": 64,
+     "id": 929,
+     "name": "hub_seals_right",
+     "rotation": 0,
+     "type": "interact",
+     "visible": true,
+     "width": 24,
+     "x": 264,
+     "y": 0,
+     "properties": [
+      {
+       "name": "script",
+       "type": "string",
+       "value": "hub_seals"
       }
      ]
     }
