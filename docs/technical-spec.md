@@ -111,7 +111,7 @@ test/                         test Unity nativi (pio test -e test)
 - Ordine di disegno per y.
 
 #### Interazione
-- A guarda una striscia larga quanto i piedi e profonda 18 px (`kReach`) davanti a Tommi, nella direzione in cui è girato: risponde ciò che si tocca da qualunque lato, mai ciò che sta oltre. Vince il `npc` o l'`interact` che contiene il vecchio punto davanti a Tommi (mezzo tile avanti), altrimenti quello che occupa più striscia; a pari merito l'NPC.
+- A guarda una striscia larga quanto i piedi e profonda 18 px (`kReach`) davanti a Tommi, nella direzione in cui è girato: risponde ciò che si tocca da qualunque lato, mai ciò che sta oltre. Vince il `npc` o l'`interact` che contiene il vecchio punto davanti a Tommi (mezzo tile avanti), altrimenti quello che occupa più striscia; a pari merito l'NPC. Un NPC viene considerato solo se i suoi piedi sono davanti a Tommi: la testa di chi lo segue da dietro non basta per avviare una conversazione.
 - Le `exit` scattano quando il giocatore ci entra. Tutti gli ingressi delle stanze sono `exit`: nell'HUB i passaggi chiusi sono strisce di pavimento davanti alla soglia, con `enabled_if` sul sigillo e un `trigger` gemello (`visible_if: !sigillo`) che dice il messaggio di chiusura.
 - I `trigger` scattano all'ingresso, una sola volta se hanno `once`; senza `once` di nuovo a ogni nuovo ingresso. Una stanza ha al massimo 64 oggetti (`maps.py`), uno per bit della maschera dei trigger.
 

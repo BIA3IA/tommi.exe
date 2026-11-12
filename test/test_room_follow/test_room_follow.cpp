@@ -132,10 +132,11 @@ void test_follower_leaves_her_map_spot_and_trails_tommi() {
 void test_follower_only_answers_when_tommi_faces_her() {
   ProbeRoom room;
   room.companion = "bia";
-  room.companion_script = "probe_talk";
   start(room, "VOID", "center");
   engine::Actor* bia = room.find_actor("bia");
   TEST_ASSERT_NOT_NULL(bia);
+  const auto* bia_object = npc_object("VOID", "bia");
+  TEST_ASSERT_NOT_NULL(bia_object);
   const engine::Facing directions[] = {engine::Facing::Up, engine::Facing::Down, engine::Facing::Left,
                                        engine::Facing::Right};
   for (engine::Facing facing : directions) {
@@ -152,7 +153,7 @@ void test_follower_only_answers_when_tommi_faces_her() {
     tick();
     bia->place(240 + dx, 160 + dy);
     tick(platform::BTN_A);
-    TEST_ASSERT_EQUAL_STRING("probe_talk", room.last_script);
+    TEST_ASSERT_EQUAL_STRING(bia_object->script, room.last_script);
   }
 }
 
