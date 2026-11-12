@@ -311,7 +311,7 @@ gli occhi e fa le fusa (suono). Con 5 o più carezze c'è una riga in più nel f
       Dopo una carezza, altri giri nello stesso contatto non devono attivare le spirali:
       alzare il dito e ricominciare permette di cambiare gesto. Il rilascio non vale come A.
 - [ ] Otto tap rapidi lo fanno imbronciare; la battuta aspetta la fine del dialogo corrente.
-- [ ] **17 volte giù in fretta** (entro 5 secondi): gli occhi sfumano sul viola e tornano
+- [ ] **17 volte giù in fretta** (entro 10 secondi): gli occhi sfumano sul viola e tornano
       arancioni, poi una frase strana.
 - [ ] La battuta dopo la sfumatura ha bordo e impronte che continuano arancione–viola–arancione
       ogni tre secondi, anche a testo completo. A chiude; la battuta normale successiva torna al bordo fermo.

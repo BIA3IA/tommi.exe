@@ -10,6 +10,8 @@ class Drawable {
  public:
   virtual ~Drawable() = default;
   virtual void draw(Canvas& canvas) = 0;
+  // Mentre la fascia appena disegnata parte in DMA. Niente SPI qui: il bus è occupato dal display.
+  virtual void between_bands() {}
 };
 
 // Disegna lo schermo a fasce: mentre una fascia parte in DMA si disegna la successiva.

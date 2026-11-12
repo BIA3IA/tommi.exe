@@ -20,6 +20,7 @@ void Renderer::render(Drawable& content) {
     content.draw(canvas);
     display_->pushImageDMA(0, top, Canvas::kWidth, kBandHeight,
                            static_cast<const lgfx::swap565_t*>(band.getBuffer()));
+    content.between_bands();
   }
   display_->waitDMA();
   display_->endWrite();

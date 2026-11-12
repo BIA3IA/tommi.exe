@@ -25,6 +25,7 @@ class GameLoop : public Drawable {
 
  private:
   void draw(Canvas& canvas) override;
+  void between_bands() override;
 
   Renderer renderer_;
   Input input_;

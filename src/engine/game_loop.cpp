@@ -48,6 +48,8 @@ void GameLoop::step() {
   }
 }
 
+void GameLoop::between_bands() { input_.poll_buttons(platform::millis()); }
+
 void GameLoop::draw(Canvas& canvas) {
   scenes_.draw(canvas);
   if (show_stats_ && canvas.top() == 0) {

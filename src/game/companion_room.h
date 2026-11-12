@@ -15,7 +15,7 @@ class CompanionRoom : public StoryRoom {
 
   // La freccia giù premuta tante volte in fretta: il compleanno di Tommi è il 17.
   static constexpr int kEggPresses = 17;
-  static constexpr int kEggWindow = 30 * 5;
+  static constexpr int kEggWindow = 30 * 10;
   static constexpr int kEggTicks = engine::DialogBox::kCatTintTicks;
   // Lasciato solo non dorme subito: si guarda in giro, insegue moscerini, sonnecchia.
   // Il sonno vero, con lo schermo abbassato, arriva solo dopo dieci minuti.

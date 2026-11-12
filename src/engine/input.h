@@ -16,14 +16,7 @@ class Input {
   static constexpr uint32_t kTouchReleaseMs = 80;
 
   void poll(uint32_t now_ms) {
-    const uint8_t raw = platform::buttons();
-    if (raw != candidate_) {
-      candidate_ = raw;
-      candidate_since_ms_ = now_ms;
-    } else if (raw != stable_ && now_ms - candidate_since_ms_ >= kDebounceMs) {
-      pending_presses_ |= raw & ~stable_;
-      stable_ = raw;
-    }
+    poll_buttons(now_ms);
 
     // Il touch resistivo rimbalza come un tasto; il punto è quello letto a contatto stabile.
     int x = 0, y = 0;
@@ -42,6 +35,19 @@ class Input {
     if (touch_stable_ && down) {
       touch_now_x_ = x;
       touch_now_y_ = y;
+    }
+  }
+
+  // Anche fra una fascia e l'altra del disegno: sulla scheda un fotogramma dura più di un tocco
+  // veloce, e leggendo solo a inizio fotogramma più pressioni diventerebbero una.
+  void poll_buttons(uint32_t now_ms) {
+    const uint8_t raw = platform::buttons();
+    if (raw != candidate_) {
+      candidate_ = raw;
+      candidate_since_ms_ = now_ms;
+    } else if (raw != stable_ && now_ms - candidate_since_ms_ >= kDebounceMs) {
+      pending_presses_ |= raw & ~stable_;
+      stable_ = raw;
     }
   }
 
