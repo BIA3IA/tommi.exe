@@ -3,6 +3,7 @@
 #include <Arduino.h>
 #include <Preferences.h>
 #include <atomic>
+#include <cstdio>
 #include <driver/i2s.h>
 #include <freertos/semphr.h>
 
@@ -262,6 +263,49 @@ void audio_end() {
 void log(const char* message) { Serial.println(message); }
 
 void set_backlight(uint8_t level) { lcd.setBrightness(level); }
+
+namespace {
+// IO34 legge la batteria attraverso un partitore. Il rapporto non è documentato: si assume 1:2
+// come sulle schede sorelle; il log "caricatore" stampa i mV per controllarlo col tester.
+constexpr int kPinBattery = 34;
+constexpr uint32_t kBatteryDivider = 2;
+constexpr uint32_t kFullMv = 4150;  // col caricatore il TP4054 tiene la batteria a 4,2 V
+constexpr uint32_t kRiseMv = 60;    // in carica sale; a batteria scende soltanto
+constexpr uint32_t kSampleMs = 5000;
+constexpr int kWindow = 24;         // due minuti di campioni
+uint32_t battery_samples[kWindow] = {};
+int sample_count = 0;
+int sample_next = 0;
+uint32_t last_sample_ms = 0;
+bool charger = false;
+
+uint32_t battery_mv() {
+  uint32_t sum = 0;
+  for (int i = 0; i < 16; ++i) sum += analogReadMilliVolts(kPinBattery);
+  return sum / 16 * kBatteryDivider;
+}
+}  // namespace
+
+bool on_charger() {
+  const uint32_t now = ::millis();
+  if (sample_count > 0 && now - last_sample_ms < kSampleMs) return charger;
+  last_sample_ms = now;
+  const uint32_t mv = battery_mv();
+  battery_samples[sample_next] = mv;
+  sample_next = (sample_next + 1) % kWindow;
+  if (sample_count < kWindow) ++sample_count;
+  uint32_t lowest = mv;
+  for (int i = 0; i < sample_count; ++i) lowest = battery_samples[i] < lowest ? battery_samples[i] : lowest;
+  const bool now_charging = mv >= kFullMv || mv >= lowest + kRiseMv;
+  if (now_charging != charger) {
+    char line[48];
+    std::snprintf(line, sizeof(line), "caricatore: %s (%lu mV)", now_charging ? "si" : "no",
+                  static_cast<unsigned long>(mv));
+    Serial.println(line);
+  }
+  charger = now_charging;
+  return charger;
+}
 
 // Il LED RGB è sul retro della console: resta spento, con i tre pin alti da init().
 void set_led(uint8_t, uint8_t, uint8_t) {}

@@ -35,8 +35,6 @@ bool on_eyes(int x, int y) {
          y < kEyeY + half_h;
 }
 
-constexpr uint32_t kSleepyAfter = 30 * 60;   // un minuto senza tasti
-constexpr uint32_t kAsleepAfter = 30 * 120;  // due minuti
 constexpr uint32_t kUnattended = 30 * 20;
 constexpr uint8_t kAwakeLight = 255;
 constexpr uint8_t kAsleepLight = 40;
@@ -52,8 +50,10 @@ constexpr uint16_t kRain = 0x5D9F;
 constexpr uint16_t kPupil = 0x0841;
 
 constexpr char kLinePrefix[] = "companion_line_";
+constexpr char kEggPrefix[] = "companion_egg_";
 constexpr int kPetLines = 4;
-constexpr int kEggLines = 3;
+constexpr uint16_t kFlyBody = 0xA514;
+constexpr uint16_t kFlyWing = 0xC618;
 constexpr uint8_t kPetMilestones[] = {10, 50, 100, 255};
 
 uint16_t mix(uint16_t from, uint16_t to, int step, int steps) {
@@ -79,7 +79,9 @@ CompanionRoom::CompanionRoom(engine::SceneManager& scenes, engine::GameState& st
                              StoryRoom& story)
     : StoryRoom(scenes, state, synth), story_(story) {
   for (std::size_t i = 0; i < gen::story::kLabelCount; ++i) {
-    if (std::strncmp(gen::story::kLabels[i].name, kLinePrefix, sizeof(kLinePrefix) - 1) == 0) ++line_count_;
+    const char* name = gen::story::kLabels[i].name;
+    if (std::strncmp(name, kLinePrefix, sizeof(kLinePrefix) - 1) == 0) ++line_count_;
+    if (std::strncmp(name, kEggPrefix, sizeof(kEggPrefix) - 1) == 0) ++egg_count_;
   }
 }
 
@@ -176,11 +178,14 @@ void CompanionRoom::follow_finger(const engine::Input& input) {
     return;
   }
   // Gli occhi seguono il dito, come un puntatore laser.
+  // Il dito vince sul giro di sguardi e sul moscerino.
+  if (mood_ == Mood::LookAround || mood_ == Mood::Fly) set_mood(Mood::Idle, 0);
   look_ = clamp((x - Canvas::kWidth / 2) / 50, -3, 3);
   look_y_ = clamp((y - kEyeY) / 50, -2, 2);
   look_in_ = 60;
   idle_ticks_ = 0;
-  if (on_eyes(x, y) && last_x_ >= 0) {
+  // Mentre si gode una carezza le altre strofinate non contano: una carezza alla volta.
+  if (on_eyes(x, y) && last_x_ >= 0 && mood_ != Mood::Content) {
     rub_ += std::abs(x - last_x_) + std::abs(y - last_y_);
     if (rub_ >= kRubForPet) {
       rub_ = 0;
@@ -210,12 +215,48 @@ int CompanionRoom::egg_step() const {
   return t < kEggTicks / 2 ? t : kEggTicks - t;
 }
 
+int CompanionRoom::draw_from(uint32_t& used, int count) {
+  if (count <= 0) return 0;
+  if (count > 32) count = 32;
+  const uint32_t all = count == 32 ? 0xFFFFFFFFu : (1u << count) - 1;
+  if ((used & all) == all) used = 0;
+  int pick = static_cast<int>((engine::lcg_next(random_) >> 8) % static_cast<uint32_t>(count));
+  while (used & (1u << pick)) pick = (pick + 1) % count;
+  used |= 1u << pick;
+  return pick + 1;
+}
+
 void CompanionRoom::start_chatter() {
   if (line_count_ == 0) return;
   char label[32];
-  const uint32_t line = (engine::lcg_next(random_) >> 8) % static_cast<uint32_t>(line_count_);
-  std::snprintf(label, sizeof(label), "%s%d", kLinePrefix, static_cast<int>(line) + 1);
+  std::snprintf(label, sizeof(label), "%s%d", kLinePrefix, draw_from(lines_used_, line_count_));
   run(label);
+}
+
+void CompanionRoom::start_activity() {
+  const uint32_t r = engine::lcg_next(random_);
+  activity_in_ = 30 * (6 + static_cast<int>((r >> 4) % 10));
+  switch ((r >> 16) % 4) {
+    case 0: set_mood(Mood::LookAround, 120); break;
+    case 1:
+      fly_from_left_ = (r >> 24) & 1;
+      set_mood(Mood::Fly, kFlyTicks);
+      break;
+    case 2:
+      // Un pisolino che finisce da solo; in carica niente sonno, nemmeno finto.
+      if (platform::on_charger()) set_mood(Mood::LookAround, 120);
+      else set_mood(Mood::Sleepy, 30 * 6);
+      break;
+    default: set_mood(Mood::SlowBlink, 36); break;
+  }
+}
+
+void CompanionRoom::fly_position(int& x, int& y) const {
+  const int t = kFlyTicks - mood_ticks_;
+  const int across = -10 + t * (Canvas::kWidth + 20) / kFlyTicks;
+  x = fly_from_left_ ? across : Canvas::kWidth - across;
+  const int wave = (t * 5) % 80;
+  y = 40 + (wave < 40 ? wave : 80 - wave) + t / 3;
 }
 
 void CompanionRoom::react(const engine::Input& input) {
@@ -293,16 +334,33 @@ void CompanionRoom::update(const engine::Input& input) {
     } else if (mood_ == Mood::Rainbow) {
       set_mood(Mood::Idle, 0);
       char label[32];
-      std::snprintf(label, sizeof(label), "companion_egg_%d",
-                    static_cast<int>((engine::lcg_next(random_) >> 8) % kEggLines) + 1);
+      std::snprintf(label, sizeof(label), "%s%d", kEggPrefix, draw_from(eggs_used_, egg_count_));
       run(label);
       return;
+    } else if (mood_ == Mood::Fly && (engine::lcg_next(random_) >> 20) % 3 == 0) {
+      set_mood(Mood::Happy, kHappyTicks);  // preso
+    } else if (mood_ == Mood::Sleepy && idle_ticks_ <= kSleepyAfter) {
+      blink_ticks_ = 5;  // il pisolino finisce con un battito di ciglia
+      set_mood(Mood::Idle, 0);
     } else {
       set_mood(Mood::Idle, 0);
     }
   }
-  if (mood_ == Mood::Idle || mood_ == Mood::Sleepy) {
-    update_sleep();
+  if ((mood_ == Mood::Idle || mood_ == Mood::Sleepy || mood_ == Mood::Asleep) && mood_ticks_ == 0) update_sleep();
+  if (mood_ == Mood::Idle && --activity_in_ <= 0) start_activity();
+  if (mood_ == Mood::Fly) {
+    int fx = 0, fy = 0;
+    fly_position(fx, fy);
+    look_ = clamp((fx - Canvas::kWidth / 2) / 50, -3, 3);
+    look_y_ = clamp((fy - kEyeY) / 40, -2, 2);
+    look_in_ = 30;
+  } else if (mood_ == Mood::LookAround) {
+    constexpr int kSweepX[] = {-3, 0, 3, 0};
+    constexpr int kSweepY[] = {0, -2, 0, 2};
+    const int k = (120 - mood_ticks_) / 30 % 4;
+    look_ = kSweepX[k];
+    look_y_ = kSweepY[k];
+    look_in_ = 30;
   }
 
   if (--blink_in_ <= 0) {
@@ -333,6 +391,14 @@ void CompanionRoom::update(const engine::Input& input) {
 }
 
 void CompanionRoom::update_sleep() {
+  // Attaccato al caricatore non deve risparmiare niente: occhi sempre aperti.
+  if (platform::on_charger()) {
+    if (mood_ == Mood::Asleep || (mood_ == Mood::Sleepy && mood_ticks_ == 0)) {
+      set_mood(Mood::Idle, 0);
+      platform::set_backlight(kAwakeLight);
+    }
+    return;
+  }
   if (idle_ticks_ > kAsleepAfter) {
     set_mood(Mood::Asleep, 0);
     platform::set_backlight(kAsleepLight);
@@ -355,10 +421,11 @@ void CompanionRoom::draw_eye(Canvas& c, int cx, int cy, bool left) const {
   // open: quanta parte dell'occhio non è coperta dalla palpebra (1 tutto aperto).
   float open = mood_ == Mood::Sleepy ? 0.45f : 1.0f;
   if (mood_ == Mood::SlowBlink) open = std::abs(mood_ticks_ - 18) / 18.0f;
-  // Pupilla tonda: grande è un gatto contento di vederti, piccola uno spaventato.
-  float pupil = 2.6f;
-  if (mood_ == Mood::Curious || mood_ == Mood::Rainbow) pupil = 3.6f;
-  if (mood_ == Mood::Startled) pupil = 1.4f;
+  // Pupilla larga pw e alta ph celle per lato: grande è un gatto contento di vederti,
+  // piccola uno spaventato.
+  int pw = 2, ph = 3;
+  if (mood_ == Mood::Curious || mood_ == Mood::Rainbow) pw = 3, ph = 4;
+  if (mood_ == Mood::Startled) pw = 1, ph = 2;
   int look = mood_ == Mood::Rain ? 0 : look_;
   if (mood_ == Mood::Curious) look = left ? 2 : -2;
   const int look_y = mood_ == Mood::Rain ? 0 : look_y_;
@@ -383,13 +450,16 @@ void CompanionRoom::draw_eye(Canvas& c, int cx, int cy, bool left) const {
         const float r = nx * nx + ny * ny;
         if (r <= 1.0f && ny >= 1.0f - 2.0f * open) {
           color = r > 0.78f ? rim : iris;
-          const float dx = i + 0.5f - kEyeW / 2.0f - look;
-          const float dy = j + 0.5f - kEyeH / 2.0f - look_y;
-          if (dx * dx / (pupil * pupil) + dy * dy / ((pupil + 1) * (pupil + 1)) <= 1.0f) color = kPupil;
-          if (open > 0.9f) {
-            const int si = i - kEyeW / 2 - look, sj = j - kEyeH / 2 - look_y;
-            if ((si == 1 || si == 2) && (sj == -3 || sj == -2)) color = kShine;
-            if (si == -2 && sj == 2) color = kShine;
+          const int di = i - kEyeW / 2 - look, dj = j - kEyeH / 2 - look_y;
+          const bool in_pupil = di >= -pw && di < pw && dj >= -ph && dj < ph;
+          const bool corner = (di == -pw || di == pw - 1) && (dj == -ph || dj == ph - 1);
+          if (in_pupil && !corner) {
+            color = kPupil;
+            // Due riflessi dentro la pupilla: uno grande in alto a destra, uno piccolo in basso.
+            if (open > 0.9f && pw >= 2) {
+              if (di >= pw - 2 && dj >= -ph + 1 && dj <= -ph + 2) color = kShine;
+              if (di == -pw && dj == ph - 2) color = kShine;
+            }
           }
         }
       }
@@ -404,6 +474,15 @@ void CompanionRoom::draw_eye(Canvas& c, int cx, int cy, bool left) const {
 }
 
 void CompanionRoom::draw_overlay(Canvas& c) {
+  if (mood_ == Mood::Fly) {
+    int fx = 0, fy = 0;
+    fly_position(fx, fy);
+    c.fill_rect(fx - 3, fy - 2, 7, 5, kFlyBody);
+    c.fill_rect(fx + 3, fy - 1, 2, 3, kFlyBody);
+    const int flap = ticks_ % 4 < 2 ? 0 : 2;
+    c.fill_rect(fx - 4, fy - 6 + flap, 4, 3, kFlyWing);
+    c.fill_rect(fx + 1, fy - 6 + flap, 4, 3, kFlyWing);
+  }
   draw_eye(c, Canvas::kWidth / 2 - kEyeGap / 2, kEyeY, true);
   draw_eye(c, Canvas::kWidth / 2 + kEyeGap / 2, kEyeY, false);
 

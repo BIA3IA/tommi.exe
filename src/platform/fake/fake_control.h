@@ -11,6 +11,7 @@ uint32_t led_rgb();  // 0xRRGGBB, ultimo colore richiesto
 uint8_t backlight();
 
 void set_buttons(uint8_t mask);
+void set_charger(bool on);
 void set_touch(bool down, int x = 0, int y = 0);
 void set_millis(uint32_t ms);
 void advance_millis(uint32_t ms);

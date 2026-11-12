@@ -36,6 +36,10 @@ bool save_write(const uint8_t* data, size_t size);
 // 0 spento, 255 massimo. Nel simulatore non fa niente.
 void set_backlight(uint8_t level);
 
+// Attaccata al caricatore? La scheda non ha un segnale apposta: lo deduce dalla tensione della
+// batteria (piena, o in salita). Nel simulatore vale con --charging.
+bool on_charger();
+
 // Intensità RGB: 0 spento, 255 massimo. Sulla scheda il LED resta spento; nel simulatore
 // l'indicatore lo disegna la scena.
 void set_led(uint8_t red, uint8_t green, uint8_t blue);

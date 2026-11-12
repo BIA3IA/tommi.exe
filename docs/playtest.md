@@ -287,13 +287,20 @@ gli occhi e fa le fusa (suono). Con 5 o più carezze c'è una riga in più nel f
 
 ### Companion
 
-- [ ] Occhi grandi; A = curioso poi contento, B = contento, sinistra/destra = guarda.
-- [ ] **Clic sugli occhi** = carezza (occhi felici).
-- [ ] MENU: `PARLA`, `BIA` → `CHIEDI UN BACINO`, `MEMORIE`, poi scorrendo `AUDIO`,
-      `RIGIOCA`, `CHIUDI`.
+- [ ] Occhi da cartone, pupilla tonda con due riflessi; ogni tanto il battito lento dei gatti.
+- [ ] A = il gatto dice una frase a caso. B = carezza: occhi chiusi, guance rosa, fusa.
+      Sinistra/destra = guarda.
+- [ ] **Tocco sugli occhi** = occhi felici. **Dito appoggiato** = gli occhi lo seguono.
+      **Dito strofinato sugli occhi** = carezza. Alle carezze 10, 50, 100 e 255 un commento.
+- [ ] **17 volte A in fretta** (entro 5 secondi): gli occhi sfumano sul viola e tornano
+      arancioni, poi una frase strana.
+- [ ] MENU: `PARLA`, `BIA` → `CHIEDI UN BACINO`, `MEMORIE`, poi scorrendo `TORNA NEL GIOCO`,
+      `AUDIO`, `RIGIOCA`, `CHIUDI`. `TORNA NEL GIOCO` porta nella stanza centrale; la porta
+      grande riporta dal gatto.
 - [ ] `MEMORIE` elenca solo ciò che hai raccolto (post-it, Kuromi, segnalibro, biglietto).
-- [ ] Senza tasti: dopo 1 minuto assonnato, dopo 2 dorme con le "z"; un tasto lo
-      fa sobbalzare, un clic sugli occhi lo sveglia piano.
+- [ ] Senza tasti non si addormenta subito: si guarda in giro, segue un moscerino,
+      sonnecchia qualche secondo. Dopo 8 minuti è assonnato, dopo 10 dorme con le "z";
+      un tasto lo fa sobbalzare, un tocco sugli occhi lo sveglia piano.
 - [ ] Chiudi e riapri: dopo `premi A` si torna dritti al companion.
 - [ ] `RIGIOCA`: riparte dal prologo, nella tastiera del nome c'è già il nome scelto,
       l'audio resta com'era. Se chiudi a metà della replay, riapri nella storia.

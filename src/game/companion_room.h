@@ -10,12 +10,18 @@ namespace game {
 // Menu e battute sono script (story/companion.story); occhi, umori e sonno sono qui.
 class CompanionRoom : public StoryRoom {
  public:
-  enum class Mood : uint8_t { Idle, Curious, Happy, Content, Sleepy, Asleep, Startled, Rain, Kiss, SlowBlink, Rainbow };
+  enum class Mood : uint8_t { Idle, Curious, Happy, Content, Sleepy, Asleep, Startled, Rain, Kiss, SlowBlink, Rainbow,
+                            LookAround, Fly };
 
   // A premuto tante volte in fretta: il compleanno di Tommi è il 17.
   static constexpr int kEggPresses = 17;
   static constexpr int kEggWindow = 30 * 5;
   static constexpr int kEggTicks = 90;
+  // Lasciato solo non dorme subito: si guarda in giro, insegue moscerini, sonnecchia.
+  // Il sonno vero, con lo schermo abbassato, arriva solo dopo dieci minuti.
+  static constexpr uint32_t kSleepyAfter = 30 * 480;
+  static constexpr uint32_t kAsleepAfter = 30 * 600;
+  static constexpr int kFlyTicks = 150;
 
   CompanionRoom(engine::SceneManager& scenes, engine::GameState& state, engine::Synth& synth, StoryRoom& story);
 
@@ -38,7 +44,11 @@ class CompanionRoom : public StoryRoom {
   void pet();
   void follow_finger(const engine::Input& input);
   void count_presses(const engine::Input& input);
-  int egg_step() const;  // 0 fuori dall'easter egg, poi fino a metà kEggTicks e indietro
+  int egg_step() const;
+  void start_activity();
+  void fly_position(int& x, int& y) const;
+  // Pesca da un mazzo senza ripetizioni: rimescola solo quando le ha usate tutte.
+  int draw_from(uint32_t& used, int count);  // 0 fuori dall'easter egg, poi fino a metà kEggTicks e indietro
   void draw_eye(engine::Canvas& canvas, int cx, int cy, bool left) const;
 
   StoryRoom& story_;
@@ -60,6 +70,11 @@ class CompanionRoom : public StoryRoom {
   uint32_t ticks_ = 0;
   uint32_t random_ = 0x2545F491u;
   int line_count_ = 0;
+  int egg_count_ = 0;
+  uint32_t lines_used_ = 0;
+  uint32_t eggs_used_ = 0;
+  int activity_in_ = 30 * 8;
+  bool fly_from_left_ = true;
   bool chatter_pending_ = false;
 };
 

@@ -2026,14 +2026,16 @@ CAT_NAME: Quindi adesso siamo coinquilini. I guess.
 
 **Aspetto principale:** sfondo nero, soltanto due occhi espressivi. Il gatto non deve mostrare costantemente il corpo. Il nome scelto compare nel menu, non fisso sopra gli occhi.
 
-**Loop di stati:** `IDLE`, `BLINK`, `CURIOUS`, `HAPPY`, `SLEEPY`, `ASLEEP`, `STARTLED`, `RAIN`, `KISS`. Gli stati sono animazioni leggere, non video. Timer locali e input generano transizioni.
+**Loop di stati:** `IDLE`, `BLINK`, `SLOW BLINK`, `CURIOUS`, `HAPPY`, `CONTENT` (carezza), `SLEEPY`, `ASLEEP`, `STARTLED`, `RAIN`, `KISS`, `RAINBOW` (easter egg). Gli stati sono animazioni leggere, non video. Timer locali e input generano transizioni.
 
 **Interazioni:**
-- **A breve:** il gatto guarda verso il pulsante, poi reagisce con occhi felici o curiosi.
-- **B breve:** il gatto chiude gli occhi soddisfatto per un attimo; nei menu torna indietro.
-- **MENU:** apre il menu `PARLA / BIA / MEMORIE / AUDIO / RIGIOCA / CHIUDI`, che scorre oltre la quarta riga.
-- **Tocco sugli occhi (pennino):** carezza → stato `HAPPY`. Facoltativo.
-- **Inattività:** occhi lenti → sonno → risveglio al pulsante. Durante il sonno si può abbassare la retroilluminazione per non stancare il display.
+- **A breve:** occhi curiosi e una frase a caso.
+- **A per 17 volte in 5 secondi** (il compleanno è il 17): gli occhi sfumano sul viola di Bia e tornano arancioni, poi una frase strana.
+- **B breve:** carezza. Occhi chiusi all'ingiù, guance rosa, fusa; ogni cinque carezze un commento, e alle carezze 10, 50, 100 e 255 (contatore salvato) una battuta apposta.
+- **MENU:** apre il menu `PARLA / BIA / MEMORIE / TORNA NEL GIOCO / AUDIO / RIGIOCA / CHIUDI`, che scorre oltre la quarta riga. `TORNA NEL GIOCO` riporta nella stanza centrale senza ricominciare; lì la porta grande riporta dal gatto.
+- **Touch (col dito):** un tocco sugli occhi → `HAPPY`; il dito appoggiato viene seguito dagli occhi come un puntatore laser; strofinato sugli occhi è una carezza.
+- **Inattività:** ogni 6-15 secondi una cosa da gatto: si guarda in giro, segue un moscerino che attraversa lo schermo (a volte lo prende), fa un pisolino di pochi secondi e si risveglia da solo, fa il battito lento. Dopo 8 minuti senza nessuno è assonnato, dopo 10 dorme davvero e la retroilluminazione si abbassa; un tasto o un tocco lo svegliano.
+- **Frasi:** quelle di A e quelle dell'easter egg girano a caso, senza ripetersi finché non sono uscite tutte.
 - **BIA:** `CHIEDI UN BACINO` → compare un cuore e una mini battuta di Bia. Nessuna connessione al PC necessaria.
 - **MEMORIE:** visualizza i due gattini sui post-it rosa, Kuromi se raccolta e i tre frammenti raccolti.
 - **RIGIOCA:** avvia una nuova partita mantenendo il nome e lo sblocco del companion; conferma esplicita. Il replay non deve cancellare il companion.

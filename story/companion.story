@@ -5,9 +5,9 @@
 EYES: Sì?
 choice
   "PARLA" -> companion_talk
-  "TORNA NEL GIOCO" -> companion_visit
   "BIA" -> companion_bia
   "MEMORIE" -> companion_memories
+  "TORNA NEL GIOCO" -> companion_visit
   "AUDIO" -> companion_sound
   "RIGIOCA" -> companion_replay
   "CHIUDI" -> companion_close
@@ -122,6 +122,50 @@ end
 
 @companion_egg_3
 EYES: Errore 17: troppo amore nel buffer. Riavvio.
+end
+
+@companion_egg_4
+EYES: Ho visto il futuro. È viola. Poi è tornato arancione. Fine del futuro.
+end
+
+@companion_egg_5
+EYES: Diciassette volte A. Lo sai che si consuma, il tasto?
+end
+
+@companion_egg_6
+EYES: Ever so slightly carino, quel colore. No?
+end
+
+@companion_egg_7
+EYES: Ho cambiato colore. Non farne una cosa strana.
+end
+
+@companion_egg_8
+EYES: Sono andato in overclock. Leggerissimamente.
+end
+
+@companion_egg_9
+EYES: wait wym, viola? {p:400}...Ah. È stato bello. Kind of.
+end
+
+@companion_egg_10
+EYES: Questo non lo sa nemmeno Bia. Forse. Boh.
+end
+
+@companion_egg_11
+EYES: Il 17 è il mio numero preferito. Da oggi. Per motivi.
+end
+
+@companion_egg_12
+EYES: Se lo rifai, divento verde. {p:400}...Scherzo. Il verde non me lo potete chiedere.
+end
+
+@companion_egg_13
+EYES: Diciassette è proprio un bel numero, ig.
+end
+
+@companion_egg_14
+EYES: Anche io mi chiedo cosa stia succedendo. Colpa di Bia, I guess.
 end
 
 @companion_line_1
