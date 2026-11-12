@@ -16,8 +16,10 @@ constexpr uint16_t kWood = 0x7289;
 constexpr uint16_t kPaper = 0xDDF3;
 constexpr uint16_t kScreenOff = 0x1083;
 constexpr uint16_t kScreenOn = 0x64F5;
-constexpr uint16_t kPlum = 0x69C9;
-constexpr uint16_t kPlumDark = 0x38C4;
+// Il blu del cartellone in stazione.
+constexpr uint16_t kPoliBlue = 0x12D6;
+constexpr uint16_t kPoliLight = 0x54BC;
+constexpr uint16_t kPoliDark = 0x09CF;
 
 void mark(engine::Canvas& canvas, int x, int y, int shape, uint16_t color) {
   constexpr int widths[4][9] = {
@@ -84,20 +86,21 @@ void poster(engine::Canvas& canvas, int x, int y) {
   constexpr int kW = 76;
   constexpr int kH = 48;
   if (!canvas.touches(y, kH)) return;
-  canvas.fill_rect(x, y, kW, kH, kPlumDark);
-  canvas.fill_rect(x + 1, y + 1, kW - 2, kH - 2, kPlum);
+  canvas.fill_rect(x, y, kW, kH, kPoliDark);
+  canvas.fill_rect(x + 1, y + 1, kW - 2, kH - 2, kPoliBlue);
+  canvas.fill_rect(x + 1, y + 1, kW - 2, 1, kPoliLight);
   engine::draw_image(canvas, gen::img::images_polinetwork_logo_16, x + 4, y + 4);
   engine::Font::draw_centered(canvas, x + 22, kW - 22, y + 3, "ENTRA NEL", kPaper);
   engine::Font::draw_centered(canvas, x + 22, kW - 22, y + 13, "TEAM IT DI", kPaper);
   canvas.fill_rect(x + 3, y + 23, kW - 6, 10, kPaper);
-  engine::Font::draw_centered(canvas, x, kW, y + 24, "POLINETWORK", kPlum);
+  engine::Font::draw_centered(canvas, x, kW, y + 24, "POLINETWORK", kPoliBlue);
   const int text = engine::Font::draw_text(canvas, x + 4, y + 36, "LINK IN BIO!", kPaper);
   const int qx = x + 4 + text + 3;
   canvas.fill_rect(qx, y + 35, 9, 9, kPaper);
-  for (const auto& [dx, dy] : {std::pair{0, 0}, {6, 0}, {0, 6}}) canvas.fill_rect(qx + dx, y + 35 + dy, 3, 3, kPlumDark);
-  canvas.fill_rect(qx + 4, y + 39, 1, 1, kPlumDark);
-  canvas.fill_rect(qx + 6, y + 41, 2, 1, kPlumDark);
-  canvas.fill_rect(qx + 4, y + 42, 1, 2, kPlumDark);
+  for (const auto& [dx, dy] : {std::pair{0, 0}, {6, 0}, {0, 6}}) canvas.fill_rect(qx + dx, y + 35 + dy, 3, 3, kPoliDark);
+  canvas.fill_rect(qx + 4, y + 39, 1, 1, kPoliDark);
+  canvas.fill_rect(qx + 6, y + 41, 2, 1, kPoliDark);
+  canvas.fill_rect(qx + 4, y + 42, 1, 2, kPoliDark);
 }
 
 // La parete sud si vede di fronte, con la base in fondo allo schermo: chi le arriva vicino

@@ -29,6 +29,10 @@ constexpr uint16_t kEyeLit = 0xB39F;
 constexpr uint16_t kSealDim = 0x526B;
 // Libro, orologio, cuore, occhio: i quattro sigilli, ripresi dalle luci dell'albero.
 constexpr uint16_t kSealColors[] = {kBookLit, kClockLit, kHeartLit, kEyeLit};
+// Il blu del cartellone in stazione.
+constexpr uint16_t kPoliBlue = 0x12D6;
+constexpr uint16_t kPoliLight = 0x54BC;
+constexpr uint16_t kPoliDark = 0x09CF;
 
 void seal(engine::Canvas& canvas, int x, int y, int kind, bool lit) {
   if (!canvas.touches(y, 22)) return;
@@ -89,6 +93,26 @@ void side_wall(engine::Canvas& canvas, int x, bool right) {
   canvas.fill_rect(right ? x : x + 26, 59, 6, 229, kWood);
   canvas.fill_rect(right ? x + 6 : x + 25, 59, 1, 229, kTrim);
   canvas.fill_rect(right ? x : x + 31, 0, 1, 59, kWallShade);
+}
+
+void polinetwork_plaque(engine::Canvas& canvas) {
+  constexpr int x = 355, y = 12;
+  canvas.fill_rect(x + 11, y - 6, 2, 2, kBrass);
+  for (int i = 0; i < 5; ++i) {
+    canvas.fill_rect(x + 10 - i * 2, y - 4 + i, 2, 1, kBrass);
+    canvas.fill_rect(x + 12 + i * 2, y - 4 + i, 2, 1, kBrass);
+  }
+  canvas.fill_rect(x + 1, y + 32, 24, 1, kWallShade);
+  canvas.fill_rect(x + 24, y + 1, 1, 32, kWallShade);
+  canvas.fill_rect(x, y, 24, 32, kWood);
+  canvas.fill_rect(x, y, 24, 1, kWoodLight);
+  // Il logo è blu: su fondo blu resterebbe solo il bordo, quindi sta sulla carta.
+  canvas.fill_rect(x + 2, y + 2, 20, 18, kPaper);
+  engine::draw_image(canvas, gen::img::images_polinetwork_logo_16, x + 4, y + 3);
+  canvas.fill_rect(x + 2, y + 20, 20, 10, kPoliBlue);
+  canvas.fill_rect(x + 2, y + 20, 20, 1, kPoliLight);
+  canvas.fill_rect(x + 2, y + 29, 20, 1, kPoliDark);
+  engine::Font::draw_centered(canvas, x, 24, y + 21, "IT", kPaper);
 }
 
 // Il compressore portato fino a casa di Bia per soffiare la polvere dal Mac.
@@ -345,6 +369,7 @@ void draw_hub_background(engine::Canvas& canvas, bool memory_1, bool memory_2, b
   canvas.fill_rect(399, 8, 2, 10, kBrass);
   canvas.fill_rect(398, 7, 4, 2, kWoodLight);
   engine::draw_image(canvas, gen::img::images_hub_mirror, kMirrorX, kMirrorY);
+  polinetwork_plaque(canvas);
   if (ring_seen) sparkle(canvas, 395, 36, 1, kGoldPale, kGoldDim);
   engine::draw_image(canvas, gen::img::images_hub_tally, 6, 130);
   canvas.fill_rect(426, 280, 14, 3, kFloorSeam);
@@ -368,7 +393,6 @@ void draw_hub_objects(engine::Canvas& canvas, int min_y, int max_y, uint32_t tic
   }
   if (at(96)) {
     engine::draw_image(canvas, gen::img::images_hub_bench, 32, 64);
-    engine::draw_image(canvas, gen::img::images_polinetwork_logo_16, 74, 72);
     power_mac(canvas);
   }
   // Entrando nell'aula Tommi passa sotto l'architrave: cartello, architrave e stipiti gli stanno davanti

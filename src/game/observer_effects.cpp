@@ -130,6 +130,25 @@ void rack_plate(engine::Canvas& canvas, int x, int y, const char* name, uint16_t
   canvas.fill_rect(x + 3, y + 13, 26, 1, tag);
 }
 
+// Un foglio plastificato attaccato col nastro tra i monitor e lo schermo grande.
+void polinetwork_plaque(engine::Canvas& canvas) {
+  constexpr int x = 132, y = 20;
+  constexpr uint16_t kPoliBlue = 0x12D6, kPoliLight = 0x54BC, kPoliDark = 0x09CF;
+  constexpr uint16_t kSheet = 0xC618, kTape = 0x9C90;
+  canvas.fill_rect(x + 1, y + 32, 24, 1, 0x0841);
+  canvas.fill_rect(x + 24, y + 1, 1, 32, 0x0841);
+  canvas.fill_rect(x, y, 24, 32, kEdge);
+  // Il logo è blu: su fondo blu resterebbe solo il bordo, quindi sta sul foglio chiaro.
+  canvas.fill_rect(x + 1, y + 1, 22, 19, kSheet);
+  engine::draw_image(canvas, gen::img::images_polinetwork_logo_16, x + 4, y + 3);
+  canvas.fill_rect(x + 1, y + 20, 22, 11, kPoliBlue);
+  canvas.fill_rect(x + 1, y + 20, 22, 1, kPoliLight);
+  canvas.fill_rect(x + 1, y + 30, 22, 1, kPoliDark);
+  engine::Font::draw_centered(canvas, x, 24, y + 21, "IT", kShine);
+  canvas.fill_rect(x - 2, y - 1, 6, 3, kTape);
+  canvas.fill_rect(x + 20, y - 1, 6, 3, kTape);
+}
+
 void cable(engine::Canvas& canvas, int x, int y, int length, uint16_t color) {
   canvas.fill_rect(x - 1, y, 4, length, 0x0842);
   canvas.fill_rect(x, y, 1, length, color);
@@ -396,7 +415,7 @@ void ObserverEffects::draw_background(engine::Canvas& canvas) const {
   engine::draw_image(canvas, gen::img::images_observer_rack, 0, 208);
   rack_plate(canvas, 0, 32, "DIN", kDin, false);
   rack_plate(canvas, 448, 32, "FARORE", kFarore, false);
-  engine::draw_image(canvas, gen::img::images_polinetwork_logo_16, 456, 78);
+  polinetwork_plaque(canvas);
   rack_plate(canvas, 0, 208, "NAYRU", kMana, true);
   // Solo NAYRU ha il led vivo: lampeggia kReach volte, poi una pausa lunga, così si contano.
   if (canvas.touches(232, 6)) {

@@ -13,6 +13,7 @@
 #include "bia_things.h"
 #include "hub_scenery.h"
 #include "library_scenery.h"
+#include "object_frames.h"
 
 namespace game {
 
@@ -98,9 +99,12 @@ StoryRoom::StoryRoom(engine::SceneManager& scenes, engine::GameState& state, eng
 void StoryRoom::on_script(const char* script) {
   const char* variant = object_barks_.choose(script, state_);
   run(variant ? variant : script);
+  // Il nome base, non la variante: la cornice è dell'oggetto, qualunque battuta esca.
+  object_script_ = script;
 }
 
 bool StoryRoom::run(const char* label) {
+  object_script_ = nullptr;
   led(0, 0, 0);
   waiting_ = Waiting::Nothing;
   return vm_.start(label);
@@ -190,6 +194,7 @@ void StoryRoom::update(const engine::Input& input) {
     }
   }
   vm_.tick();
+  if (!vm_.running()) object_script_ = nullptr;
   // Uno special non può saltare a un'etichetta scelta a runtime: la si avvia a script finito.
   if (!vm_.running() && pending_label_[0]) {
     run(pending_label_);
@@ -354,6 +359,7 @@ void StoryRoom::dialogue(const engine::ScriptSpeaker* speaker, const char* expre
   line.text = text ? text : "";
   line.cat_name = state_.cat_name;
   line.frame = dialogue_frame(speaker, line.text);
+  if (!speaker && object_script_) line.style = object_frame(object_script_);
   voice_ = gen::audio::find_voice(speaker && speaker->voice ? speaker->voice : "narrator");
   if (!voice_) voice_ = &gen::audio::voice_narrator;
   letters_ = 0;

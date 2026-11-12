@@ -205,7 +205,7 @@ gli occhi e fa le fusa (suono). Con 5 o più carezze c'è una riga in più nel f
 
 - [ ] Arrivo: Bia dice «Ti aspetto lì.» e va in penultima fila, davanti al banco centrale a destra (non dice più
       «Io mi metto di lato. Come quel giorno, kind of.»).
-- [ ] Parete di fondo: finestra al tramonto nell'angolo sinistro, poster di PoliNetwork
+- [ ] Parete di fondo: finestra al tramonto nell'angolo sinistro, poster blu di PoliNetwork
       leggibile a destra del proiettore. Ai lati della stanza solo buio: niente sporge.
 - [ ] Poster: si legge da sotto, guardando in alto (battuta del QR).
 - [ ] Al banco 3R: Bia lo raggiunge, gli prende la mano, poche frasi; cuore sopra di lei
@@ -293,9 +293,10 @@ gli occhi e fa le fusa (suono). Con 5 o più carezze c'è una riga in più nel f
 - [ ] Dialogo del gatto: contorno arancione frastagliato con impronte a quattro dita inclinate e cuscinetto a tre lobi; bacini di Bia: cuoricini rosa.
       Battute su pioggia e mana: bordi blu con gocce e viola con rombi. Testo e ritratti restano leggibili,
       anche con il riquadro in alto; una battuta neutra non conserva il bordo precedente.
-- [ ] Logo PoliNetwork: adesivo sulla panca dell'HUB, sul carrello della Biblioteca, sul cartellone della
-      Stazione, sul poster dell'Aula e su FARORE nell'Observer. Esamina ogni supporto: riferimenti al video
-      di Tommi e a «Entra nel team IT… Link in bio!», senza togliere gli indizi o i premi dell'oggetto.
+- [ ] Logo PoliNetwork: targa appesa sopra la scrivania dell'HUB, targa sulla parete est della Biblioteca
+      (sotto il varco), foglio col nastro tra i monitor e lo schermo dell'Observer, cartellone della Stazione
+      e poster blu dell'Aula. Esamina ognuno: riferimenti al video di Tommi e a «Entra nel team IT… Link in bio!».
+      Panca, carrello e FARORE non parlano più di PoliNetwork.
 - [ ] Nell'avventura: Bia viola, Bibliotecario pergamena con libri, Clockkeeper azzurro con orologi gialli,
       Observer verde acqua e SYSTEM azzurro chiaro. Il gatto usa le stesse impronte del companion.
 - [ ] A = il gatto dice una frase a caso. B = carezza: occhi chiusi ad archetto all'insù, fusa.

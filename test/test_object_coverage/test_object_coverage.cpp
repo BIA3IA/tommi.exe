@@ -41,10 +41,14 @@ void test_every_drawn_object_answers() {
       {"OBSERVER", "from_hub", 432, 80, Facing::Right, "observer_farore"},
       {"OBSERVER", "from_hub", 240, 214, Facing::Up, "observer_chair"},
       {"AULA", "from_hub", 100, 70, Facing::Up, "aula_board"},
+      {"HUB", "start", 380, 74, Facing::Up, "hub_polinetwork"},
+      {"LIBRARY", "from_hub", 438, 246, Facing::Right, "library_polinetwork"},
+      {"OBSERVER", "from_hub", 144, 74, Facing::Up, "observer_polinetwork"},
   };
   for (const Spot& s : spots) {
     engine::GameState state;
-    for (const char* f : {"seen_hub_arrival", "seen_station_arrival", "seen_observer_arrival", "seen_aula_arrival"}) {
+    for (const char* f : {"seen_hub_arrival", "seen_library_arrival", "seen_station_arrival", "seen_observer_arrival",
+                          "seen_aula_arrival"}) {
       set(state, f);
     }
     Probe room(scenes, state, synth);

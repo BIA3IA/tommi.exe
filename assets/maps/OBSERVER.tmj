@@ -868,6 +868,24 @@
        "value": "observer_chair"
       }
      ]
+    },
+    {
+     "height": 32,
+     "id": 38,
+     "name": "observer_polinetwork",
+     "rotation": 0,
+     "type": "interact",
+     "visible": true,
+     "width": 32,
+     "x": 128,
+     "y": 32,
+     "properties": [
+      {
+       "name": "script",
+       "type": "string",
+       "value": "observer_polinetwork"
+      }
+     ]
     }
    ],
    "opacity": 1,
@@ -878,7 +896,7 @@
   }
  ],
  "nextlayerid": 3,
- "nextobjectid": 38,
+ "nextobjectid": 39,
  "orientation": "orthogonal",
  "renderorder": "right-down",
  "tiledversion": "1.12.2",

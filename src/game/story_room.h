@@ -136,6 +136,8 @@ class StoryRoom : public engine::RoomScene, private engine::ScriptHost {
   int cat_pet_last_ = -1;
   uint32_t random_ = 0;
   char pending_label_[32] = {};
+  // L'oggetto che ha avviato lo script in corso: la sua narrazione prende la sua cornice.
+  const char* object_script_ = nullptr;
   // Stanza in cui Bia si è fermata a fare le sue cose; nullptr se segue Tommi.
   const char* stay_room_ = nullptr;
   const char* approach_walker_ = nullptr;

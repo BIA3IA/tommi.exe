@@ -1,3 +1,5 @@
+#include "engine/color.h"
+#include "engine/dialog_box.h"
 #include "engine/font.h"
 #include "engine/game_loop.h"
 #include "engine/game_state.h"
@@ -18,8 +20,16 @@ engine::GameLoop app;
 engine::GameState state;
 engine::Synth synth;
 
-void draw_centered(Canvas& c, const char* text, int y, int scale) {
-  engine::Font::draw_centered(c, 0, Canvas::kWidth, y, text, TFT_WHITE, scale);
+void draw_centered(Canvas& c, const char* text, int y, int scale, uint16_t color) {
+  engine::Font::draw_centered(c, 0, Canvas::kWidth, y, text, color, scale);
+}
+
+// Lo stesso ciclo arancione-viola degli occhi del gatto.
+uint16_t title_tint(int ticks) {
+  using engine::DialogBox;
+  const int phase = ticks % DialogBox::kCatTintTicks;
+  const int step = phase < DialogBox::kCatTintTicks / 2 ? phase : DialogBox::kCatTintTicks - phase;
+  return engine::mix565(DialogBox::kCatOrange, DialogBox::kCatPurple, step, DialogBox::kCatTintTicks / 2);
 }
 
 class TitleScene : public engine::Scene {
@@ -32,8 +42,9 @@ class TitleScene : public engine::Scene {
   }
   void draw(Canvas& c) override {
     c.fill(TFT_BLACK);
-    draw_centered(c, "tommi.exe", 120, 4);
-    if ((blink_ / 15) % 2 == 0) draw_centered(c, "premi A", 190, 2);
+    const uint16_t tint = title_tint(blink_);
+    draw_centered(c, "tommi.exe", 120, 4, tint);
+    if ((blink_ / 15) % 2 == 0) draw_centered(c, "premi A", 190, 2, tint);
   }
 
  private:

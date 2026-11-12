@@ -612,8 +612,11 @@ end
 @hub_bench
 : Una panca imbottita. Sopra, una mensola di libri e una lampada che non si spegne mai.
 CAT: La lampada l'ho lasciata accesa io. Per l'atmosfera.
-: Su un angolo della panca, un adesivo di PoliNetwork.
-CAT: Anche i mobili sono entrati nel team IT?
+end
+
+@hub_polinetwork
+: Sopra la scrivania, una targa di PoliNetwork appesa a un chiodo.
+CAT: Anche i muri sono entrati nel team IT?
 BIA: Link in bio.
 end
 

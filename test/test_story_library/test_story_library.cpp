@@ -504,7 +504,7 @@ void test_cart_gives_the_bookmark_only_for_the_clock_book() {
   TEST_ASSERT_EQUAL(0, counter(state, "library_errors"));
 
   Reader solved(state, "library_cart");
-  TEST_ASSERT_TRUE(solved.said("PoliNetwork"));
+  TEST_ASSERT_EQUAL(1, solved.lines.size());
   TEST_ASSERT_FALSE(solved.said("Uno di questi libri non c'entra niente."));
   TEST_ASSERT_EQUAL(0, solved.menus.size());
   TEST_ASSERT_EQUAL(1, flag(state, "library_bookmark"));
@@ -607,7 +607,7 @@ void test_every_object_answers_from_where_you_stand() {
       {"library_bia", 192, 264, Facing::Up},            {"library_name_shelf", 330, 80, Facing::Up},
       {"library_name_shelf", 208, 80, Facing::Up},    {"library_instructions", 78, 118, Facing::Left},
       {"library_instructions", 48, 150, Facing::Up},
-      {"library_clock", 432, 80, Facing::Up},
+      {"library_clock", 432, 80, Facing::Up},           {"library_polinetwork", 438, 246, Facing::Right},
   };
   for (const Spot& s : spots) {
     engine::GameState state;

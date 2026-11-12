@@ -11,7 +11,7 @@
  "infinite": false,
  "compressionlevel": -1,
  "nextlayerid": 3,
- "nextobjectid": 930,
+ "nextobjectid": 931,
  "layers": [
   {
    "id": 1,
@@ -1083,6 +1083,24 @@
        "name": "script",
        "type": "string",
        "value": "hub_seals"
+      }
+     ]
+    },
+    {
+     "height": 32,
+     "id": 930,
+     "name": "hub_polinetwork",
+     "rotation": 0,
+     "type": "interact",
+     "visible": true,
+     "width": 32,
+     "x": 352,
+     "y": 32,
+     "properties": [
+      {
+       "name": "script",
+       "type": "string",
+       "value": "hub_polinetwork"
       }
      ]
     }

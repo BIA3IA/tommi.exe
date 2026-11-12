@@ -221,9 +221,11 @@ Questo è il primo indizio onesto: il sistema riconosce già Tommi, ma l'identit
 
 ### Richiami PoliNetwork
 
-I loghi PoliNetwork ricompaiono come adesivi sulla panca dell'HUB, sul carrello della Biblioteca,
-sul cartellone della Stazione, sul poster dell'Aula e su FARORE. Le interazioni dei rispettivi supporti
-riprendono il video di Tommi e la battuta «Entra nel team IT di PoliNetwork. Link in bio!».
+Il logo PoliNetwork sta sui muri, mai sui mobili: una targa sopra la scrivania dell'HUB (`hub_polinetwork`),
+una sulla parete est della Biblioteca sotto il varco (`library_polinetwork`), un foglio attaccato col nastro
+tra i monitor dell'Observer (`observer_polinetwork`), più il cartellone della Stazione e il poster blu
+dell'Aula. Ognuno si esamina da solo e riprende il video di Tommi e la battuta «Entra nel team IT di
+PoliNetwork. Link in bio!».
 
 ### Scena H00 — Arrivo (`hub_arrival`, una volta sola)
 

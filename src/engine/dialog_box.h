@@ -25,9 +25,39 @@ class DialogBox {
 
   enum class Frame : uint8_t { Plain, Cat, CatEgg, Kiss, Rain, Mana, Bia, Librarian, Clockkeeper, Observer, System };
 
+  // Tutti i bordi stanno nei 6 pixel esterni del riquadro.
+  enum class Border : uint8_t { Jagged, Stepped, Dashed, Double, Riveted, Wavy, Scroll };
+
+  // Il motivo si ripete in alto e in basso: '#' nel colore, '+' nell'accento, il resto nero.
+  struct FrameStyle {
+    const char* const* rows;
+    uint8_t width, height, scale;
+    uint16_t color, accent;  // accento 0: niente '+' e bordi a tinta unica
+    Border border;
+    uint8_t count;  // 2 ai lati, 3 anche al centro
+  };
+
+  // Oltre, il motivo toccherebbe il ritratto (da y 18) o la prima riga di testo (y 20).
+  static constexpr int kMaxMotifW = 40;
+  static constexpr int kMaxMotifH = 16;
+  // Constexpr: le tabelle la usano in uno static_assert, così una riga troppo corta non compila.
+  static constexpr bool fits(const FrameStyle& style) {
+    if (!style.rows || style.scale < 1 || style.width < 1 || style.height < 1) return false;
+    if (style.width * style.scale > kMaxMotifW || style.height * style.scale > kMaxMotifH) return false;
+    if (style.count != 2 && style.count != 3) return false;
+    for (int row = 0; row < style.height; ++row) {
+      for (int col = 0; col < style.width; ++col) {
+        if (!style.rows[row][col]) return false;
+      }
+      if (style.rows[row][style.width]) return false;
+    }
+    return true;
+  }
+
   // Il riquadro vuoto, condiviso con ChoiceMenu.
   static int box_y(bool on_top) { return on_top ? kTopY : kBottomY; }
   static void draw_frame(Canvas& canvas, int y, Frame frame = Frame::Plain, uint32_t ticks = 0);
+  static void draw_frame(Canvas& canvas, int y, const FrameStyle& style);
 
   struct Line {
     const char* text = "";
@@ -36,11 +66,17 @@ class DialogBox {
     int speed = 1;  // lettere per tick
     const char* cat_name = "";
     Frame frame = Frame::Plain;
+    const FrameStyle* style = nullptr;  // se c'è, vince su frame
   };
 
   void open(const Line& line);
   void close() { open_ = false; }
-  void set_frame(Frame frame) { frame_ = frame; }
+  void set_frame(Frame frame) {
+    frame_ = frame;
+    style_ = nullptr;
+  }
+  Frame frame() const { return frame_; }
+  const FrameStyle* style() const { return style_; }
   void set_on_top(bool on_top) { on_top_ = on_top; }
 
   void update(const Input& input);
@@ -58,6 +94,7 @@ class DialogBox {
   TextLayout layout_;
   const gen::img::Image* portrait_ = nullptr;
   Frame frame_ = Frame::Plain;
+  const FrameStyle* style_ = nullptr;
   int default_speed_ = 1;
   bool open_ = false;
   bool on_top_ = false;

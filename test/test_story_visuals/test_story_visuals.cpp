@@ -64,7 +64,8 @@ std::vector<uint16_t> g5_area(game::StoryRoom& room) {
 void setUp() { input = engine::Input(); fake::clear_save(); }
 void tearDown() {}
 
-void test_polinetwork_logos_are_visible_on_interactive_props() {
+// Targhe e poster sono interattivi da soli: i mobili su cui stavano gli adesivi non ne parlano più.
+void test_polinetwork_logos_hang_on_walls_and_posters_that_answer() {
   struct Sticker {
     const char* map;
     const char* spawn;
@@ -73,12 +74,18 @@ void test_polinetwork_logos_are_visible_on_interactive_props() {
     const char* shot;
   };
   const Sticker stickers[] = {
-      {"HUB", "start", "hub_bench", 74, 72, "polinetwork_hub"},
-      {"LIBRARY", "from_hub", "library_cart", 40, 196, "polinetwork_library"},
+      {"HUB", "start", "hub_polinetwork", 359, 15, "polinetwork_hub"},
+      {"LIBRARY", "from_hub", "library_polinetwork", 457, 239, "polinetwork_library"},
       {"STATION", "from_hub", "station_billboard", 132, 139, "polinetwork_station"},
       {"AULA", "from_hub", "aula_poster", 304, 9, "polinetwork_aula"},
-      {"OBSERVER", "from_hub", "observer_farore", 456, 78, "polinetwork_observer"},
+      {"OBSERVER", "from_hub", "observer_polinetwork", 136, 23, "polinetwork_observer"},
   };
+  for (const char* furniture : {"hub_bench", "library_cart", "observer_farore"}) {
+    engine::GameState state;
+    set(state, "library_bookmark");
+    Reader reading(state, furniture);
+    TEST_ASSERT_FALSE_MESSAGE(reading.said("PoliNetwork"), furniture);
+  }
   for (const auto& sticker : stickers) {
     engine::GameState state;
     for (const char* flag : {"seen_hub_arrival", "seen_library_arrival", "seen_station_arrival", "seen_aula_arrival",
@@ -288,7 +295,7 @@ void test_g5_props_are_always_in_the_room_and_terminal_dialogue_has_no_popup() {
 int main(int, char**) {
   UNITY_BEGIN();
   RUN_TEST(test_g5_props_are_always_in_the_room_and_terminal_dialogue_has_no_popup);
-  RUN_TEST(test_polinetwork_logos_are_visible_on_interactive_props);
+  RUN_TEST(test_polinetwork_logos_hang_on_walls_and_posters_that_answer);
   RUN_TEST(test_every_speaker_has_a_dialogue_frame_in_the_adventure);
   RUN_TEST(test_dialogue_frames_follow_rain_and_mana);
   RUN_TEST(test_kuromi_stays_visible_above_dialogues_and_choices_at_the_table);

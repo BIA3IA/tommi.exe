@@ -2,6 +2,7 @@
 
 #include "engine/dialog_box.h"
 #include "../support/frame_harness.h"
+#include "../support/frame_style_check.h"
 #include "platform/fake/fake_control.h"
 
 namespace fake = platform::fake;
@@ -163,6 +164,61 @@ void test_easter_egg_frame_animation_is_identical_in_full_frame_and_bands() {
   }
 }
 
+// Ogni bordo con un motivo grande quanto il massimo, pieno, accento compreso, anche al centro.
+void test_frame_styles_stay_on_the_perimeter_with_every_border() {
+  using engine::DialogBox;
+  using Border = DialogBox::Border;
+  static constexpr const char* kWide[] = {"#+#+#+#+#+#+#+#+#+#+", "+#+#+#+#+#+#+#+#+#+#", "#+#+#+#+#+#+#+#+#+#+",
+                                          "+#+#+#+#+#+#+#+#+#+#", "#+#+#+#+#+#+#+#+#+#+", "+#+#+#+#+#+#+#+#+#+#",
+                                          "#+#+#+#+#+#+#+#+#+#+", "+#+#+#+#+#+#+#+#+#+#"};
+  static_assert(DialogBox::fits({kWide, 20, 8, 2, 0xFFFF, 0xF800, Border::Double, 3}));
+  static_assert(!DialogBox::fits({kWide, 20, 8, 3, 0xFFFF, 0xF800, Border::Double, 3}), "troppo grande");
+  static_assert(!DialogBox::fits({kWide, 21, 8, 1, 0xFFFF, 0xF800, Border::Double, 3}), "righe corte");
+  static_assert(!DialogBox::fits({kWide, 20, 8, 2, 0xFFFF, 0xF800, Border::Double, 4}), "solo 2 o 3");
+  const Border borders[] = {Border::Jagged, Border::Stepped, Border::Dashed, Border::Double,
+                            Border::Riveted, Border::Wavy, Border::Scroll};
+  for (Border border : borders) {
+    for (uint16_t accent : {uint16_t{0}, uint16_t{0xF800}}) {
+      const DialogBox::FrameStyle style = {kWide, 20, 8, 2, 0xFFFF, accent, border, 3};
+      char name[32];
+      std::snprintf(name, sizeof(name), "bordo %d accento %04X", static_cast<int>(border), accent);
+      harness::check_frame_style(style, name);
+      if (accent) {
+        std::snprintf(name, sizeof(name), "border_%d", static_cast<int>(border));
+        harness::snapshot(harness::capture([&](engine::Canvas& canvas) { DialogBox::draw_frame(canvas, 12, style); }),
+                          name);
+      }
+    }
+  }
+}
+
+void test_style_overrides_frame_until_the_next_line() {
+  using engine::DialogBox;
+  static constexpr const char* kDot[] = {"#"};
+  static constexpr DialogBox::FrameStyle style = {kDot, 1, 1, 2, 0x07E0, 0, DialogBox::Border::Wavy, 2};
+  DialogBox box;
+  auto speech = line("ciao");
+  speech.frame = DialogBox::Frame::Cat;
+  speech.style = &style;
+  box.open(speech);
+  const auto styled = harness::capture([&](engine::Canvas& canvas) { box.draw(canvas); });
+  const auto expected = harness::capture([&](engine::Canvas& canvas) {
+    DialogBox::draw_frame(canvas, DialogBox::box_y(false), style);
+  });
+  for (int y = 0; y < 8; ++y) {
+    TEST_ASSERT_EQUAL_UINT16_ARRAY(expected.data() + (DialogBox::kBottomY + y) * 480,
+                                   styled.data() + (DialogBox::kBottomY + y) * 480, 480);
+  }
+  speech.style = nullptr;
+  box.open(speech);
+  TEST_ASSERT_NULL(box.style());
+  TEST_ASSERT_EQUAL(static_cast<int>(DialogBox::Frame::Cat), static_cast<int>(box.frame()));
+  speech.style = &style;
+  box.open(speech);
+  box.set_frame(DialogBox::Frame::CatEgg);
+  TEST_ASSERT_NULL(box.style());
+}
+
 int main(int, char**) {
   UNITY_BEGIN();
   RUN_TEST(test_letters_appear_one_per_tick_at_speed_one);
@@ -173,5 +229,7 @@ int main(int, char**) {
   RUN_TEST(test_empty_text_closes_with_a);
   RUN_TEST(test_decorated_frames_preserve_text_and_render_identically_in_bands);
   RUN_TEST(test_easter_egg_frame_animation_is_identical_in_full_frame_and_bands);
+  RUN_TEST(test_frame_styles_stay_on_the_perimeter_with_every_border);
+  RUN_TEST(test_style_overrides_frame_until_the_next_line);
   return UNITY_END();
 }

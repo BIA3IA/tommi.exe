@@ -435,9 +435,12 @@ end
 @observer_farore
 : Un altro armadio server. Sulla targhetta: FARORE.
 CAT: Dea del coraggio. Il coraggio di stare in un angolo al buio.
-: Sotto le ventole, un adesivo di PoliNetwork.
+end
+
+@observer_polinetwork
+: Tra i monitor, un foglio di PoliNetwork fissato al muro col nastro adesivo.
 BIA: Entra nel team IT di PoliNetwork. Link in bio!
-CAT: Tommi, il tuo video ha contagiato un server spento.
+CAT: Tommi, il tuo video è arrivato fin qui. Qui non arriva nemmeno la luce.
 end
 
 @observer_chair
