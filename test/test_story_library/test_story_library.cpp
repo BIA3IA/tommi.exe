@@ -504,8 +504,10 @@ void test_cart_gives_the_bookmark_only_for_the_clock_book() {
   TEST_ASSERT_EQUAL(0, counter(state, "library_errors"));
 
   Reader solved(state, "library_cart");
-  TEST_ASSERT_EQUAL(1, solved.lines.size());
+  TEST_ASSERT_TRUE(solved.said("PoliNetwork"));
+  TEST_ASSERT_FALSE(solved.said("Uno di questi libri non c'entra niente."));
   TEST_ASSERT_EQUAL(0, solved.menus.size());
+  TEST_ASSERT_EQUAL(1, flag(state, "library_bookmark"));
 }
 
 void test_objects_have_a_second_reading() {

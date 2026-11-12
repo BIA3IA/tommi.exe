@@ -293,6 +293,9 @@ gli occhi e fa le fusa (suono). Con 5 o più carezze c'è una riga in più nel f
 - [ ] Dialogo del gatto: contorno arancione frastagliato con impronte a quattro dita inclinate e cuscinetto a tre lobi; bacini di Bia: cuoricini rosa.
       Battute su pioggia e mana: bordi blu con gocce e viola con rombi. Testo e ritratti restano leggibili,
       anche con il riquadro in alto; una battuta neutra non conserva il bordo precedente.
+- [ ] Logo PoliNetwork: adesivo sulla panca dell'HUB, sul carrello della Biblioteca, sul cartellone della
+      Stazione, sul poster dell'Aula e su FARORE nell'Observer. Esamina ogni supporto: riferimenti al video
+      di Tommi e a «Entra nel team IT… Link in bio!», senza togliere gli indizi o i premi dell'oggetto.
 - [ ] Nell'avventura: Bia viola, Bibliotecario pergamena con libri, Clockkeeper azzurro con orologi gialli,
       Observer verde acqua e SYSTEM azzurro chiaro. Il gatto usa le stesse impronte del companion.
 - [ ] A = il gatto dice una frase a caso. B = carezza: occhi chiusi ad archetto all'insù, fusa.

@@ -75,7 +75,7 @@ void test_polinetwork_logos_are_visible_on_interactive_props() {
   const Sticker stickers[] = {
       {"HUB", "start", "hub_bench", 74, 72, "polinetwork_hub"},
       {"LIBRARY", "from_hub", "library_cart", 40, 196, "polinetwork_library"},
-      {"STATION", "from_hub", "station_billboard", 132, 140, "polinetwork_station"},
+      {"STATION", "from_hub", "station_billboard", 132, 139, "polinetwork_station"},
       {"AULA", "from_hub", "aula_poster", 304, 9, "polinetwork_aula"},
       {"OBSERVER", "from_hub", "observer_farore", 456, 78, "polinetwork_observer"},
   };
@@ -83,6 +83,8 @@ void test_polinetwork_logos_are_visible_on_interactive_props() {
     engine::GameState state;
     for (const char* flag : {"seen_hub_arrival", "seen_library_arrival", "seen_station_arrival", "seen_aula_arrival",
                              "seen_observer_arrival", "library_bookmark"}) set(state, flag);
+    // La pioggia passa davanti al cartellone: a tempo asciutto si confrontano i pixel del logo.
+    set(state, "memory_2");
     game::StoryRoom room(scenes, state, synth);
     TEST_ASSERT_TRUE(room.start_in(sticker.map, sticker.spawn));
     scenes.start(&room);

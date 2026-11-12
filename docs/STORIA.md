@@ -219,6 +219,12 @@ Questo è il primo indizio onesto: il sistema riconosce già Tommi, ma l'identit
 
 **Arredo aggiunto in v1.2** (tutto in una schermata): la panchina di Bia in una nicchia; una ciotola vuota e un cuscino rotondo vicino alla panchina; una finestra sul lato est; una pianta in vaso in un angolo; tacche incise sul muro ovest, accanto al primo accesso. Sono 7 punti interattivi in più (§3.2), pochi passi l'uno dall'altro.
 
+### Richiami PoliNetwork
+
+I loghi PoliNetwork ricompaiono come adesivi sulla panca dell'HUB, sul carrello della Biblioteca,
+sul cartellone della Stazione, sul poster dell'Aula e su FARORE. Le interazioni dei rispettivi supporti
+riprendono il video di Tommi e la battuta «Entra nel team IT di PoliNetwork. Link in bio!».
+
 ### Scena H00 — Arrivo (`hub_arrival`, una volta sola)
 
 ```text
