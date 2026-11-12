@@ -25,6 +25,14 @@ constexpr Item kItems[] = {
 constexpr int kItemCount = static_cast<int>(std::size(kItems));
 static_assert(kItemCount <= engine::ChoiceMenu::kMaxOptions, "un oggetto per riga del menu");
 
+// I colori di tommi.exe: il cuore arancione del gatto con la pausa viola di Bia.
+constexpr const char* kPauseHeartRows[] = {
+    ".##...##.", "####.####", "###+#+###", "###+#+###", ".##+#+##.", "..#####..", "...###...", "....#....",
+};
+constexpr engine::DialogBox::FrameStyle kPauseFrame = {kPauseHeartRows, 9, 8, 2, engine::DialogBox::kCatOrange,
+                                                       engine::DialogBox::kCatPurple, engine::DialogBox::Border::Double, 2};
+static_assert(engine::DialogBox::fits(kPauseFrame));
+
 void centered(engine::Canvas& canvas, const char* text, int y, int scale = 2) {
   engine::Font::draw_centered(canvas, 0, engine::Canvas::kWidth, y, text, TFT_WHITE, scale);
 }
@@ -35,7 +43,7 @@ void PauseMenu::open(const engine::GameState& state) {
   page_ = Page::Main;
   const char* sound = state.flag(Flag::F_audio_muted) ? "AUDIO: SPENTO" : "AUDIO: ATTIVO";
   const char* labels[] = {"RIPRENDI", "OGGETTI", sound};
-  choices_.open(labels, 3, false);
+  choices_.open(labels, 3, false, engine::DialogBox::Frame::Narrator, &kPauseFrame);
 }
 
 void PauseMenu::show_items(const engine::GameState& state) {
@@ -47,7 +55,7 @@ void PauseMenu::show_items(const engine::GameState& state) {
     items_[count_] = i;
     labels[count_++] = kItems[i].title;
   }
-  choices_.open(labels, count_, false);
+  choices_.open(labels, count_, false, engine::DialogBox::Frame::Narrator, &kPauseFrame);
 }
 
 PauseMenu::Action PauseMenu::update(const engine::Input& input, const engine::GameState& state) {

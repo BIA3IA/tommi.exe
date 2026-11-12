@@ -56,6 +56,8 @@ bool word_in(const char* text, const char* word) {
   return false;
 }
 
+}  // namespace
+
 engine::DialogBox::Frame dialogue_frame(const engine::ScriptSpeaker* speaker, const char* text) {
   using Frame = engine::DialogBox::Frame;
   const char* voice = speaker && speaker->voice ? speaker->voice : "";
@@ -71,8 +73,10 @@ engine::DialogBox::Frame dialogue_frame(const engine::ScriptSpeaker* speaker, co
   if (std::strcmp(voice, "librarian") == 0) return Frame::Librarian;
   if (std::strcmp(voice, "observer") == 0) return Frame::Observer;
   if (std::strcmp(voice, "system") == 0) return Frame::System;
-  return Frame::Plain;
+  return Frame::Narrator;
 }
+
+namespace {
 
 const gen::img::Image* portrait(const char* name, const char* expression) {
   if (!name) return nullptr;
@@ -105,6 +109,7 @@ void StoryRoom::on_script(const char* script) {
 
 bool StoryRoom::run(const char* label) {
   object_script_ = nullptr;
+  spoke_ = false;
   led(0, 0, 0);
   waiting_ = Waiting::Nothing;
   return vm_.start(label);
@@ -369,6 +374,7 @@ void StoryRoom::dialogue(const engine::ScriptSpeaker* speaker, const char* expre
     line.speed = speaker->speed;
   }
   say(line);
+  spoke_ = true;
   if (image_ || (visual_room_ == VisualRoom::Hub && (ring_level_ > 0 || mirror_halloween_))) {
     dialog().set_on_top(false);
   }
@@ -384,7 +390,8 @@ void StoryRoom::choice(const engine::ScriptChoice* options, uint16_t count) {
     texts[i] = options[i].text;
     choice_index_[i] = options[i].original_index;
   }
-  ask(texts, n, image_ != nullptr);
+  if (spoke_) ask(texts, n, image_ != nullptr, dialog().frame(), dialog().style());
+  else ask(texts, n, image_ != nullptr, engine::DialogBox::Frame::Narrator);
   last_selected_ = 0;
   waiting_ = Waiting::Choice;
 }

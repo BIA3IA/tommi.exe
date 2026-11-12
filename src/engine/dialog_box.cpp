@@ -15,21 +15,7 @@ constexpr int kTextTop = 20;
 
 int text_left(bool portrait) { return portrait ? kPadding + kPortraitSize + kPadding : kPadding; }
 
-void motif(Canvas& canvas, int x, int y, const DialogBox::FrameStyle& style) {
-  const int scale = style.scale;
-  if (!canvas.touches(y, style.height * scale)) return;
-  canvas.fill_rect(x, y, style.width * scale, style.height * scale, TFT_BLACK);
-  for (int row = 0; row < style.height; ++row) {
-    for (int col = 0; col < style.width; ++col) {
-      const char c = style.rows[row][col];
-      if (c == '#') canvas.fill_rect(x + col * scale, y + row * scale, scale, scale, style.color);
-      if (c == '+' && style.accent) canvas.fill_rect(x + col * scale, y + row * scale, scale, scale, style.accent);
-    }
-  }
-}
-
-void jagged_frame(Canvas& canvas, int y, uint16_t color) {
-  constexpr int x = DialogBox::kX, w = DialogBox::kWidth, h = DialogBox::kHeight;
+void jagged_frame(Canvas& canvas, int x, int y, int w, int h, uint16_t color) {
   for (int i = 0; i < w; i += 8) {
     const int inset = (i / 8) % 2 ? 4 : 0;
     const int length = i + 8 <= w ? 8 : w - i;
@@ -52,8 +38,7 @@ void jagged_frame(Canvas& canvas, int y, uint16_t color) {
   }
 }
 
-void stepped_frame(Canvas& canvas, int y, uint16_t color) {
-  constexpr int x = DialogBox::kX, w = DialogBox::kWidth, h = DialogBox::kHeight;
+void stepped_frame(Canvas& canvas, int x, int y, int w, int h, uint16_t color) {
   canvas.fill_rect(x + 8, y + 2, w - 16, 2, color);
   canvas.fill_rect(x + 8, y + h - 4, w - 16, 2, color);
   canvas.fill_rect(x + 2, y + 8, 2, h - 16, color);
@@ -67,8 +52,7 @@ void stepped_frame(Canvas& canvas, int y, uint16_t color) {
   }
 }
 
-void dashed_frame(Canvas& canvas, int y, uint16_t color) {
-  constexpr int x = DialogBox::kX, w = DialogBox::kWidth, h = DialogBox::kHeight;
+void dashed_frame(Canvas& canvas, int x, int y, int w, int h, uint16_t color) {
   for (int i = 0; i < w; i += 12) {
     const int length = i + 8 <= w ? 8 : w - i;
     canvas.fill_rect(x + i, y + 2, length, 2, color);
@@ -96,14 +80,12 @@ void outline(Canvas& canvas, int x, int y, int w, int h, uint16_t color) {
   canvas.fill_rect(x + w - 2, y, 2, h, color);
 }
 
-void double_frame(Canvas& canvas, int y, uint16_t color, uint16_t inner) {
-  constexpr int x = DialogBox::kX, w = DialogBox::kWidth, h = DialogBox::kHeight;
+void double_frame(Canvas& canvas, int x, int y, int w, int h, uint16_t color, uint16_t inner) {
   outline(canvas, x, y, w, h, color);
   outline(canvas, x + 4, y + 4, w - 8, h - 8, inner);
 }
 
-void riveted_frame(Canvas& canvas, int y, uint16_t color, uint16_t rivet) {
-  constexpr int x = DialogBox::kX, w = DialogBox::kWidth, h = DialogBox::kHeight;
+void riveted_frame(Canvas& canvas, int x, int y, int w, int h, uint16_t color, uint16_t rivet) {
   outline(canvas, x + 2, y + 2, w - 4, h - 4, color);
   constexpr int kAcross = 16, kDown = 4;
   for (int i = 0; i <= kAcross; ++i) {
@@ -118,8 +100,7 @@ void riveted_frame(Canvas& canvas, int y, uint16_t color, uint16_t rivet) {
   }
 }
 
-void wavy_frame(Canvas& canvas, int y, uint16_t color) {
-  constexpr int x = DialogBox::kX, w = DialogBox::kWidth, h = DialogBox::kHeight;
+void wavy_frame(Canvas& canvas, int x, int y, int w, int h, uint16_t color) {
   constexpr int kWave[] = {0, 1, 2, 3, 4, 3, 2, 1};
   for (int i = 0; i < w; i += 2) {
     const int off = kWave[(i / 2) % 8];
@@ -135,8 +116,7 @@ void wavy_frame(Canvas& canvas, int y, uint16_t color) {
   }
 }
 
-void scroll_frame(Canvas& canvas, int y, uint16_t color, uint16_t curl) {
-  constexpr int x = DialogBox::kX, w = DialogBox::kWidth, h = DialogBox::kHeight;
+void scroll_frame(Canvas& canvas, int x, int y, int w, int h, uint16_t color, uint16_t curl) {
   canvas.fill_rect(x + 12, y + 2, w - 24, 2, color);
   canvas.fill_rect(x + 12, y + h - 4, w - 24, 2, color);
   canvas.fill_rect(x + 2, y + 12, 2, h - 24, color);
@@ -155,33 +135,6 @@ void scroll_frame(Canvas& canvas, int y, uint16_t color, uint16_t curl) {
       at(6, 8, 2, 2, curl);
       at(8, 8, 2, 2, curl);
     }
-  }
-}
-
-void border(Canvas& canvas, int y, const DialogBox::FrameStyle& style) {
-  const uint16_t second = style.accent ? style.accent : style.color;
-  switch (style.border) {
-    case DialogBox::Border::Jagged:
-      jagged_frame(canvas, y, style.color);
-      break;
-    case DialogBox::Border::Stepped:
-      stepped_frame(canvas, y, style.color);
-      break;
-    case DialogBox::Border::Dashed:
-      dashed_frame(canvas, y, style.color);
-      break;
-    case DialogBox::Border::Double:
-      double_frame(canvas, y, style.color, second);
-      break;
-    case DialogBox::Border::Riveted:
-      riveted_frame(canvas, y, style.color, second);
-      break;
-    case DialogBox::Border::Wavy:
-      wavy_frame(canvas, y, style.color);
-      break;
-    case DialogBox::Border::Scroll:
-      scroll_frame(canvas, y, style.color, second);
-      break;
   }
 }
 
@@ -205,78 +158,134 @@ void DialogBox::open(const Line& line) {
   open_ = true;
 }
 
+namespace {
+
+// La stessa impronta della scocca: quattro ovali inclinati e cuscinetto a tre lobi.
+constexpr const char* kPaw[] = {
+    ".....#.....#.....", "....###...###....", "....####.####....", "....####.####....",
+    "....####.####....", ".##...#...#...##.", "####.........####", ".###....#....###.",
+    ".###...###...###.", "......#####......", "......#####......", "....#########....",
+    "....#########....", "...###########...", "...###########...", "....###...###....",
+};
+constexpr const char* kHeart[] = {".##.##.", "#######", "#######", ".#####.", "..###..", "...#..."};
+constexpr const char* kDrop[] = {"..#..", "..#..", ".###.", "#####", "#####", ".###."};
+constexpr const char* kRune[] = {"..#..", ".###.", "##.##", "#...#", "##.##", ".###.", "..#.."};
+constexpr const char* kStar[] = {"...#...", "...#...", "..###..", "#######", "..###..", "...#...", "...#..."};
+constexpr const char* kBook[] = {"####.####", "#...#...#", "#.#.#.#.#", "#.#.#.#.#", "#...#...#", ".#######."};
+constexpr const char* kClock[] = {"..###..", ".#...#.", "#..+..#", "#..++.#", "#.....#", ".#...#.", "..###.."};
+constexpr const char* kEye[] = {"...###...", ".##...##.", "#...#...#", ".##...##.", "...###..."};
+constexpr const char* kTerminal[] = {"##...##", "#.....#", "#.#...#", "#..#..#", "#.#.#.#", "#.....#", "##...##"};
+// Il narratore scrive: una penna che ha appena lasciato i suoi tre puntini.
+constexpr const char* kQuill[] = {
+    "+###.......", "#+####.....", ".##+###....", "...##+##...",
+    ".....##+...", "........+..", ".........+.", "+.+.+.....+",
+};
+
+}  // namespace
+
+DialogBox::FrameStyle DialogBox::frame_style(Frame frame, uint32_t ticks) {
+  constexpr uint16_t kCat = kCatOrange, kKiss = 0xF94A, kRain = 0x5D9F, kMana = 0xA29F;
+  constexpr uint16_t kParchment = 0xD5F2, kObserver = 0x4ED5, kSystem = 0x9E7F, kClockHands = 0xFFE0;
+  constexpr uint16_t kNarratorGrey = 0xACF1, kNarratorInk = 0xEF19;
+  using B = Border;
+  switch (frame) {
+    case Frame::Cat:
+      return {kPaw, 17, 16, 1, kCat, 0, B::Jagged, 2};
+    case Frame::CatEgg: {
+      const int phase = static_cast<int>(ticks % kCatTintTicks);
+      const int step = phase < kCatTintTicks / 2 ? phase : kCatTintTicks - phase;
+      return {kPaw, 17, 16, 1, mix565(kCatOrange, kCatPurple, step, kCatTintTicks / 2), 0, B::Jagged, 2};
+    }
+    case Frame::Kiss:
+      return {kHeart, 7, 6, 2, kKiss, 0, B::Stepped, 3};
+    case Frame::Rain:
+      return {kDrop, 5, 6, 2, kRain, 0, B::Jagged, 2};
+    case Frame::Mana:
+      return {kRune, 5, 7, 2, kMana, 0, B::Stepped, 3};
+    case Frame::Bia:
+      return {kStar, 7, 7, 2, kMana, 0, B::Stepped, 2};
+    case Frame::Librarian:
+      return {kBook, 9, 6, 2, kParchment, 0, B::Stepped, 2};
+    case Frame::Clockkeeper:
+      return {kClock, 7, 7, 2, kRain, kClockHands, B::Stepped, 2};
+    case Frame::Observer:
+      return {kEye, 9, 5, 2, kObserver, 0, B::Stepped, 2};
+    case Frame::System:
+      return {kTerminal, 7, 7, 2, kSystem, 0, B::Stepped, 2};
+    case Frame::Plain:
+    case Frame::Narrator:
+      break;
+  }
+  return {kQuill, 11, 8, 2, kNarratorGrey, kNarratorInk, B::Dashed, 2};
+}
+
 void DialogBox::draw_frame(Canvas& canvas, int y, Frame frame, uint32_t ticks) {
   if (frame == Frame::Plain) {
     canvas.fill_rect(kX, y, kWidth, kHeight, TFT_WHITE);
     canvas.fill_rect(kX + kBorder, y + kBorder, kWidth - 2 * kBorder, kHeight - 2 * kBorder, TFT_BLACK);
     return;
   }
-  constexpr uint16_t kCat = kCatOrange, kKiss = 0xF94A, kRain = 0x5D9F, kMana = 0xA29F;
-  constexpr uint16_t kParchment = 0xD5F2, kObserver = 0x4ED5, kSystem = 0x9E7F, kClockHands = 0xFFE0;
-  // La stessa impronta della scocca: quattro ovali inclinati e cuscinetto a tre lobi.
-  constexpr const char* kPaw[] = {
-      ".....#.....#.....", "....###...###....", "....####.####....", "....####.####....",
-      "....####.####....", ".##...#...#...##.", "####.........####", ".###....#....###.",
-      ".###...###...###.", "......#####......", "......#####......", "....#########....",
-      "....#########....", "...###########...", "...###########...", "....###...###....",
-  };
-  constexpr const char* kHeart[] = {".##.##.", "#######", "#######", ".#####.", "..###..", "...#..."};
-  constexpr const char* kDrop[] = {"..#..", "..#..", ".###.", "#####", "#####", ".###."};
-  constexpr const char* kRune[] = {"..#..", ".###.", "##.##", "#...#", "##.##", ".###.", "..#.."};
-  constexpr const char* kStar[] = {"...#...", "...#...", "..###..", "#######", "..###..", "...#...", "...#..."};
-  constexpr const char* kBook[] = {"####.####", "#...#...#", "#.#.#.#.#", "#.#.#.#.#", "#...#...#", ".#######."};
-  constexpr const char* kClock[] = {"..###..", ".#...#.", "#..+..#", "#..++.#", "#.....#", ".#...#.", "..###.."};
-  constexpr const char* kEye[] = {"...###...", ".##...##.", "#...#...#", ".##...##.", "...###..."};
-  constexpr const char* kTerminal[] = {"##...##", "#.....#", "#.#...#", "#..#..#", "#.#.#.#", "#.....#", "##...##"};
-  using B = Border;
-  FrameStyle style = {kRune, 5, 7, 2, kMana, 0, B::Stepped, 3};
-  switch (frame) {
-    case Frame::Cat:
-      style = {kPaw, 17, 16, 1, kCat, 0, B::Jagged, 2};
-      break;
-    case Frame::CatEgg: {
-      const int phase = static_cast<int>(ticks % kCatTintTicks);
-      const int step = phase < kCatTintTicks / 2 ? phase : kCatTintTicks - phase;
-      style = {kPaw, 17, 16, 1, mix565(kCatOrange, kCatPurple, step, kCatTintTicks / 2), 0, B::Jagged, 2};
-      break;
-    }
-    case Frame::Kiss:
-      style = {kHeart, 7, 6, 2, kKiss, 0, B::Stepped, 3};
-      break;
-    case Frame::Rain:
-      style = {kDrop, 5, 6, 2, kRain, 0, B::Jagged, 2};
-      break;
-    case Frame::Mana:
-      break;
-    case Frame::Bia:
-      style = {kStar, 7, 7, 2, kMana, 0, B::Stepped, 2};
-      break;
-    case Frame::Librarian:
-      style = {kBook, 9, 6, 2, kParchment, 0, B::Stepped, 2};
-      break;
-    case Frame::Clockkeeper:
-      style = {kClock, 7, 7, 2, kRain, kClockHands, B::Stepped, 2};
-      break;
-    case Frame::Observer:
-      style = {kEye, 9, 5, 2, kObserver, 0, B::Stepped, 2};
-      break;
-    case Frame::System:
-      style = {kTerminal, 7, 7, 2, kSystem, 0, B::Stepped, 2};
-      break;
-    case Frame::Plain:
-      break;
-  }
-  draw_frame(canvas, y, style);
+  draw_frame(canvas, y, frame_style(frame, ticks));
 }
 
-void DialogBox::draw_frame(Canvas& canvas, int y, const FrameStyle& style) {
+int DialogBox::motif_x(const FrameStyle& style, uint8_t slot) {
+  const int width = style.width * style.scale;
+  if (slot == kMotifRight) return kX + kWidth - 24 - width;
+  if (slot == kMotifCenter) return kX + (kWidth - width) / 2;
+  return kX + 24;
+}
+
+void DialogBox::draw_frame(Canvas& canvas, int y, const FrameStyle& style, uint8_t motifs) {
   canvas.fill_rect(kX, y, kWidth, kHeight, TFT_BLACK);
-  border(canvas, y, style);
-  const int width = style.width * style.scale, height = style.height * style.scale;
-  const int xx[] = {kX + 24, kX + kWidth - 24 - width, kX + (kWidth - width) / 2};
+  draw_border(canvas, kX, y, kWidth, kHeight, style);
+  const int height = style.height * style.scale;
+  const uint8_t slots[] = {kMotifLeft, kMotifRight, kMotifCenter};
   for (int side = 0; side < 2; ++side) {
     const int yy = side ? y + kHeight - height : y;
-    for (int i = 0; i < style.count && i < 3; ++i) motif(canvas, xx[i], yy, style);
+    for (int i = 0; i < style.count && i < 3; ++i) {
+      if (motifs & slots[i]) draw_motif(canvas, motif_x(style, slots[i]), yy, style);
+    }
+  }
+}
+
+void DialogBox::draw_border(Canvas& canvas, int x, int y, int w, int h, const FrameStyle& style) {
+  if (!canvas.touches(y, h)) return;
+  const uint16_t second = style.accent ? style.accent : style.color;
+  switch (style.border) {
+    case Border::Jagged:
+      jagged_frame(canvas, x, y, w, h, style.color);
+      break;
+    case Border::Stepped:
+      stepped_frame(canvas, x, y, w, h, style.color);
+      break;
+    case Border::Dashed:
+      dashed_frame(canvas, x, y, w, h, style.color);
+      break;
+    case Border::Double:
+      double_frame(canvas, x, y, w, h, style.color, second);
+      break;
+    case Border::Riveted:
+      riveted_frame(canvas, x, y, w, h, style.color, second);
+      break;
+    case Border::Wavy:
+      wavy_frame(canvas, x, y, w, h, style.color);
+      break;
+    case Border::Scroll:
+      scroll_frame(canvas, x, y, w, h, style.color, second);
+      break;
+  }
+}
+
+void DialogBox::draw_motif(Canvas& canvas, int x, int y, const FrameStyle& style, int scale) {
+  if (scale < 1) scale = style.scale;
+  if (!canvas.touches(y, style.height * scale)) return;
+  canvas.fill_rect(x, y, style.width * scale, style.height * scale, TFT_BLACK);
+  for (int row = 0; row < style.height; ++row) {
+    for (int col = 0; col < style.width; ++col) {
+      const char c = style.rows[row][col];
+      if (c == '#') canvas.fill_rect(x + col * scale, y + row * scale, scale, scale, style.color);
+      if (c == '+' && style.accent) canvas.fill_rect(x + col * scale, y + row * scale, scale, scale, style.accent);
+    }
   }
 }
 

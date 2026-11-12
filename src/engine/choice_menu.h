@@ -3,6 +3,7 @@
 #include <cstdint>
 
 #include "canvas.h"
+#include "dialog_box.h"
 #include "input.h"
 
 namespace engine {
@@ -16,7 +17,9 @@ class ChoiceMenu {
   static constexpr int kMaxOptions = 8;
   static constexpr int kVisible = 4;
 
-  void open(const char* const* texts, int count, bool on_top);
+  // La cornice è quella della battuta che fa la domanda; lo stile, se c'è, vince sul frame.
+  void open(const char* const* texts, int count, bool on_top, DialogBox::Frame frame = DialogBox::Frame::Plain,
+            const DialogBox::FrameStyle* style = nullptr);
   void update(const Input& input);
   void draw(Canvas& canvas) const;
 
@@ -25,9 +28,13 @@ class ChoiceMenu {
   int selected() const { return selected_; }
   // Prima opzione visibile nel riquadro.
   int first_visible() const { return first_; }
+  DialogBox::Frame frame() const { return frame_; }
+  const DialogBox::FrameStyle* style() const { return style_; }
 
  private:
   const char* texts_[kMaxOptions] = {};
+  DialogBox::Frame frame_ = DialogBox::Frame::Plain;
+  const DialogBox::FrameStyle* style_ = nullptr;
   int count_ = 0;
   int selected_ = 0;
   int first_ = 0;

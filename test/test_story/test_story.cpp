@@ -319,6 +319,26 @@ void test_dump_voice_samples() {
   }
 }
 
+// Il campo del nome ha il bordo del gatto e le sue zampe ai lati; il testo resta dentro.
+void test_name_entry_field_wears_the_cat_frame() {
+  Keyboard k("WWWWWWWWWW");
+  const Frame pixels = capture(k.scene);
+  snapshot(pixels, "name_entry_framed");
+  int orange = 0, paws = 0;
+  for (int y = 52; y < 100; ++y) {
+    for (int x = 0; x < 480; ++x) {
+      const uint16_t c = static_cast<uint16_t>((pixels[y * 480 + x] >> 8) | (pixels[y * 480 + x] << 8));
+      const bool field = x >= 120 && x < 360;
+      const bool inside = x >= 126 && x < 354 && y >= 58 && y < 94;
+      if (c == 0xFFFF) TEST_ASSERT_TRUE_MESSAGE(inside, "bianco fuori dall'area del testo");
+      if (field && !inside) orange += c == engine::DialogBox::kCatOrange;
+      if (!field) paws += c == engine::DialogBox::kCatOrange;
+    }
+  }
+  TEST_ASSERT_GREATER_THAN(400, orange);
+  TEST_ASSERT_GREATER_THAN(300, paws);
+}
+
 int main(int, char**) {
   UNITY_BEGIN();
   RUN_TEST(test_boot_the_second_no_reaches_the_hub);
@@ -332,6 +352,7 @@ int main(int, char**) {
   RUN_TEST(test_name_entry_stylus_deletes_and_moves_the_cursor);
   RUN_TEST(test_name_entry_stylus_ignores_taps_outside_the_keys);
   RUN_TEST(test_name_entry_stylus_rejects_a_blank_name);
+  RUN_TEST(test_name_entry_field_wears_the_cat_frame);
   RUN_TEST(test_dump_voice_samples);
   return UNITY_END();
 }

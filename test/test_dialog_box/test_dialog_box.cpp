@@ -101,7 +101,8 @@ void test_empty_text_closes_with_a() {
 void test_decorated_frames_preserve_text_and_render_identically_in_bands() {
   using Frame = engine::DialogBox::Frame;
   const Frame styles[] = {Frame::Plain, Frame::Cat, Frame::CatEgg, Frame::Kiss, Frame::Rain, Frame::Mana,
-                          Frame::Bia, Frame::Librarian, Frame::Clockkeeper, Frame::Observer, Frame::System};
+                          Frame::Bia, Frame::Librarian, Frame::Clockkeeper, Frame::Observer, Frame::System,
+                          Frame::Narrator};
   engine::DialogBox box;
   auto speech = line("Il testo resta leggibile.\nAnche sulla seconda riga.");
   speech.portrait = gen::img::find("portraits/bia_neutral");
@@ -192,6 +193,29 @@ void test_frame_styles_stay_on_the_perimeter_with_every_border() {
   }
 }
 
+// Le cornici dei personaggi e del narratore passano lo stesso controllo degli stili degli oggetti.
+void test_every_character_frame_stays_on_the_perimeter() {
+  using engine::DialogBox;
+  using Frame = DialogBox::Frame;
+  const Frame frames[] = {Frame::Cat, Frame::Kiss, Frame::Rain, Frame::Mana, Frame::Bia, Frame::Librarian,
+                          Frame::Clockkeeper, Frame::Observer, Frame::System, Frame::Narrator};
+  for (Frame frame : frames) {
+    char name[32];
+    std::snprintf(name, sizeof(name), "cornice %d", static_cast<int>(frame));
+    harness::check_frame_style(DialogBox::frame_style(frame), name);
+  }
+  // Il narratore non somiglia a nessun personaggio e non è bianco.
+  const DialogBox::FrameStyle narrator = DialogBox::frame_style(Frame::Narrator);
+  TEST_ASSERT_NOT_EQUAL_HEX16(0xFFFF, narrator.color);
+  for (Frame frame : frames) {
+    if (frame == Frame::Narrator) continue;
+    const DialogBox::FrameStyle other = DialogBox::frame_style(frame);
+    TEST_ASSERT_FALSE(other.rows == narrator.rows || other.color == narrator.color);
+  }
+  harness::snapshot(harness::capture([&](engine::Canvas& canvas) { DialogBox::draw_frame(canvas, 12, narrator); }),
+                    "frame_narrator");
+}
+
 void test_style_overrides_frame_until_the_next_line() {
   using engine::DialogBox;
   static constexpr const char* kDot[] = {"#"};
@@ -230,6 +254,7 @@ int main(int, char**) {
   RUN_TEST(test_decorated_frames_preserve_text_and_render_identically_in_bands);
   RUN_TEST(test_easter_egg_frame_animation_is_identical_in_full_frame_and_bands);
   RUN_TEST(test_frame_styles_stay_on_the_perimeter_with_every_border);
+  RUN_TEST(test_every_character_frame_stays_on_the_perimeter);
   RUN_TEST(test_style_overrides_frame_until_the_next_line);
   return UNITY_END();
 }

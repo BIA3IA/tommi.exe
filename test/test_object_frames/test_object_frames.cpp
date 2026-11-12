@@ -94,17 +94,17 @@ void test_object_narration_uses_the_object_frame_and_characters_keep_theirs() {
   TEST_ASSERT_NOT_NULL(tree);
   room.on_script("hub_tree");
   const auto seen = watch(room, "story_hub_tree");
-  TEST_ASSERT_TRUE(saw(seen, tree, BoxFrame::Plain));
+  TEST_ASSERT_TRUE(saw(seen, tree, BoxFrame::Narrator));
   TEST_ASSERT_TRUE(saw(seen, nullptr, BoxFrame::Cat));
   TEST_ASSERT_TRUE(saw(seen, nullptr, BoxFrame::Bia));
   for (const Seen& s : seen) {
-    if (s.style) TEST_ASSERT_EQUAL(static_cast<int>(BoxFrame::Plain), static_cast<int>(s.frame));
+    if (s.style) TEST_ASSERT_EQUAL(static_cast<int>(BoxFrame::Narrator), static_cast<int>(s.frame));
   }
 
   // Lo stesso script avviato da altro, non dall'oggetto: narrazione come prima.
   TEST_ASSERT_TRUE(room.run("hub_tree_again"));
   const auto again = watch(room);
-  TEST_ASSERT_TRUE(saw(again, nullptr, BoxFrame::Plain));
+  TEST_ASSERT_TRUE(saw(again, nullptr, BoxFrame::Narrator));
   for (const Seen& s : again) TEST_ASSERT_NULL(s.style);
 }
 
@@ -151,11 +151,123 @@ void test_every_object_frame_stays_on_the_perimeter() {
   }
 }
 
+// Ogni testo del copione, detto da ogni voce o da nessuno: mai il rettangolo bianco.
+void test_no_story_line_falls_back_to_the_plain_frame() {
+  std::vector<engine::ScriptSpeaker> speakers(1, engine::ScriptSpeaker{});
+  for (std::size_t i = 0; i < gen::story::kSpeakerCount; ++i) {
+    const gen::story::Speaker& source = gen::story::kSpeakers[i];
+    engine::ScriptSpeaker speaker = {};
+    speaker.name = source.name;
+    speaker.voice = source.voice < gen::story::kStringCount ? gen::story::kStrings[source.voice] : nullptr;
+    speakers.push_back(speaker);
+  }
+  int narrated = 0;
+  for (std::size_t i = 0; i < gen::story::kStringCount; ++i) {
+    const char* text = gen::story::kStrings[i];
+    if (!text) continue;
+    TEST_ASSERT_TRUE_MESSAGE(game::dialogue_frame(nullptr, text) != BoxFrame::Plain, text);
+    narrated += game::dialogue_frame(nullptr, text) == BoxFrame::Narrator;
+    for (const auto& speaker : speakers) {
+      TEST_ASSERT_TRUE_MESSAGE(game::dialogue_frame(&speaker, text) != BoxFrame::Plain, text);
+    }
+  }
+  TEST_ASSERT_GREATER_THAN(100, narrated);
+}
+
+// Senza oggetto, la narrazione ha la penna del narratore: niente bianco sul bordo.
+void test_plain_narration_uses_the_narrator_frame() {
+  engine::GameState state;
+  Probe room(scenes, state, synth);
+  enter(room, state);
+  TEST_ASSERT_TRUE(room.run("observer_registry_1"));
+  for (int t = 0; t < 30 && !room.dialog().is_open(); ++t) tick();
+  tick(platform::BTN_B);
+  TEST_ASSERT_TRUE(room.dialog().is_open());
+  TEST_ASSERT_EQUAL(static_cast<int>(BoxFrame::Narrator), static_cast<int>(room.dialog().frame()));
+  TEST_ASSERT_NULL(room.dialog().style());
+  const Frame pixels = capture(room);
+  snapshot(pixels, "story_narrator_line");
+  const int top = engine::DialogBox::box_y(room.player().y() > 200);
+  const engine::DialogBox::FrameStyle narrator = engine::DialogBox::frame_style(BoxFrame::Narrator);
+  int grey = 0;
+  for (int y = top; y < top + engine::DialogBox::kHeight; ++y) {
+    for (int x = 12; x < 468; ++x) {
+      const uint16_t c = static_cast<uint16_t>((pixels[y * 480 + x] >> 8) | (pixels[y * 480 + x] << 8));
+      const bool ring = x < 16 || x >= 464 || y < top + 4 || y >= top + engine::DialogBox::kHeight - 4;
+      if (ring) TEST_ASSERT_NOT_EQUAL_HEX16(0xFFFF, c);
+      grey += c == narrator.color;
+    }
+  }
+  TEST_ASSERT_GREATER_THAN(200, grey);
+}
+
+// Chiude le battute fino alla prossima scelta.
+void until_choice(Probe& room) {
+  for (int t = 0; t < 30 * 60 && !room.choice_menu().is_open(); ++t) {
+    tick(room.dialog().is_open() ? (room.dialog().page_complete() ? platform::BTN_A : platform::BTN_B) : 0);
+  }
+  TEST_ASSERT_TRUE(room.choice_menu().is_open());
+}
+
+// Risponde e chiude lo script, senza seguire dove porta la risposta.
+void stop(Probe& room) {
+  tick(platform::BTN_A);
+  TEST_ASSERT_TRUE(room.run("observer_done"));
+  for (int t = 0; t < 600 && (room.script_running() || room.dialog().is_open()); ++t) {
+    tick(room.dialog().is_open() ? platform::BTN_A : 0);
+  }
+  TEST_ASSERT_FALSE(room.choice_menu().is_open());
+}
+
+void assert_choice_look(const Probe& room, BoxFrame frame, const game::FrameStyle* style, const char* name) {
+  TEST_ASSERT_EQUAL_MESSAGE(static_cast<int>(frame), static_cast<int>(room.choice_menu().frame()), name);
+  TEST_ASSERT_EQUAL_PTR_MESSAGE(style, room.choice_menu().style(), name);
+}
+
+// La scelta veste la cornice di chi ha appena parlato.
+void test_choices_take_the_frame_of_the_line_before() {
+  engine::GameState state;
+  Probe room(scenes, state, synth);
+  enter(room, state);
+
+  TEST_ASSERT_TRUE(room.run("bia_clip"));
+  until_choice(room);
+  assert_choice_look(room, BoxFrame::Cat, nullptr, "dopo il gatto");
+  snapshot(room, "story_choice_after_cat");
+  tick(platform::BTN_RIGHT);
+  tick(platform::BTN_A);
+
+  TEST_ASSERT_TRUE(room.run("observer_registry_1"));
+  until_choice(room);
+  assert_choice_look(room, BoxFrame::Narrator, nullptr, "dopo la narrazione");
+  snapshot(room, "story_choice_after_narration");
+  stop(room);
+
+  // Nessuna battuta prima: la scelta non eredita quella di uno script precedente.
+  TEST_ASSERT_TRUE(room.run("companion_bia"));
+  until_choice(room);
+  assert_choice_look(room, BoxFrame::Narrator, nullptr, "senza battute");
+  stop(room);
+
+  // Il registro dell'osservatore: prima parla lui, poi la narrazione del monitor con la sua cornice.
+  set(state, "observer_mana");
+  room.on_script("observer_monitors");
+  until_choice(room);
+  assert_choice_look(room, BoxFrame::Observer, nullptr, "dopo l'osservatore");
+  tick(platform::BTN_A);
+  until_choice(room);
+  assert_choice_look(room, BoxFrame::Narrator, game::object_frame("observer_monitors"), "narrazione del monitor");
+  snapshot(room, "story_choice_after_object");
+}
+
 int main(int, char**) {
   UNITY_BEGIN();
   RUN_TEST(test_lookup_matches_exact_names_and_prefixes);
   RUN_TEST(test_object_narration_uses_the_object_frame_and_characters_keep_theirs);
   RUN_TEST(test_object_frame_beats_rain_keyword_and_ends_with_the_script);
   RUN_TEST(test_every_object_frame_stays_on_the_perimeter);
+  RUN_TEST(test_no_story_line_falls_back_to_the_plain_frame);
+  RUN_TEST(test_plain_narration_uses_the_narrator_frame);
+  RUN_TEST(test_choices_take_the_frame_of_the_line_before);
   return UNITY_END();
 }

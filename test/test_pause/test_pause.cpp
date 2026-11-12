@@ -166,6 +166,30 @@ void test_inventory_empty_and_collected_drawings() {
   }
 }
 
+// Il menu di pausa ha la sua cornice arancione e viola, anche nella lista degli oggetti che scorre.
+void test_pause_menu_has_its_own_frame_and_no_white_border() {
+  World w;
+  for (const char* item : {"cat_drawing", "kuromi_kept", "library_bookmark", "station_ticket"}) set(w.state, item);
+  tick(platform::BTN_MENU);
+  for (int page = 0; page < 2; ++page) {
+    const Frame pixels = capture(w.room);
+    snapshot(pixels, page ? "pause_items_framed" : "pause_main_framed");
+    const int top = engine::DialogBox::kBottomY, bottom = top + engine::DialogBox::kHeight;
+    int orange = 0, purple = 0;
+    for (int y = top; y < bottom; ++y) {
+      for (int x = 12; x < 468; ++x) {
+        const uint16_t c = static_cast<uint16_t>((pixels[y * 480 + x] >> 8) | (pixels[y * 480 + x] << 8));
+        if (x < 16 || x >= 464 || y < top + 4 || y >= bottom - 4) TEST_ASSERT_NOT_EQUAL_HEX16(0xFFFF, c);
+        orange += c == engine::DialogBox::kCatOrange;
+        purple += c == engine::DialogBox::kCatPurple;
+      }
+    }
+    TEST_ASSERT_GREATER_THAN(300, orange);
+    TEST_ASSERT_GREATER_THAN(300, purple);
+    menu_pick(1);
+  }
+}
+
 int main(int, char**) {
   UNITY_BEGIN();
   RUN_TEST(test_pause_freezes_movement_and_resume_does_not_leak_input);
@@ -173,5 +197,6 @@ int main(int, char**) {
   RUN_TEST(test_audio_toggle_is_audible_and_restored_from_save);
   RUN_TEST(test_inventory_empty_and_collected_drawings);
   RUN_TEST(test_audio_toggle_retries_when_the_audio_queue_is_full);
+  RUN_TEST(test_pause_menu_has_its_own_frame_and_no_white_border);
   return UNITY_END();
 }

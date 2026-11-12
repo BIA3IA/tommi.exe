@@ -19,16 +19,19 @@ constexpr int kSecondColumnX = DialogBox::kWidth / 2 + kTextX - 16;
 constexpr int kArrowX = DialogBox::kX + DialogBox::kWidth - 28;  // centro delle frecce
 constexpr int kArrowRows = 6;
 
-void arrow(Canvas& canvas, int tip_y, bool up) {
+void arrow(Canvas& canvas, int x, int tip_y, bool up) {
   for (int r = 0; r < kArrowRows; ++r) {
     const int y = up ? tip_y + r : tip_y - r;
-    canvas.fill_rect(kArrowX - r, y, 2 * r + 1, 1, TFT_WHITE);
+    canvas.fill_rect(x - r, y, 2 * r + 1, 1, TFT_WHITE);
   }
 }
 
 }  // namespace
 
-void ChoiceMenu::open(const char* const* texts, int count, bool on_top) {
+void ChoiceMenu::open(const char* const* texts, int count, bool on_top, DialogBox::Frame frame,
+                      const DialogBox::FrameStyle* style) {
+  frame_ = frame;
+  style_ = style;
   count_ = count < kMaxOptions ? count : kMaxOptions;
   for (int i = 0; i < count_; ++i) texts_[i] = texts[i];
   selected_ = 0;
@@ -57,12 +60,40 @@ void ChoiceMenu::draw(Canvas& canvas) const {
   const int y = DialogBox::box_y(on_top_);
   const int h = DialogBox::kHeight;
   if (!canvas.touches(y, h)) return;
-  DialogBox::draw_frame(canvas, y);
 
   const int line = Font::line_height() * kScale;
   const int heart_w = (Font::advance(kHeart) + 3) * kScale;
   const int rows = count_ < kVisible ? count_ : kVisible;
   const int last = horizontal_ ? count_ : first_ + rows;
+
+  int arrow_x = kArrowX;
+  int arrow_up = y + kBorder + 8;
+  int arrow_down = y + h - kBorder - 9;
+  if (!style_ && frame_ == DialogBox::Frame::Plain) {
+    DialogBox::draw_frame(canvas, y);
+  } else {
+    const DialogBox::FrameStyle style = style_ ? *style_ : DialogBox::frame_style(frame_);
+    uint8_t motifs = DialogBox::kAllMotifs;
+    // Con quattro righe la prima e l'ultima passano sotto i motivi di sinistra e del centro:
+    // resta solo quello a destra, e solo se nessuna etichetta ci arriva.
+    if (!horizontal_ && rows == kVisible) {
+      int widest = 0;
+      for (int i = first_; i < last; ++i) {
+        const int w = Font::text_width(texts_[i]) * kScale;
+        if (w > widest) widest = w;
+      }
+      const int right = DialogBox::motif_x(style, DialogBox::kMotifRight);
+      motifs = x + kTextX + widest + 8 <= right ? DialogBox::kMotifRight : 0;
+      if (motifs) {
+        // Le frecce scendono sotto il motivo, dove le righe non arrivano.
+        const int motif_h = style.height * style.scale;
+        arrow_x = right + style.width * style.scale / 2;
+        arrow_up = y + motif_h + 3;
+        arrow_down = y + h - motif_h - 4;
+      }
+    }
+    DialogBox::draw_frame(canvas, y, style, motifs);
+  }
   for (int i = horizontal_ ? 0 : first_; i < last; ++i) {
     int tx;
     int ty;
@@ -77,8 +108,8 @@ void ChoiceMenu::draw(Canvas& canvas) const {
     if (i == selected_) Font::draw_glyph(canvas, tx - heart_w, ty, kHeart, kHeartColor, kScale);
     Font::draw_text(canvas, tx, ty, texts_[i], i == selected_ ? 0xFFE0 : TFT_WHITE, kScale);
   }
-  if (first_ > 0) arrow(canvas, y + kBorder + 8, true);
-  if (last < count_) arrow(canvas, y + h - kBorder - 9, false);
+  if (first_ > 0) arrow(canvas, arrow_x, arrow_up, true);
+  if (last < count_) arrow(canvas, arrow_x, arrow_down, false);
 }
 
 }  // namespace engine

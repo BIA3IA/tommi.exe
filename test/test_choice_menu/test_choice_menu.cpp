@@ -74,6 +74,57 @@ void assert_vertical_navigation(engine::ChoiceMenu& menu) {
   TEST_ASSERT_EQUAL(0, menu.selected());
 }
 
+uint16_t rgb(uint16_t pixel) { return static_cast<uint16_t>((pixel >> 8) | (pixel << 8)); }
+
+// Una cornice a tema non lascia bianco sul bordo, i motivi ci sono e non toccano righe,
+// cuore o frecce: intorno a ogni pixel del menu semplice niente colore del motivo.
+void assert_framed(engine::ChoiceMenu& menu, const engine::DialogBox::FrameStyle& style, bool on_top, const char* name) {
+  using engine::DialogBox;
+  const int top = DialogBox::box_y(on_top);
+  const Frame framed = render(menu);
+  for (int height : {32, 64}) {
+    const Frame bands = harness::capture([&](engine::Canvas& canvas) { menu.draw(canvas); }, height);
+    TEST_ASSERT_EQUAL_UINT16_ARRAY_MESSAGE(framed.data(), bands.data(), framed.size(), name);
+  }
+  int motif = 0;
+  for (int y = top; y < top + DialogBox::kHeight; ++y) {
+    for (int x = DialogBox::kX; x < DialogBox::kX + DialogBox::kWidth; ++x) {
+      const uint16_t c = rgb(framed[y * 480 + x]);
+      const bool ring = x < DialogBox::kX + 4 || x >= DialogBox::kX + DialogBox::kWidth - 4 || y < top + 4 ||
+                        y >= top + DialogBox::kHeight - 4;
+      if (ring) TEST_ASSERT_NOT_EQUAL_MESSAGE(0xFFFF, c, name);
+      if (y < top + DialogBox::kMaxMotifH && (c == style.color || (style.accent && c == style.accent))) ++motif;
+    }
+  }
+  TEST_ASSERT_GREATER_THAN_MESSAGE(20, motif, name);
+}
+
+// Righe, cuore e frecce (bianco, giallo, rosso) senza colore del motivo intorno; le righe identiche
+// a quelle del menu semplice. Le frecce no: con un motivo a destra scendono sotto di lui.
+void assert_text_clear_of_motifs(const Frame& plain, const Frame& framed, const engine::DialogBox::FrameStyle& style,
+                                 bool on_top, const char* name) {
+  using engine::DialogBox;
+  const int top = DialogBox::box_y(on_top);
+  const int arrows = DialogBox::kX + DialogBox::kWidth - 40;
+  for (int y = top + 4; y < top + DialogBox::kHeight - 4; ++y) {
+    for (int x = DialogBox::kX + 4; x < DialogBox::kX + DialogBox::kWidth - 4; ++x) {
+      if (x < arrows && plain[y * 480 + x]) TEST_ASSERT_EQUAL_HEX16_MESSAGE(plain[y * 480 + x], framed[y * 480 + x], name);
+      const uint16_t ink = rgb(framed[y * 480 + x]);
+      if (ink != 0xFFFF && ink != 0xFFE0 && ink != 0xF800) continue;
+      for (int dy = -2; dy <= 2; ++dy) {
+        for (int dx = -2; dx <= 2; ++dx) {
+          const uint16_t c = rgb(framed[(y + dy) * 480 + x + dx]);
+          if (c == style.color || (style.accent && c == style.accent)) {
+            char message[96];
+            std::snprintf(message, sizeof(message), "%s: motivo vicino al testo in (%d, %d)", name, x, y - top);
+            TEST_FAIL_MESSAGE(message);
+          }
+        }
+      }
+    }
+  }
+}
+
 }  // namespace
 
 void setUp() {
@@ -226,6 +277,77 @@ void test_scroll_arrows_show_only_where_more_options_wait() {
   TEST_ASSERT_EQUAL(0, white_in(f, 80, 92));
 }
 
+// Ogni disposizione del menu con cornici diverse: il gatto, il narratore, uno stile grande quanto il massimo.
+void test_framed_menus_keep_text_cursor_and_arrows_clear_of_motifs() {
+  using engine::DialogBox;
+  static constexpr const char* kBig[] = {"####################", "#++++++++++++++++++#", "#++++++++++++++++++#",
+                                         "#++++++++++++++++++#", "#++++++++++++++++++#", "#++++++++++++++++++#",
+                                         "#++++++++++++++++++#", "####################"};
+  static constexpr DialogBox::FrameStyle kBigStyle = {kBig, 20, 8, 2, 0x07E0, 0x001F, DialogBox::Border::Riveted, 3};
+  static_assert(DialogBox::fits(kBigStyle));
+  struct Look {
+    DialogBox::Frame frame;
+    const DialogBox::FrameStyle* style;
+  };
+  const Look looks[] = {{DialogBox::Frame::Cat, nullptr}, {DialogBox::Frame::Narrator, nullptr},
+                        {DialogBox::Frame::Plain, &kBigStyle}};
+  const char* two[] = {"SÌ", "NON ORA"};
+  const char* three[] = {"RIPRENDI", "OGGETTI", "AUDIO: ATTIVO"};
+  const char* four[] = {"TOMMI", "BIA", "NAYRU", "IL GATTO"};
+  const char* seven[] = {"PARLA", "BIA", "MEMORIE", "TORNA NEL GIOCO", "AUDIO", "RIGIOCA", "CHIUDI"};
+  const char* wide[] = {"A", "B", "C", "UNA RISPOSTA LUNGHISSIMA CHE ARRIVA"};
+  struct Case {
+    const char* const* texts;
+    int count;
+    int downs;
+  };
+  const Case cases[] = {{two, 2, 0}, {three, 3, 0}, {four, 4, 0}, {seven, 7, 0}, {seven, 7, 4}, {seven, 7, 6}, {wide, 4, 3}};
+  for (const Look& look : looks) {
+    const DialogBox::FrameStyle style = look.style ? *look.style : DialogBox::frame_style(look.frame);
+    for (bool on_top : {false, true}) {
+      for (const Case& c : cases) {
+        engine::ChoiceMenu framed, plain;
+        framed.open(c.texts, c.count, on_top, look.frame, look.style);
+        plain.open(c.texts, c.count, on_top);
+        for (int i = 0; i < c.downs; ++i) {
+          press(framed, platform::BTN_DOWN);
+          press(plain, platform::BTN_DOWN);
+        }
+        char name[64];
+        std::snprintf(name, sizeof(name), "%s %d opzioni, giù %d, %s", look.style ? "grande" : "cornice", c.count,
+                      c.downs, on_top ? "sopra" : "sotto");
+        if (c.texts != wide) assert_framed(framed, style, on_top, name);
+        assert_text_clear_of_motifs(render(plain), render(framed), style, on_top, name);
+      }
+    }
+  }
+}
+
+// Le frecce si spostano sotto il motivo di destra, ma restano dal lato giusto.
+void test_framed_scroll_arrows_follow_the_options() {
+  const char* texts[] = {"1", "2", "3", "4", "5"};
+  engine::ChoiceMenu menu;
+  menu.open(texts, 5, false, engine::DialogBox::Frame::Cat);
+  const int top = engine::DialogBox::kBottomY;
+  auto white_in = [&](const Frame& f, int y0, int y1) {
+    int n = 0;
+    for (int y = top + y0; y < top + y1; ++y) {
+      for (int x = engine::DialogBox::kX + 300; x < engine::DialogBox::kX + engine::DialogBox::kWidth; ++x) {
+        n += f[y * engine::Canvas::kWidth + x] == 0xFFFF;
+      }
+    }
+    return n;
+  };
+  Frame f = render(menu);
+  TEST_ASSERT_EQUAL(0, white_in(f, 0, 50));
+  TEST_ASSERT_GREATER_THAN(0, white_in(f, 50, 100));
+  for (int i = 0; i < 4; ++i) press(menu, platform::BTN_DOWN);
+  f = render(menu);
+  TEST_ASSERT_GREATER_THAN(0, white_in(f, 0, 50));
+  TEST_ASSERT_EQUAL(0, white_in(f, 50, 100));
+  harness::snapshot(f, "choice_menu_cat_scrolled");
+}
+
 int main(int, char**) {
   UNITY_BEGIN();
   RUN_TEST(test_two_short_choices_remain_horizontal);
@@ -238,5 +360,7 @@ int main(int, char**) {
   RUN_TEST(test_three_and_four_choices_remain_vertical);
   RUN_TEST(test_long_lists_scroll_with_the_cursor);
   RUN_TEST(test_scroll_arrows_show_only_where_more_options_wait);
+  RUN_TEST(test_framed_menus_keep_text_cursor_and_arrows_clear_of_motifs);
+  RUN_TEST(test_framed_scroll_arrows_follow_the_options);
   return UNITY_END();
 }

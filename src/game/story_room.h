@@ -18,6 +18,9 @@ namespace game {
 
 struct AulaState;
 
+// La cornice di una battuta dello script: chi parla, o una parola chiave; Narrator per tutto il resto.
+engine::DialogBox::Frame dialogue_frame(const engine::ScriptSpeaker* speaker, const char* text);
+
 // La stanza esplorabile collegata alla storia: gli script di story/ decidono cosa succede.
 class StoryRoom : public engine::RoomScene, private engine::ScriptHost {
  public:
@@ -138,6 +141,8 @@ class StoryRoom : public engine::RoomScene, private engine::ScriptHost {
   char pending_label_[32] = {};
   // L'oggetto che ha avviato lo script in corso: la sua narrazione prende la sua cornice.
   const char* object_script_ = nullptr;
+  // Una scelta prende la cornice dell'ultima battuta dello stesso script; senza battute, quella del narratore.
+  bool spoke_ = false;
   // Stanza in cui Bia si è fermata a fare le sue cose; nullptr se segue Tommi.
   const char* stay_room_ = nullptr;
   const char* approach_walker_ = nullptr;

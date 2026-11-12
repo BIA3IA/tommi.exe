@@ -388,8 +388,9 @@ void RoomScene::say(const DialogBox::Line& line) {
   dialog_.open(line);
 }
 
-void RoomScene::ask(const char* const* options, int count, bool force_bottom) {
-  choice_.open(options, count, !force_bottom && player_.y() > 200);
+void RoomScene::ask(const char* const* options, int count, bool force_bottom, DialogBox::Frame frame,
+                    const DialogBox::FrameStyle* style) {
+  choice_.open(options, count, !force_bottom && player_.y() > 200, frame, style);
 }
 
 Actor* RoomScene::find_actor(const char* name) {

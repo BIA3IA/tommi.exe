@@ -23,7 +23,10 @@ class DialogBox {
   static constexpr uint16_t kCatPurple = 0x9A5F;
   static constexpr int kCatTintTicks = 90;
 
-  enum class Frame : uint8_t { Plain, Cat, CatEgg, Kiss, Rain, Mana, Bia, Librarian, Clockkeeper, Observer, System };
+  // Plain è il riquadro bianco del motore: il gioco usa sempre una cornice a tema.
+  enum class Frame : uint8_t {
+    Plain, Cat, CatEgg, Kiss, Rain, Mana, Bia, Librarian, Clockkeeper, Observer, System, Narrator
+  };
 
   // Tutti i bordi stanno nei 6 pixel esterni del riquadro.
   enum class Border : uint8_t { Jagged, Stepped, Dashed, Double, Riveted, Wavy, Scroll };
@@ -54,10 +57,19 @@ class DialogBox {
     return true;
   }
 
+  // I motivi di un lato: ChoiceMenu toglie quelli che finirebbero sotto le sue righe.
+  static constexpr uint8_t kMotifLeft = 1, kMotifRight = 2, kMotifCenter = 4, kAllMotifs = 7;
+
   // Il riquadro vuoto, condiviso con ChoiceMenu.
   static int box_y(bool on_top) { return on_top ? kTopY : kBottomY; }
   static void draw_frame(Canvas& canvas, int y, Frame frame = Frame::Plain, uint32_t ticks = 0);
-  static void draw_frame(Canvas& canvas, int y, const FrameStyle& style);
+  static void draw_frame(Canvas& canvas, int y, const FrameStyle& style, uint8_t motifs = kAllMotifs);
+  // Plain non ha uno stile: chiederlo dà quello del narratore.
+  static FrameStyle frame_style(Frame frame, uint32_t ticks = 0);
+  static int motif_x(const FrameStyle& style, uint8_t slot);
+  // Per riquadri di altre misure, come il campo del nome.
+  static void draw_border(Canvas& canvas, int x, int y, int w, int h, const FrameStyle& style);
+  static void draw_motif(Canvas& canvas, int x, int y, const FrameStyle& style, int scale = 0);
 
   struct Line {
     const char* text = "";

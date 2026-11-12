@@ -2,6 +2,7 @@
 
 #include <cstring>
 
+#include "../engine/dialog_box.h"
 #include "../engine/font.h"
 #include "../generated/audio.h"
 
@@ -19,6 +20,7 @@ constexpr int kKeySize = 28;
 constexpr int kLeft = (Canvas::kWidth - kColumns * kPitch) / 2 + 2;
 constexpr int kTop = 118;
 constexpr uint16_t kYellow = 0xFFE0;
+constexpr int kFieldX = 120, kFieldY = 52, kFieldW = 240, kFieldH = 48;
 
 constexpr char kLetters[] =
     "ABCDEFGHIJKLMN"
@@ -177,8 +179,13 @@ void NameEntryScene::draw(Canvas& c) {
   c.fill(TFT_BLACK);
   draw_centered(c, "DAI UN NOME AL TUO GATTO", Canvas::kWidth / 2, 16, TFT_WHITE, 2);
 
-  c.fill_rect(120, 52, 240, 48, TFT_WHITE);
-  c.fill_rect(124, 56, 232, 40, TFT_BLACK);
+  // Si dà il nome al gatto: il suo bordo, e le zampe fuori dal campo per non stringere il testo.
+  const engine::DialogBox::FrameStyle cat = engine::DialogBox::frame_style(engine::DialogBox::Frame::Cat);
+  engine::DialogBox::draw_border(c, kFieldX, kFieldY, kFieldW, kFieldH, cat);
+  const int paw_w = cat.width * 2, paw_h = cat.height * 2;
+  const int paw_y = kFieldY + (kFieldH - paw_h) / 2;
+  engine::DialogBox::draw_motif(c, kFieldX - 16 - paw_w, paw_y, cat, 2);
+  engine::DialogBox::draw_motif(c, kFieldX + kFieldW + 16, paw_y, cat, 2);
   char shown[kMaxLength + 2];
   std::memcpy(shown, text_, static_cast<std::size_t>(length_));
   const bool cursor = length_ < kMaxLength && (ticks_ / 15) % 2 == 0;

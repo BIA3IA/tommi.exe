@@ -27,7 +27,8 @@ class RoomScene : public Scene {
   bool go_to(const char* room, const char* spawn);
 
   void say(const DialogBox::Line& line);
-  void ask(const char* const* options, int count, bool force_bottom = false);
+  void ask(const char* const* options, int count, bool force_bottom = false,
+           DialogBox::Frame frame = DialogBox::Frame::Plain, const DialogBox::FrameStyle* style = nullptr);
   DialogBox& dialog() { return dialog_; }
   const DialogBox& dialog() const { return dialog_; }
   const ChoiceMenu& choice_menu() const { return choice_; }
