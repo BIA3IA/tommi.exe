@@ -21,24 +21,15 @@ void enter(game::StoryRoom& room) {
   scenes.start(&room);
 }
 
-// Menu del Bibliotecario: HO CAPITO. / I NOMI? / ALTRO… / CIAO, poi il testimone e il motivo:
+// Menu del Bibliotecario: HO CAPITO. / I NOMI? / IL GATTO? / IL REGISTRO? / CIAO, poi il testimone e il motivo:
 // ERA GIÀ CHIUSO A CHIAVE / MANCAVA LA CORRENTE / NON C'ERA NESSUNO / LA SERRATURA ERA ROTTA.
 constexpr int kAccuse = 0, kA = 0, kB = 1, kC = 2, kHelp = 3;
 constexpr int kLocked = 0, kPower = 1, kNobody = 2, kBroken = 3;
 
-// Scaffale dei nomi: SCAMBIA DUE LIBRI / LEGGI I DORSI / CHIUDI, poi i posti su due pagine
-// (1, 2, 3, "4, 5…" e 4, 5, "1, 2, 3…", LASCIA STARE).
-constexpr int kSwap = 0, kRead = 1, kClose = 2, kMore = 3, kBack = 2, kPutDown = 3;
+// Scaffale dei nomi: SCAMBIA DUE LIBRI / LEGGI I DORSI / CHIUDI, poi i posti 1…5 e LASCIA STARE.
+constexpr int kSwap = 0, kRead = 1, kClose = 2, kPutDown = 5;
 
-// Le risposte per scegliere il posto `n` (1..5) dal menu dei posti.
-void pick(std::vector<int>& answers, int n) {
-  if (n <= 3) {
-    answers.push_back(n - 1);
-  } else {
-    answers.push_back(kMore);
-    answers.push_back(n - 4);
-  }
-}
+void pick(std::vector<int>& answers, int n) { answers.push_back(n - 1); }
 
 // Uno scambio completo dal menu dello scaffale.
 void swap(std::vector<int>& answers, int a, int b) {
@@ -190,8 +181,8 @@ void test_right_answer_opens_the_shelf_not_the_ledger() {
   TEST_ASSERT_TRUE(Reader(fresh, "library_black_ledger").said("punto interrogativo"));
 
   // Risolto il "chi mente" l'accusa sparisce, ma il Bibliotecario non ha ancora finito.
-  Reader after(fresh, "library_librarian", {0, 2});
-  TEST_ASSERT_EQUAL_STRING("I NOMI?|ALTRO…|CIAO", after.menus[0].c_str());
+  Reader after(fresh, "library_librarian", {0, 3});
+  TEST_ASSERT_EQUAL_STRING("I NOMI?|IL GATTO?|IL REGISTRO?|CIAO", after.menus[0].c_str());
   TEST_ASSERT_TRUE(after.said("è in prestito."));
 }
 
@@ -225,8 +216,7 @@ void test_swaps_move_books_and_a_wrong_order_does_not_solve() {
   swap(answers, 1, 5);
   answers.push_back(kClose);
   Reader first(state, "library_name_shelf", answers);
-  TEST_ASSERT_EQUAL_STRING("1 (A SINISTRA)|2|3|4, 5…", first.menus[1].c_str());
-  TEST_ASSERT_EQUAL_STRING("4|5 (A DESTRA)|1, 2, 3…|LASCIA STARE", first.menus[3].c_str());
+  TEST_ASSERT_EQUAL_STRING("1 (A SINISTRA)|2|3|4|5 (A DESTRA)|LASCIA STARE", first.menus[1].c_str());
   TEST_ASSERT_TRUE(first.said("Sfili il libro rosso."));
   TEST_ASSERT_TRUE(first.said("Lo scambi con il libro nero."));
   // Nessun giudizio sullo scambio: solo cosa si è mosso.
@@ -235,7 +225,7 @@ void test_swaps_move_books_and_a_wrong_order_does_not_solve() {
   TEST_ASSERT_EQUAL(0, counter(state, "shelf_hand"));
 
   // Lo stesso posto due volte rimette il libro dov'era; LASCIA STARE non sposta niente.
-  answers = {kSwap, 2, 2, kSwap, 0, kMore, kBack, kMore, kPutDown, kClose};
+  answers = {kSwap, 2, 2, kSwap, 0, kPutDown, kClose};
   Reader idle(state, "library_name_shelf", answers);
   TEST_ASSERT_TRUE(idle.said("Lo rimetti dov'era."));
   TEST_ASSERT_TRUE(std::vector<int>({3, 1, 4, 5, 2}) == order(state));
@@ -280,7 +270,7 @@ void test_the_right_order_spells_nayru_and_opens_the_ledger() {
   Reader done(fresh, "library_name_shelf");
   TEST_ASSERT_EQUAL(0, done.menus.size());
   TEST_ASSERT_TRUE(done.said("N, A, Y, R, U."));
-  Reader after(fresh, "library_librarian", {0, 2});
+  Reader after(fresh, "library_librarian", {0, 3});
   TEST_ASSERT_TRUE(after.said("Ha trovato la contraddizione."));
 }
 
@@ -467,8 +457,8 @@ void test_old_saves_with_the_memory_keep_the_accusation_closed() {
   engine::GameState state;
   set(state, "seen_library_arrival");
   set(state, "memory_1");
-  Reader talk(state, "library_librarian", {0, 2});
-  TEST_ASSERT_EQUAL_STRING("I NOMI?|ALTRO…|CIAO", talk.menus[0].c_str());
+  Reader talk(state, "library_librarian", {0, 3});
+  TEST_ASSERT_EQUAL_STRING("I NOMI?|IL GATTO?|IL REGISTRO?|CIAO", talk.menus[0].c_str());
   TEST_ASSERT_EQUAL(1, flag(state, "library_shelf_open"));
 }
 

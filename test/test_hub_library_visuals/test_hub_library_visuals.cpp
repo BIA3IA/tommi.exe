@@ -54,8 +54,8 @@ void test_library_ledger_opens_after_solving_and_restores_from_the_checkpoint() 
   TEST_ASSERT_EQUAL_HEX32(closed, render_hash(room, 224, 64, 32, 32));
   // Il registro si apre solo con lo scaffale dei nomi in ordine: scambi 1-2, 3-5 e 4-5.
   TEST_ASSERT_TRUE(room.run("library_name_shelf"));
-  const int shelf[] = {0, 0, 1, 0, 2, 3, 1, 0, 3, 0, 3, 1};
-  TEST_ASSERT_GREATER_OR_EQUAL(0, play(room, shelf, 12));
+  const int shelf[] = {0, 0, 1, 0, 2, 4, 0, 3, 4};
+  TEST_ASSERT_GREATER_OR_EQUAL(0, play(room, shelf, 9));
   TEST_ASSERT_EQUAL(1, flag(state, "memory_1"));
   const uint32_t opened = render_hash(room, 224, 64, 32, 32);
   TEST_ASSERT_NOT_EQUAL(closed, opened);

@@ -31,10 +31,10 @@ struct Thing {
 };
 
 const Thing kThings[] = {
-    {"LIBRARY", "bia_glasses", "bia_glasses_found", "bia_glasses_returned", 154, 252, 24, 16, 166, 287},
-    {"STATION", "bia_charger", "bia_charger_found", "bia_charger_returned", 104, 224, 24, 20, 116, 264},
-    {"AULA", "bia_bottle", "bia_bottle_found", "bia_bottle_returned", 40, 176, 16, 18, 48, 218},
-    {"OBSERVER", "bia_card", "bia_card_found", "bia_card_returned", 300, 216, 24, 16, 312, 256},
+    {"LIBRARY", "bia_clip", "bia_clip_found", "bia_clip_returned", 157, 253, 19, 14, 166, 287},
+    {"STATION", "bia_keys", "bia_keys_found", "bia_keys_returned", 105, 225, 19, 17, 116, 264},
+    {"AULA", "bia_esp32", "bia_esp32_found", "bia_esp32_returned", 36, 175, 24, 20, 48, 218},
+    {"OBSERVER", "bia_switch", "bia_switch_found", "bia_switch_returned", 304, 215, 15, 17, 312, 256},
 };
 
 std::vector<uint16_t> region(engine::Scene& scene, const Thing& thing) {
@@ -70,6 +70,11 @@ void approach(game::StoryRoom& room, const Thing& thing) {
     walk_to(room, 240, 286);
     walk_to(room, 48, 286);
     walk_to(room, 48, thing.approach_y);
+  } else if (std::strcmp(thing.room, "STATION") == 0) {
+    // Le chiavi sono solide: le si aggira e le si raggiunge da sotto.
+    walk_to(room, 140, 200);
+    walk_to(room, 140, thing.approach_y);
+    walk_to(room, thing.approach_x, thing.approach_y);
   } else if (std::strcmp(thing.room, "OBSERVER") == 0) {
     walk_to(room, 400, 256);
     walk_to(room, thing.approach_x, 256);

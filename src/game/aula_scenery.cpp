@@ -99,9 +99,22 @@ void poster(engine::Canvas& canvas, int x, int y) {
   canvas.fill_rect(qx + 4, y + 42, 1, 2, kPlumDark);
 }
 
+// La parete sud si vede di fronte, con la base in fondo allo schermo: chi le arriva vicino
+// ci passa dietro, e lei gli copre i piedi.
+void south_wall(engine::Canvas& canvas) {
+  if (!canvas.touches(288, 32)) return;
+  canvas.fill_rect(32, 288, 192, 32, kWall);
+  canvas.fill_rect(256, 288, 192, 32, kWall);
+  canvas.fill_rect(32, 288, 192, 3, kWood);
+  canvas.fill_rect(256, 288, 192, 3, kWood);
+  engine::draw_image(canvas, gen::img::images_aula_exit, 224, 288);
+  engine::Font::draw_text(canvas, 296, 297, "L'AULA CHIUDE", kPaper);
+  engine::Font::draw_text(canvas, 305, 307, "ALLE 20:00", kPaper);
+}
+
 }  // namespace
 
-void draw_aula_background(engine::Canvas& canvas) {
+void draw_aula_background(engine::Canvas& canvas, const AulaState& state) {
   // Fuori dalle pareti c'è solo buio: niente deve uscire da x=29..450.
   canvas.fill_rect(0, 0, engine::Canvas::kWidth, engine::Canvas::kHeight, kShade);
   canvas.fill_rect(32, 3, 416, 51, kWall);
@@ -116,33 +129,27 @@ void draw_aula_background(engine::Canvas& canvas) {
   canvas.fill_rect(32, 54, 416, 3, kWood);
   canvas.fill_rect(29, 3, 3, 285, kWood);
   canvas.fill_rect(448, 3, 3, 285, kWood);
-  canvas.fill_rect(32, 288, 192, 32, kWall);
-  canvas.fill_rect(256, 288, 192, 32, kWall);
-  canvas.fill_rect(32, 288, 192, 3, kWood);
-  canvas.fill_rect(256, 288, 192, 3, kWood);
 
-  // La parete è alta 51 px: della finestra teniamo i vetri alti e il davanzale.
-  engine::draw_image(canvas, gen::img::images_aula_window, 36, 4, {0, 0, 32, 40});
-  engine::draw_image(canvas, gen::img::images_aula_window, 36, 44, {0, 55, 32, 8});
   engine::draw_image(canvas, gen::img::images_aula_board, 76, 8);
   engine::draw_image(canvas, gen::img::images_aula_projector, 192, 0);
   if (canvas.touches(9, 8)) engine::Font::draw_text(canvas, 211, 9, "LEZIONE 7", kShade);
-  if (canvas.touches(22, 15)) {
+  if (canvas.touches(22, 15) && !state.slide_glitched) {
     canvas.fill_rect(208, 22, 64, 15, kPaper);
     dot(canvas, 210, 25, false, kShade, kPaper);
     canvas.fill_rect(229, 29, 13, 1, kShade);
     canvas.fill_triangle(240, 26, 240, 32, 245, 29, kShade);
     dot(canvas, 252, 25, true, kShade, kPaper);
+  } else if (canvas.touches(22, 15)) {
+    // Stessa regola, letta come sui monitor: chiaro su scuro, e da destra a sinistra.
+    canvas.fill_rect(208, 22, 64, 15, kScreenOff);
+    dot(canvas, 210, 25, true, kPaper, kScreenOff);
+    canvas.fill_rect(230, 29, 13, 1, kPaper);
+    canvas.fill_triangle(230, 26, 230, 32, 225, 29, kPaper);
+    dot(canvas, 252, 25, false, kPaper, kScreenOff);
+    canvas.fill_rect(208, 34, 23, 1, kScreenOn);
+    canvas.fill_rect(246, 23, 26, 1, kScreenOn);
   }
   poster(canvas, 300, 5);
-  engine::draw_image(canvas, gen::img::images_aula_clock, 400, 12);
-
-  // Il corridoio e il varco restano pavimento, anche sotto il telaio della porta.
-  engine::draw_image(canvas, gen::img::images_aula_exit, 224, 288);
-  if (canvas.touches(297, 18)) {
-    engine::Font::draw_text(canvas, 296, 297, "L'AULA CHIUDE", kPaper);
-    engine::Font::draw_text(canvas, 305, 307, "ALLE 20:00", kPaper);
-  }
 }
 
 void draw_aula_objects(engine::Canvas& canvas, int min_y, int max_y, const AulaState& state) {
@@ -154,6 +161,7 @@ void draw_aula_objects(engine::Canvas& canvas, int min_y, int max_y, const AulaS
       desk(canvas, row, side, state.pc_on[static_cast<std::size_t>(row * 2 + side)]);
     }
   }
+  if (320 >= min_y && 320 < max_y) south_wall(canvas);
 }
 
 }  // namespace game

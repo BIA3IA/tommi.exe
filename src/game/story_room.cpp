@@ -226,7 +226,7 @@ void StoryRoom::draw_background(engine::Canvas& canvas) {
     draw_library_background(canvas, state_.flag(Flag::F_memory_1), shelf);
     library_magic_.draw_background(canvas);
   }
-  if (visual_room_ == VisualRoom::Aula) draw_aula_background(canvas);
+  if (visual_room_ == VisualRoom::Aula) draw_aula_background(canvas, aula_state());
   if (visual_room_ == VisualRoom::Station) {
     station_effects_.set_kuromi_waiting(state_.flag(Flag::F_seen_station_exit) &&
                                         !state_.flag(Flag::F_kuromi_kept));
@@ -238,21 +238,24 @@ void StoryRoom::draw_background(engine::Canvas& canvas) {
   if (room()) draw_bia_things(canvas, room()->name, state_);
 }
 
+AulaState StoryRoom::aula_state() const {
+  AulaState aula;
+  constexpr Flag kPcFlags[] = {Flag::F_aula_pc_1L, Flag::F_aula_pc_1R, Flag::F_aula_pc_2L, Flag::F_aula_pc_2R,
+                               Flag::F_aula_pc_3L, Flag::F_aula_pc_3R, Flag::F_aula_pc_4L, Flag::F_aula_pc_4R};
+  static_assert(std::size(kPcFlags) == std::tuple_size_v<decltype(aula.pc_on)>);
+  const bool completed = state_.flag(Flag::F_memory_aula);
+  for (std::size_t i = 0; i < std::size(kPcFlags); ++i) aula.pc_on[i] = completed || state_.flag(kPcFlags[i]);
+  aula.slide_glitched = state_.counter(Counter::C_aula_errors) >= 2;
+  return aula;
+}
+
 void StoryRoom::draw_objects(engine::Canvas& canvas, int min_y, int max_y) {
   if (min_y >= max_y) return;
   if (visual_room_ == VisualRoom::Hub) draw_hub_objects(canvas, min_y, max_y, hub_ticks_);
   if (visual_room_ == VisualRoom::Library) {
     draw_library_objects(canvas, min_y, max_y, state_.flag(Flag::F_memory_1));
   }
-  if (visual_room_ == VisualRoom::Aula) {
-    AulaState aula;
-    constexpr Flag kPcFlags[] = {Flag::F_aula_pc_1L, Flag::F_aula_pc_1R, Flag::F_aula_pc_2L, Flag::F_aula_pc_2R,
-                                 Flag::F_aula_pc_3L, Flag::F_aula_pc_3R, Flag::F_aula_pc_4L, Flag::F_aula_pc_4R};
-    static_assert(std::size(kPcFlags) == std::tuple_size_v<decltype(aula.pc_on)>);
-    const bool completed = state_.flag(Flag::F_memory_aula);
-    for (std::size_t i = 0; i < std::size(kPcFlags); ++i) aula.pc_on[i] = completed || state_.flag(kPcFlags[i]);
-    draw_aula_objects(canvas, min_y, max_y, aula);
-  }
+  if (visual_room_ == VisualRoom::Aula) draw_aula_objects(canvas, min_y, max_y, aula_state());
   if (visual_room_ == VisualRoom::Station) station_effects_.draw_objects(canvas, min_y, max_y);
   if (visual_room_ == VisualRoom::Observer) observer_effects_.draw_objects(canvas, min_y, max_y);
 }
@@ -330,6 +333,8 @@ void StoryRoom::dialogue(const engine::ScriptSpeaker* speaker, const char* expre
   }
   waiting_ = Waiting::Dialogue;
 }
+
+static_assert(engine::ScriptVM::kMaxChoices <= engine::ChoiceMenu::kMaxOptions, "ogni scelta dello script entra nel menu");
 
 void StoryRoom::choice(const engine::ScriptChoice* options, uint16_t count) {
   const char* texts[engine::ChoiceMenu::kMaxOptions];

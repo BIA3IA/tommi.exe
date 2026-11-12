@@ -36,6 +36,10 @@ class Input {
       }
       touch_stable_ = down;
     }
+    if (touch_stable_ && down) {
+      touch_now_x_ = x;
+      touch_now_y_ = y;
+    }
   }
 
   void update() {
@@ -46,6 +50,9 @@ class Input {
     tap_x_ = pending_tap_x_;
     tap_y_ = pending_tap_y_;
     pending_tap_ = false;
+    touching_ = touch_stable_;
+    touch_x_ = touch_now_x_;
+    touch_y_ = touch_now_y_;
   }
 
   bool held(platform::Button b) const { return held_ & b; }
@@ -55,6 +62,12 @@ class Input {
     x = tap_x_;
     y = tap_y_;
     return tapped_;
+  }
+  // Il dito (o il pennino) appoggiato in questo tick, con il punto in cui si trova adesso.
+  bool touching(int& x, int& y) const {
+    x = touch_x_;
+    y = touch_y_;
+    return touching_;
   }
 
  private:
@@ -73,6 +86,11 @@ class Input {
   bool tapped_ = false;
   int tap_x_ = 0;
   int tap_y_ = 0;
+  int touch_now_x_ = 0;
+  int touch_now_y_ = 0;
+  bool touching_ = false;
+  int touch_x_ = 0;
+  int touch_y_ = 0;
 };
 
 }  // namespace engine

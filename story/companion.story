@@ -5,12 +5,9 @@
 EYES: Sì?
 choice
   "PARLA" -> companion_talk
+  "TORNA NEL GIOCO" -> companion_visit
   "BIA" -> companion_bia
   "MEMORIE" -> companion_memories
-  "ALTRO…" -> companion_menu_more
-
-@companion_menu_more
-choice
   "AUDIO" -> companion_sound
   "RIGIOCA" -> companion_replay
   "CHIUDI" -> companion_close
@@ -72,6 +69,59 @@ special replay
 end
 
 @companion_close
+end
+
+@companion_visit
+EYES: Vai pure a fare un giro. Io resto qui.
+EYES: Per tornare da me, la porta grande. Lo sai.
+special visit
+end
+
+# Carezze (B o il dito strofinato sugli occhi): ogni tanto un commento, e i traguardi.
+@companion_pet_1
+EYES: Mrr.
+end
+
+@companion_pet_2
+EYES: Continua. È un ordine. Kind of.
+end
+
+@companion_pet_3
+EYES: Non sto facendo le fusa. È il ventilatore.
+end
+
+@companion_pet_4
+EYES: ...Ok, sono le fusa.
+end
+
+@companion_pets_1
+EYES: Dieci carezze. Le conto, sì.
+end
+
+@companion_pets_2
+EYES: Cinquanta. Leggerissimamente viziato.
+end
+
+@companion_pets_3
+EYES: Cento carezze. Mi sento un server ben raffreddato.
+end
+
+@companion_pets_4
+EYES: Duecentocinquantacinque. Ho finito i numeri.
+EYES: Da qui in poi le conto a cuore.
+end
+
+# A premuto 17 volte in fretta: gli occhi vanno sul viola e tornano.
+@companion_egg_1
+EYES: Per un secondo ero Bia. Non dirglielo.
+end
+
+@companion_egg_2
+EYES: Diciassette. Il numero giusto. Ho visto tutto viola.
+end
+
+@companion_egg_3
+EYES: Errore 17: troppo amore nel buffer. Riavvio.
 end
 
 @companion_line_1
@@ -160,3 +210,59 @@ end
 @companion_line_18
 if not read_access_log -> companion_line_9
 EYES: Niente più "magari la prossima volta". Solo la prossima volta.
+end
+
+@companion_line_19
+EYES: Ho contato i pixel dello schermo. Sono tanti. Non rifarlo.
+end
+
+@companion_line_20
+EYES: Se metti il dito sullo schermo, lo seguo. Non è un gioco. È lavoro.
+end
+
+@companion_line_21
+EYES: Ho sognato un compressore. Era enorme. Soffiava sul Mac di Bia.
+end
+
+@companion_line_22
+EYES: Morbegno ha più montagne di quante me ne servano.
+end
+
+@companion_line_23
+EYES: Nyx è una macchina. Io sono un gatto. Ci sono gerarchie.
+end
+
+@companion_line_24
+EYES: Lo switch fa ancora click. Ogni tanto lo premo io. Di notte.
+end
+
+@companion_line_25
+EYES: Mekanism automatizza tutto. Le carezze no. Tienilo a mente.
+end
+
+@companion_line_26
+EYES: Il tempo è un'opinione soggettiva. La cena no.
+end
+
+@companion_line_27
+EYES: ig.
+end
+
+@companion_line_28
+EYES: wait wym. {p:400}...Niente, mi sono distratto.
+end
+
+@companion_line_29
+EYES: Ever so slightly annoiato. Un pochino. Pochissimo.
+end
+
+@companion_line_30
+EYES: A volte guardo l'angolo dello schermo. Non c'è niente. Lo controllo comunque.
+end
+
+@companion_line_31
+EYES: Entra nel team IT di PoliNetwork. Link in bio. {p:400}...Scusa. È più forte di me.
+end
+
+@companion_line_32
+EYES: Venticinque anni. Io sono più giovane. Molto più saggio, però.

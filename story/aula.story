@@ -39,6 +39,20 @@ if not seen_aula_arrival -> aula_skip
 special bia_to_spot
 end
 
+@aula_board
+if ex_aula_board -> aula_board_again
+set ex_aula_board
+: Una lavagna. Formule a metà, un paio di archi, una scritta che nessuno ha cancellato.
+: In un angolo, in piccolo: "Non è un indizio. È la lezione di ieri."
+CAT: Elettrotecnica. Non è roba vostra.
+CAT: Infatti nemmeno la lezione lo era.
+end
+
+@aula_board_again
+: Le formule sono ancora lì. Il gesso, un po' meno.
+CAT: Se le fissi abbastanza, a un certo punto ti fissano loro.
+end
+
 @aula_projector
 : LEZIONE 7 — ELECTRIC SYSTEMS FOR TRANSPORTATION.
 : Sotto, a pennarello: RICOSTRUZIONE DI UN PERCORSO.
@@ -47,7 +61,13 @@ end
 : "Il percorso viene verificato soltanto a completamento. I frammenti restano nascosti fino ad allora."
 : "Il cerchio precede il triangolo. Tra le loro coppie passa esattamente un'altra coppia."
 : In fondo alla slide: "Altri vincoli sulla cattedra e sul cartello all'ingresso."
+if aula_errors >= 2 -> aula_projector_glitched
 CAT: Nessuna legenda. Toccherà guardare i banchi.
+end
+
+@aula_projector_glitched
+: Il disegno sotto il titolo è cambiato da quando il proiettore ha sfarfallato.
+CAT: Adesso ha i colori dei monitor. E la freccia ha cambiato idea.
 end
 
 @aula_lectern
@@ -79,6 +99,14 @@ inc aula_errors
 call aula_reset_pcs
 SYSTEM: PERCORSO INCOERENTE. PC SPENTI. RIPARTIRE DALL'INIZIO.
 CAT: Nessuno ha perso il ricordo. Abbiamo perso il filo.
+if aula_errors == 2 -> aula_slide_glitch
+checkpoint
+end
+
+# Dopo due errori la slide si guasta: stessa regola, disegnata come la vedono i monitor.
+@aula_slide_glitch
+: Il proiettore sfarfalla. Quando si ferma, il disegno sotto il titolo non è più lo stesso.
+CAT: Qualcuno ha messo le mani sulla slide. O l'ha solo guardata dall'altra parte.
 checkpoint
 end
 
@@ -120,10 +148,8 @@ end
 walk bia to tommi
 : Bia ti prende la mano. Per un po' guarda solo il banco.
 BIA: Sì. Era qui.
-BIA: Quando ci siamo conosciuti, abbiamo parlato tantissimo.
-BIA: Ti ascoltavo e pensavo: ma queste cose le faccio anch'io.
-BIA: Mi hai aiutata a capire un sacco di cose su di me.
-BIA: Poi un giorno eravamo qui. A una lezione che non era nemmeno la nostra.
+BIA: Non era nemmeno la nostra lezione.
+BIA: Del prof non ho sentito una parola. I guess non stavo ascoltando lui.
 : Restate in piedi accanto al banco. Il monitor ne illumina il bordo.
 sfx kiss
 special bia_heart

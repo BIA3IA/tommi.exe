@@ -4,9 +4,9 @@
 if ex_library_spellbook -> library_spellbook_again
 set ex_library_spellbook
 checkpoint
-: Un libro verde petrolio, appoggiato sul tappeto. Steli dorati si intrecciano sulla copertina.
-BIA: Quello è mio. Il libro degli incantesimi. Art Nouveau.
-CAT: Pure il mana ha una direzione artistica.
+: Un libro viola scuro, appoggiato sul tappeto. Steli dorati si intrecciano sulla copertina.
+BIA: Quello è mio. Il libro degli incantesimi di Ars Nouveau.
+CAT: Minecraft, ma con le magie. Certo.
 goto library_spellbook_menu
 
 @library_spellbook_again
@@ -22,7 +22,7 @@ choice
 @library_spellbook_read
 : "Evocazioni domestiche. Non risolvono i problemi. Tengono compagnia mentre ci pensi."
 : Sul margine: "Per accorciare un corridoio, rivolgersi a Palkia. Questo libro fa cose più piccole."
-BIA: Io faccio le magie. Lui vuole automatizzare pure il mana.
+BIA: Io faccio le magie. Lui con Mekanism automatizza tutto, I guess.
 CAT: Divisione dei compiti. Terrificante.
 end
 
@@ -30,7 +30,7 @@ end
 special library_spell
 sfx item
 wait 1100
-: Dal libro si alza un piccolo gatto di carta, circondato da scintille di mana.
+: Dal libro si alza un piccolo gatto di carta, circondato da scintille viola.
 CAT: Un altro gatto? Non avevamo concordato un altro gatto.
 BIA: È di carta. Non ti ruba la ciotola.
 CAT: ...Va bene. Ma niente promozioni.

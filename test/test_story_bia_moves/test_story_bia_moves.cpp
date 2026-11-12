@@ -518,6 +518,24 @@ void test_leaving_the_library_she_comes_out_after_him_and_catches_up() {
   TEST_ASSERT_EQUAL(1, flag(loaded, "bia_following"));
 }
 
+// Nell'aula arriva al banco in penultima fila e si gira verso il corridoio centrale, non verso il muro.
+void test_in_the_aula_she_sits_facing_the_corridor() {
+  for (int returning = 0; returning < 2; ++returning) {
+    engine::GameState state = following();
+    set(state, "memory_1");
+    set(state, "memory_2");
+    if (returning) set(state, "seen_aula_arrival");
+    game::StoryRoom room(scenes, state, synth);
+    room.start_in("AULA", "from_hub");
+    scenes.start(&room);
+    settle_walks(room);
+    engine::Actor* bia = room.find_actor("bia");
+    TEST_ASSERT_TRUE(at_map_spot(*bia, "AULA"));
+    TEST_ASSERT_LESS_THAN(bia->x(), 240);  // il corridoio è al centro, alla sua sinistra
+    TEST_ASSERT_EQUAL(static_cast<int>(engine::Facing::Left), static_cast<int>(bia->facing()));
+  }
+}
+
 void test_old_saves_without_follow_join_when_talked_to() {
   engine::GameState state;
   set(state, "seen_hub_arrival");
@@ -599,6 +617,7 @@ int main(int, char**) {
   RUN_TEST(test_after_the_library_she_stays_until_tommi_leaves);
   RUN_TEST(test_leaving_the_library_she_comes_out_after_him_and_catches_up);
   RUN_TEST(test_old_saves_without_follow_join_when_talked_to);
+  RUN_TEST(test_in_the_aula_she_sits_facing_the_corridor);
   RUN_TEST(test_walking_to_her_spot_goes_around_walls);
   return UNITY_END();
 }

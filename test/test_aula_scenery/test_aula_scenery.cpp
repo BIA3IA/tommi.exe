@@ -13,7 +13,7 @@ namespace {
 
 Frame render(const game::AulaState& state, int band_height = 32) {
   return capture([&](engine::Canvas& canvas) {
-    game::draw_aula_background(canvas);
+    game::draw_aula_background(canvas, state);
     game::draw_aula_objects(canvas, 0, 321, state);
   }, band_height);
 }
@@ -262,23 +262,58 @@ void test_nothing_is_drawn_outside_the_room_walls() {
   }
 }
 
-void test_window_and_poster_hang_inside_the_back_wall() {
+void test_board_and_poster_hang_inside_the_back_wall() {
   const auto frame = render(game::AulaState{});
   const auto wall = frame[30 * 480 + 290];
   const auto trim = frame[55 * 480 + 100];
   // Stanno fra il bordo alto e il listello: niente sporge sul pavimento o nel buio.
-  for (const auto& [left, right] : {std::pair{36, 68}, {300, 376}}) {
+  struct Hanging { int left, right, rows; };
+  for (const auto& [left, right, rows] : {Hanging{76, 172, 36}, Hanging{300, 376, 40}}) {
     int painted = 0;
     for (int y = 3; y < 54; ++y) {
       for (int x = left; x < right; ++x) painted += frame[y * 480 + x] != wall;
     }
-    TEST_ASSERT_GREATER_THAN((right - left) * 40, painted);
+    TEST_ASSERT_GREATER_THAN((right - left) * rows, painted);
     for (int x = left; x < right; ++x) TEST_ASSERT_EQUAL_HEX16(trim, frame[55 * 480 + x]);
   }
-  for (int y = 3; y < 54; ++y) {
-    TEST_ASSERT_EQUAL_HEX16(wall, frame[y * 480 + 34]);
-    TEST_ASSERT_EQUAL_HEX16(wall, frame[y * 480 + 378]);
+  // Finestra e orologio non ci sono più: lì resta solo parete.
+  for (const auto& [left, right] : {std::pair{36, 68}, {400, 432}}) {
+    for (int y = 3; y < 54; ++y) {
+      for (int x = left; x < right; ++x) TEST_ASSERT_EQUAL_HEX16(wall, frame[y * 480 + x]);
+    }
   }
+}
+
+// La lavagna si legge dal pavimento davanti, passando tra cattedra e banchi.
+void test_board_is_read_from_the_floor_below_it() {
+  engine::GameState state;
+  state.flags[static_cast<std::size_t>(gen::story::Flag::F_seen_aula_arrival)] = true;
+  game::StoryRoom room(scenes, state, synth);
+  TEST_ASSERT_TRUE(room.start_in("AULA", "from_hub"));
+  scenes.start(&room);
+  walk_to(room, 240, 101);
+  walk_to(room, 100, 101);
+  walk_to(room, 100, 70);
+  room.player().face(engine::Facing::Up);
+  tick(platform::BTN_A);
+  TEST_ASSERT_TRUE(room.script_running());
+  TEST_ASSERT_GREATER_OR_EQUAL(0, play(room, nullptr, 0));
+  TEST_ASSERT_EQUAL(1, state.flags[static_cast<std::size_t>(gen::story::Flag::F_ex_aula_board)]);
+}
+
+// Il muro sud si vede di fronte: Tommi ci arriva più vicino e il muro gli copre i piedi.
+void test_south_wall_hides_the_feet_of_who_stands_against_it() {
+  engine::GameState state;
+  state.flags[static_cast<std::size_t>(gen::story::Flag::F_seen_aula_arrival)] = true;
+  game::StoryRoom room(scenes, state, synth);
+  TEST_ASSERT_TRUE(room.start_in("AULA", "from_hub"));
+  scenes.start(&room);
+  room.player().place(140, 284);
+  for (int i = 0; i < 20; ++i) hold(platform::BTN_DOWN);
+  TEST_ASSERT_INT_WITHIN(2, 299, room.player().y());
+  snapshot(room, "aula_south_wall");
+  const auto with = harness::capture(room);
+  for (int x = 132; x < 150; ++x) TEST_ASSERT_EQUAL_HEX16(with[296 * 480 + 40], with[296 * 480 + x]);
 }
 
 void test_poster_is_read_from_the_floor_below_it() {
@@ -296,6 +331,46 @@ void test_poster_is_read_from_the_floor_below_it() {
   TEST_ASSERT_GREATER_OR_EQUAL(0, play(room, nullptr, 0));
 }
 
+// Tra la cattedra e la prima fila il varco è stretto: arrivando un po' più in alto o più in basso
+// Tommi scivola dentro invece di sbattere, e arriva fin sotto la lavagna.
+void test_the_gap_between_lectern_and_desks_leads_to_the_blackboard() {
+  for (int y : {95, 98, 101, 104, 107}) {
+    engine::GameState state;
+    set(state, "seen_aula_arrival");
+    game::StoryRoom room(scenes, state, synth);
+    room.start_in("AULA", "from_hub");
+    scenes.start(&room);
+    room.player().place(214, y);
+    for (int i = 0; i < 70; ++i) hold(platform::BTN_LEFT);
+    TEST_ASSERT_LESS_THAN_MESSAGE(64, room.player().x(), "sotto la lavagna");
+    for (int i = 0; i < 20; ++i) hold(platform::BTN_UP);
+    TEST_ASSERT_LESS_OR_EQUAL(70, room.player().y());
+  }
+}
+
+// La slide guasta cambia solo il riquadro del disegno: a sinistra il disco chiaro, a destra l'anello
+// col centro scuro, come sui monitor, e la freccia punta verso sinistra.
+void test_glitched_slide_changes_only_the_drawing() {
+  const auto normal = render(game::AulaState{});
+  game::AulaState glitched_state;
+  glitched_state.slide_glitched = true;
+  const auto glitched = render(glitched_state);
+  int changed = 0;
+  for (int y = 0; y < engine::Canvas::kHeight; ++y) {
+    for (int x = 0; x < engine::Canvas::kWidth; ++x) {
+      if (normal[y * 480 + x] == glitched[y * 480 + x]) continue;
+      ++changed;
+      TEST_ASSERT_TRUE(x >= 208 && x < 272 && y >= 22 && y < 37);
+    }
+  }
+  TEST_ASSERT_GREATER_THAN(100, changed);
+  const auto background = glitched[36 * 480 + 220];
+  TEST_ASSERT_NOT_EQUAL(background, glitched[29 * 480 + 214]);
+  TEST_ASSERT_EQUAL_HEX16(background, glitched[29 * 480 + 256]);
+  TEST_ASSERT_NOT_EQUAL(background, glitched[29 * 480 + 226]);
+  TEST_ASSERT_EQUAL_HEX16(background, glitched[29 * 480 + 245]);
+}
+
 int main(int, char**) {
   UNITY_BEGIN();
   RUN_TEST(test_each_pc_changes_only_its_own_monitor_screen);
@@ -307,7 +382,11 @@ int main(int, char**) {
   RUN_TEST(test_bia_stands_at_the_second_to_last_row_and_all_eight_controls_are_reachable_on_foot);
   RUN_TEST(test_unplugged_pcs_are_reachable_but_do_not_activate_an_adjacent_marked_pc);
   RUN_TEST(test_nothing_is_drawn_outside_the_room_walls);
-  RUN_TEST(test_window_and_poster_hang_inside_the_back_wall);
+  RUN_TEST(test_board_and_poster_hang_inside_the_back_wall);
+  RUN_TEST(test_board_is_read_from_the_floor_below_it);
+  RUN_TEST(test_south_wall_hides_the_feet_of_who_stands_against_it);
   RUN_TEST(test_poster_is_read_from_the_floor_below_it);
+  RUN_TEST(test_the_gap_between_lectern_and_desks_leads_to_the_blackboard);
+  RUN_TEST(test_glitched_slide_changes_only_the_drawing);
   return UNITY_END();
 }

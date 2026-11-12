@@ -163,7 +163,7 @@ void test_bia_after_memory_3_offers_the_last_kiss() {
 
   // La prima volta dopo le tre memorie Bia dice le battute della porta, anche parlandole direttamente.
   std::string said = talk(room, "bia_hub", {1});
-  expect(said, "E comunque... buon quasi-compleanno.");
+  expect(said, "E comunque... buon compleanno.");
   expect(said, "Era in frigo.");
   TEST_ASSERT_EQUAL(0, flag(state, "kiss_3"));
 
@@ -172,7 +172,7 @@ void test_bia_after_memory_3_offers_the_last_kiss() {
   expect_not(said, "quasi-compleanno");
 
   said = talk(room, "hub_door", {1, 0});  // PARLA CON BIA → SÌ
-  expect(said, "E comunque... buon quasi-compleanno.");
+  expect(said, "E comunque... buon compleanno.");
   TEST_ASSERT_EQUAL(1, flag(state, "kiss_3"));
 
   expect_not(talk(room, "bia_hub"), "frigo");
@@ -191,7 +191,7 @@ void test_talking_to_bia_at_the_door_first_plays_the_first_meeting() {
   TEST_ASSERT_EQUAL(1, flag(state, "kiss_1"));
 
   said = talk(room, "hub_door", {1});
-  expect(said, "E comunque... buon quasi-compleanno.");
+  expect(said, "E comunque... buon compleanno.");
 }
 
 void test_door_text_follows_the_seals() {

@@ -114,9 +114,9 @@ void test_chapter_one_from_boot_to_the_first_interlude() {
   room.run("library_accuse");
   play(room, help_then_b, 3, "library_accuse");
   TEST_ASSERT_EQUAL(0, flag(state, "memory_1"));
-  const int shelf[] = {0, 0, 1, 0, 2, 3, 1, 0, 3, 0, 3, 1};  // scambi 1-2, 3-5 e 4-5
+  const int shelf[] = {0, 0, 1, 0, 2, 4, 0, 3, 4};  // scambi 1-2, 3-5 e 4-5
   room.run("library_name_shelf");
-  play(room, shelf, 12);
+  play(room, shelf, 9);
   TEST_ASSERT_EQUAL(1, flag(state, "memory_1"));
 
   room.start_in("HUB", "from_library");

@@ -1,5 +1,6 @@
 #include <unity.h>
 
+#include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <utility>
@@ -204,6 +205,36 @@ void test_the_follower_comes_along_to_the_next_room() {
   TEST_ASSERT_LESS_THAN(x, bia->x());
 }
 
+// Entrando in una stanza lei compare alle spalle di Tommi o di fianco, mai sulla strada davanti a lui:
+// anche quando dietro c'è il muro della porta appena attraversata.
+void test_entering_a_room_she_never_appears_in_front_of_tommi() {
+  using engine::Facing;
+  for (std::size_t r = 0; r < gen::map::kRoomCount; ++r) {
+    const gen::map::Room& map = gen::map::kRooms[r];
+    for (int i = 0; i < map.object_count; ++i) {
+      const auto& spawn = map.objects[i];
+      if (spawn.kind != Kind::Spawn) continue;
+      for (Facing facing : {Facing::Up, Facing::Down, Facing::Left, Facing::Right}) {
+        ProbeRoom room;
+        room.companion = "bia";
+        room.player().face(facing);
+        TEST_ASSERT_TRUE(room.start_in(map.name, spawn.name));
+        const engine::Actor* bia = room.find_actor("bia");
+        TEST_ASSERT_NOT_NULL(bia);
+        const int dx = bia->x() - room.player().x(), dy = bia->y() - room.player().y();
+        int ahead = 0;
+        if (facing == Facing::Up) ahead = -dy;
+        if (facing == Facing::Down) ahead = dy;
+        if (facing == Facing::Left) ahead = -dx;
+        if (facing == Facing::Right) ahead = dx;
+        char where[64];
+        std::snprintf(where, sizeof(where), "%s %s faccia %d", map.name, spawn.name, static_cast<int>(facing));
+        TEST_ASSERT_LESS_OR_EQUAL_MESSAGE(0, ahead, where);
+      }
+    }
+  }
+}
+
 void test_stopping_the_follower_leaves_her_where_she_is() {
   ProbeRoom room;
   room.companion = "bia";
@@ -368,6 +399,7 @@ int main(int, char**) {
   RUN_TEST(test_talking_to_the_follower_runs_her_map_script_and_freezes_her);
   RUN_TEST(test_a_follower_without_a_map_npc_uses_the_fallback_script);
   RUN_TEST(test_the_follower_comes_along_to_the_next_room);
+  RUN_TEST(test_entering_a_room_she_never_appears_in_front_of_tommi);
   RUN_TEST(test_stopping_the_follower_leaves_her_where_she_is);
   RUN_TEST(test_turning_back_she_makes_way_instead_of_walking_through_tommi);
   RUN_TEST(test_she_does_not_jitter_when_tommi_wiggles_in_place);

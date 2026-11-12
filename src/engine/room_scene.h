@@ -112,6 +112,8 @@ class RoomScene : public Scene {
   bool load(const char* room, const char* spawn);
   bool visible(const gen::map::Object& o) const;
   bool blocked(int x, int y) const;
+  // Passo laterale (±kSpeed o 0) verso un varco vicino quando (dx, dy) è bloccato.
+  int nudge_toward_gap(int x, int y, int dx, int dy) const;
   bool map_free(int x0, int y0, int x1, int y1) const;
   bool walk_clear(const Actor& actor, int x, int y, int tx, int ty) const;
   void next_leg(Walker& walker, const Actor& actor) const;

@@ -1,63 +1,63 @@
 # Piccole cose dimenticate: facoltative, senza effetti sugli enigmi.
 
-@bia_glasses
-if bia_glasses_found -> bia_things_done
-: Sul tappeto, un paio di occhiali viola. Una stanghetta è rimasta aperta.
-CAT: Qualcuno sta leggendo senza vedere. Abbiamo una sospettata.
+@bia_clip
+if bia_clip_found -> bia_things_done
+: Accanto al tappeto, una molletta per capelli viola. Sopra c'è un personaggino dei cartoni.
+CAT: Qualcuno legge sdraiato e perde pezzi. Abbiamo una sospettata.
 choice
-  "PRENDI" -> bia_glasses_take
+  "PRENDI" -> bia_clip_take
   "LASCIA" -> bia_things_done
 
-@bia_glasses_take
-set bia_glasses_found
+@bia_clip_take
+set bia_clip_found
 sfx item
-: Raccogli gli occhiali di Bia. Meglio ridarglieli.
+: Raccogli la molletta di Bia. Meglio ridargliela.
 checkpoint
 end
 
-@bia_charger
-if bia_charger_found -> bia_things_done
-: Un caricabatterie chiaro, col cavo arrotolato male. Ha un adesivo viola.
-CAT: Un altro reperto del mercatino?
-: Sull'adesivo c'è scritto BIA.
+@bia_keys
+if bia_keys_found -> bia_things_done
+: Un mazzo di chiavi per terra. Il portachiavi è viola e dice NYX.
+CAT: Nyx. La dea della notte. O una Mercedes viola, a giudicare dal telecomando.
 choice
-  "PRENDI" -> bia_charger_take
+  "PRENDI" -> bia_keys_take
   "LASCIA" -> bia_things_done
 
-@bia_charger_take
-set bia_charger_found
+@bia_keys_take
+set bia_keys_found
 sfx item
-: Metti da parte il caricabatterie di Bia.
+: Metti in tasca le chiavi di Nyx.
 checkpoint
 end
 
-@bia_bottle
-if bia_bottle_found -> bia_things_done
-: Una borraccia azzurra accanto ai banchi. Sul fianco, un piccolo cuore viola.
-CAT: Studiare, parlare, dimenticare di bere. Programma del corso.
+@bia_esp32
+if bia_esp32_found -> bia_things_done
+: Accanto ai banchi, un ESP32 con qualche piedino già saldato.
+: Vicino c'è il saldatore. Spento, per fortuna.
+CAT: Saldature lucide, a cono. Qualcuno ha avuto un buon maestro.
 choice
-  "PRENDI" -> bia_bottle_take
+  "PRENDI" -> bia_esp32_take
   "LASCIA" -> bia_things_done
 
-@bia_bottle_take
-set bia_bottle_found
+@bia_esp32_take
+set bia_esp32_found
 sfx item
-: Raccogli la borraccia di Bia.
+: Raccogli ESP32 e saldatore. Il saldatore, dal manico.
 checkpoint
 end
 
-@bia_card
-if bia_card_found -> bia_things_done
-: Una tessera con un laccetto viola. La foto è di Bia.
-CAT: Entità non autorizzata. Documento abbandonato autorizzatissimo.
+@bia_switch
+if bia_switch_found -> bia_things_done
+: Per terra, uno switch di tastiera sfuso. Lo stelo è blu.
+CAT: Fa click anche da solo, senza tastiera. Che coraggio.
 choice
-  "PRENDI" -> bia_card_take
+  "PRENDI" -> bia_switch_take
   "LASCIA" -> bia_things_done
 
-@bia_card_take
-set bia_card_found
+@bia_switch_take
+set bia_switch_found
 sfx item
-: Raccogli la tessera. Questa conviene non lasciarla qui.
+: Raccogli lo switch. Fa click.
 checkpoint
 end
 
@@ -66,49 +66,50 @@ end
 
 # Chiamato quando si parla a Bia, anche se sta seguendo Tommi in un'altra stanza.
 @bia_return_things
-if not bia_glasses_found -> bia_return_charger
-if bia_glasses_returned -> bia_return_charger
-set bia_glasses_returned
-BIA: I miei occhiali! Li stavo cercando.
-CAT: Con cosa?
-BIA: Grazie, Tommi. Kind of mi servivano.
+if not bia_clip_found -> bia_return_keys
+if bia_clip_returned -> bia_return_keys
+set bia_clip_returned
+BIA: La mia molletta! Mi cadevano i capelli sul libro.
+CAT: Tragedia evitata.
+BIA: Grazie, Tommi.
 checkpoint
 
-@bia_return_charger
-if not bia_charger_found -> bia_return_bottle
-if bia_charger_returned -> bia_return_bottle
-set bia_charger_returned
-BIA: Ah. Il caricabatterie era lì?
-CAT: C'era anche scritto il tuo nome. Era più organizzato di te.
-BIA: Boh. Adesso lo tengo io. Grazie.
+@bia_return_keys
+if not bia_keys_found -> bia_return_esp32
+if bia_keys_returned -> bia_return_esp32
+set bia_keys_returned
+BIA: Le chiavi di Nyx! Ero già pronta a tornare a piedi.
+CAT: Da Zurigo?
+BIA: Kind of. Grazie, amore.
 checkpoint
 
-@bia_return_bottle
-if not bia_bottle_found -> bia_return_card
-if bia_bottle_returned -> bia_return_card
-set bia_bottle_returned
-BIA: La borraccia! Avevo sete, infatti.
-CAT: Un indizio sottile.
-BIA: Grazie, amore.
+@bia_return_esp32
+if not bia_esp32_found -> bia_return_switch
+if bia_esp32_returned -> bia_return_switch
+set bia_esp32_returned
+BIA: Il mio ESP32! Lo stavo finendo.
+BIA: Le saldature le ho fatte io. Come mi hai insegnato tu.
+CAT: Sono quasi dritte.
+BIA: Sono dritte.
 checkpoint
 
-@bia_return_card
-if not bia_card_found -> bia_return_end
-if bia_card_returned -> bia_return_end
-set bia_card_returned
-BIA: La tessera. L'avevo cercata in tutte le tasche.
-CAT: Ti manca la tasca "sul pavimento dell'Osservatore".
-BIA: Quella non ce l'ho ancora. Grazie, Tommi.
+@bia_return_switch
+if not bia_switch_found -> bia_return_end
+if bia_switch_returned -> bia_return_end
+set bia_switch_returned
+BIA: Uno switch! Chissà da quale tastiera è scappato.
+CAT: Da una delle tue.
+BIA: I guess. Grazie, Tommi.
 checkpoint
 
 @bia_return_end
 return
 
 @bia_things_finale
-if not bia_glasses_returned -> bia_return_end
-if not bia_charger_returned -> bia_return_end
-if not bia_bottle_returned -> bia_return_end
-if not bia_card_returned -> bia_return_end
+if not bia_clip_returned -> bia_return_end
+if not bia_keys_returned -> bia_return_end
+if not bia_esp32_returned -> bia_return_end
+if not bia_switch_returned -> bia_return_end
 BIA: Mi hai riportato pure tutte le cose che avevo dimenticato in giro.
 EYES: Quattro ricordi e quattro oggetti smarriti. Questo è un trasloco.
 BIA: I guess. Però grazie.

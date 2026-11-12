@@ -90,11 +90,6 @@ set library_shelf_open
 choice
   "HO CAPITO." -> library_accuse [if not library_shelf_open]
   "I NOMI?" -> librarian_names
-  "ALTRO…" -> librarian_menu_more
-  "CIAO" -> librarian_bye
-
-@librarian_menu_more
-choice
   "IL GATTO?" -> librarian_cat
   "IL REGISTRO?" -> librarian_ledger
   "CIAO" -> librarian_bye
@@ -214,7 +209,7 @@ return
 @library_shelf_hint_second
 BIA: Dove un libro è stato per anni, il legno è rimasto più scuro. Alto o basso.
 BIA: Prima metti alti e bassi dove c'erano. Restano poche file.
-BIA: Le frasi dei testimoni e dei fogli scartano le altre. Una alla volta. Kind of.
+BIA: Le frasi dei testimoni e dei fogli scartano le altre. Una alla volta, ig.
 return
 
 @library_black_ledger
@@ -469,13 +464,8 @@ choice
   "1 (A SINISTRA)" -> shelf_pick_1
   "2" -> shelf_pick_2
   "3" -> shelf_pick_3
-  "4, 5…" -> shelf_pick_menu_more
-
-@shelf_pick_menu_more
-choice
   "4" -> shelf_pick_4
   "5 (A DESTRA)" -> shelf_pick_5
-  "1, 2, 3…" -> shelf_pick_menu
   "LASCIA STARE" -> library_name_shelf_open
 
 @shelf_read
@@ -559,7 +549,7 @@ set memory_1
 : Hai trovato un FRAMMENTO DI MEMORIA: NOME.
 checkpoint
 if not bia_met -> library_done
-BIA: Ormai è tutto in ordine. Kind of.
+BIA: Ormai è tutto in ordine. I guess.
 BIA: Tu vai pure, finisco la pagina e ti raggiungo.
 call bia_rejoin_later
 end

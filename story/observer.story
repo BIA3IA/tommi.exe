@@ -15,7 +15,7 @@ CAT: Tranquillo. È solo grande.
 CAT: E ci guarda.
 CAT: Grande e che ci guarda va benissimo.
 if not bia_following -> observer_accusation
-BIA: Io mi prendo la sedia girevole.
+BIA: Io vado a far girare la sedia.
 special bia_to_spot
 
 @observer_accusation
@@ -246,14 +246,14 @@ BIA: Va bene. Te lo tengo da parte.
 call bia_rejoin_later
 end
 
-# Rientrando prima del sigillo torna sulla sua sedia; la prima volta ci pensa l'arrivo.
+# Rientrando prima del sigillo torna accanto alla sedia; la prima volta ci pensa l'arrivo.
 @bia_enter_observer
 if memory_3 -> observer_done
 if not seen_observer_arrival -> observer_done
 special bia_to_spot
 end
 
-# Bia sulla sedia girevole (§6, MENU bia_observer)
+# Bia accanto alla sedia girevole (§6, MENU bia_observer). Seduta non si può: gira lei.
 
 @observer_bia
 call bia_return_things
@@ -263,14 +263,7 @@ if bia_met_observer -> bia_observer_menu
 set bia_met_observer
 CAT: Quella è la SUA sedia.
 BIA: Gira.
-face bia left
-wait 150
-face bia up
-wait 150
-face bia right
-wait 150
-face bia down
-wait 150
+call bia_spin
 OBSERVER: L'ENTITÀ NON AUTORIZZATA STA GIRANDO.
 BIA: Sì.
 
@@ -308,7 +301,20 @@ goto bia_observer_menu
 
 @bia_observer_bye
 BIA: Io giro ancora un po'.
+call bia_spin
 end
+
+# Un giro su se stessa, in senso orario.
+@bia_spin
+face bia left
+wait 150
+face bia up
+wait 150
+face bia right
+wait 150
+face bia down
+wait 150
+return
 
 # Oggetti
 
@@ -422,6 +428,21 @@ end
 end
 
 # Mele rosse: omaggio a Ryuk di Death Note.
+@observer_din
+: Un armadio server. Sulla targhetta: DIN.
+CAT: Dea del potere, chiusa in un armadio. Ha fatto carriera al contrario.
+end
+
+@observer_farore
+: Un altro armadio server. Sulla targhetta: FARORE.
+CAT: Dea del coraggio. Il coraggio di stare in un angolo al buio.
+end
+
+@observer_chair
+: Una sedia girevole viola. Gira ancora un po', da sola.
+CAT: Qualcuno ci si è appena alzato. O ci ha appena fatto un giro.
+end
+
 @observer_apples
 if ex_observer_apples -> observer_apples_again
 set ex_observer_apples
@@ -463,10 +484,10 @@ set ex_observer_pipes
 CAT: Il mana parte da NAYRU, laggiù in basso, e deve arrivare all'occhio.
 CAT: Dove passa, niente perdite: ogni tubo bagnato deve finire in un altro tubo.
 CAT: Le piastrelle asciutte non contano. Possono guardare dove vogliono.
-BIA: Nel tuo Minecraft il mana va wireless.
+BIA: Nel tuo Minecraft, con Mekanism, va tutto wireless.
 CAT: Anche il mana, wireless. Ovviamente.
 CAT: Qui invece tubi. Il budget era questo.
-BIA: Io il mana lo uso per gli incantesimi. Col mio libro Art Nouveau.
+BIA: Io invece faccio incantesimi. Col mio libro di Ars Nouveau, ig.
 CAT: Uno automatizza, l'altra fa magie. Siete una mod intera.
 CAT: E niente spie. Il mana si vede solo quando arriva.
 

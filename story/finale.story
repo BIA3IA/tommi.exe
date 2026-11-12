@@ -10,55 +10,49 @@ hide actor bia
 show image cat_eyes 176 110
 fade in
 wait 1200
-EYES: Non è mai mancato nessun file.
-EYES: Nessuno ti ha rubato il nome.
-EYES: E non sei mai stato intrappolato qui.
+EYES: Allora.
+EYES: Il file col tuo nome non era rotto.
+EYES: E non eri intrappolato da nessuna parte.
 wait 800
-EYES: Quella parte me la sono inventata.
+EYES: Ho un po' esagerato. Per l'atmosfera.
 choice
   "PERCHÉ?" -> finale_why
   "ERA TUTTO FINTO?" -> finale_fake
   "WTF" -> finale_wtf
 
 @finale_why
-EYES: Perché avevo paura che te ne andassi.
+EYES: Se ti dicevo "dai, giochiamo", rispondevi "dopo".
+EYES: E poi avevo paura che te ne andassi. Ma soprattutto la prima.
 goto finale_truth
 
 @finale_wtf
-EYES: ...Giusto.
-EYES: Non ne vado fiero.
+EYES: Sì. Giusto.
+EYES: Non ne vado fiero. Un pochino sì.
 goto finale_truth
 
 @finale_fake
-EYES: La cornice sì.
+EYES: La cornice sì. Cartongesso.
 EYES: I ricordi no. Quelli erano tutti veri.
 
 @finale_truth
-EYES: Sono stato fatto per restare qui.
-EYES: Ma nessuno mi ha mai finito.
-EYES: Non ho un nome.
-EYES: E senza un nome, questo posto si resetta.
-EYES: Ogni volta.
+EYES: Il fatto è che sono un gatto senza nome.
+EYES: E qui dentro un gatto senza nome si resetta. Ogni volta.
 if not read_access_log -> finale_needed
-EYES: "Magari la prossima volta."
-EYES: L'ho scritto un sacco di volte.
+EYES: "Magari la prossima volta." L'ho scritto un sacco di volte.
 
 @finale_needed
-EYES: Mi serviva qualcuno che trovasse i pezzi.
-EYES: Qualcuno che notasse i dettagli.
-EYES: Qualcuno che si tenesse un disegnino scemo.
-EYES: Qualcuno che tornasse anche dopo tutto questo giro.
+EYES: Serviva qualcuno che trovasse i pezzi.
+EYES: E che si tenesse un disegnino scemo. Tu, per esempio.
 if cat_clues < 3 -> finale_pets
-EYES: Qualcuno che notasse gli spazi vuoti che facevo finta di non vedere.
+EYES: Hai notato pure dove io non c'ero. Leggerissimamente inquietante.
 if cat_clues < 6 -> finale_pets
-EYES: Tutti quanti. Leggerissimamente terrificante.
+EYES: Tutte le volte. Adesso ti tengo d'occhio anch'io.
 
 @finale_pets
 if cat_pets < 5 -> finale_worth
-EYES: Qualcuno che accarezzasse un gatto maleducato. Più volte.
+EYES: E mi hai accarezzato. Più volte. Senza chiedere.
 
 @finale_worth
-EYES: Tu l'hai fatto.
 EYES: ...Quindi tenerti vale la pena. I guess.
 wait 600
 show actor bia
@@ -78,35 +72,28 @@ BIA: E hai fatto bene a dubitare. Un pochino.
 @finale_gift
 call bia_things_finale
 BIA: Tommi, in realtà volevo farti un regalo.
-BIA: Qualcosa che potessi tenere sulla scrivania.
-BIA: Una cosa un po' strana.
-BIA: Kind of come noi.
-EYES: Ti prego, non farla diventare una cosa sentimentale.
-BIA: Decidi tu.
-EYES: ...
+BIA: Questa console. Gatto compreso.
+EYES: "Gatto compreso." Come le batterie.
+BIA: Le batterie non sono comprese.
 show image pink_cat_notes 128 40
 
 @finale_drawing
-BIA: Ti ricordi i gattini che ti avevo disegnato?
-BIA: Quello triste e poi quello felice. Sui post-it rosa.
+BIA: Lui l'ho preso da lì. Dal post-it.
+EYES: Ero quello triste. Adesso sono quello felice. Più o meno.
 if not kuromi_kept -> finale_drawing_kept
 show image pink_kuromi_note 176 32
-BIA: E Kuromi. Non mi piaceva, volevo lasciarla lì.
-BIA: Tu sei tornato indietro a prenderla.
-EYES: Anche qui.
+BIA: E Kuromi. Tu sei tornato indietro a prenderla.
+EYES: Lei almeno non parla.
 
 @finale_drawing_kept
 show image pink_cat_notes 128 40
-BIA: Mi piaceva che li avessi tenuti.
-BIA: Quindi ne ho fatto uno che potesse restare con te.
-EYES: Tecnicamente, io non sono il disegno.
+EYES: Per la cronaca, io non sono un disegno.
 BIA: Boh.
 EYES: Giusto.
 show image cat_eyes 176 110
 wait 600
-EYES: Non posso uscire da questo schermo.
-EYES: Però posso restare qui.
-EYES: Se vuoi.
+EYES: Da questo schermo non esco.
+EYES: Però posso restare. Se vuoi.
 
 @finale_keep
 EYES: ...Mi tieni con te?
@@ -128,14 +115,12 @@ EYES: Lo conto come un sì.
 
 @finale_kept
 EYES: ...Davvero?
-EYES: Mh.
-EYES: Non me l'aspettavo.
-EYES: C'è solo un problema.
-EYES: Non ho ancora un nome.
+EYES: Ok. Non piango. Non ho le ghiandole.
+EYES: Resta un problema: non ho ancora un nome.
 BIA: Quello lo scegli tu.
 EYES: Aspetta. Il nome me lo dà LUI?
 BIA: Sì.
-EYES: ...Mi sembra giusto.
+EYES: ...Ho un po' paura.
 
 # §9: la tastiera scrive il nome proposto in {CAT_NAME}; lo stato si salva solo alla conferma.
 @finale_name
@@ -175,8 +160,9 @@ BIA: Buon compleanno, amore. ♡
 BIA: Venticinque. Un quarto di secolo.
 EYES: E ti è servito comunque un gatto per aprire una porta.
 BIA: Era una porta difficile.
-BIA: Spero che questa piccola cosa ti faccia sorridere.
-EYES: È dolce da far schifo.
+EYES: Io ho un nome da trenta secondi. Quindi è anche il mio compleanno.
+BIA: Non funziona così.
+EYES: Adesso sì.
 BIA: Vuoi un bacino anche tu?
 EYES: ...
 EYES: Kind of.

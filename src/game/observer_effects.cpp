@@ -10,8 +10,13 @@ constexpr uint16_t kCase = 0x2947;
 constexpr uint16_t kEdge = 0x526C;
 constexpr uint16_t kScreen = 0x0863;
 constexpr uint16_t kSignal = 0x6D76;
-constexpr uint16_t kSclera = 0xB6F1;
-constexpr uint16_t kRim = 0x73E3;
+// L'occhio è arancione: il colore preferito di Tommi.
+constexpr uint16_t kSclera = 0xFDCC;
+constexpr uint16_t kRim = 0xE383;
+constexpr uint16_t kEyeEdge = 0x5942;
+constexpr uint16_t kEyeShade = 0x8AC7;
+constexpr uint16_t kIrisStripe = 0xFCC6;
+constexpr uint16_t kScanline = 0xE50A;
 constexpr uint16_t kShine = 0xFFFC;
 constexpr uint16_t kPurple = 0x7253;
 constexpr uint16_t kMana = 0x4E7F;
@@ -239,20 +244,20 @@ void ObserverEffects::draw_eye(engine::Canvas& canvas) const {
   // La mandorla arriva a punta; l'iride resta circolare anche quando la palpebra scende.
   for (int x = -kHalfWidth; x <= kHalfWidth; x += 2) {
     const int half = open * (kHalfWidth * kHalfWidth - x * x) / (kHalfWidth * kHalfWidth);
-    canvas.fill_rect(240 + x, 44 - half - 2, 2, 2, 0x3A89);
+    canvas.fill_rect(240 + x, 44 - half - 2, 2, 2, kEyeEdge);
     canvas.fill_rect(240 + x, 44 + half, 2, 2, kRim);
     for (int y = -half; y < half; y += 2) {
       if (!canvas.touches(44 + y, 2)) continue;
       const int ix = x - look;
       const int radius = ix * ix + y * y;
-      uint16_t color = y < -half + 4 ? 0x84AD : kSclera;
+      uint16_t color = y < -half + 4 ? kEyeShade : kSclera;
       if (radius <= 19 * 19) {
-        color = radius > 16 * 16 ? 0x3A89 : kRim;
-        if (radius < 15 * 15 && ((ix + y + 48) % 8 < 2)) color = 0xAD66;
+        color = radius > 16 * 16 ? kEyeEdge : kRim;
+        if (radius < 15 * 15 && ((ix + y + 48) % 8 < 2)) color = kIrisStripe;
         if (ix >= -2 && ix <= 2) color = kScreen;
         if (ix >= 4 && ix <= 8 && y >= -10 && y <= -6) color = kShine;
       }
-      if ((44 + y) % 4 == 0 && color == kSclera) color = 0x9DED;
+      if ((44 + y) % 4 == 0 && color == kSclera) color = kScanline;
       canvas.fill_rect(240 + x, 44 + y, 2, 2, color);
     }
   }

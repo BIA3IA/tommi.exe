@@ -16,6 +16,7 @@ NONE = 0xFFFF
 NAME = r"[A-Za-z_][A-Za-z0-9_-]*"
 COMPARISONS = {"==": 0, "!=": 1, "<": 2, "<=": 3, ">": 4, ">=": 5}
 DIRECTIONS = {"up": 0, "down": 1, "left": 2, "right": 3}
+MAX_CHOICES = 8  # come ScriptVM::kMaxChoices
 
 
 class Op(IntEnum):
@@ -349,11 +350,11 @@ class Compiler:
                 condition = 2 if match[3] else 1
                 flag = self.lookup("flag", match[4], loc)
             options.append((text_id, match[2], condition, flag, loc))
-            if len(options) > 4:
-                source.fail("choice richiede da 2 a 4 opzioni")
+            if len(options) > MAX_CHOICES:
+                source.fail(f"choice richiede da 2 a {MAX_CHOICES} opzioni")
             index += 1
         if len(options) < 2:
-            source.fail("choice richiede da 2 a 4 opzioni")
+            source.fail(f"choice richiede da 2 a {MAX_CHOICES} opzioni")
         self.emit(Op.CHOICE, len(options))
         for text_id, target, condition, flag, loc in options:
             self.code.append(text_id)

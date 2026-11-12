@@ -26,7 +26,7 @@ KINDS = {
     "interact": ({"script"}, {"visible_if"}),
     "exit": ({"to_room", "to_spawn"}, {"enabled_if"}),
     "trigger": ({"script"}, {"once", "visible_if"}),
-    "wall": (set(), set()),
+    "wall": (set(), {"visible_if"}),
 }
 MAX_OBJECTS = 64
 FACINGS = {"down", "right", "up", "left"}

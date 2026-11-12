@@ -70,17 +70,14 @@ choice
   "ORDINA LE SCHEDE" -> station_cards [if not station_cards_done]
   "GLI OROLOGI?" -> clockkeeper_clocks
   "LA PIOGGIA?" -> clockkeeper_rain
-  "ALTRO…" -> clockkeeper_menu_more
+  "LA BIBLIOTECA?" -> clockkeeper_library
+  "CIAO" -> clockkeeper_bye
 
 @clockkeeper_menu_wind
 choice
   "CARICA GLI OROLOGI" -> station_clocks_wind
   "GLI OROLOGI?" -> clockkeeper_clocks
   "LA PIOGGIA?" -> clockkeeper_rain
-  "ALTRO…" -> clockkeeper_menu_more
-
-@clockkeeper_menu_more
-choice
   "LA BIBLIOTECA?" -> clockkeeper_library
   "CIAO" -> clockkeeper_bye
 
@@ -134,7 +131,7 @@ end
 # C02, primo passo: quattro schede, un ordine d'arrivo. Si controlla solo a fila completa,
 # così un errore non dice quale scheda era sbagliata. Il retro della pioggia è lavato via:
 # la sua regola sta sull'orario appeso al terzo palo, e solo chi lo guarda la trova.
-# Soluzione unica (verificata provando tutte le 24 file): STUDYQUEST, PIOGGIA, BADGE, DISEGNO.
+# Soluzione unica (verificata provando tutte le 24 file): STUDYQUEST, PIOGGIA, FASTWEB, DISEGNO.
 
 @station_cards
 clear tmp_b
@@ -157,7 +154,8 @@ choice
   "LASCIA STARE" -> station_cards_leave
 
 @station_cards_read
-: IL BADGE. GDG AI HACK, TEMA: BRAINER. Sul retro: "ARRIVATO DOPO STUDYQUEST."
+: FASTWEB HACK, MILANO. Stropicciata, gli angoli piegati e ripiegati. Chi la teneva era agitata.
+: Sul retro: "ARRIVATO DOPO STUDYQUEST."
 : STUDYQUEST. Un'app per studiare, un po' gioco. Non ha vinto.
 : Sul retro: "TRA ME E IL DISEGNO DEL GATTO, ALMENO UNA SCHEDA."
 : IL DISEGNO DEL GATTO. Un post-it rosa, piegato.
@@ -180,7 +178,7 @@ end
 
 @station_cards_start
 reset station_card_slot
-clear tmp_card_badge
+clear tmp_card_fastweb
 clear tmp_card_quest
 clear tmp_card_drawing
 clear tmp_card_rain
@@ -202,7 +200,7 @@ goto station_cards_choice
 # Le schede già messe in fila spariscono dal menu.
 @station_cards_choice
 choice
-  "IL BADGE" -> station_card_badge [if not tmp_card_badge]
+  "FASTWEB HACK" -> station_card_fastweb [if not tmp_card_fastweb]
   "STUDYQUEST" -> station_card_quest [if not tmp_card_quest]
   "IL DISEGNO DEL GATTO" -> station_card_drawing [if not tmp_card_drawing]
   "LA PIOGGIA" -> station_card_rain [if not tmp_card_rain]
@@ -217,8 +215,8 @@ set tmp_card_rain
 if station_card_slot != 1 -> station_card_slip
 goto station_card_next
 
-@station_card_badge
-set tmp_card_badge
+@station_card_fastweb
+set tmp_card_fastweb
 if station_card_slot != 2 -> station_card_slip
 goto station_card_next
 
@@ -263,7 +261,7 @@ return
 # il metodo, mai i posti: la fila la mette Tommi
 @station_hint_second
 BIA: L'orario lascia pochi posti alla pioggia. Mettila in uno, poi segui gli altri retri.
-BIA: Se un retro non torna, la pioggia andava nell'altro posto. Kind of.
+BIA: Se un retro non torna, la pioggia andava nell'altro posto, ig.
 return
 
 # C02, secondo passo: ognuno va messo sull'ora che crede giusta alle 17:11.
@@ -373,7 +371,7 @@ return
 @station_clock_hint_second
 BIA: Nell'acqua l'orologio sta a testa in giù. Raddrizzalo nella testa, poi fidati.
 BIA: Poi quelli di MILANO: quanto uno corre, l'altro resta indietro. ZÜRICH sta in mezzo.
-BIA: Quando ti torna tutto, li fai caricare. Kind of.
+BIA: Quando ti torna tutto, li fai caricare. I guess.
 return
 
 # Bia accanto al banco del mercatino
@@ -387,7 +385,7 @@ CAT: Hai aperto un banco al mercatino?
 BIA: Sto solo guardando.
 CAT: Con i computer rotti.
 BIA: Mi trovo bene.
-CAT: Sei in VENDITA?
+CAT: Li ripari?
 BIA: No. Faccio assistenza morale.
 
 # tmp_a: c'è il bacino del disegnino da recuperare
@@ -737,6 +735,17 @@ end
 CAT: ...Va bene. Un secondo.
 : Il gatto si siede accanto a te. Poi si rialza di scatto.
 CAT: Non è successo niente.
+end
+
+@station_poster
+: Un quadro appeso al pilastro: montagne, un lago, il tramonto.
+: In un angolo, a matita: MORBEGNO.
+CAT: Casa tua. Più o meno: il lago l'hanno avvicinato per l'inquadratura.
+end
+
+@station_big_puddle
+: Una pozzanghera larga, sotto i distributori.
+CAT: Questa non la guardo. Con le pozzanghere ho già dato.
 end
 
 @station_puddle

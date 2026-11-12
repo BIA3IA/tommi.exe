@@ -147,6 +147,7 @@ end
 # Porta (§3.2 e §7)
 
 @hub_door
+if story_completed -> hub_door_home
 if memory_3 -> hub_door_open
 if memory_aula -> hub_door_3
 if memory_2 -> hub_door_2
@@ -154,6 +155,22 @@ if memory_1 -> hub_door_1
 SYSTEM: 0/4 MEMORIE RIPRISTINATE.
 CAT: Non si apre.
 CAT: Ovviamente.
+end
+
+# Dopo il finale la porta riporta dal gatto, non al finale.
+@hub_door_home
+CAT: Di là c'è lo schermo col gatto. Cioè io. In versione più gentile.
+choice
+  "TORNA DAL GATTO" -> hub_door_home_go
+  "RESTA QUI" -> hub_door_home_stay
+
+@hub_door_home_go
+sfx door
+special companion
+end
+
+@hub_door_home_stay
+CAT: Va bene. Ti aspetta. È bravo ad aspettare.
 end
 
 @hub_door_1
@@ -197,8 +214,8 @@ if not bia_met -> bia_hub_first
 set seen_hub_door_bia
 BIA: Non posso dirti come finisce.
 BIA: Però sono contenta che sei qui.
-BIA: E comunque... buon quasi-compleanno.
-CAT: Sottile. Leggerissimamente sottile.
+BIA: E comunque... buon compleanno.
+CAT: Spoiler. Leggerissimamente spoiler.
 goto bia_hub_kiss
 
 # Bia sulla panchina (§3.1)
@@ -213,7 +230,7 @@ if memory_3 -> bia_hub_three
 goto bia_hub_menu
 
 @bia_hub_join
-BIA: Vengo con te. Kind of.
+BIA: Vengo con te, ig.
 special bia_follow
 if memory_3 -> bia_hub_three
 goto bia_hub_menu
@@ -228,7 +245,7 @@ BIA: Oh, eccoti.
 CAT: Come hai fatto a entrare qui?
 BIA: Boh.
 CAT: Non è una risposta.
-BIA: Kind of.
+BIA: I guess.
 CAT: ...
 walk bia to tommi
 BIA: Ciao amore. Vuoi un bacino?
@@ -311,7 +328,7 @@ goto bia_hub_menu
 BIA: È piccolino, eh?
 BIA: Però tu l'hai tenuto.
 CAT: Lui tiene tutto. Fogli. Segreti. Gatti.
-BIA: Kind of.
+BIA: I guess.
 CAT: Non era un complimento.
 BIA: Per me sì.
 goto bia_hub_menu
@@ -409,7 +426,7 @@ return
 # Solo per le stanze senza una Bia sulla mappa: altrove parla con lo script del suo posto.
 @bia_follow_talk
 call bia_return_things
-BIA: Sono qui. Kind of.
+BIA: Sono qui, ig.
 end
 
 # Oggetti (§3.2)
@@ -593,6 +610,38 @@ end
 CAT: Tante cose sono della misura di un gatto.
 CAT: Le scatole. I lavandini. Le scarpe.
 CAT: Smettila di guardarmi.
+end
+
+@hub_bench
+: Una panca imbottita. Sopra, una mensola di libri e una lampada che non si spegne mai.
+CAT: La lampada l'ho lasciata accesa io. Per l'atmosfera.
+end
+
+@hub_g5
+: Un Power Mac G5 in piedi contro la parete. Alluminio, maniglie, pesa come un frigo.
+CAT: Non si accende. Ci ho provato. Con la zampa.
+end
+
+@hub_gpus
+: Quattro schede video per terra, in fila, come se aspettassero il loro turno.
+CAT: Aspettano un computer che le voglia tutte. Auguri.
+end
+
+@hub_seals
+: Quattro simboli intorno alla porta: un libro, un orologio, un cuore, un occhio.
+CAT: Quelli accesi sono ricordi che hai già. Gli altri li stai ancora cercando.
+end
+
+@hub_compressor
+if ex_hub_compressor -> hub_compressor_again
+set ex_hub_compressor
+: Un compressore enorme, rosso, col tubo arrotolato sopra.
+CAT: L'hanno portato fino a casa di Bia. Per soffiare la polvere dal suo Mac.
+CAT: Un uragano per un portatile. Mi piace il vostro senso della misura.
+end
+
+@hub_compressor_again
+CAT: Non accenderlo. Qui dentro voliamo tutti, io per primo.
 end
 
 @hub_plant

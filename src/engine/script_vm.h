@@ -71,7 +71,7 @@ class ScriptVM {
  public:
   static constexpr std::size_t kStackDepth = 8;
   static constexpr std::size_t kInstructionsPerTick = 256;
-  static constexpr uint16_t kMaxChoices = 4;
+  static constexpr uint16_t kMaxChoices = 8;
 
   ScriptVM(const ScriptProgram& program, GameState& state, ScriptHost& host);
   bool start(const char* label_name);

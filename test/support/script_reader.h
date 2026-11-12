@@ -21,6 +21,7 @@ class Reader : public engine::ScriptHost {
   std::vector<std::string> menus;  // opzioni visibili di ogni scelta, separate da '|'
   std::vector<std::string> rooms;
   std::vector<uint32_t> leds;
+  int faces = 0;  // quante volte uno script gira un personaggio
 
   Reader(engine::GameState& state, const char* label, std::vector<int> answers = {})
       : answers_(std::move(answers)), vm_(engine::ScriptProgram::generated(), state, *this) {
@@ -52,7 +53,7 @@ class Reader : public engine::ScriptHost {
   void room(const char* name, const char* spawn) override { rooms.push_back(std::string(name) + " " + spawn); }
   void move_to(const char*, const char*) override {}
   void move_by(const char*, int16_t, int16_t) override {}
-  void face(const char*, uint16_t) override {}
+  void face(const char*, uint16_t) override { ++faces; }
   void show_actor(const char*) override {}
   void hide_actor(const char*) override {}
   void show_image(const char*, int16_t, int16_t) override {}

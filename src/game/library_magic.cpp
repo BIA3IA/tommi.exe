@@ -4,8 +4,8 @@ namespace game {
 namespace {
 
 constexpr uint16_t kInk = 0x18C3;
-constexpr uint16_t kCover = 0x1B0C;
-constexpr uint16_t kCoverLight = 0x244E;
+constexpr uint16_t kCover = 0x6150;
+constexpr uint16_t kCoverLight = 0x8215;
 constexpr uint16_t kGold = 0xDDAE;
 constexpr uint16_t kPaper = 0xE6D5;
 constexpr uint16_t kMana = 0x6E5B;
@@ -47,7 +47,7 @@ void LibraryMagic::draw_background(engine::Canvas& canvas) const {
   canvas.fill_rect(x, y, 27, 17, kCover);
   canvas.fill_rect(x + 1, y, 2, 17, kCoverLight);
   canvas.draw_rect(x + 4, y + 2, 20, 13, kGold);
-  // Due steli si incurvano intorno alla gemma: la copertina Art Nouveau.
+  // Due steli dorati si incurvano intorno alla gemma, sulla copertina del libro degli incantesimi.
   for (int row = 0; row < 9; ++row) {
     const int bend = row < 5 ? row / 2 : (8 - row) / 2;
     canvas.fill_rect(x + 8 + bend, y + 4 + row, 1, 1, kGold);

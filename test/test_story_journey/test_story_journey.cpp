@@ -117,9 +117,9 @@ void test_boot_to_companion_with_kuromi_and_a_saved_restart() {
   finish(room, help_then_solve, 3);
   TEST_ASSERT_EQUAL(0, flag(state, "memory_1"));
   // Scaffale dei nomi, da A N R U Y a N A Y R U: scambi 1-2, 3-5 e 4-5.
-  const int shelf[] = {0, 0, 1, 0, 2, 3, 1, 0, 3, 0, 3, 1};
+  const int shelf[] = {0, 0, 1, 0, 2, 4, 0, 3, 4};
   TEST_ASSERT_TRUE(room.run("library_name_shelf"));
-  finish(room, shelf, 12);
+  finish(room, shelf, 9);
   TEST_ASSERT_EQUAL(1, flag(state, "memory_1"));
   // Resta sul tappeto: esce dopo di lui.
   TEST_ASSERT_TRUE(bia_at_her_spot(room));
@@ -135,7 +135,7 @@ void test_boot_to_companion_with_kuromi_and_a_saved_restart() {
   TEST_ASSERT_EQUAL(1, flag(state, "seen_station_arrival"));
   TEST_ASSERT_TRUE(bia_at_her_spot(room));
   saved_in("STATION", "memory_1");
-  // Schede: METTILE IN FILA, poi STUDYQUEST, LA PIOGGIA, IL BADGE (il disegno va in fondo da solo).
+  // Schede: METTILE IN FILA, poi STUDYQUEST, LA PIOGGIA, FASTWEB HACK (il disegno va in fondo da solo).
   const int cards[] = {0, 1, 2, 0};
   TEST_ASSERT_TRUE(room.run("station_cards"));
   finish(room, cards, 4);

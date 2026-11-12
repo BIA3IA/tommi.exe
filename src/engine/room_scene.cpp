@@ -1,5 +1,6 @@
 #include "room_scene.h"
 
+#include <algorithm>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -171,23 +172,22 @@ void RoomScene::start_following(int index) {
 
 void RoomScene::place_behind_player(Actor& actor) {
   const int d = kTrail * kSpeed;
-  int x = player_.x(), y = player_.y();
+  const int x = player_.x(), y = player_.y();
+  int fx = 0, fy = 0;  // verso in cui guarda Tommi
   switch (player_.facing()) {
-    case Facing::Down: y -= d; break;
-    case Facing::Up: y += d; break;
-    case Facing::Left: x += d; break;
-    case Facing::Right: x -= d; break;
+    case Facing::Down: fy = 1; break;
+    case Facing::Up: fy = -1; break;
+    case Facing::Left: fx = -1; break;
+    case Facing::Right: fx = 1; break;
   }
-  // Dietro può esserci un mobile: prova di fianco prima di sovrapporla a Tommi.
-  if (!walk_clear(actor, x, y, x, y)) {
-    x = player_.x();
-    y = player_.y();
-    for (int i = 0; i < 4; ++i) {
-      const int nx = x + kDx[i] * d, ny = y + kDy[i] * d;
-      if (!walk_clear(actor, nx, ny, x, y)) continue;
-      actor.place(nx, ny);
-      return;
-    }
+  // Dietro c'è spesso il muro della porta appena attraversata: allora di fianco,
+  // e davanti solo se non resta altro, perché poi dovrebbe tornare indietro attraverso Tommi.
+  const int offsets[][2] = {{-fx, -fy}, {fy, fx}, {-fy, -fx}, {fx, fy}};
+  for (const auto& o : offsets) {
+    const int nx = x + o[0] * d, ny = y + o[1] * d;
+    if (!walk_clear(actor, nx, ny, x, y)) continue;
+    actor.place(nx, ny);
+    return;
   }
   actor.place(x, y);
 }
@@ -303,7 +303,7 @@ bool RoomScene::map_free(int x0, int y0, int x1, int y1) const {
   }
   for (int i = 0; i < room_->object_count; ++i) {
     const auto& o = room_->objects[i];
-    if (o.kind == Kind::Wall && overlaps(x0, y0, x1, y1, o.x, o.y, o.x + o.w, o.y + o.h)) return false;
+    if (o.kind == Kind::Wall && visible(o) && overlaps(x0, y0, x1, y1, o.x, o.y, o.x + o.w, o.y + o.h)) return false;
   }
   return true;
 }
@@ -443,8 +443,37 @@ void RoomScene::move_player(const Input& input) {
   int y = player_.y();
   if (dx != 0 && !blocked(x + dx, y)) x += dx;
   if (dy != 0 && !blocked(x, y + dy)) y += dy;
+  // Contro uno spigolo, con un varco a pochi pixel di lato, si scivola verso il varco:
+  // i passaggi stretti (tra cattedra e banchi, per esempio) non chiedono la mira al pixel.
+  if ((dx == 0) != (dy == 0) && x == player_.x() && y == player_.y()) {
+    const int side = nudge_toward_gap(x, y, dx, dy);
+    if (dx != 0) y += side;
+    else x += side;
+  }
   player_.place(x, y);
   player_.set_walking(dx != 0 || dy != 0);
+}
+
+int RoomScene::nudge_toward_gap(int x, int y, int dx, int dy) const {
+  // Al massimo metà dei piedi di lato: oltre, vuol dire che si sta andando addosso all'oggetto, non al suo spigolo.
+  const int reach = std::min(2 * kSpeed, (dx ? kFeetH : 2 * kFeetHalfW) / 2);
+  for (int off = kSpeed; off <= reach; off += kSpeed) {
+    bool open[2] = {};
+    for (int s = 0; s < 2; ++s) {
+      const int o = s ? off : -off;
+      const int sx = dx ? 0 : o, sy = dx ? o : 0;
+      // Il varco conta solo se ci si arriva di lato senza attraversare niente.
+      bool clear = true;
+      for (int k = kSpeed; k <= off && clear; k += kSpeed) {
+        clear = !blocked(x + (sx ? (o < 0 ? -k : k) : 0), y + (sy ? (o < 0 ? -k : k) : 0));
+      }
+      open[s] = clear && !blocked(x + sx + dx, y + sy + dy);
+    }
+    // Varchi alla stessa distanza da tutte e due le parti: Tommi è davanti al centro di qualcosa.
+    if (open[0] != open[1]) return open[1] ? kSpeed : -kSpeed;
+    if (open[0]) return 0;
+  }
+  return 0;
 }
 
 void RoomScene::interact() {
@@ -678,7 +707,16 @@ void RoomScene::advance_walks(bool frozen) {
       step(a, npc.walk.leg_x, npc.walk.leg_y, kSpeed, true);
       if (a.x() == npc.walk.leg_x && a.y() == npc.walk.leg_y) next_leg(npc.walk, a);
     }
-    if (a.x() == npc.walk.x && a.y() == npc.walk.y) npc.walk.mode = Walk::None;
+    if (a.x() == npc.walk.x && a.y() == npc.walk.y) {
+      // Tornata al suo posto si gira come nella mappa, non verso dove stava camminando.
+      const auto* home = npc.object;
+      Facing facing;
+      if (npc.walk.mode == Walk::Script && home && a.x() == home->x && a.y() == home->y &&
+          parse_facing(home->facing, facing)) {
+        a.face(facing);
+      }
+      npc.walk.mode = Walk::None;
+    }
   }
 }
 

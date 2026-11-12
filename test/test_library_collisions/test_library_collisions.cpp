@@ -8,7 +8,7 @@ using namespace harness;
 
 namespace {
 bool lies_on_the_floor(const gen::map::Object& object) {
-  return std::strcmp(object.name, "bia_glasses") == 0 || std::strcmp(object.name, "library_spellbook") == 0;
+  return std::strcmp(object.name, "bia_clip") == 0 || std::strcmp(object.name, "library_spellbook") == 0;
 }
 
 class Probe : public game::StoryRoom {
@@ -41,7 +41,8 @@ void test_every_drawn_prop_has_a_solid_footprint() {
       for (int x = prop.x; x < prop.x + prop.w; ++x) TEST_ASSERT_TRUE_MESSAGE(solid_at(*map, x, y), prop.name);
     }
   }
-  // I mobili interattivi restano solidi. Occhiali e libro sono invece appoggiati sul pavimento.
+  // I mobili interattivi sono solidi in tutto il riquadro. Occhiali e libro sono piccoli: lì è solido
+  // solo il disegno, e il riquadro più largo serve a leggerli da accanto.
   int floor_objects = 0;
   for (int i = 0; i < map->object_count; ++i) {
     const auto& o = map->objects[i];
@@ -58,40 +59,45 @@ void test_every_drawn_prop_has_a_solid_footprint() {
   TEST_ASSERT_EQUAL(2, floor_objects);
 }
 
-void test_glasses_and_spellbook_can_be_walked_over_and_read_from_beside_them() {
+// Molletta e libro stanno per terra: non ci si cammina sopra, si leggono da accanto.
+// Raccolta la molletta, dove era si passa.
+void test_clip_and_spellbook_block_feet_and_are_read_from_beside_them() {
   const auto* map = gen::map::find("LIBRARY");
-  struct Approach { const char* name; int x, y, steps; };
-  const Approach approaches[] = {{"bia_glasses", 136, 268, 15}, {"library_spellbook", 218, 250, 23}};
+  struct Approach { const char* name; int x, y, stop_x; };
+  const Approach approaches[] = {{"bia_clip", 136, 268, 145}, {"library_spellbook", 218, 250, 230}};
   for (const auto& approach : approaches) {
     const gen::map::Object* prop = nullptr;
     for (int i = 0; i < map->object_count; ++i) {
       if (std::strcmp(map->objects[i].name, approach.name) == 0) prop = &map->objects[i];
     }
     TEST_ASSERT_NOT_NULL_MESSAGE(prop, approach.name);
-    for (int y = prop->y; y < prop->y + prop->h; ++y) {
-      for (int x = prop->x; x < prop->x + prop->w; ++x) {
-        TEST_ASSERT_FALSE_MESSAGE(solid_at(*map, x, y), approach.name);
+    for (bool collected : {false, true}) {
+      const bool clip = std::strcmp(approach.name, "bia_clip") == 0;
+      if (collected && !clip) continue;
+      engine::GameState state;
+      set(state, "seen_library_arrival");
+      if (collected) set(state, "bia_clip_found");
+      Probe room(scenes, state, synth);
+      TEST_ASSERT_TRUE(room.start_in("LIBRARY", "from_hub"));
+      scenes.start(&room);
+      room.player().place(approach.x, approach.y);
+      for (int tick = 0; tick < 20; ++tick) hold(platform::BTN_RIGHT);
+      TEST_ASSERT_EQUAL(approach.y, room.player().y());
+      if (collected) {
+        TEST_ASSERT_GREATER_THAN_MESSAGE(prop->x + prop->w, room.player().x(), "raccolti, il passaggio è libero");
+        continue;
       }
+      TEST_ASSERT_EQUAL_MESSAGE(approach.stop_x, room.player().x(), approach.name);
+      tick(platform::BTN_A);
+      TEST_ASSERT_EQUAL_STRING(prop->script, room.last_script.c_str());
+      TEST_ASSERT_TRUE(room.script_running());
     }
-    engine::GameState state;
-    set(state, "seen_library_arrival");
-    Probe room(scenes, state, synth);
-    TEST_ASSERT_TRUE(room.start_in("LIBRARY", "from_hub"));
-    scenes.start(&room);
-    room.player().place(approach.x, approach.y);
-    for (int tick = 0; tick < approach.steps; ++tick) hold(platform::BTN_RIGHT);
-    TEST_ASSERT_EQUAL(approach.x + approach.steps * engine::RoomScene::kSpeed, room.player().x());
-    TEST_ASSERT_EQUAL(approach.y, room.player().y());
-    room.player().face(engine::Facing::Left);
-    tick(platform::BTN_A);
-    TEST_ASSERT_EQUAL_STRING(prop->script, room.last_script.c_str());
-    TEST_ASSERT_TRUE(room.script_running());
   }
 }
 
-// Lungo il muro sud non c'è niente: si cammina fino al bordo e lì ci si ferma.
+// Lungo il muro sud, a parte molletta e libro per terra, non c'è niente: si cammina fino al bordo.
 void test_south_edge_is_free_up_to_the_wall() {
-  for (int x : {64, 96, 160, 240, 400}) {
+  for (int x : {64, 96, 128, 340, 400}) {
     engine::GameState state;
     set(state, "seen_library_arrival");
     game::StoryRoom room(scenes, state, synth);
@@ -143,7 +149,7 @@ void test_exit_farewell_fires_before_the_visible_threshold() {
 int main(int,char**) {
   UNITY_BEGIN();
   RUN_TEST(test_every_drawn_prop_has_a_solid_footprint);
-  RUN_TEST(test_glasses_and_spellbook_can_be_walked_over_and_read_from_beside_them);
+  RUN_TEST(test_clip_and_spellbook_block_feet_and_are_read_from_beside_them);
   RUN_TEST(test_south_edge_is_free_up_to_the_wall);
   RUN_TEST(test_catalogue_stands_free_of_the_east_wall);
   RUN_TEST(test_exit_farewell_fires_before_the_visible_threshold);

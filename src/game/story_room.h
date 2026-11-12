@@ -16,6 +16,8 @@
 
 namespace game {
 
+struct AulaState;
+
 // La stanza esplorabile collegata alla storia: gli script di story/ decidono cosa succede.
 class StoryRoom : public engine::RoomScene, private engine::ScriptHost {
  public:
@@ -99,6 +101,7 @@ class StoryRoom : public engine::RoomScene, private engine::ScriptHost {
   // Battute delle carezze: si pescano senza ripetizioni finché non sono uscite tutte.
   void pick_cat_pet_line(bool with_purr);
   const gen::map::Object* bia_spot() const;
+  AulaState aula_state() const;
 
   enum class VisualRoom { None, Hub, Library, Aula, Station, Observer };
   VisualRoom visual_room_ = VisualRoom::None;

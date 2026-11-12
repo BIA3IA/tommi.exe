@@ -10,7 +10,12 @@ namespace game {
 // Menu e battute sono script (story/companion.story); occhi, umori e sonno sono qui.
 class CompanionRoom : public StoryRoom {
  public:
-  enum class Mood : uint8_t { Idle, Curious, Happy, Content, Sleepy, Asleep, Startled, Rain, Kiss };
+  enum class Mood : uint8_t { Idle, Curious, Happy, Content, Sleepy, Asleep, Startled, Rain, Kiss, SlowBlink, Rainbow };
+
+  // A premuto tante volte in fretta: il compleanno di Tommi è il 17.
+  static constexpr int kEggPresses = 17;
+  static constexpr int kEggWindow = 30 * 5;
+  static constexpr int kEggTicks = 90;
 
   CompanionRoom(engine::SceneManager& scenes, engine::GameState& state, engine::Synth& synth, StoryRoom& story);
 
@@ -29,6 +34,11 @@ class CompanionRoom : public StoryRoom {
   void react(const engine::Input& input);
   void start_chatter();
   void replay();
+  void visit();
+  void pet();
+  void follow_finger(const engine::Input& input);
+  void count_presses(const engine::Input& input);
+  int egg_step() const;  // 0 fuori dall'easter egg, poi fino a metà kEggTicks e indietro
   void draw_eye(engine::Canvas& canvas, int cx, int cy, bool left) const;
 
   StoryRoom& story_;
@@ -37,7 +47,14 @@ class CompanionRoom : public StoryRoom {
   int blink_in_ = 90;
   int blink_ticks_ = 0;
   int look_ = 0;
+  int look_y_ = 0;
   int look_in_ = 120;
+  int rub_ = 0;  // quanto si è mosso il dito sugli occhi da quando è appoggiato
+  int last_x_ = -1;
+  int last_y_ = -1;
+  int a_presses_ = 0;
+  uint32_t a_since_ = 0;
+  bool egg_pending_ = false;
   uint32_t idle_ticks_ = 0;
   uint32_t chatter_in_ = 0;
   uint32_t ticks_ = 0;

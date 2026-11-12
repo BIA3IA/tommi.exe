@@ -24,7 +24,7 @@ int eye_pixels(const Frame& pixels) {
   for (int y = 26; y < 74; ++y) {
     for (int x = 164; x < 316; ++x) {
       const uint16_t p = pixels[y * engine::Canvas::kWidth + x];
-      count += p == swapped(0xB6F1) || p == swapped(0x73E3) || p == swapped(0xFFFC);
+      count += p == swapped(0xFDCC) || p == swapped(0xE383) || p == swapped(0xFFFC);
     }
   }
   return count;
@@ -121,7 +121,7 @@ void test_eye_has_balanced_proportions_and_a_complete_blink() {
   for (int y = 16; y < 80; ++y) {
     for (int x = 164; x < 316; ++x) {
       const uint16_t pixel = open[y * 480 + x];
-      if (pixel != swapped(0xB6F1) && pixel != swapped(0x73E3) && pixel != swapped(0xFFFC)) continue;
+      if (pixel != swapped(0xFDCC) && pixel != swapped(0xE383) && pixel != swapped(0xFFFC)) continue;
       if (x < min_x) min_x = x;
       if (x > max_x) max_x = x;
       if (y < min_y) min_y = y;

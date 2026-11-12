@@ -1,27 +1,32 @@
 #include "companion_room.h"
 
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
+#include <iterator>
 
 #include "../engine/font.h"
 #include "../engine/random.h"
 #include "../engine/save.h"
+#include "../generated/audio.h"
 
 namespace game {
 
 namespace {
 
 using engine::Canvas;
+using gen::story::Counter;
 using gen::story::Flag;
 
 constexpr int kCell = 6;  // gli occhi sono pixel art: celle da 6 px
-constexpr int kEyeW = 18;
-constexpr int kEyeH = 12;
+constexpr int kEyeW = 16;
+constexpr int kEyeH = 14;
 constexpr int kEyeGap = 160;
 constexpr int kEyeY = 110;
 constexpr int kHappyTicks = 40;
-// Col pennino si sbaglia di qualche pixel: vale anche un tocco appena fuori o tra i due occhi.
-constexpr int kPetMargin = 16;
+// Col dito si sbaglia di parecchi pixel: vale anche un tocco fuori dagli occhi o tra i due.
+constexpr int kPetMargin = 32;
+constexpr int kRubForPet = 140;  // pixel di strofinata per una carezza
 
 bool on_eyes(int x, int y) {
   const int half_w = (kEyeGap + kEyeW * kCell) / 2 + kPetMargin;
@@ -36,14 +41,30 @@ constexpr uint32_t kUnattended = 30 * 20;
 constexpr uint8_t kAwakeLight = 255;
 constexpr uint8_t kAsleepLight = 40;
 
-constexpr uint16_t kIris = 0xC6E8;
-constexpr uint16_t kRim = 0x73E3;
+constexpr uint16_t kIris = 0xFCC5;
+constexpr uint16_t kRim = 0xB282;
+constexpr uint16_t kEggIris = 0x9A5F;  // il viola di Bia
+constexpr uint16_t kEggRim = 0x5810;
+constexpr uint16_t kBlush = 0xFB56;
 constexpr uint16_t kShine = 0xFFFC;
 constexpr uint16_t kHeart = 0xF94A;
 constexpr uint16_t kRain = 0x5D9F;
 constexpr uint16_t kPupil = 0x0841;
 
 constexpr char kLinePrefix[] = "companion_line_";
+constexpr int kPetLines = 4;
+constexpr int kEggLines = 3;
+constexpr uint8_t kPetMilestones[] = {10, 50, 100, 255};
+
+uint16_t mix(uint16_t from, uint16_t to, int step, int steps) {
+  const auto channel = [&](int shift, int mask) {
+    const int a = (from >> shift) & mask, b = (to >> shift) & mask;
+    return ((a + (b - a) * step / steps) & mask) << shift;
+  };
+  return static_cast<uint16_t>(channel(11, 31) | channel(5, 63) | channel(0, 31));
+}
+
+int clamp(int v, int lo, int hi) { return v < lo ? lo : (v > hi ? hi : v); }
 
 bool any_button(const engine::Input& input) {
   return input.pressed(platform::BTN_A) || input.pressed(platform::BTN_B) ||
@@ -91,6 +112,8 @@ bool CompanionRoom::handle_special(const char* name) {
     toggle_sound();
   } else if (std::strcmp(name, "replay") == 0) {
     replay();
+  } else if (std::strcmp(name, "visit") == 0) {
+    visit();
   } else {
     return false;
   }
@@ -117,6 +140,76 @@ void CompanionRoom::replay() {
   switch_scene(&story_);
 }
 
+void CompanionRoom::visit() {
+  // Si torna a camminare nella stanza centrale: la storia è finita, niente si ricomincia.
+  story_.start_in("HUB", "start");
+  switch_scene(&story_);
+}
+
+void CompanionRoom::pet() {
+  set_mood(Mood::Content, 45);
+  synth().play(gen::audio::sfx_purr);
+  uint8_t& pets = state().counters[static_cast<std::size_t>(Counter::C_companion_pets)];
+  if (pets < 255) ++pets;
+  char label[32];
+  for (std::size_t i = 0; i < std::size(kPetMilestones); ++i) {
+    if (pets != kPetMilestones[i]) continue;
+    engine::SavePoint home;
+    std::snprintf(home.room, sizeof(home.room), "HUB");
+    std::snprintf(home.spawn, sizeof(home.spawn), "start");
+    engine::save_game(state(), home);
+    std::snprintf(label, sizeof(label), "companion_pets_%d", static_cast<int>(i) + 1);
+    run(label);
+    return;
+  }
+  if (pets % 5 != 0) return;
+  std::snprintf(label, sizeof(label), "companion_pet_%d",
+                static_cast<int>((engine::lcg_next(random_) >> 8) % kPetLines) + 1);
+  run(label);
+}
+
+void CompanionRoom::follow_finger(const engine::Input& input) {
+  int x = 0, y = 0;
+  if (!input.touching(x, y)) {
+    last_x_ = -1;
+    rub_ = 0;
+    return;
+  }
+  // Gli occhi seguono il dito, come un puntatore laser.
+  look_ = clamp((x - Canvas::kWidth / 2) / 50, -3, 3);
+  look_y_ = clamp((y - kEyeY) / 50, -2, 2);
+  look_in_ = 60;
+  idle_ticks_ = 0;
+  if (on_eyes(x, y) && last_x_ >= 0) {
+    rub_ += std::abs(x - last_x_) + std::abs(y - last_y_);
+    if (rub_ >= kRubForPet) {
+      rub_ = 0;
+      pet();
+    }
+  }
+  last_x_ = x;
+  last_y_ = y;
+}
+
+void CompanionRoom::count_presses(const engine::Input& input) {
+  if (!input.pressed(platform::BTN_A) || mood_ == Mood::Rainbow) return;
+  if (a_presses_ == 0 || ticks_ - a_since_ > kEggWindow) {
+    a_presses_ = 0;
+    a_since_ = ticks_;
+  }
+  if (++a_presses_ >= kEggPresses) {
+    a_presses_ = 0;
+    egg_pending_ = true;
+  }
+}
+
+int CompanionRoom::egg_step() const {
+  if (mood_ != Mood::Rainbow) return 0;
+  // Va verso il viola e torna indietro, in una sfumatura sola.
+  const int t = kEggTicks - mood_ticks_;
+  return t < kEggTicks / 2 ? t : kEggTicks - t;
+}
+
 void CompanionRoom::start_chatter() {
   if (line_count_ == 0) return;
   char label[32];
@@ -126,6 +219,7 @@ void CompanionRoom::start_chatter() {
 }
 
 void CompanionRoom::react(const engine::Input& input) {
+  follow_finger(input);
   int tx = 0, ty = 0;
   if (input.tapped(tx, ty) && on_eyes(tx, ty)) {
     // Una carezza sveglia piano: niente spavento come con i tasti.
@@ -147,10 +241,10 @@ void CompanionRoom::react(const engine::Input& input) {
   if (input.pressed(platform::BTN_MENU)) {
     run("companion_menu");
   } else if (input.pressed(platform::BTN_A)) {
-    // Prima guarda il tasto, poi è contento.
     set_mood(Mood::Curious, 18);
+    start_chatter();
   } else if (input.pressed(platform::BTN_B)) {
-    set_mood(Mood::Content, 30);
+    pet();
   } else if (input.pressed(platform::BTN_LEFT)) {
     look_ = -3;
     look_in_ = 60;
@@ -163,6 +257,7 @@ void CompanionRoom::react(const engine::Input& input) {
 void CompanionRoom::update(const engine::Input& input) {
   apply_sound_setting();
   ++ticks_;
+  count_presses(input);
   if (script_running() || dialog().is_open() || choice_menu().is_open() || changing_room()) {
     int tx = 0, ty = 0;
     const bool active = any_button(input) || (input.tapped(tx, ty) && on_eyes(tx, ty));
@@ -183,6 +278,11 @@ void CompanionRoom::update(const engine::Input& input) {
     start_chatter();
     return;
   }
+  if (egg_pending_) {
+    egg_pending_ = false;
+    set_mood(Mood::Rainbow, kEggTicks);
+    return;
+  }
 
   react(input);
   ++idle_ticks_;
@@ -190,6 +290,13 @@ void CompanionRoom::update(const engine::Input& input) {
   if (mood_ticks_ > 0 && --mood_ticks_ == 0) {
     if (mood_ == Mood::Curious) {
       set_mood(Mood::Happy, kHappyTicks);
+    } else if (mood_ == Mood::Rainbow) {
+      set_mood(Mood::Idle, 0);
+      char label[32];
+      std::snprintf(label, sizeof(label), "companion_egg_%d",
+                    static_cast<int>((engine::lcg_next(random_) >> 8) % kEggLines) + 1);
+      run(label);
+      return;
     } else {
       set_mood(Mood::Idle, 0);
     }
@@ -199,13 +306,20 @@ void CompanionRoom::update(const engine::Input& input) {
   }
 
   if (--blink_in_ <= 0) {
-    blink_ticks_ = 5;
-    blink_in_ = 75 + static_cast<int>((engine::lcg_next(random_) >> 10) % 120);
+    const uint32_t r = engine::lcg_next(random_);
+    // Ogni tanto, invece di sbattere le palpebre, il battito lento dei gatti: vuol dire "ti voglio bene".
+    if (mood_ == Mood::Idle && (r >> 20) % 5 == 0) {
+      set_mood(Mood::SlowBlink, 36);
+    } else {
+      blink_ticks_ = 5;
+    }
+    blink_in_ = 75 + static_cast<int>((r >> 10) % 120);
   }
   if (blink_ticks_ > 0) --blink_ticks_;
   if (--look_in_ <= 0) {
     const uint32_t r = engine::lcg_next(random_);
     look_ = static_cast<int>((r >> 12) % 5) - 2;
+    look_y_ = 0;
     look_in_ = 60 + static_cast<int>((r >> 4) % 120);
   }
 
@@ -230,17 +344,24 @@ void CompanionRoom::update_sleep() {
 void CompanionRoom::draw_eye(Canvas& c, int cx, int cy, bool left) const {
   const int x0 = cx - kEyeW * kCell / 2;
   const int y0 = cy - kEyeH * kCell / 2;
-  if (!c.touches(y0, kEyeH * kCell)) return;
+  if (!c.touches(y0, (kEyeH + 2) * kCell)) return;
 
   const bool happy = mood_ == Mood::Happy || mood_ == Mood::Kiss;
-  const bool closed = mood_ == Mood::Content || mood_ == Mood::Asleep || blink_ticks_ > 0;
+  const bool content = mood_ == Mood::Content;
+  const bool closed = mood_ == Mood::Asleep || blink_ticks_ > 0;
+  const int step = egg_step();
+  const uint16_t iris = mix(kIris, kEggIris, step, kEggTicks / 2);
+  const uint16_t rim = mix(kRim, kEggRim, step, kEggTicks / 2);
   // open: quanta parte dell'occhio non è coperta dalla palpebra (1 tutto aperto).
   float open = mood_ == Mood::Sleepy ? 0.45f : 1.0f;
-  int pupil = 1;
-  if (mood_ == Mood::Curious) pupil = 3;
-  if (mood_ == Mood::Startled) pupil = 4;
+  if (mood_ == Mood::SlowBlink) open = std::abs(mood_ticks_ - 18) / 18.0f;
+  // Pupilla tonda: grande è un gatto contento di vederti, piccola uno spaventato.
+  float pupil = 2.6f;
+  if (mood_ == Mood::Curious || mood_ == Mood::Rainbow) pupil = 3.6f;
+  if (mood_ == Mood::Startled) pupil = 1.4f;
   int look = mood_ == Mood::Rain ? 0 : look_;
   if (mood_ == Mood::Curious) look = left ? 2 : -2;
+  const int look_y = mood_ == Mood::Rain ? 0 : look_y_;
 
   for (int j = 0; j < kEyeH; ++j) {
     if (!c.touches(y0 + j * kCell, kCell)) continue;
@@ -251,20 +372,34 @@ void CompanionRoom::draw_eye(Canvas& c, int cx, int cy, bool left) const {
       if (happy) {
         // Occhi a "^": un arco sottile.
         const float arc = -0.35f + 0.9f * nx * nx;
-        if (nx * nx < 0.8f && ny > arc - 0.25f && ny < arc + 0.15f) color = kIris;
+        if (nx * nx < 0.8f && ny > arc - 0.25f && ny < arc + 0.15f) color = iris;
+      } else if (content) {
+        // Accarezzato: occhi chiusi all'ingiù, un sorriso.
+        const float arc = 0.25f - 0.6f * nx * nx;
+        if (nx * nx < 0.75f && ny > arc - 0.12f && ny < arc + 0.12f) color = rim;
       } else if (closed) {
-        if (nx * nx < 0.85f && ny > -0.05f && ny < 0.2f) color = kRim;
+        if (nx * nx < 0.85f && ny > -0.05f && ny < 0.15f) color = rim;
       } else {
         const float r = nx * nx + ny * ny;
         if (r <= 1.0f && ny >= 1.0f - 2.0f * open) {
-          color = r > 0.72f ? kRim : kIris;
-          const int px = i - kEyeW / 2 - look;
-          if (px >= -pupil && px < pupil && ny > -0.85f && ny < 0.85f) color = kPupil;
-          if (i == kEyeW / 2 + 3 + look && j == 3 && open > 0.9f) color = kShine;
+          color = r > 0.78f ? rim : iris;
+          const float dx = i + 0.5f - kEyeW / 2.0f - look;
+          const float dy = j + 0.5f - kEyeH / 2.0f - look_y;
+          if (dx * dx / (pupil * pupil) + dy * dy / ((pupil + 1) * (pupil + 1)) <= 1.0f) color = kPupil;
+          if (open > 0.9f) {
+            const int si = i - kEyeW / 2 - look, sj = j - kEyeH / 2 - look_y;
+            if ((si == 1 || si == 2) && (sj == -3 || sj == -2)) color = kShine;
+            if (si == -2 && sj == 2) color = kShine;
+          }
         }
       }
       if (color) c.fill_rect(x0 + i * kCell, y0 + j * kCell, kCell, kCell, color);
     }
+  }
+  if (happy || content || mood_ == Mood::SlowBlink) {
+    // Guance rosa sotto l'angolo esterno.
+    const int bx = left ? x0 - kCell : x0 + (kEyeW - 4) * kCell;
+    c.fill_rect(bx, y0 + (kEyeH + 1) * kCell - 2, 5 * kCell, kCell, kBlush);
   }
 }
 

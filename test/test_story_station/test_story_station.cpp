@@ -20,7 +20,7 @@ void enter(game::StoryRoom& room) {
   scenes.start(&room);
 }
 
-// Menu del Clockkeeper: ORDINA LE SCHEDE / GLI OROLOGI? / LA PIOGGIA? / ALTRO…
+// Menu del Clockkeeper: ORDINA LE SCHEDE / GLI OROLOGI? / LA PIOGGIA? / LA BIBLIOTECA? / CIAO
 // Con le schede fatte e il sigillo ancora da prendere: CARICA GLI OROLOGI / GLI OROLOGI? / …
 // Menu delle schede: METTILE IN FILA / RILEGGI / (CHIEDI AIUTO A BIA) / LASCIA STARE
 constexpr int kCards = 0, kLineUp = 0, kReread = 1, kHelp = 2, kWind = 0;
@@ -28,13 +28,13 @@ constexpr int kCards = 0, kLineUp = 0, kReread = 1, kHelp = 2, kWind = 0;
 constexpr int kKeep = 0, kLook = 1, kYes = 0, kNotNow = 1;
 // Ogni orologio: AVANTI / INDIETRO / LASCIA
 constexpr int kForward = 0, kBack = 1, kLeave = 2;
-constexpr const char* kPicks = "IL BADGE|STUDYQUEST|IL DISEGNO DEL GATTO|LA PIOGGIA";
+constexpr const char* kPicks = "FASTWEB HACK|STUDYQUEST|IL DISEGNO DEL GATTO|LA PIOGGIA";
 constexpr const char* kTurn = "AVANTI|INDIETRO|LASCIA";
 
-// Indici visibili delle tre scelte per mettere in fila `order` (B, S, D, P): le schede già
+// Indici visibili delle tre scelte per mettere in fila `order` (F, S, D, P): le schede già
 // messe spariscono dal menu.
 std::vector<int> picks(const char* order) {
-  std::string left = "BSDP";
+  std::string left = "FSDP";
   std::vector<int> out;
   for (int i = 0; i < 3; ++i) {
     const auto at = left.find(order[i]);
@@ -155,12 +155,13 @@ void test_wrong_order_counts_and_help_appears_after_two() {
   set(state, "seen_station_arrival");
 
   // L'ordine "naturale" non va: l'errore si scopre solo a fila finita.
-  Reader first(state, "station_clockkeeper", cards("BSD"));
+  Reader first(state, "station_clockkeeper", cards("FSD"));
   TEST_ASSERT_EQUAL_STRING("METTILE IN FILA|RILEGGI|LASCIA STARE", first.menus[1].c_str());
   TEST_ASSERT_EQUAL_STRING(kPicks, first.menus[2].c_str());
   TEST_ASSERT_EQUAL_STRING("STUDYQUEST|IL DISEGNO DEL GATTO|LA PIOGGIA", first.menus[3].c_str());
   TEST_ASSERT_EQUAL_STRING("IL DISEGNO DEL GATTO|LA PIOGGIA", first.menus[4].c_str());
-  TEST_ASSERT_TRUE(first.said("GDG AI HACK, TEMA: BRAINER"));
+  TEST_ASSERT_TRUE(first.said("FASTWEB HACK, MILANO."));
+  TEST_ASSERT_TRUE(first.said("ARRIVATO DOPO STUDYQUEST."));
   TEST_ASSERT_TRUE(first.said("Non ha vinto."));
   TEST_ASSERT_TRUE(first.said("Il tempo non è d'accordo."));
   TEST_ASSERT_EQUAL(1, counter(state, "clock_errors"));
@@ -175,14 +176,14 @@ void test_wrong_order_counts_and_help_appears_after_two() {
   TEST_ASSERT_EQUAL(2, counter(state, "clock_errors"));
   TEST_ASSERT_EQUAL(0, flag(state, "station_cards_done"));
 
-  Reader third(state, "station_clockkeeper", cards("PSB", {kCards, kHelp, kHelp, kLineUp}));
+  Reader third(state, "station_clockkeeper", cards("PSF", {kCards, kHelp, kHelp, kLineUp}));
   TEST_ASSERT_EQUAL_STRING("METTILE IN FILA|RILEGGI|CHIEDI AIUTO A BIA|LASCIA STARE", third.menus[1].c_str());
   TEST_ASSERT_TRUE(third.said("cercherei in giro quando pioveva"));
   TEST_ASSERT_TRUE(third.said("la pioggia andava nell'altro posto"));
   TEST_ASSERT_EQUAL(3, counter(state, "clock_errors"));
 
   // Il primo aiuto, in una conversazione nuova, torna a essere quello vago.
-  Reader fourth(state, "station_clockkeeper", cards("BPS", {kCards, kHelp, kLineUp}));
+  Reader fourth(state, "station_clockkeeper", cards("FPS", {kCards, kHelp, kLineUp}));
   TEST_ASSERT_TRUE(fourth.said("cercherei in giro quando pioveva"));
   TEST_ASSERT_FALSE(fourth.said("la pioggia andava nell'altro posto"));
   TEST_ASSERT_EQUAL(4, counter(state, "clock_errors"));
@@ -197,7 +198,7 @@ void test_wrong_order_counts_and_help_appears_after_two() {
 
 // Tutte le 24 file possibili: una sola apre gli orologi.
 void test_only_one_order_of_the_cards_works() {
-  const char* letters = "BSDP";
+  const char* letters = "FSDP";
   int solved = 0;
   std::string winner;
   std::string order = letters;
@@ -216,13 +217,13 @@ void test_only_one_order_of_the_cards_works() {
     TEST_ASSERT_EQUAL(0, flag(state, "memory_2"));
   } while (std::next_permutation(order.begin(), order.end()));
   TEST_ASSERT_EQUAL(1, solved);
-  TEST_ASSERT_EQUAL_STRING("SPBD", winner.c_str());
+  TEST_ASSERT_EQUAL_STRING("SPFD", winner.c_str());
 }
 
 void test_right_order_opens_the_clocks_but_not_the_seal() {
   engine::GameState state;
   set(state, "seen_station_arrival");
-  Reader solve(state, "station_clockkeeper", cards("SPB"));
+  Reader solve(state, "station_clockkeeper", cards("SPF"));
   TEST_ASSERT_EQUAL(1, flag(state, "station_cards_done"));
   TEST_ASSERT_EQUAL(0, flag(state, "memory_2"));
   TEST_ASSERT_EQUAL(0, flag(state, "cat_drawing"));
@@ -236,8 +237,8 @@ void test_right_order_opens_the_clocks_but_not_the_seal() {
   TEST_ASSERT_FALSE(names_a_value({rules_only.begin() + 3, rules_only.end()}));
 
   // Le schede spariscono dal menu: al loro posto si caricano gli orologi.
-  Reader rules(state, "station_clockkeeper", {1, 3, 1});
-  TEST_ASSERT_EQUAL_STRING("CARICA GLI OROLOGI|GLI OROLOGI?|LA PIOGGIA?|ALTRO…", rules.menus[0].c_str());
+  Reader rules(state, "station_clockkeeper", {1, 4});
+  TEST_ASSERT_EQUAL_STRING("CARICA GLI OROLOGI|GLI OROLOGI?|LA PIOGGIA?|LA BIBLIOTECA?|CIAO", rules.menus[0].c_str());
   TEST_ASSERT_TRUE(rules.said("Quello che ricorda si è fermato nel momento giusto."));
   TEST_ASSERT_EQUAL(0, flag(state, "memory_2"));
 }
@@ -387,7 +388,7 @@ void test_right_clocks_give_the_drawing_and_the_second_seal() {
   game::StoryRoom room(scenes, state, synth);
   enter(room);
 
-  const auto order = cards("SPB");
+  const auto order = cards("SPF");
   room.run("station_clockkeeper");
   TEST_ASSERT_GREATER_OR_EQUAL(0, play(room, order.data(), static_cast<int>(order.size()), "station_cards"));
   TEST_ASSERT_EQUAL(1, flag(state, "station_cards_done"));
@@ -439,8 +440,8 @@ void test_right_clocks_give_the_drawing_and_the_second_seal() {
   TEST_ASSERT_FALSE(solve.said("piccolo cuore"));
 
   // Dopo la soluzione le schede spariscono dal menu e il primo argomento cambia.
-  Reader after(fresh, "station_clockkeeper", {0, 2, 1});
-  TEST_ASSERT_EQUAL_STRING("GLI OROLOGI?|LA PIOGGIA?|ALTRO…", after.menus[0].c_str());
+  Reader after(fresh, "station_clockkeeper", {0, 3});
+  TEST_ASSERT_EQUAL_STRING("GLI OROLOGI?|LA PIOGGIA?|LA BIBLIOTECA?|CIAO", after.menus[0].c_str());
   TEST_ASSERT_TRUE(after.said("Grazie per domani."));
   TEST_ASSERT_TRUE(after.said("Hai capito cosa intendo."));
   // E gli orologi non si girano più.
@@ -534,14 +535,14 @@ void test_card_rules_need_the_timetable_and_have_one_answer() {
 
   using Rule = bool (*)(const std::string&);
   static const Rule rules[] = {
-      [](const std::string& o) { return o.find('S') < o.find('B'); },
+      [](const std::string& o) { return o.find('S') < o.find('F'); },
       [](const std::string& o) { return std::abs(int(o.find('S')) - int(o.find('D'))) >= 2; },
       [](const std::string& o) { return std::abs(int(o.find('D')) - int(o.find('P'))) >= 2; },
       [](const std::string& o) { return o.find('P') == 1 || o.find('P') == 2; },
   };
   for (int skip = -1; skip < 4; ++skip) {
     int count = 0;
-    std::string winner, order = "BDPS";
+    std::string winner, order = "DFPS";
     do {
       bool ok = true;
       for (int r = 0; r < 4; ++r) ok = ok && (r == skip || rules[r](order));
@@ -549,7 +550,7 @@ void test_card_rules_need_the_timetable_and_have_one_answer() {
     } while (std::next_permutation(order.begin(), order.end()));
     if (skip < 0) {
       TEST_ASSERT_EQUAL(1, count);
-      TEST_ASSERT_EQUAL_STRING("SPBD", winner.c_str());
+      TEST_ASSERT_EQUAL_STRING("SPFD", winner.c_str());
     } else {
       TEST_ASSERT_GREATER_THAN(1, count);
     }
@@ -619,7 +620,7 @@ void test_postponed_kiss_waits_in_bias_menu() {
   TEST_ASSERT_TRUE(met.said("È finta, quindi non bagna."));
   TEST_ASSERT_EQUAL(1, flag(state, "bia_met_station"));
 
-  Reader order(state, "station_clockkeeper", cards("SPB"));
+  Reader order(state, "station_clockkeeper", cards("SPF"));
   set(state, "ex_station_clock_right");
   set(state, "clock_right", kRightSteps);
   Reader clocks(state, "station_clock_left", turn(kLeftSteps, kForward));
@@ -835,7 +836,7 @@ void test_returning_for_kuromi_saves_the_pickup() {
 void test_finale_remembers_kuromi_only_if_collected() {
   engine::GameState state;
   Reader without(state, "finale_drawing", {0, 0});
-  TEST_ASSERT_TRUE(without.said("Quello triste e poi quello felice. Sui post-it rosa."));
+  TEST_ASSERT_TRUE(without.said("Dal post-it."));
   TEST_ASSERT_FALSE(without.said("Tu sei tornato indietro a prenderla."));
   set(state, "kuromi_kept");
   Reader with(state, "finale_drawing", {0, 0});
@@ -922,7 +923,8 @@ void test_the_room_is_walkable_from_the_entrance() {
   set(state, "seen_station_arrival");
   game::StoryRoom room(scenes, state, synth);
   enter(room);
-  for (int t = 0; t < 20; ++t) hold(platform::BTN_RIGHT);
+  // Oltre le chiavi di Bia, che stanno per terra davanti all'ingresso.
+  for (int t = 0; t < 26; ++t) hold(platform::BTN_RIGHT);
   for (int t = 0; t < 80; ++t) hold(platform::BTN_DOWN);
   hold(0);
   TEST_ASSERT_GREATER_THAN(250, room.player().y());

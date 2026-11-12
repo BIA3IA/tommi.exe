@@ -193,10 +193,12 @@ void test_bia_help_follows_the_errors() {
   TEST_ASSERT_TRUE(met.said(kHint2));
   TEST_ASSERT_TRUE(met.said("Abbastanza da sistemare i cuscini."));
   TEST_ASSERT_TRUE(met.said("Io giro ancora un po'."));
+  TEST_ASSERT_EQUAL(8, met.faces);  // un giro intero su «Gira.» e uno salutando
   TEST_ASSERT_EQUAL(1, flag(state, "bia_met_observer"));
 
   Reader later(state, "observer_bia", {help, bye});
   TEST_ASSERT_FALSE(later.said("SUA sedia"));
+  TEST_ASSERT_EQUAL(4, later.faces);
   TEST_ASSERT_TRUE(later.said(kHint1));
   TEST_ASSERT_FALSE(later.said(kHint2));
 

@@ -62,7 +62,7 @@ bool = [
   "library_shelf_open", "heard_shelf_hint",
   # stazione: le schede aprono gli orologi; tmp_card_* e tmp_cards_slip valgono solo durante la fila
   "station_cards_done", "heard_clock_hint", "ex_station_clock_middle",
-  "tmp_card_badge", "tmp_card_quest", "tmp_card_drawing", "tmp_card_rain", "tmp_cards_slip",
+  "tmp_card_fastweb", "tmp_card_quest", "tmp_card_drawing", "tmp_card_rain", "tmp_cards_slip",
   # osservatore: la griglia del mana
   "observer_mana", "heard_observer_pipes_hint", "ex_observer_pipes", "ex_observer_nayru", "ex_observer_pirate",
   "seen_door_open", "seen_hub_door_bia",
@@ -73,7 +73,7 @@ bool = [
   # ricompense e scelte facoltative
   "library_bookmark", "station_ticket", "read_access_log", "showed_drawing", "kuromi_kept",
   # seconda lettura degli oggetti
-  "ex_hub_bowl", "ex_hub_tally", "ex_hub_cushion", "ex_hub_window", "ex_hub_plant", "ex_hub_terminal",
+  "ex_hub_bowl", "ex_hub_tally", "ex_hub_cushion", "ex_hub_window", "ex_hub_plant", "ex_hub_compressor", "ex_aula_board", "ex_hub_terminal",
   "ex_library_shelf_names", "ex_library_catalogue_c", "ex_library_return_slot", "ex_library_bookend",
   "ex_library_black_ledger",
   "ex_station_weather_terminal", "ex_station_clock_right", "ex_station_signs", "ex_station_bench",
@@ -89,11 +89,13 @@ bool = [
   # HUB: l'anello nello specchio dopo il quarto sigillo, il riflesso di Halloween, l'alberello
   "seen_hub_apparition", "ex_hub_mirror", "seen_mirror_halloween", "ex_hub_tree",
   # oggetti facoltativi di Bia: raccolta e restituzione, senza cambiare gli ID precedenti
-  "bia_glasses_found", "bia_glasses_returned", "bia_charger_found", "bia_charger_returned",
-  "bia_bottle_found", "bia_bottle_returned", "bia_card_found", "bia_card_returned",
+  "bia_clip_found", "bia_clip_returned", "bia_keys_found", "bia_keys_returned",
+  "bia_esp32_found", "bia_esp32_returned", "bia_switch_found", "bia_switch_returned",
   "ex_library_spellbook",
 ]
 counter = ["aula_step", "aula_errors", "library_errors", "clock_errors", "observer_errors", "cat_clues", "cat_pets",
+  # carezze al gatto nella modalità companion (si ferma a 255)
+  "companion_pets",
   # orologi della stazione: passi in avanti dalla posizione iniziale (0..11); station_card_slot è di lavoro
   "clock_left", "clock_middle", "clock_right", "station_card_slot",
   # scaffale dei nomi: shelf_N è il libro al posto N (1..5 = N, A, Y, R, U); gli altri sono di lavoro

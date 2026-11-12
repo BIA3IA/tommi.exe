@@ -304,7 +304,8 @@ void test_arrival_and_memory_keep_the_actual_facts_and_standing_pose() {
   set(state, "aula_sequence_done");
   Reader memory(state, "aula_desk_3R");
   TEST_ASSERT_TRUE(memory.said("Bia ti prende la mano"));
-  TEST_ASSERT_TRUE(memory.said("non era nemmeno la nostra"));
+  TEST_ASSERT_TRUE(memory.said("Non era nemmeno la nostra lezione."));
+  TEST_ASSERT_FALSE(memory.said("parlato tantissimo"));
   TEST_ASSERT_TRUE(memory.said("Restate in piedi accanto al banco"));
   TEST_ASSERT_TRUE(memory.said("Mwah."));
   TEST_ASSERT_TRUE(memory.said("Non ho visto niente."));
@@ -370,12 +371,29 @@ void test_memory_scene_shows_the_heart_above_bia_and_saves() {
   snapshot(w.room, "aula_memory_after");
 }
 
+// Al secondo percorso sbagliato il proiettore sfarfalla e il disegno della slide cambia; prima no.
+void test_second_wrong_route_glitches_the_slide() {
+  engine::GameState state;
+  set(state, "seen_aula_arrival");
+  Reader first(state, "aula_sequence_wrong");
+  TEST_ASSERT_EQUAL(1, counter(state, "aula_errors"));
+  TEST_ASSERT_FALSE(first.said("Il proiettore sfarfalla"));
+  TEST_ASSERT_FALSE(Reader(state, "aula_projector").said("è cambiato"));
+  Reader second(state, "aula_sequence_wrong");
+  TEST_ASSERT_EQUAL(2, counter(state, "aula_errors"));
+  TEST_ASSERT_TRUE(second.said("Il proiettore sfarfalla"));
+  TEST_ASSERT_TRUE(Reader(state, "aula_projector").said("è cambiato"));
+  Reader third(state, "aula_sequence_wrong");
+  TEST_ASSERT_FALSE(third.said("Il proiettore sfarfalla"));
+}
+
 int main(int, char**) {
   UNITY_BEGIN();
   RUN_TEST(test_distributed_shape_rules_and_dot_order_have_one_physical_route);
   RUN_TEST(test_each_pc_describes_its_visible_shape_and_hollow_or_solid_dot);
   RUN_TEST(test_wrong_pc_stays_pending_and_lit_pc_rereads_do_not_advance);
   RUN_TEST(test_every_wrong_prefix_is_rejected_only_after_all_eight_distinct_pcs);
+  RUN_TEST(test_second_wrong_route_glitches_the_slide);
   RUN_TEST(test_correct_prefix_also_hides_fragments_and_rereads_do_not_advance);
   RUN_TEST(test_actual_desk_interactions_unlock_only_at_the_remembered_place);
   RUN_TEST(test_partial_sequence_survives_checkpoint_and_reload);

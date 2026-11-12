@@ -91,6 +91,36 @@ void side_wall(engine::Canvas& canvas, int x, bool right) {
   canvas.fill_rect(right ? x : x + 31, 0, 1, 59, kWallShade);
 }
 
+// Il compressore portato fino a casa di Bia per soffiare la polvere dal Mac.
+void compressor(engine::Canvas& canvas) {
+  constexpr uint16_t kRed = 0xC985, kRedDark = 0x88E3, kRedLight = 0xEB0A;
+  constexpr uint16_t kMotor = 0x5ACB, kRubber = 0x2104, kHose = 0xF604, kSteel = 0xBDF7;
+  if (!canvas.touches(240, 40)) return;
+  canvas.fill_rect(54, 278, 58, 2, kInk);
+  // Serbatoio in piedi, con il gruppo motore e il manometro in cima.
+  canvas.fill_rect(61, 247, 12, 1, kRedDark);
+  canvas.fill_rect(59, 248, 16, 2, kRed);
+  canvas.fill_rect(57, 250, 20, 27, kRed);
+  canvas.fill_rect(59, 252, 3, 22, kRedLight);
+  canvas.fill_rect(74, 250, 3, 27, kRedDark);
+  canvas.fill_rect(57, 270, 20, 2, kRedDark);
+  canvas.fill_rect(62, 242, 10, 6, kMotor);
+  for (int x = 63; x < 72; x += 2) canvas.fill_rect(x, 243, 1, 4, kInk);
+  canvas.fill_rect(72, 240, 7, 7, kInk);
+  canvas.fill_rect(73, 241, 5, 5, kPaper);
+  canvas.fill_rect(75, 242, 1, 3, kInk);
+  canvas.fill_rect(57, 277, 4, 2, kRubber);
+  canvas.fill_rect(73, 277, 4, 2, kRubber);
+  // Tubo giallo arrotolato per terra, con la pistola in fondo.
+  canvas.fill_rect(77, 262, 5, 2, kHose);
+  canvas.fill_rect(80, 262, 2, 5, kHose);
+  canvas.draw_rect(83, 266, 23, 11, kHose);
+  canvas.draw_rect(86, 268, 17, 7, kHose);
+  canvas.draw_rect(89, 270, 11, 3, kHose);
+  canvas.fill_rect(106, 270, 5, 2, kSteel);
+  canvas.fill_rect(108, 272, 2, 3, kRubber);
+}
+
 void power_mac(engine::Canvas& canvas) {
   constexpr int x = 416, y = 48;
   if (!canvas.touches(y, 48)) return;
@@ -328,7 +358,6 @@ void draw_hub_background(engine::Canvas& canvas, bool memory_1, bool memory_2, b
   engine::draw_image(canvas, gen::img::images_hub_gpus, 412, 116, {32, 0, 32, 16});
   engine::draw_image(canvas, gen::img::images_hub_gpus, 372, 138, {0, 16, 32, 16});
   engine::draw_image(canvas, gen::img::images_hub_gpus, 412, 144, {32, 16, 32, 16});
-  engine::draw_image(canvas, gen::img::images_hub_clutter, 48, 256);
 }
 
 void draw_hub_objects(engine::Canvas& canvas, int min_y, int max_y, uint32_t ticks) {
@@ -341,6 +370,14 @@ void draw_hub_objects(engine::Canvas& canvas, int min_y, int max_y, uint32_t tic
     engine::draw_image(canvas, gen::img::images_hub_bench, 32, 64);
     power_mac(canvas);
   }
+  // Entrando nell'aula Tommi passa sotto l'architrave: cartello, architrave e stipiti gli stanno davanti
+  // finché è nella soglia (l'uscita finisce a y 76).
+  if (at(77)) {
+    engine::draw_image(canvas, gen::img::images_hub_aula_door, 160, 0, {0, 0, 32, 16});
+    engine::draw_image(canvas, gen::img::images_hub_aula_door, 160, 16, {0, 16, 3, 46});
+    engine::draw_image(canvas, gen::img::images_hub_aula_door, 189, 16, {29, 16, 3, 46});
+  }
+  if (at(280)) compressor(canvas);
   if (at(282)) engine::draw_image(canvas, gen::img::images_hub_plant, 416, 250);
   if (at(kHubTreeY + kHubTreeH)) tree(canvas, ticks);
 }

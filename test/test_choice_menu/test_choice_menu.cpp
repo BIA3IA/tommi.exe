@@ -169,6 +169,63 @@ void test_three_and_four_choices_remain_vertical() {
   }
 }
 
+// Con più di quattro opzioni il riquadro mostra quattro righe e scorre con il cursore.
+void test_long_lists_scroll_with_the_cursor() {
+  const char* texts[] = {"1", "2", "3", "4", "5", "LASCIA STARE"};
+  engine::ChoiceMenu menu;
+  menu.open(texts, 6, false);
+  const Frame top = render(menu);
+  for (int i = 0; i < 3; ++i) press(menu, platform::BTN_DOWN);
+  TEST_ASSERT_EQUAL(3, menu.selected());
+  TEST_ASSERT_EQUAL(0, menu.first_visible());
+  press(menu, platform::BTN_DOWN);
+  TEST_ASSERT_EQUAL(4, menu.selected());
+  TEST_ASSERT_EQUAL(1, menu.first_visible());
+  for (int i = 0; i < 4; ++i) press(menu, platform::BTN_DOWN);
+  TEST_ASSERT_EQUAL(5, menu.selected());
+  TEST_ASSERT_EQUAL(2, menu.first_visible());
+  const Frame bottom = render(menu);
+  TEST_ASSERT_FALSE(top == bottom);
+  for (int i = 0; i < 4; ++i) press(menu, platform::BTN_UP);
+  TEST_ASSERT_EQUAL(1, menu.selected());
+  TEST_ASSERT_EQUAL(1, menu.first_visible());
+  press(menu, platform::BTN_UP);
+  TEST_ASSERT_EQUAL(0, menu.first_visible());
+  TEST_ASSERT_TRUE(top == render(menu));
+  press(menu, platform::BTN_A);
+  TEST_ASSERT_FALSE(menu.is_open());
+  TEST_ASSERT_EQUAL(0, menu.selected());
+}
+
+// Le frecce compaiono solo dal lato in cui ci sono altre opzioni.
+void test_scroll_arrows_show_only_where_more_options_wait() {
+  const char* texts[] = {"1", "2", "3", "4", "5"};
+  const int x0 = engine::DialogBox::kX + engine::DialogBox::kWidth - 40;
+  const int top = engine::DialogBox::kBottomY;
+  auto white_in = [&](const Frame& f, int y0, int y1) {
+    int n = 0;
+    for (int y = top + y0; y < top + y1; ++y) {
+      for (int x = x0; x < x0 + 24; ++x) n += f[y * engine::Canvas::kWidth + x] == 0xFFFF;
+    }
+    return n;
+  };
+  engine::ChoiceMenu menu;
+  menu.open(texts, 5, false);
+  Frame f = render(menu);
+  TEST_ASSERT_EQUAL(0, white_in(f, 8, 20));
+  TEST_ASSERT_GREATER_THAN(0, white_in(f, 80, 92));
+  for (int i = 0; i < 4; ++i) press(menu, platform::BTN_DOWN);
+  f = render(menu);
+  TEST_ASSERT_GREATER_THAN(0, white_in(f, 8, 20));
+  TEST_ASSERT_EQUAL(0, white_in(f, 80, 92));
+
+  const char* four[] = {"1", "2", "3", "4"};
+  menu.open(four, 4, false);
+  f = render(menu);
+  TEST_ASSERT_EQUAL(0, white_in(f, 8, 20));
+  TEST_ASSERT_EQUAL(0, white_in(f, 80, 92));
+}
+
 int main(int, char**) {
   UNITY_BEGIN();
   RUN_TEST(test_two_short_choices_remain_horizontal);
@@ -179,5 +236,7 @@ int main(int, char**) {
   RUN_TEST(test_accented_utf8_width_is_measured_in_glyphs);
   RUN_TEST(test_accented_utf8_over_column_width_uses_vertical_navigation);
   RUN_TEST(test_three_and_four_choices_remain_vertical);
+  RUN_TEST(test_long_lists_scroll_with_the_cursor);
+  RUN_TEST(test_scroll_arrows_show_only_where_more_options_wait);
   return UNITY_END();
 }

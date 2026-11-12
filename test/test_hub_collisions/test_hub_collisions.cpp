@@ -5,6 +5,7 @@
 #include <utility>
 #include <vector>
 
+#include "../support/script_reader.h"
 #include "../support/story_harness.h"
 #include "engine/image.h"
 
@@ -32,7 +33,6 @@ const Prop floor_props[] = {
     {"GPU grigia", gen::img::images_hub_gpus, 412, 116, engine::Facing::Up, {32, 0, 32, 16}},
     {"GPU rossa e nera", gen::img::images_hub_gpus, 372, 138, engine::Facing::Up, {0, 16, 32, 16}},
     {"GPU arancione", gen::img::images_hub_gpus, 412, 144, engine::Facing::Up, {32, 16, 32, 16}},
-    {"tastiera e ciabatta a terra", gen::img::images_hub_clutter, 48, 256, engine::Facing::Down},
     {"pianta nell'angolo", gen::img::images_hub_plant, 416, 250, engine::Facing::Right, {}, 270, 12},
 };
 
@@ -243,6 +243,53 @@ void test_removed_window_leaves_no_interaction_on_the_east_wall() {
   TEST_ASSERT_FALSE(room.dialog().is_open());
 }
 
+// Il compressore nell'angolo: da sopra ci si ferma contro il serbatoio, e guardandolo il gatto
+// racconta la storia la prima volta, poi una battuta sola.
+void test_compressor_blocks_and_answers_from_above() {
+  engine::GameState state;
+  set(state, "seen_hub_arrival");
+  game::StoryRoom room(scenes, state, synth);
+  TEST_ASSERT_TRUE(room.start_in("HUB", "start"));
+  scenes.start(&room);
+  room.player().place(80, 236);
+  for (int t = 0; t < 20; ++t) hold(platform::BTN_DOWN);
+  TEST_ASSERT_INT_WITHIN(2, 256, room.player().y());
+  TEST_ASSERT_EQUAL(80, room.player().x());
+  tick(platform::BTN_A);
+  TEST_ASSERT_TRUE(room.script_running());
+  TEST_ASSERT_GREATER_OR_EQUAL(0, play(room, nullptr, 0));
+  TEST_ASSERT_EQUAL(1, flag(state, "ex_hub_compressor"));
+  Reader again(state, "hub_compressor");
+  TEST_ASSERT_EQUAL(1, again.lines.size());
+  TEST_ASSERT_TRUE(again.said("Non accenderlo."));
+}
+
+// Nella soglia della porta dell'aula Tommi passa sotto cartello e architrave, non sopra.
+void test_aula_doorway_keeps_sign_and_lintel_in_front_of_tommi() {
+  engine::GameState state;
+  for (const char* f : {"seen_hub_arrival", "memory_1", "memory_2"}) set(state, f);
+  game::StoryRoom room(scenes, state, synth);
+  TEST_ASSERT_TRUE(room.start_in("HUB", "start"));
+  scenes.start(&room);
+  room.player().place(240, 200);
+  tick();
+  const auto away = capture(room);
+  room.player().place(176, 70);
+  const auto inside = capture(room);
+  int differ = 0;
+  // Il cartello (righe 2-10) e l'architrave (13-15) sono opachi; tra i due si vede il muro.
+  for (int y = 2; y < 16; ++y) {
+    if (y == 11 || y == 12) continue;
+    const int left = y < 11 ? 164 : 160, right = y < 11 ? 187 : 192;
+    for (int x = left; x < right; ++x) TEST_ASSERT_EQUAL_HEX16(away[y * 480 + x], inside[y * 480 + x]);
+  }
+  for (int y = 16; y < 62; ++y) {
+    for (int x : {160, 161, 162, 189, 190, 191}) TEST_ASSERT_EQUAL_HEX16(away[y * 480 + x], inside[y * 480 + x]);
+    for (int x = 163; x < 189; ++x) differ += away[y * 480 + x] != inside[y * 480 + x];
+  }
+  TEST_ASSERT_GREATER_THAN(200, differ);  // Tommi c'è, dentro la soglia
+}
+
 int main(int, char**) {
   UNITY_BEGIN();
   RUN_TEST(test_procedural_g5_blocks_the_player_at_its_base);
@@ -252,5 +299,7 @@ int main(int, char**) {
   RUN_TEST(test_wall_and_corner_objects_answer_from_floor_reachable_on_foot);
   RUN_TEST(test_west_exit_changes_room_before_tommi_clips_offscreen);
   RUN_TEST(test_removed_window_leaves_no_interaction_on_the_east_wall);
+  RUN_TEST(test_compressor_blocks_and_answers_from_above);
+  RUN_TEST(test_aula_doorway_keeps_sign_and_lintel_in_front_of_tommi);
   return UNITY_END();
 }
