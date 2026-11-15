@@ -233,6 +233,7 @@ def main(argv: list[str] | None = None) -> int:
                 [
                     (retro & zona, "posteriore"),
                     (case.scatola(*case.volume_usb_femmina()), "componenti"),
+                    (case.scatola(*case.volume_usb_passacavo_femmina()), "componenti"),
                     (Pos(0, 0, 12) * parti["fermo_usb"], "switch"),
                 ],
                 (0.85, -0.6, 1),
@@ -242,19 +243,20 @@ def main(argv: list[str] | None = None) -> int:
         )
         viste.append(
             (
-                "raccolta_usb",
+                "cavo_usb",
                 [
                     (retro, "posteriore"),
                     *interni(),
-                    (case.raccolta_usb(), "cavo"),
-                    (case.curva_usb(), "cavo"),
+                    (case.cavo_usb(), "cavo"),
                     (case.scatola(*case.volume_usb_maschio()), "componenti"),
+                    (case.scatola(*case.volume_usb_passacavo_maschio()), "componenti"),
                     (case.scatola(*case.volume_usb_femmina()), "componenti"),
+                    (case.scatola(*case.volume_usb_passacavo_femmina()), "componenti"),
                     (parti["fermo_usb"], "switch"),
                 ],
                 (0.1, -0.3, 1),
                 (0, 1, 0),
-                "Spazi riservati alla prolunga: schema, non percorso del cavo reale",
+                "Prolunga da 10 cm: percorso del cavo, da provare con il cavo vero",
             )
         )
 

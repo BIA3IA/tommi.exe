@@ -178,6 +178,8 @@ bool CompanionRoom::handle_special(const char* name) {
     replay();
   } else if (std::strcmp(name, "visit") == 0) {
     visit();
+  } else if (std::strcmp(name, "deep_sleep") == 0) {
+    platform::deep_sleep();
   } else {
     return false;
   }

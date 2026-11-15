@@ -3,6 +3,7 @@
 #include <LGFX_AUTODETECT.hpp>
 
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 
 #include "../platform.h"
@@ -113,6 +114,13 @@ void set_backlight(uint8_t) {}
 void set_led(uint8_t, uint8_t, uint8_t) {}
 
 bool on_charger() { return has_arg("--charging"); }
+
+// Al risveglio la scheda riparte da capo: qui equivale a chiudere e riaprire il simulatore.
+void deep_sleep() {
+  log("deep sleep: sulla scheda si sveglia tenendo premuto MENU; il simulatore si chiude");
+  std::fflush(stdout);
+  std::exit(0);
+}
 
 bool has_arg(const char* name) {
   for (int i = 1; i < g_argc; ++i) {

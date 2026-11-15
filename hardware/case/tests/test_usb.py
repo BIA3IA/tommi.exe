@@ -5,7 +5,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from build123d import Compound, Pos
+from build123d import Compound, Cylinder, Pos, Rot
 
 import case
 
@@ -36,6 +36,14 @@ class UsbTests(unittest.TestCase):
                 self.assertGreater(case._vol(Pos(0.5, 0, 0) * socket, part), 1.0)
                 self.assertGreater(case._vol(Pos(-0.5, 0, 0) * socket, part), 1.0)
 
+    def test_round_strain_relief_passes_through_the_back_stop(self):
+        x0, x1, y, _, z, _ = case.volume_usb_passacavo_femmina()
+        d = case.USB_PASSACAVO[1]
+        relief = Pos((x0 + x1) / 2, case.USB_PORTA_Y, case.USB_PORTA_Z) * Rot(0, 90, 0) * Cylinder(d / 2, x1 - x0)
+        for name in ("posteriore", "provino_usb"):
+            with self.subTest(part=name):
+                self.assertLess(case._vol(relief, self.parts[name]), 0.01)
+
     def test_charger_plug_can_reach_the_recessed_socket(self):
         x = case.volume_usb_femmina()[1]
         y, z = case.USB_PORTA_Y, case.USB_PORTA_Z
@@ -55,11 +63,20 @@ class UsbTests(unittest.TestCase):
                 clamp = Pos(0, 0, delta) * self.parts["fermo_usb"]
                 self.assertLess(case._vol(clamp, self.parts["posteriore"]), 0.01)
 
-    def test_larger_cable_is_rejected_when_it_hits_the_case(self):
-        with patch.object(case, "USB_CAVO_DIAMETRO", 6.0):
-            collection = case.raccolta_usb()
-        self.assertGreater(case._vol(collection, self.parts["posteriore"]), 1.0)
+    def test_cable_route_matches_the_cable_length(self):
+        route = case.percorso_usb()
+        self.assertAlmostEqual(route.length, case.USB_CAVO_LUNGHEZZA, delta=2)
+        self.assertGreaterEqual(case.raggio_minimo(route), 0.85 * case.USB_CURVA_RAGGIO)
+        start, end = route @ 0, route @ 1
+        self.assertAlmostEqual(start.X, case.volume_usb_passacavo_maschio()[1], places=3)
+        self.assertAlmostEqual(end.X, case.volume_usb_passacavo_femmina()[0], places=3)
 
+    def test_thicker_cable_is_rejected_when_it_hits_the_console(self):
+        with patch.object(case, "USB_CAVO_DIAMETRO", 8.5):
+            results = case.controlla(self.parts)
+        cable = [r for r in results if r.nome.startswith("Cavo USB libero")]
+        self.assertEqual(len(cable), 1)
+        self.assertFalse(cable[0].ok)
 
 if __name__ == "__main__":
     unittest.main()

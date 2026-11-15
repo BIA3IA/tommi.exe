@@ -4,12 +4,15 @@
 #include <Preferences.h>
 #include <atomic>
 #include <cstdio>
+#include <driver/gpio.h>
 #include <driver/i2s.h>
+#include <esp_sleep.h>
 #include <freertos/semphr.h>
 
 #include <LovyanGFX.hpp>
 
 #include "../platform.h"
+#include "../wake_hold.h"
 #ifdef TOMMI_USB_CONTROLS
 #include "usb_controls.h"
 #endif
@@ -27,6 +30,7 @@ constexpr int kPinTouchCs = 33;
 constexpr int kPinTouchIrq = 36;
 
 constexpr int kPinAudioEnable = 4;            // attivo basso
+constexpr int kPinMenu = 35;                  // anche il pin che sveglia dal deep sleep
 constexpr int kPinLedRgb[] = {22, 16, 17};    // anodo comune: attivi bassi
 
 class LGFX_E32R40T : public lgfx::LGFX_Device {
@@ -154,28 +158,65 @@ struct ButtonPin {
 constexpr ButtonPin kButtons[] = {
     {25, platform::BTN_UP},
     {32, platform::BTN_DOWN},
-    {21, platform::BTN_LEFT},
-    {18, platform::BTN_RIGHT},
-    {19, platform::BTN_A},
-    {23, platform::BTN_B},
-    {35, platform::BTN_MENU},
+    {23, platform::BTN_LEFT},
+    {19, platform::BTN_RIGHT},
+    {18, platform::BTN_A},
+    {21, platform::BTN_B},
+    {kPinMenu, platform::BTN_MENU},
 };
 #endif
+
+// In deep sleep i pin restano liberi: ampli, LED e retroilluminazione si accenderebbero a metà.
+struct SleepLevel {
+  int pin;
+  int level;
+};
+constexpr SleepLevel kSleepLevels[] = {
+    {kPinAudioEnable, HIGH}, {kPinBacklight, LOW}, {kPinLedRgb[0], HIGH}, {kPinLedRgb[1], HIGH}, {kPinLedRgb[2], HIGH},
+};
+
+[[noreturn]] void sleep_now() {
+  for (const auto& p : kSleepLevels) {
+    gpio_set_level(static_cast<gpio_num_t>(p.pin), p.level);
+    pinMode(p.pin, OUTPUT);
+    gpio_hold_en(static_cast<gpio_num_t>(p.pin));
+  }
+  gpio_deep_sleep_hold_en();
+  esp_sleep_enable_ext0_wakeup(static_cast<gpio_num_t>(kPinMenu), 0);
+  esp_deep_sleep_start();
+}
+
+// Una pressione breve o accidentale riaddormenta la scheda senza accendere lo schermo.
+void wait_for_wake_hold() {
+  pinMode(kPinMenu, INPUT);
+  platform::WakeHold hold(::millis());
+  for (;;) {
+    const auto state = hold.update(digitalRead(kPinMenu) == LOW, ::millis());
+    if (state == platform::WakeHold::State::Awake) return;
+    if (state == platform::WakeHold::State::Released) sleep_now();
+    delay(5);
+  }
+}
+
+// Prima i livelli, poi lo sblocco: il pin passa dal valore tenuto allo stesso valore, senza scatti.
+void release_sleep_levels() {
+  for (const auto& p : kSleepLevels) {
+    gpio_set_level(static_cast<gpio_num_t>(p.pin), p.level);
+    pinMode(p.pin, OUTPUT);
+    gpio_hold_dis(static_cast<gpio_num_t>(p.pin));
+  }
+  gpio_deep_sleep_hold_dis();
+}
 
 }  // namespace
 
 namespace platform {
 
 void init() {
-  Serial.begin(115200);
-
+  if (esp_sleep_get_wakeup_cause() == ESP_SLEEP_WAKEUP_EXT0) wait_for_wake_hold();
   // L'ampli spento all'avvio evita il fruscio; il LED posteriore resta sempre spento.
-  pinMode(kPinAudioEnable, OUTPUT);
-  digitalWrite(kPinAudioEnable, HIGH);
-  for (int pin : kPinLedRgb) {
-    digitalWrite(pin, HIGH);
-    pinMode(pin, OUTPUT);
-  }
+  release_sleep_levels();
+  Serial.begin(115200);
 
 #ifndef TOMMI_USB_CONTROLS
   for (const auto& b : kButtons) {
@@ -266,6 +307,15 @@ void audio_end() {
 }
 
 void log(const char* message) { Serial.println(message); }
+
+void deep_sleep() {
+  audio_end();
+  lcd.setBrightness(0);
+  lcd.sleep();
+  Serial.println("deep sleep: tieni premuto MENU per svegliare");
+  Serial.flush();
+  sleep_now();
+}
 
 void set_backlight(uint8_t level) { lcd.setBrightness(level); }
 

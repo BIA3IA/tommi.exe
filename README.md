@@ -1,65 +1,132 @@
-<img src="assets/icon.svg" width="64" height="64" alt="">
+<p align="center">
+  <img src="assets/icon.png" width="192" height="96" alt="Occhi e naso del companion">
+</p>
 
-# TOMMI.exe
+<h1 align="center">TOMMI.exe</h1>
 
-Mini console ESP32 con un'avventura pixel art fatta per Tommi. Quando la storia
-finisce, il gatto del gioco resta a vivere sullo schermo.
+<p align="center">
+  Un'avventura pixel art fatta per Tommi.<br>
+  Quando la storia finisce, il gatto resta a vivere sullo schermo.
+</p>
 
-## Cosa serve
+<p align="center">
+  <a href="#avvio-rapido">Provalo su PC</a> ·
+  <a href="#comandi">Comandi</a> ·
+  <a href="#console-esp32">Console ESP32</a> ·
+  <a href="#sviluppo">Sviluppo</a> ·
+  <a href="#documenti">Documenti</a>
+</p>
 
-- [PlatformIO](https://platformio.org/) (`pio`)
-- SDL2 trovabile da `pkg-config`, per il simulatore e i test
-- [uv](https://docs.astral.sh/uv/): prima di ogni build `scripts/prebuild.py`
-  converte `assets/` e `story/` in `src/generated/` con gli script di `tools/`
+---
 
-## Avvio
+Il gioco gira su una mini console ESP32 con schermo da 4" e sul simulatore PC.
+Si esplorano stanze, si parla con i personaggi e si risolvono enigmi. Dopo il
+finale rimane il companion, un gatto da accarezzare e tenere sulla scrivania.
+
+## Avvio rapido
+
+Servono [PlatformIO](https://platformio.org/), [uv](https://docs.astral.sh/uv/)
+e SDL2 disponibile tramite `pkg-config`. Dalla radice del progetto:
 
 ```sh
-pio run -e native -t exec              # simulatore PC
-pio run -e native -t exec -a --fresh   # dal prologo, ignorando save.bin
-pio run -e esp32 -t upload             # scheda ESP32-32E 4" via USB
-pio run -e esp32_usb -t upload         # scheda senza tasti, comandi dal PC
-pio device monitor -e esp32            # log seriale
+pio run -e native -t exec
 ```
 
-Nel simulatore: frecce = D-pad, Z/Spazio = A, X/Backspace = B, Invio/Esc = MENU,
-Ctrl+1…6 = zoom. Il salvataggio è `save.bin` nella cartella da cui parte il
-gioco; per ricominciare basta cancellarlo. Per la scheda senza switch vedi
-[`docs/prova-scheda.md`](docs/prova-scheda.md).
-
-## Test
+Per ripartire dal prologo ignorando il salvataggio:
 
 ```sh
-pio test -e test                          # motore, storia, stanze (Unity, senza finestra)
-uv run --project tools pytest -q tools/tests  # conversione risorse e compilatore delle storie
+pio run -e native -t exec -a --fresh
 ```
 
-Con `TOMMI_FRAMES=<cartella>` i test di scena salvano i fotogrammi in PPM, utile
+Il simulatore salva in `save.bin`, nella cartella da cui parte il gioco.
+Per azzerare il salvataggio basta eliminare quel file.
+
+## Comandi
+
+| Nel gioco | Tastiera PC |
+|---|---|
+| D-pad | Frecce |
+| A | Z / Spazio |
+| B | X / Backspace |
+| MENU | Invio / Esc |
+| Zoom | Ctrl + 1…6 |
+
+## Console ESP32
+
+<p align="center">
+  <img src="hardware/case/preview/isometrica.png" width="640" alt="Anteprima 3D della scocca con orecchie da gatto, croce direzionale e tasti A, B e MENU">
+</p>
+
+La console usa una scheda ESP32-32E con display da 4" e una scocca stampabile
+in 3D con orecchie da gatto. Il modello della scocca è un prototipo:
+quote e montaggio da verificare sono descritti nelle
+[istruzioni di stampa](hardware/case/README.md).
+
+```sh
+pio run -e esp32 -t upload       # carica il gioco via USB
+pio device monitor -e esp32      # apre il log seriale
+```
+
+Per provare la scheda senza tasti fisici, con i comandi dal PC:
+
+```sh
+pio run -e esp32_usb -t upload
+```
+
+La [guida alla prima prova](docs/prova-scheda.md) spiega collegamento e comandi.
+Pin e componenti sono nel [piano hardware](docs/PIANO.md).
+
+## Sviluppo
+
+Prima di ogni build, `scripts/prebuild.py` converte automaticamente le risorse
+di `assets/` e gli script di `story/` in sorgenti C++ dentro `src/generated/`.
+I convertitori Python sono in `tools/` e vengono eseguiti tramite `uv`.
+
+### Test
+
+```sh
+# Motore, storia e stanze: test Unity senza finestra
+pio test -e test
+
+# Convertitori delle risorse e compilatore delle storie
+uv run --project tools pytest -q tools/tests
+```
+
+Con `TOMMI_FRAMES=<cartella>` i test di scena salvano i fotogrammi in PPM,
 per guardare una stanza senza aprire il simulatore.
 
-## Struttura
+### Struttura del progetto
 
 | Cartella | Contenuto |
 |---|---|
-| `src/platform/` | l'unica parte che cambia fra ESP32, PC (SDL) e piattaforma finta dei test |
-| `src/engine/` | motore generico: rendering a fasce, stanze, dialoghi, VM degli script, salvataggi, audio |
-| `src/game/` | stanze, scenografie, scene speciali e companion |
-| `story/` | dialoghi e logica in `.story`, flag e contatori in `defs.toml` |
-| `assets/` | PNG, mappe Tiled, font, musiche e suoni: le sorgenti del gioco |
-| `art_src/` | originali e prompt della grafica, con gli script che producono i PNG in `assets/` |
-| `tools/` | convertitori Python (immagini, mappe, font, audio, `storyc.py`) e strumenti di sviluppo |
-| `test/` | test Unity, uno per cartella |
-| `hardware/case/` | scocca 3D parametrica, file da stampare in `out/` ([istruzioni](hardware/case/README.md)) |
+| `src/platform/` | Piattaforme ESP32, PC con SDL e piattaforma finta per i test |
+| `src/engine/` | Rendering a fasce, stanze, dialoghi, VM degli script, salvataggi e audio |
+| `src/game/` | Stanze, scenografie, scene speciali e companion |
+| `story/` | Dialoghi e logica in `.story`; personaggi, flag e contatori in `defs.toml` |
+| `assets/` | Immagini PNG, mappe Tiled, font, musiche e suoni |
+| `tools/` | Convertitori Python e strumenti di sviluppo |
+| `test/` | Test Unity, uno per cartella |
+| `hardware/case/` | Scocca 3D parametrica, anteprime e file da stampare in `out/` |
 
 ## Documenti
 
-- [`docs/PIANO.md`](docs/PIANO.md): hardware, pin e tappe del progetto
-- [`docs/STORIA.md`](docs/STORIA.md): sceneggiatura completa
-- [`docs/ricordi.md`](docs/ricordi.md): i ricordi veri da cui nascono stanze e battute
-- [`docs/piano-espansione.md`](docs/piano-espansione.md): quattro memorie, enigmi nuovi ed extra
-- [`docs/product-spec.md`](docs/product-spec.md), [`docs/technical-spec.md`](docs/technical-spec.md): cosa fa il gioco e come è fatto
-- [`docs/bytecode.md`](docs/bytecode.md): formato compilato degli script
-- [`docs/object-dialogue.md`](docs/object-dialogue.md): battute per le riletture degli oggetti
-- [`docs/roadmap.md`](docs/roadmap.md): ordine in cui è stato costruito il gioco
-- [`docs/playtest.md`](docs/playtest.md): percorso completo e soluzioni, per provarlo
-- [`docs/prova-scheda.md`](docs/prova-scheda.md): prima prova sulla scheda
+| Per orientarsi | |
+|---|---|
+| [Cosa fa il gioco](docs/product-spec.md) | Funzioni e comportamento |
+| [Come è fatto](docs/technical-spec.md) | Architettura e formati delle risorse |
+| [Hardware e pin](docs/PIANO.md) | Componenti, collegamenti e tappe del progetto |
+| [Prima prova sulla scheda](docs/prova-scheda.md) | Avvio su ESP32 e comandi dal PC |
+| [Scocca 3D](hardware/case/README.md) | Modello parametrico, stampa e montaggio |
+| [Bytecode](docs/bytecode.md) | Formato compilato degli script |
+| [Roadmap](docs/roadmap.md) | Ordine in cui è stato costruito il gioco |
+
+<details>
+<summary>Storia, ricordi e soluzioni (spoiler)</summary>
+
+- [Sceneggiatura completa](docs/STORIA.md)
+- [Ricordi da cui nascono stanze e battute](docs/ricordi.md)
+- [Piano di espansione](docs/piano-espansione.md)
+- [Battute per le riletture degli oggetti](docs/object-dialogue.md)
+- [Percorso di playtest e soluzioni](docs/playtest.md)
+
+</details>

@@ -7,7 +7,7 @@ namespace game {
 
 class PauseMenu {
  public:
-  enum class Action { None, Resume, ToggleSound };
+  enum class Action { None, Resume, ToggleSound, Sleep };
 
   void open(const engine::GameState& state);
   Action update(const engine::Input& input, const engine::GameState& state);
@@ -15,8 +15,9 @@ class PauseMenu {
   bool is_open() const { return page_ != Page::Closed; }
 
  private:
-  enum class Page { Closed, Main, Items, Item };
+  enum class Page { Closed, Main, Items, Item, Sleep };
   void show_items(const engine::GameState& state);
+  void ask_sleep();
 
   Page page_ = Page::Closed;
   engine::ChoiceMenu choices_;

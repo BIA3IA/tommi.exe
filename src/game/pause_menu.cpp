@@ -4,6 +4,7 @@
 
 #include "../engine/font.h"
 #include "../engine/image.h"
+#include "../platform/wake_hold.h"
 
 namespace game {
 namespace {
@@ -33,6 +34,8 @@ constexpr engine::DialogBox::FrameStyle kPauseFrame = {kPauseHeartRows, 9, 8, 2,
                                                        engine::DialogBox::kCatPurple, engine::DialogBox::Border::Double, 2};
 static_assert(engine::DialogBox::fits(kPauseFrame));
 
+static_assert(platform::WakeHold::kHoldMs == 3000, "il testo di conferma dice 3 secondi");
+
 void centered(engine::Canvas& canvas, const char* text, int y, int scale = 2) {
   engine::Font::draw_centered(canvas, 0, engine::Canvas::kWidth, y, text, TFT_WHITE, scale);
 }
@@ -42,8 +45,15 @@ void centered(engine::Canvas& canvas, const char* text, int y, int scale = 2) {
 void PauseMenu::open(const engine::GameState& state) {
   page_ = Page::Main;
   const char* sound = state.flag(Flag::F_audio_muted) ? "AUDIO: SPENTO" : "AUDIO: ATTIVO";
-  const char* labels[] = {"RIPRENDI", "OGGETTI", sound};
-  choices_.open(labels, 3, false, engine::DialogBox::Frame::Narrator, &kPauseFrame);
+  const char* labels[] = {"RIPRENDI", "OGGETTI", sound, "DEEP SLEEP"};
+  choices_.open(labels, 4, false, engine::DialogBox::Frame::Narrator, &kPauseFrame);
+}
+
+void PauseMenu::ask_sleep() {
+  page_ = Page::Sleep;
+  // Il no viene prima: un A di troppo non deve spegnere la console.
+  const char* labels[] = {"NO", "DORMI"};
+  choices_.open(labels, 2, false, engine::DialogBox::Frame::Narrator, &kPauseFrame);
 }
 
 void PauseMenu::show_items(const engine::GameState& state) {
@@ -65,7 +75,7 @@ PauseMenu::Action PauseMenu::update(const engine::Input& input, const engine::Ga
   }
   if (input.pressed(platform::BTN_B)) {
     if (page_ == Page::Item) show_items(state);
-    else if (page_ == Page::Items) open(state);
+    else if (page_ == Page::Items || page_ == Page::Sleep) open(state);
     else {
       page_ = Page::Closed;
       return Action::Resume;
@@ -85,13 +95,22 @@ PauseMenu::Action PauseMenu::update(const engine::Input& input, const engine::Ga
   if (page_ == Page::Items) {
     selected_item_ = items_[choices_.selected()];
     page_ = Page::Item;
+  } else if (page_ == Page::Sleep) {
+    if (choices_.selected() == 0) {
+      open(state);
+      return Action::None;
+    }
+    page_ = Page::Closed;
+    return Action::Sleep;
   } else if (choices_.selected() == 0) {
     page_ = Page::Closed;
     return Action::Resume;
   } else if (choices_.selected() == 1) {
     show_items(state);
-  } else {
+  } else if (choices_.selected() == 2) {
     return Action::ToggleSound;
+  } else {
+    ask_sleep();
   }
   return Action::None;
 }
@@ -108,6 +127,13 @@ void PauseMenu::draw(engine::Canvas& canvas) const {
     }
     centered(canvas, item.description, 206);
     centered(canvas, "A / B: indietro", 282);
+  } else if (page_ == Page::Sleep) {
+    centered(canvas, "DEEP SLEEP", 36, 3);
+    centered(canvas, "Sei sicuro?", 84);
+    centered(canvas, "Per svegliarmi tieni premuto", 112);
+    centered(canvas, "MENU per 3 secondi.", 134);
+    centered(canvas, "Riparto dall'ultimo salvataggio.", 158);
+    choices_.draw(canvas);
   } else {
     centered(canvas, page_ == Page::Main ? "PAUSA" : "OGGETTI", 36, 3);
     if (page_ == Page::Items && count_ == 0) centered(canvas, "Non hai ancora raccolto niente.", 132);

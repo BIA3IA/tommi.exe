@@ -167,9 +167,12 @@ void StoryRoom::update(const engine::Input& input) {
   apply_sound_setting();
   apply_music();
   if (paused()) {
-    if (pause_.update(input, state_) == PauseMenu::Action::ToggleSound) {
+    const PauseMenu::Action action = pause_.update(input, state_);
+    if (action == PauseMenu::Action::ToggleSound) {
       toggle_sound();
       pause_.open(state_);
+    } else if (action == PauseMenu::Action::Sleep) {
+      platform::deep_sleep();
     }
     return;
   }

@@ -166,6 +166,24 @@ void test_inventory_empty_and_collected_drawings() {
   }
 }
 
+void test_deep_sleep_asks_first_and_no_or_b_go_back() {
+  World w;
+  const int asleep_before = platform::fake::deep_sleeps();
+  tick(platform::BTN_MENU);
+  menu_pick(3);
+  snapshot(w.room, "pause_deep_sleep");
+  tick(platform::BTN_A);  // NO è la prima scelta
+  TEST_ASSERT_TRUE(w.room.paused());
+  menu_pick(3);
+  tick(platform::BTN_B);
+  TEST_ASSERT_TRUE(w.room.paused());
+  TEST_ASSERT_EQUAL(asleep_before, platform::fake::deep_sleeps());
+  menu_pick(3);
+  tick(platform::BTN_RIGHT);  // NO e DORMI stanno affiancati
+  tick(platform::BTN_A);
+  TEST_ASSERT_EQUAL(asleep_before + 1, platform::fake::deep_sleeps());
+}
+
 // Il menu di pausa ha la sua cornice arancione e viola, anche nella lista degli oggetti che scorre.
 void test_pause_menu_has_its_own_frame_and_no_white_border() {
   World w;
@@ -198,5 +216,6 @@ int main(int, char**) {
   RUN_TEST(test_inventory_empty_and_collected_drawings);
   RUN_TEST(test_audio_toggle_retries_when_the_audio_queue_is_full);
   RUN_TEST(test_pause_menu_has_its_own_frame_and_no_white_border);
+  RUN_TEST(test_deep_sleep_asks_first_and_no_or_b_go_back);
   return UNITY_END();
 }

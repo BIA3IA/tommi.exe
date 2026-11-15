@@ -305,6 +305,19 @@ void test_replay_keeps_name_and_unlock_and_starts_the_prologue() {
   TEST_ASSERT_EQUAL(1, flag(saved, "replay_active"));
 }
 
+void test_deep_sleep_from_the_cat_menu_asks_first() {
+  World w;
+  wait_ticks(60);
+  const int asleep_before = platform::fake::deep_sleeps();
+  const int no = 0, sleep = 1;
+  w.companion.run("companion_sleep");
+  play(w.companion, &no, 1);
+  TEST_ASSERT_EQUAL(asleep_before, platform::fake::deep_sleeps());
+  w.companion.run("companion_sleep");
+  play(w.companion, &sleep, 1);
+  TEST_ASSERT_EQUAL(asleep_before + 1, platform::fake::deep_sleeps());
+}
+
 void test_replay_starts_in_the_same_darkness_as_the_first_prologue() {
   {
     engine::GameState state;
@@ -938,6 +951,7 @@ int main(int, char**) {
   RUN_TEST(test_navigating_a_choice_counts_as_activity);
   RUN_TEST(test_talk_says_something);
   RUN_TEST(test_replay_keeps_name_and_unlock_and_starts_the_prologue);
+  RUN_TEST(test_deep_sleep_from_the_cat_menu_asks_first);
   RUN_TEST(test_replay_starts_in_the_same_darkness_as_the_first_prologue);
   RUN_TEST(test_audio_setting_is_saved_in_companion_and_preserved_by_replay);
   RUN_TEST(test_tapping_the_eyes_acts_like_a);

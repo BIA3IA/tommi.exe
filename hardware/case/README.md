@@ -9,9 +9,10 @@ supporto da scrivania separato.
 confrontano gli ingombri impostati nel modello: non confermano da soli le misure
 dei componenti comprati. In particolare, batteria, speaker e interruttore hanno
 ancora quote da confermare (vedi [Verifica del carrello](#verifica-del-carrello)).
-La revisione USB prevede la prolunga deleyCON MK6474 da 50 cm intera. Le misure
-dei suoi terminali non sono pubblicate: prima dei gusci stampare e provare anche
-`provino_usb.stl` con `fermo_usb.stl` (vedi [Presa di ricarica](#presa-di-ricarica)).
+La revisione USB usa una prolunga corta maschio–femmina, misurata: terminali da
+27 × 13 × 6,5 mm più un passacavo tondo, 10 cm di cavo morbido. Prima dei gusci
+stampare e provare anche `provino_usb.stl` con `fermo_usb.stl` (vedi
+[Presa di ricarica](#presa-di-ricarica)).
 
 ![Fronte](preview/fronte.png)
 
@@ -127,57 +128,44 @@ Riportare il valore migliore in `case.py` (`MX_FORO`, `FORO_PILOTA_M3`,
 
 ## Presa di ricarica
 
-La presa USB-C della scheda resta dov'è. Una
-[prolunga deleyCON MK6474 da 50 cm](https://www.amazon.it/dp/B0FXXNRQLL),
-maschio–femmina, la porta sul lato destro. Non tagliare il cavo.
-Nel posteriore ci sono la sede della femmina, una battuta anteriore, un fermo
-rimovibile e due ancoraggi per fascette. Il frontale non ha aperture per l'USB.
+La presa USB-C della scheda resta dov'è. Una prolunga corta maschio–femmina
+la porta sul lato destro. Non tagliare il cavo.
+Nel posteriore ci sono la sede della femmina, una battuta anteriore e un fermo
+rimovibile. Il frontale non ha aperture per l'USB.
 
 Il fermo si avvita con **due M3 × 8**, testa cilindrica Ø ≤ 5,6 mm e alta ≤ 3 mm.
-È inclinato in pianta per lasciare spazio ai tasti e alle viti dei gusci.
-Stampare il fermo pieno, layer 0,16–0,20 mm. Le viti servono a trattenere la
-presa: non stringerle fino a deformare il corpo del connettore o il fermo.
+È inclinato in pianta per lasciare spazio ai tasti, alle viti dei gusci e al
+terminale maschio. Stampare il fermo pieno, layer 0,16–0,20 mm. Le viti servono
+a trattenere la presa: non stringerle fino a deformare il corpo del connettore o
+il fermo.
 
-**Gli ingombri seguenti sono limiti di progetto, non misure certificate del
-deleyCON.** L'inserzione conferma modello, lunghezza e funzioni, ma non dà
-le quote dei corpi, del passacavo o il raggio minimo di curvatura.
+| Parte | Misura | Spazio nel modello |
+|---|---|---|
+| Corpo di ciascun terminale | 27 × 13 × 6,5 mm | maschio 27 × 13 × 7, femmina 27 × 13 × 7,5 |
+| Passacavo tondo dietro il corpo | 6 mm, Ø 7,6 | uguale |
+| Cavo morbido tra i due passacavi | 10 cm, Ø poco meno di 7,6 | percorso da 100 mm, Ø 7 |
 
-| Parte | Spazio previsto |
-|---|---|
-| Maschio, dal bordo della presa della scheda all'inizio del tratto flessibile | 28 × 13 × 7 mm |
-| Femmina, compreso il passacavo rigido | 32 × 13 × 7,5 mm |
-| Cavetto flessibile | diametro massimo ipotizzato 4,4 mm |
-| Curva in uscita dal maschio | raggio in pianta 11 mm, con discesa verso il retro |
-| Raccolta attorno alla batteria | due livelli, profilo 102 × 46 mm con raggio 15 mm |
+Il cavo fa un giro a U: esce dal maschio verso il bordo destro, curva sotto A,
+passa sotto B e sotto la scheda e arriva alla femmina da dietro. La prima curva
+ha raggio 10 mm, il resto del percorso almeno 9,8 mm. Il cavo resta a 0,6 mm dal
+fondo e sotto i piedini degli switch.
 
 `provino_usb.stl` riproduce la sede e la parete d'accesso; usare lo stesso
 `fermo_usb.stl` che andrà poi nella console. Inserire la femmina dall'interno,
-con la bocca verso l'esterno e il cavetto verso il centro. Centrare la bocca
-nell'apertura usando, se servono, sottili spessori di gomma isolante sotto e ai
-lati del corpo. Il fermo può scendere per accogliere corpi alti da 6 a 7,5 mm.
-Se il corpo è più corto della sede, riempire il gioco contro la battuta
-posteriore con uno spessore isolante, senza schiacciare il passacavo.
-La tacca posteriore lascia uscire il cavetto; i due fori del fermo sono per le viti.
+con la bocca verso l'esterno e il cavo verso il centro, finché il corpo tocca la
+battuta posteriore. Il passacavo tondo passa nella tacca della battuta. La sede è
+alta 7,5 mm: con il corpo da 6,5 il fermo scende di 1 mm, e se la bocca non è
+centrata nell'apertura basta un sottile spessore di gomma isolante sotto il corpo.
 
 Provare il cavo di ricarica che verrà usato davvero: deve entrare fino in fondo,
-funzionare e sfilarsi senza muovere la femmina. Provare anche la curva del
-maschio senza piegare il tratto rigido. Se qualcosa forza o non raggiunge il
-connettore, aggiornare le quote e ripetere il provino prima dei gusci.
-
-Il cavo in eccesso ha uno spazio riservato attorno alla batteria, sotto la
-scheda. Due fascette larghe al massimo 2,5 mm e spesse al massimo 0,8 mm passano
-negli ancoraggi e nelle scanalature del fondo, senza forarlo. Chiuderle solo
-quanto basta a tenere raccolto il cavo. Devono restare liberi viti, piedini
-degli switch, connettori, batteria e interruttore.
+funzionare e sfilarsi senza muovere la femmina. Se qualcosa forza o non raggiunge
+il connettore, aggiornare le quote e ripetere il provino prima dei gusci.
 
 ![Sede USB e fermo](preview/presa_usb.png)
-![Spazi riservati al cavo](preview/raccolta_usb.png)
+![Percorso del cavo](preview/cavo_usb.png)
 
-La seconda immagine mostra **inviluppi di spazio**, non un percorso continuo
-già verificato per tutti i 50 cm. I controlli CAD verificano terminali,
-curva iniziale e spazio delle spire con gli ingombri ipotizzati. La disposizione
-reale, la flessibilità del cavetto e la chiusura senza schiacciarlo vanno
-provate prima di considerare questa revisione pronta per la stampa definitiva.
+Il percorso è calcolato su misure prese a mano: la curva stretta all'uscita del
+maschio va provata con il cavo vero prima di chiudere, senza forzare i passacavi.
 
 ## Keycap stampati
 
@@ -284,8 +272,8 @@ keycap. Il retro usa soltanto `posteriore.stl`: è liscio e monocolore.
 | Viti M3 × 12, testa cilindrica o bombata Ø ≤ 6 | 6 | chiusura, dal retro nelle colonnine |
 | Vite M3 × 12 in più | 1 | per provare i fori del provino |
 | Viti M3 × 8, testa cilindrica Ø ≤ 5,6 mm, alta ≤ 3 mm | 2 | fermo della presa USB |
-| Prolunga USB-C deleyCON MK6474, 50 cm | 1 | dalla scheda alla presa esterna |
-| Fascette, larghezza ≤ 2,5 mm e spessore ≤ 0,8 mm; spessori di gomma isolante | 2 + quanto serve | raccolta cavo e centraggio della presa |
+| Prolunga USB-C maschio–femmina, 10 cm (terminali 27 × 13 × 6,5 mm) | 1 | dalla scheda alla presa esterna |
+| Spessori di gomma isolante | quanto serve | centraggio della presa |
 | Switch MX (keycap stampati, vedi [sopra](#keycap-stampati)) | 7 | |
 | Interruttore a bilanciere KCD11 2 pin | 1 | bordo superiore, a destra |
 | Altoparlante a scatoletta 6 Ω 1 W (kit Waveshare ESP32-C6-LCD-1.69) e LiPo 1100 mAh (JST 1,25) | 1 + 1 | |
@@ -330,10 +318,10 @@ non stabiliscono la funzione del contatto. Saldare con USB e batteria scollegate
 |---|---|---|
 | SU | IO25 | I2C, sigla SCL |
 | GIÙ | IO32 | I2C, sigla SDA |
-| SINISTRA | IO21 | SPI, sigla CS |
-| DESTRA | IO18 | SPI, sigla SCK |
-| A | IO19 | SPI, sigla MISO |
-| B | IO23 | SPI, sigla MOSI |
+| SINISTRA | IO23 | SPI, sigla MOSI |
+| DESTRA | IO19 | SPI, sigla MISO |
+| A | IO18 | SPI, sigla SCK |
+| B | IO21 | SPI, sigla CS |
 | MENU | IO35 | IO35/IO39 |
 
 Un contatto metallico di ogni switch va al suo GPIO; l'altro va alla **massa
@@ -351,6 +339,14 @@ corrisponda ai segni + e − della scheda. L'interruttore a due pin interrompe
 soltanto il positivo della batteria. Con USB collegata la console può rimanere
 accesa anche se l'interruttore è OFF; per ricaricare la batteria, l'interruttore
 deve essere ON.
+
+Senza toccare l'interruttore si può usare la voce **DEEP SLEEP** del menu di
+pausa (o del menu del gatto): schermo, audio e LED si spengono e l'ESP32 dorme
+con la batteria ancora collegata. Si sveglia tenendo premuto **MENU per 3
+secondi**: è IO35 a svegliarlo, grazie alla stessa resistenza da 10 kΩ. Una
+pressione più breve lo lascia dormire. Al risveglio la scheda riparte da capo,
+dall'ultimo salvataggio. Per lunghi periodi resta meglio l'interruttore su OFF:
+il resto della scheda consuma qualcosa anche mentre l'ESP32 dorme.
 
 Per leggere i tasti cablati servirà il firmware **esp32**; il profilo
 **esp32_usb** usato nella prova con la tastiera del PC li esclude.
@@ -371,12 +367,12 @@ primi, con il guscio appoggiato su un panno.
    touch restano 0,3 mm d'aria, così il resistivo non registra tocchi fantasma.
 3. **Switch e cavi.** Inserire i 7 switch dal davanti fino allo scatto, tutti con
    i **piedini rivolti verso l'alto** (verso le orecchie), per lasciare libera
-   l'uscita della prolunga USB sotto B. Ogni switch va tra il suo
+   il passaggio della prolunga USB sotto A e B. Ogni switch va tra il suo
    GPIO e GND (vedi [Cablaggio](#cablaggio)). I GPIO sono sui
    connettori JST del bordo superiore della scheda (I2C: 25 e 32; SPI: 18, 19, 21
    e 23; IO35). MENU richiede la resistenza da 10 kΩ verso il 3,3 V del
-   connettore I2C. Far correre i fili lungo i bordi, lontano dai terminali e dalla
-   curva iniziale della prolunga USB.
+   connettore I2C. Far correre i fili lungo i bordi, lontano dai terminali e dal
+   giro della prolunga USB.
 4. **Altoparlante.** La scatoletta va nel recinto del guscio posteriore, dietro
    la croce, con il **foro del suono verso la griglia a zampa**. L'incavo interno
    sotto la scatoletta lascia passare il suono verso le cinque aperture anche
@@ -393,10 +389,10 @@ primi, con il guscio appoggiato su un panno.
    ridurrebbero il margine dai componenti. Il JST va verso il connettore BAT,
    sul bordo inferiore della scheda.
 6. **Prolunga USB.** Dopo la prova della sede, inserire il maschio nella scheda.
-   Posizionare la femmina nella sede del retro, con gli spessori già provati,
-   e fissarla con `fermo_usb.stl` e due M3 × 8. Raccogliere il cavetto intero
-   attorno alla batteria e fermarlo con le due fascette, lasciando gioco ai
-   terminali. Verificare carica e collegamento al PC prima di chiudere.
+   Far fare al cavo il giro a U verso il bordo destro, sotto A e poi sotto B e
+   la scheda, senza piegare i passacavi. Posizionare la femmina nella sede del
+   retro, con gli spessori già provati, e fissarla con `fermo_usb.stl` e due
+   M3 × 8. Verificare carica e collegamento al PC prima di chiudere.
 7. **Chiusura.** Controllare che nessun filo passi sopra le colonnine e che il
    cavo USB non venga schiacciato, accostare i gusci (il bordino del retro centra
    il frontale) e chiudere con
@@ -467,8 +463,8 @@ garantiti senza misure o una prova di montaggio.
 Prima di stampare i gusci completi, confermare ingombro effettivo e polarità
 della batteria, verificare gli spinotti e provare
 `provino.stl`, `provino_tasti.stl` e `provino_usb.stl` con i componenti reali.
-La prolunga va provata intera: dimensioni dei terminali e flessibilità del
-cavetto non sono confermate dal solo annuncio.
+La prolunga va provata intera: la curva da 10 mm all'uscita del maschio dipende
+da quanto è morbido il cavo.
 
 ## Parametri da aggiornare dopo le misure
 
@@ -481,9 +477,9 @@ Tutti in cima a `case.py`; poi `uv run make` ricontrolla gli ingombri.
 | Altoparlante: lunghezza, larghezza, spessore della scatoletta | `ALTOPARLANTE` | 22 × 16 × 7 mm (abbondante per una scatoletta da circa 20 × 14 × 6) |
 | Foro dell'interruttore (dal provino) | `INTERRUTTORE_FORO` | 13,0 × 9,0 mm |
 | Foro pilota delle viti (dal provino) | `FORO_PILOTA_M3` | Ø 2,7 mm |
-| Corpo maschio esterno, compreso il passacavo rigido | `USB_MASCHIO` | 28 × 13 × 7 mm, ipotesi |
-| Corpo femmina, compreso il passacavo rigido | `USB_FEMMINA` | 32 × 13 × 7,5 mm, ipotesi |
-| Cavetto e curve | `USB_CAVO_DIAMETRO`, `USB_CURVA_RAGGIO`, `USB_RACCOLTA` | 4,4 mm; raggio iniziale 11 mm; raccolta 102 × 46, raggio 15 mm, ipotesi |
+| Corpo dei terminali USB, senza passacavo | `USB_MASCHIO`, `USB_FEMMINA` | 27 × 13 × 7 e 27 × 13 × 7,5 mm (misurati 6,5 di altezza) |
+| Passacavo tondo | `USB_PASSACAVO` | 6 mm, Ø 7,6 |
+| Cavo morbido | `USB_CAVO_LUNGHEZZA`, `USB_CAVO_DIAMETRO`, `USB_CURVA_RAGGIO` | 100 mm, Ø 7 mm, prima curva da 10 mm |
 | Ingresso della spina esterna | `USB_APERTURA`, `USB_ACCESSO` | 10,4 × 5,2 mm; incavo 17 × 11 mm |
 
 La batteria deve restare almeno 0,5 mm sotto i componenti della scheda. Con lo

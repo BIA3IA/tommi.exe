@@ -115,10 +115,11 @@ TASTO_B = (64.5, 9.5)
 TASTO_A = (85.0, 22.0)
 TASTO_MENU = (80.0, -21.0)
 
-# deleyCON MK6474, 50 cm: ingombri di progetto, da confermare sul provino.
-# Le lunghezze comprendono il passacavo rigido; il maschio è misurato fuori dalla presa.
-USB_MASCHIO = (28.0, 13.0, 7.0)
-USB_FEMMINA = (32.0, 13.0, 7.5)
+# Prolunga corta, misurata: i due terminali sono uguali, 27 × 13 × 6,5 mm più un
+# passacavo tondo; il maschio è misurato fuori dalla presa della scheda.
+USB_MASCHIO = (27.0, 13.0, 7.0)
+USB_FEMMINA = (27.0, 13.0, 7.5)  # sede alta fino a 7,5: il fermo scende sul corpo da 6,5
+USB_PASSACAVO = (6.0, 7.6)  # lunghezza, diametro
 USB_PORTA_Z = -17.6
 USB_PORTA_Y = -15.5
 USB_PORTA_DAL_BORDO = 2.0
@@ -126,15 +127,14 @@ USB_APERTURA = (10.4, 5.2)
 USB_ACCESSO = (17.0, 11.0)
 USB_BATTUTA = 0.8
 USB_GIOCO = 0.3
-USB_FERMO_X = 89.0
-USB_VITI_Y = 10.5
+USB_VITI = ((86.0, -26.0), (101.0, -5.0))  # la seconda oltre il passacavo del maschio
 USB_FERMO_SPESSORE = 1.6
 USB_BOSS_CIMA = -15.7
 USB_VITE = 8.0
-USB_CAVO_DIAMETRO = 4.4
-USB_CURVA_RAGGIO = 11.0
-USB_RACCOLTA = (102.0, 46.0, 15.0)
-USB_RACCOLTA_Z = (-14.4, -19.1)
+USB_CAVO_DIAMETRO = 7.0  # poco meno del passacavo, arrotondato per eccesso
+USB_CAVO_LUNGHEZZA = 100.0  # tratto morbido tra i due passacavi
+USB_CURVA_RAGGIO = 10.0  # curva stretta all'uscita del maschio
+USB_CAVO_DISCESA = 50.0  # tratto in cui il cavo scende dall'asse del maschio a quello della femmina
 
 # VEXUNGA B0CSJTHZHR, variante Mini 2 Pin-Nero: foro dichiarato 13 x 9 mm.
 INTERRUTTORE_X = 70.0
@@ -169,6 +169,7 @@ PILOTA_COLONNINA = 6.5  # M3x12: 5,5 mm di filetto, 1 mm di margine sul fondo
 PILOTA_SCHEDA = 5.5  # M3x6 attraverso il PCB: 4,4 mm di filetto
 VITE_M3_PASSANTE = 3.4
 TESTA_M3 = (6.4, 7.7)  # svaso dal retro: diametro e profondità
+STRATO_PONTE = 0.2  # altezza layer consigliata: i due gradini sopra lo svaso valgono uno strato ciascuno
 VITE_SCHEDA = 6.0
 VITE_CHIUSURA = 12.0
 COLONNINA = 7.5
@@ -484,45 +485,95 @@ def sede_usb() -> Part:
         guida += cilindro(x, y, 7.0, Z_RETRO_INTERNO - 0.1, USB_BOSS_CIMA)
         guida -= cilindro(x, y, FORO_PILOTA_M3, -21.5, USB_BOSS_CIMA + 0.1)
     battuta = scatola(x0 - 1.2, x0, y0 - 1.7, y1 + 1.7, Z_RETRO_INTERNO - 0.1, USB_PORTA_Z + USB_FEMMINA[2] / 2)
-    battuta -= scatola(x0 - 2, x0 + 1, USB_PORTA_Y - 3, USB_PORTA_Y + 3, USB_PORTA_Z - 3, Z_DIVISIONE + 1)
+    tacca = USB_PASSACAVO[1] / 2 + 0.4
+    battuta -= scatola(x0 - 2, x0 + 1, USB_PORTA_Y - tacca, USB_PORTA_Y + tacca, Z_RETRO_INTERNO - 1, Z_DIVISIONE + 1)
     return guida + battuta
 
 
 def viti_usb() -> list[tuple[float, float]]:
-    return [(USB_FERMO_X - 3, USB_PORTA_Y - USB_VITI_Y), (USB_FERMO_X + 3, USB_PORTA_Y + USB_VITI_Y)]
+    return list(USB_VITI)
 
 
 def fermo_usb() -> Part:
     z0 = USB_PORTA_Z + USB_FEMMINA[2] / 2
     (xa, ya), (xb, yb) = viti_usb()
-    profilo = Polygon((xa - 4, ya - 3.5), (xa + 4, ya - 3.5), (xb + 4, yb + 3.5), (xb - 4, yb + 3.5), align=None)
+    angolo = math.degrees(math.atan2(yb - ya, xb - xa))
+    profilo = Pos((xa + xb) / 2, (ya + yb) / 2) * SlotCenterToCenter(math.dist((xa, ya), (xb, yb)), 7.0, rotation=angolo)
     fermo = prisma(profilo, z0, z0 + USB_FERMO_SPESSORE)
     for x, y in viti_usb():
         fermo -= cilindro(x, y, VITE_M3_PASSANTE, z0 - 1, z0 + USB_FERMO_SPESSORE + 1)
     return fermo
 
 
-def raccolta_usb() -> Part:
-    """Spazio riservato a due spire, non un modello del percorso del cavo reale."""
-    w, h, r = USB_RACCOLTA
-    profilo = Pos(BATTERIA_CENTRO[0], 0) * RectangleRounded(w, h, r)
-    d = USB_CAVO_DIAMETRO / 2
-    fascia = offset(profilo, d) - offset(profilo, -d)
-    return Compound([prisma(fascia, z - d, z + d) for z in USB_RACCOLTA_Z])
+def percorso_usb() -> Edge:
+    """Giro a U del cavo morbido: esce dal maschio verso il bordo, passa sotto A,
+    rientra sotto B e la scheda e arriva da dietro alla femmina."""
+    r = USB_CAVO_DIAMETRO / 2
+    xm, zm = volume_usb_passacavo_maschio()[1], USB_Z
+    xf, yf, zf = volume_usb_passacavo_femmina()[0], USB_PORTA_Y, USB_PORTA_Z
+    _, x_int, y_int, *_ = volume_interruttore()
+    y_libero = y_int - r - 0.4  # sotto l'interruttore
+    x_libero = x_int + 0.5
+    r1 = USB_CURVA_RAGGIO
+
+    def discesa_minima(x_s):
+        u = (xm - x_libero) / (xm - x_s)
+        return (2 * r1 - y_libero) / ((1 - math.cos(math.pi * u)) / 2)
+
+    def punti(x_s, discesa):
+        y_alto = 2 * r1 - discesa
+        r2 = (y_alto - yf) / 2
+        pp = [(xm + r1 * math.sin(a), r1 - r1 * math.cos(a)) for a in np.linspace(0, math.pi, 32)]
+        for u in np.linspace(0, 1, 24)[1:]:
+            pp.append((xm + (x_s - xm) * u, 2 * r1 - discesa * (1 - math.cos(math.pi * u)) / 2))
+        yc = (y_alto + yf) / 2
+        pp += [(x_s - r2 * math.sin(a), yc + r2 * math.cos(a)) for a in np.linspace(0, math.pi, 32)[1:]]
+        pp += [(x, yf) for x in np.linspace(x_s, xf, max(4, round(xf - x_s) + 2))[1:]]
+        pp = [q for k, q in enumerate(pp) if k == 0 or math.dist(pp[k - 1], q) > 0.05]
+        s, out = 0.0, []
+        for k, (x, y) in enumerate(pp):
+            if k:
+                s += math.dist(pp[k - 1], (x, y))
+            t = min(s / USB_CAVO_DISCESA, 1)
+            out.append((x, y, zm + (zf - zm) * t * t * (3 - 2 * t)))
+        return out
+
+    def spline(x_s, discesa):
+        return Edge.make_spline(punti(x_s, discesa), tangents=((1, 0, 0), (1, 0, 0)))
+
+    def risolvi(f, a, b):
+        # f crescente in [a, b]: cerca f = 0, o l'estremo più vicino
+        for _ in range(40):
+            m = (a + b) / 2
+            a, b = (m, b) if f(m) < 0 else (a, m)
+        return (a + b) / 2
+
+    # Il cavo è più lungo del giro minimo: allarga la curva verso sinistra.
+    # È più corto: scende prima, stringendo il giro sotto la scheda.
+    x_s = xf - 1
+    d0 = discesa_minima(x_s)
+    if spline(x_s, d0).length < USB_CAVO_LUNGHEZZA:
+        x_s = risolvi(lambda x: USB_CAVO_LUNGHEZZA - spline(x, discesa_minima(x)).length, xf - 30, xf - 1)
+        return spline(x_s, discesa_minima(x_s))
+    d = risolvi(lambda d: USB_CAVO_LUNGHEZZA - spline(x_s, d).length, d0, 2 * r1 - yf - 8)
+    return spline(x_s, d)
 
 
-def curva_usb() -> Part:
-    """Raccordo ipotizzato in uscita dal maschio, da provare senza forzare il cavo."""
-    x = volume_usb_maschio()[1]
-    punti = []
-    for angolo in np.linspace(0, math.pi, 41):
-        t = 1 - math.cos(angolo)
-        punti.append(
-            (x + USB_CURVA_RAGGIO * math.sin(angolo), USB_CURVA_RAGGIO * t, USB_Z + (USB_PORTA_Z - USB_Z) * t / 2)
-        )
-    percorso = Edge.make_spline(punti, tangents=((1, 0, 0), (-1, 0, 0)))
+def raggio_minimo(e: Edge) -> float:
+    # campioni a circa 1 mm: più fitti, il rumore dei tratti dritti sembra una piega
+    pts = [np.array(tuple(e @ t)) for t in np.linspace(0, 1, max(3, round(e.length)))]
+    raggi = []
+    for a, b, c in zip(pts, pts[1:], pts[2:]):
+        area = np.linalg.norm(np.cross(b - a, c - a)) / 2
+        if area > 1e-4:
+            raggi.append(np.linalg.norm(b - a) * np.linalg.norm(c - b) * np.linalg.norm(c - a) / (4 * area))
+    return min(raggi)
+
+
+def cavo_usb() -> Part:
+    percorso = percorso_usb()
     sezione = Plane(origin=percorso @ 0, z_dir=percorso % 0) * Circle(USB_CAVO_DIAMETRO / 2)
-    return sweep(sezione, percorso)
+    return sweep(sezione, percorso, is_frenet=True)
 
 
 def viti_fermo_usb() -> Part:
@@ -530,27 +581,8 @@ def viti_fermo_usb() -> Part:
     return Compound([cilindro(x, y, 3, z - USB_VITE, z) + cilindro(x, y, 5.6, z, z + 3) for x, y in viti_usb()])
 
 
-def ancoraggi_usb() -> Part:
-    ancoraggi = Part()
-    for segno in (-1, 1):
-        y0, y1 = sorted((segno * 28, segno * 31))
-        blocco = scatola(-4, 4, y0, y1, Z_RETRO_INTERNO - 0.1, -16.5)
-        blocco -= scatola(-1.8, 1.8, y0 - 1, y1 + 1, -20.5, -19.0)
-        ancoraggi += blocco
-    return ancoraggi
-
-
-def passaggi_fascette_usb() -> Part:
-    return Compound(
-        [
-            scatola(-1.8, 1.8, *sorted((segno * 18, segno * 31.5)), Z_RETRO_INTERNO - 0.6, Z_RETRO_INTERNO + 0.1)
-            for segno in (-1, 1)
-        ]
-    )
-
-
 def provino_usb() -> Part:
-    x0 = volume_usb_femmina()[0] - 3
+    x0 = volume_usb_passacavo_femmina()[0] - 3
     zona = scatola(
         x0,
         LARGHEZZA / 2 + 1,
@@ -668,10 +700,15 @@ def guscio_posteriore() -> Part:
     corpo = Sketch() + contorno_corpo()
     dentro = prisma(offset(corpo, -PARETE - GIOCO - l), Z_DIVISIONE - 4, Z_DIVISIONE + h + 1)
     # sotto il piano di divisione il labbro è fuso con la parete, sopra resta staccato di GIOCO
-    labbro = prisma(offset(corpo, -PARETE + 0.05), Z_DIVISIONE - 3, Z_DIVISIONE) + prisma(
+    sporgenza = GIOCO + l + 0.05
+    labbro = prisma(offset(corpo, -PARETE + 0.05), Z_DIVISIONE - 3 - sporgenza, Z_DIVISIONE) + prisma(
         offset(corpo, -PARETE - GIOCO), Z_DIVISIONE - 0.01, Z_DIVISIONE + h
     )
-    labbro -= dentro
+    # sotto, la sporgenza scende a 45° verso la parete: stampato a testa in giù sarebbe un gradino nel vuoto
+    scivolo = extrude(
+        Pos(0, 0, Z_DIVISIONE - 3) * offset(corpo, -PARETE - GIOCO - l), sporgenza + 0.5, (0, 0, -1), taper=-45
+    )
+    labbro -= dentro + scivolo
     for x, y in COLONNINE:
         labbro -= cilindro(x, y, COLONNINA_RETRO + 1.0, Z_DIVISIONE - 1, Z_DIVISIONE + h + 1)
     g += labbro
@@ -694,12 +731,17 @@ def guscio_posteriore() -> Part:
     g += Pos(ax, ay) * alloggio_altoparlante()
 
     g += sede_usb()
-    g += ancoraggi_usb()
-    g -= passaggi_fascette_usb()
 
     for x, y in COLONNINE:
         g -= cilindro(x, y, VITE_M3_PASSANTE, -PROFONDITA - 1, Z_DIVISIONE + 1)
         g -= cilindro(x, y, TESTA_M3[0], -PROFONDITA - 1, -PROFONDITA + TESTA_M3[1])
+        # Sopra lo svaso, fessura e poi quadrato: ogni strato è un ponte appoggiato su due lati.
+        # Un anello piatto attorno al foro avrebbe il bordo interno sospeso, che Bambu rifiuta.
+        z = -PROFONDITA + TESTA_M3[1]
+        mezzo = VITE_M3_PASSANTE / 2
+        fessura = scatola(x - TESTA_M3[0] / 2, x + TESTA_M3[0] / 2, y - mezzo, y + mezzo, z - 0.01, z + STRATO_PONTE)
+        g -= fessura & cilindro(x, y, TESTA_M3[0], z - 0.02, z + STRATO_PONTE + 0.01)
+        g -= scatola(x - mezzo, x + mezzo, y - mezzo, y + mezzo, z - 0.01, z + 2 * STRATO_PONTE)
     g -= Pos(ax, ay) * prisma(griglia_2d(), -PROFONDITA - 1, Z_RETRO_INTERNO + 0.01)
     # Una camera interna collega l'intera faccia dello speaker alle cinque aperture.
     camera = RectangleRounded(ALTOPARLANTE[0], ALTOPARLANTE[1], 0.8)
@@ -856,6 +898,18 @@ def volume_usb_femmina() -> tuple:
     return (x1 - l, x1, USB_PORTA_Y - w / 2, USB_PORTA_Y + w / 2, USB_PORTA_Z - h / 2, USB_PORTA_Z + h / 2)
 
 
+def volume_usb_passacavo_femmina() -> tuple:
+    l, d = USB_PASSACAVO
+    x1 = volume_usb_femmina()[0]
+    return (x1 - l, x1, USB_PORTA_Y - d / 2, USB_PORTA_Y + d / 2, USB_PORTA_Z - d / 2, USB_PORTA_Z + d / 2)
+
+
+def volume_usb_passacavo_maschio() -> tuple:
+    l, d = USB_PASSACAVO
+    x0 = volume_usb_maschio()[1]
+    return (x0, x0 + l, -d / 2, d / 2, USB_Z - d / 2, USB_Z + d / 2)
+
+
 def volume_batteria() -> tuple:
     bx, by = BATTERIA_CENTRO
     return (
@@ -975,7 +1029,10 @@ def controlla(parti: dict[str, Part], scheda_step: Part | None = None) -> list[E
         "altoparlante": volume_altoparlante(),
         "USB maschio": volume_usb_maschio(),
         "USB femmina": volume_usb_femmina(),
+        "USB femmina passacavo": volume_usb_passacavo_femmina(),
+        "USB maschio passacavo": volume_usb_passacavo_maschio(),
     }
+    stesso_terminale = lambda a, b: a.split()[:2] == b.split()[:2]
     stesso_tasto = lambda a, b: a.split()[0] == b.split()[0]
     u = urti(vt, vt, 0.3, stesso_tasto)
     esiti.append(Esito("Switch tra loro", not u, ", ".join(u)))
@@ -985,39 +1042,38 @@ def controlla(parti: dict[str, Part], scheda_step: Part | None = None) -> list[E
     esiti.append(Esito("Switch / colonnine, batteria, altoparlante, prolunga USB", not u, ", ".join(u)))
     u = urti(vc, {k: b for k, b in vs.items() if k != "PCB"})
     esiti.append(Esito("Colonnine / scheda, connettori e spine", not u, ", ".join(u)))
-    u = urti(ext, vc) + urti(ext, ext)
+    u = urti(ext, vc) + urti(ext, ext, salta=stesso_terminale)
     esiti.append(Esito("Batteria, interruttore, altoparlante, prolunga USB tra loro e colonnine", not u, ", ".join(u)))
     u = urti({k: b for k, b in ext.items() if k.startswith("USB ")}, {k: b for k, b in vs.items() if k != "USB-C"})
     esiti.append(Esito("Terminali della prolunga liberi dalla scheda (ingombri ipotizzati)", not u, ", ".join(u)))
 
-    raccolta = raccolta_usb()
     ostacoli = {**vt, **vs, **vc, **ext}
-    urti_raccolta = [n for n, b in ostacoli.items() if _urta(raccolta, scatola(*b))]
-    urti_raccolta += [n for n in ("frontale", "posteriore", "fermo_usb") if n in parti and _urta(raccolta, parti[n])]
+    gusci = Compound([parti[n] for n in ("frontale", "posteriore")])
+    terminali = [n for n in ext if n.startswith("USB ") and _urta(scatola(*ext[n]), gusci)]
+    esiti.append(Esito("Terminali USB senza compenetrazioni nei gusci", not terminali, ", ".join(terminali)))
+    percorso = percorso_usb()
+    lunghezza, raggio = percorso.length, raggio_minimo(percorso)
     esiti.append(
         Esito(
-            "Spazio raccolta USB libero (due spire ipotizzate)",
-            not urti_raccolta,
-            ", ".join(urti_raccolta) or f"diametro massimo di progetto {USB_CAVO_DIAMETRO:.1f} mm",
+            f"Cavo USB: {lunghezza:.0f} mm di percorso per {USB_CAVO_LUNGHEZZA:.0f} mm di cavo",
+            abs(lunghezza - USB_CAVO_LUNGHEZZA) <= 2,
+            f"raggio minimo {raggio:.1f} mm",
         )
     )
-    gusci = Compound([parti[n] for n in ("frontale", "posteriore")])
-    terminali = [n for n in ("USB maschio", "USB femmina") if _urta(scatola(*ext[n]), gusci)]
-    esiti.append(Esito("Terminali USB senza compenetrazioni nei gusci", not terminali, ", ".join(terminali)))
-    curva = curva_usb()
-    ostacoli_curva = {**vt, **vs, **vc, **{k: b for k, b in ext.items() if k != "USB maschio"}}
-    solidi_curva = {
+    cavo = cavo_usb()
+    solidi_cavo = {
         "gusci": gusci,
         "viti fermo USB": viti_fermo_usb(),
         **({"fermo USB": parti["fermo_usb"]} if "fermo_usb" in parti else {}),
     }
-    curva_urti = [n for n, b in ostacoli_curva.items() if _urta(curva, scatola(*b))]
-    curva_urti += [n for n, solido in solidi_curva.items() if _urta(curva, solido)]
+    ostacoli_cavo = {k: b for k, b in ostacoli.items() if "passacavo" not in k}
+    cavo_urti = [n for n, b in ostacoli_cavo.items() if _urta(cavo, scatola(*b))]
+    cavo_urti += [n for n, solido in solidi_cavo.items() if _urta(cavo, solido)]
     esiti.append(
         Esito(
-            "Curva in uscita dal maschio libera (ipotesi da provare)",
-            curva.is_valid and not curva_urti,
-            ", ".join(curva_urti),
+            f"Cavo USB libero (diametro di progetto {USB_CAVO_DIAMETRO:.1f} mm)",
+            cavo.is_valid and not cavo_urti,
+            ", ".join(cavo_urti),
         )
     )
     if "fermo_usb" in parti:
@@ -1311,8 +1367,10 @@ def parti_tasti() -> dict[str, Part]:
 
 def scrivi_3mf(percorso: Path, parti: dict[str, Part]) -> None:
     """Un oggetto per parte, anche se fatto di più pezzi (lettere, dita della zampa):
-    lo slicer mostra così una riga per colore. Mesher ne creerebbe uno per solido."""
-    oggetti, elementi = [], []
+    lo slicer mostra così una riga per colore. Mesher ne creerebbe uno per solido.
+    Le parti sono componenti di un unico oggetto: caricate come oggetti separati, lo slicer
+    vede l'incavo delle orecchie come vuoto sospeso e le orecchie come un pezzo che urta."""
+    oggetti, componenti = [], []
     for i, (nome, parte) in enumerate(parti.items(), start=1):
         vertici, triangoli = parte.tessellate(0.01, 0.15)
         v = "".join(f'<vertex x="{p.X:.4f}" y="{p.Y:.4f}" z="{p.Z:.4f}"/>' for p in vertici)
@@ -1320,7 +1378,12 @@ def scrivi_3mf(percorso: Path, parti: dict[str, Part]) -> None:
         oggetti.append(
             f'<object id="{i}" name="{nome}" type="model"><mesh><vertices>{v}</vertices><triangles>{t}</triangles></mesh></object>'
         )
-        elementi.append(f'<item objectid="{i}"/>')
+        componenti.append(f'<component objectid="{i}"/>')
+    insieme = len(parti) + 1
+    oggetti.append(
+        f'<object id="{insieme}" name="{percorso.stem}" type="model"><components>{"".join(componenti)}</components></object>'
+    )
+    elementi = [f'<item objectid="{insieme}"/>']
     modello = (
         '<?xml version="1.0" encoding="UTF-8"?>'
         '<model unit="millimeter" xml:lang="it-IT" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02">'

@@ -12,6 +12,7 @@ uint8_t backlight();
 
 void set_buttons(uint8_t mask);
 void set_charger(bool on);
+int deep_sleeps();  // quante volte il gioco ha chiesto il deep sleep
 void set_touch(bool down, int x = 0, int y = 0);
 void set_millis(uint32_t ms);
 void advance_millis(uint32_t ms);

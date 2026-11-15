@@ -10,6 +10,7 @@ choice
   "TORNA NEL GIOCO" -> companion_visit
   "AUDIO" -> companion_sound
   "RIGIOCA" -> companion_replay
+  "DEEP SLEEP" -> companion_sleep
   "CHIUDI" -> companion_close
 
 @companion_talk
@@ -66,6 +67,18 @@ choice
 @companion_replay_yes
 EYES: Ok. Ci vediamo alla porta.
 special replay
+end
+
+@companion_sleep
+EYES: Vado a dormire? Sicuro?
+EYES: Per svegliarmi tieni premuto MENU per 3 secondi.
+choice
+  "NO" -> companion_close
+  "DORMI" -> companion_sleep_yes
+
+@companion_sleep_yes
+EYES: Buonanotte.
+special deep_sleep
 end
 
 @companion_close

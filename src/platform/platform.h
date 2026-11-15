@@ -47,6 +47,11 @@ void set_led(uint8_t red, uint8_t green, uint8_t blue);
 // Opzioni da riga di comando (solo nel simulatore; sulla scheda sempre false).
 bool has_arg(const char* name);
 
+// Spegne schermo e audio e addormenta la scheda: la RAM si perde. Ci si sveglia tenendo premuto
+// MENU per WakeHold::kHoldMs, e si riparte da capo come all'accensione. Sulla scheda non ritorna;
+// il simulatore si chiude.
+void deep_sleep();
+
 using AudioFill = void (*)(void* context, uint8_t* samples, size_t count);
 bool audio_begin(uint32_t sample_rate, AudioFill fill, void* context);
 void audio_end();

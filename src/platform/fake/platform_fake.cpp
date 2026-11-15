@@ -22,6 +22,7 @@ uint32_t audio_rate = 0;
 uint32_t fake_led = 0;
 uint8_t fake_backlight = 255;
 bool fake_charger = false;
+int fake_deep_sleeps = 0;
 
 }  // namespace
 
@@ -41,6 +42,8 @@ void log(const char* message) { std::printf("%s\n", message); }
 void set_backlight(uint8_t level) { fake_backlight = level; }
 
 bool on_charger() { return fake_charger; }
+
+void deep_sleep() { ++fake_deep_sleeps; }
 
 void set_led(uint8_t red, uint8_t green, uint8_t blue) {
   fake_led = (static_cast<uint32_t>(red) << 16) | (static_cast<uint32_t>(green) << 8) | blue;
@@ -99,6 +102,7 @@ uint32_t led_rgb() { return fake_led; }
 uint8_t backlight() { return fake_backlight; }
 void set_buttons(uint8_t mask) { fake_buttons = mask; }
 void set_charger(bool on) { fake_charger = on; }
+int deep_sleeps() { return fake_deep_sleeps; }
 void set_touch(bool down, int x, int y) {
   fake_touched = down;
   fake_touch_x = x;
