@@ -6,7 +6,7 @@
 
 namespace game {
 
-// Dopo la storia il gatto resta sullo schermo: due occhi nel buio (STORIA §11).
+// Dopo la storia il gatto resta sullo schermo: occhi e naso nel buio.
 // Menu e battute sono script (story/companion.story); occhi, umori e sonno sono qui.
 class CompanionRoom : public StoryRoom {
  public:

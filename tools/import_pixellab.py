@@ -1,6 +1,6 @@
 """Importa un personaggio esportato da PixelLab (zip "16-bit", con metadata.json) in assets/sprites/.
 
-Uso: uv run --project tools python tools/import_pixellab.py art_src/pixellab/bia.zip bia [--scale 3]
+Uso: uv run --project tools python tools/import_pixellab.py /percorso/bia.zip bia [--scale 3]
 
 Gli sprite di PixelLab sono 128×128, troppo grandi per lo schermo 480×320: vengono ridotti di un
 fattore intero scegliendo per ogni blocco il colore più frequente (le medie sfocano la pixel art)

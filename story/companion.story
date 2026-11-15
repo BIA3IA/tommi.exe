@@ -1,4 +1,4 @@
-# Companion Mode: STORIA.md §11. Gli occhi li disegna CompanionRoom; qui menu e battute.
+# Companion Mode: menu e battute. Gli occhi li disegna CompanionRoom.
 # Le battute casuali sono le etichette companion_line_N (N da 1 in su, senza buchi).
 
 @companion_menu

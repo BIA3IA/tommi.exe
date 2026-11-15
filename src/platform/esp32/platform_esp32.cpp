@@ -75,7 +75,7 @@ class LGFX_E32R40T : public lgfx::LGFX_Device {
       panel_.setLight(&light_);
     }
     {
-      // Da calibrare (A3).
+      // Calibrazione grezza: verificare sulla scheda utilizzata.
       auto cfg = touch_.config();
       cfg.x_min = 0;
       cfg.x_max = 4095;

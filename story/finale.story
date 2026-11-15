@@ -1,4 +1,4 @@
-# Finale, nome del gatto, epilogo: STORIA.md §8, §9, §10
+# Finale, nome del gatto ed epilogo.
 # Nel finale il gatto è solo due occhi nel buio: parla come EYES, senza ritratto.
 
 @finale
@@ -122,7 +122,7 @@ EYES: Aspetta. Il nome me lo dà LUI?
 BIA: Sì.
 EYES: ...Ho un po' paura.
 
-# §9: la tastiera scrive il nome proposto in {CAT_NAME}; lo stato si salva solo alla conferma.
+# La tastiera scrive il nome proposto in {CAT_NAME}; lo stato si salva solo alla conferma.
 @finale_name
 special name_entry
 SYSTEM: NOME PROPOSTO: {CAT_NAME}
@@ -151,7 +151,7 @@ BIA: È bellissimo.
 EYES: Lo diresti di qualsiasi cosa.
 BIA: Forse.
 
-# §10 Epilogo
+# Epilogo.
 wait 800
 SYSTEM: UTENTE: TOMMI
 SYSTEM: COMPANION: {CAT_NAME}

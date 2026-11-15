@@ -1,4 +1,4 @@
-# Prologo: STORIA.md §2
+# Prologo.
 
 @boot
 hide image

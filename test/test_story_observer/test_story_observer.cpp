@@ -313,7 +313,7 @@ void test_access_log_opens_only_after_memory_3() {
   TEST_ASSERT_FALSE(reread.said("I log mentono."));
 }
 
-// §6 O01: la scelta su Bia cambia il tono di una sola battuta nel finale.
+// La scelta su Bia cambia il tono di una sola battuta nel finale.
 void test_trusting_bia_changes_one_finale_line() {
   engine::GameState trusted;
   set(trusted, "trusted_bia");
@@ -478,7 +478,7 @@ void test_apples_are_reachable_and_run_their_script() {
 }
 
 // La griglia del mana: quarti di giro dalla partenza per le otto piastrelle bagnate della soluzione.
-// L'unicità è provata a forza bruta fuori dai test (STORIA §6): qui si controllano i casi chiave.
+// Casi chiave della griglia: soluzione, perdite e vincoli di DIN e dei lampi.
 struct PipeTurns {
   const char* name;
   int turns;
@@ -614,7 +614,7 @@ void test_dry_tiles_can_point_anywhere() {
   }
 }
 
-// Due reti esca della prova (STORIA §6): senza perdite, ma una passa da DIN e l'altra è troppo lunga.
+// Due reti esca senza perdite: una passa da DIN e l'altra è troppo lunga.
 void test_leak_free_decoys_are_rejected_by_the_mark_and_by_the_blinks() {
   struct Decoy {
     const char* why;

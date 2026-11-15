@@ -1,6 +1,6 @@
 """Ritratto 64×64 per i dialoghi, ritagliato dalla vista frontale di PixelLab senza ridurla.
 
-Uso: uv run --project tools python tools/make_portrait.py art_src/pixellab/bia.zip bia [--dx N] [--dy N] [--scale 2]
+Uso: uv run --project tools python tools/make_portrait.py /percorso/bia.zip bia [--dx N] [--dy N] [--scale 2]
 
 Il riquadro parte dalla cima della testa ed è centrato sui pixel della testa; --dx/--dy lo spostano
 a mano quando il centraggio automatico non convince (capelli voluminosi, orecchie del gatto…).

@@ -38,6 +38,9 @@ Per ripartire dal prologo ignorando il salvataggio:
 pio run -e native -t exec -a --fresh
 ```
 
+Il primo nuovo checkpoint può sovrascrivere il salvataggio precedente.
+Per conservarlo, copiare prima `save.bin`.
+
 Il simulatore salva in `save.bin`, nella cartella da cui parte il gioco.
 Per azzerare il salvataggio basta eliminare quel file.
 
@@ -50,6 +53,21 @@ Per azzerare il salvataggio basta eliminare quel file.
 | B | X / Backspace |
 | MENU | Invio / Esc |
 | Zoom | Ctrl + 1…6 |
+
+A interagisce e fa avanzare una pagina di dialogo completa; B mostra subito
+tutto il testo della pagina. MENU apre la pausa nelle stanze esplorabili,
+anche durante dialoghi e scelte. La pausa contiene oggetti raccolti, audio
+e `DEEP SLEEP` con conferma.
+
+Nel companion, A fa parlare il gatto e B lo accarezza. Il mouse nel simulatore
+funziona come il touch: il gatto segue il dito, reagisce alle carezze sugli
+occhi e ai giri attorno al muso. Il menu permette anche di tornare nelle stanze
+o rigiocare la storia, conservando nome del gatto e preferenza audio.
+
+Il sonno automatico riduce la luminosità dopo dieci minuti senza interazioni,
+salvo quando viene rilevato il caricatore. `DEEP SLEEP` addormenta la scheda:
+si riprende dall'ultimo checkpoint tenendo premuto MENU per tre secondi.
+Nel simulatore questa voce chiude il programma.
 
 ## Console ESP32
 
@@ -73,8 +91,9 @@ Per provare la scheda senza tasti fisici, con i comandi dal PC:
 pio run -e esp32_usb -t upload
 ```
 
-La [guida alla prima prova](docs/prova-scheda.md) spiega collegamento e comandi.
-Pin e componenti sono nel [piano hardware](docs/PIANO.md).
+La [guida hardware](docs/hardware.md) descrive pin, caricamento del firmware,
+comandi USB e gestione del sonno. Scocca e componenti sono nel
+[manuale di montaggio](hardware/case/README.md).
 
 ## Sviluppo
 
@@ -110,23 +129,9 @@ per guardare una stanza senza aprire il simulatore.
 
 ## Documenti
 
-| Per orientarsi | |
+| Guida | Contenuto |
 |---|---|
-| [Cosa fa il gioco](docs/product-spec.md) | Funzioni e comportamento |
-| [Come è fatto](docs/technical-spec.md) | Architettura e formati delle risorse |
-| [Hardware e pin](docs/PIANO.md) | Componenti, collegamenti e tappe del progetto |
-| [Prima prova sulla scheda](docs/prova-scheda.md) | Avvio su ESP32 e comandi dal PC |
+| [Architettura e contenuti](docs/technical-spec.md) | Motore, risorse, script, salvataggi e test |
+| [Hardware e firmware](docs/hardware.md) | Pin, periferiche, caricamento e comandi USB |
 | [Scocca 3D](hardware/case/README.md) | Modello parametrico, stampa e montaggio |
 | [Bytecode](docs/bytecode.md) | Formato compilato degli script |
-| [Roadmap](docs/roadmap.md) | Ordine in cui è stato costruito il gioco |
-
-<details>
-<summary>Storia, ricordi e soluzioni (spoiler)</summary>
-
-- [Sceneggiatura completa](docs/STORIA.md)
-- [Ricordi da cui nascono stanze e battute](docs/ricordi.md)
-- [Piano di espansione](docs/piano-espansione.md)
-- [Battute per le riletture degli oggetti](docs/object-dialogue.md)
-- [Percorso di playtest e soluzioni](docs/playtest.md)
-
-</details>

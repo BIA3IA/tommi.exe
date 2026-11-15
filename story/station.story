@@ -1,4 +1,4 @@
-# Memory II, la stazione sotto la pioggia: STORIA.md §5
+# Stazione sotto la pioggia: dialoghi ed enigmi della seconda memoria.
 
 @station_arrival
 if seen_station_arrival -> station_done
@@ -140,7 +140,7 @@ CLOCKKEEPER: Rimettile in ordine d'arrivo. Sul retro ho preso appunti.
 CLOCKKEEPER: Quello che non c'è scritto, la stazione se lo ricorda. Io no.
 call station_cards_read
 
-# tmp_a: "almeno 2 errori", per far comparire l'aiuto (STORIA §12)
+# tmp_a: "almeno 2 errori", per far comparire l'aiuto.
 @station_cards_menu
 clear tmp_a
 if clock_errors < 2 -> station_cards_menu_choice
@@ -780,7 +780,7 @@ CAT: Le medagliette non aspettano.
 CAT: {p:400}...Rimettila a posto. Piano.
 end
 
-# TBD-02 (§15): il tasto può diventare lo snack preferito di Tommi
+# Distributore di snack.
 @station_vending
 if ex_station_vending -> station_vending_again
 set ex_station_vending

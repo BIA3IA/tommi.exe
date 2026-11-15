@@ -1,4 +1,4 @@
-# Memory III, la stanza dell'Observer: STORIA.md §6
+# Osservatore: dialoghi ed enigmi della quarta memoria.
 
 @observer_arrival
 if seen_observer_arrival -> observer_done
@@ -59,7 +59,7 @@ CAT: Alla porta sarà strano, vero?
 BIA: I guess.
 end
 
-# L'Observer (§6, MENU observer)
+# Menu dell'Observer.
 
 @observer_npc
 if not seen_observer_arrival -> observer_arrival
@@ -97,7 +97,7 @@ goto observer_menu
 OBSERVER: L'OSSERVAZIONE CONTINUA.
 end
 
-# O02, il registro: i soggetti sono anneriti, un quadratino per lettera (STORIA §6, Espansione v2)
+# Il registro: i soggetti sono anneriti, un quadratino per lettera.
 
 @observer_monitors
 if not seen_observer_arrival -> observer_arrival
@@ -108,7 +108,7 @@ clear tmp_b
 : MONITOR 2: [█████] — ALIMENTA L'OCCHIO. GLI ALTRI DUE DORMONO.
 : MONITOR 3: IDENTITÀ INCOMPLETA — SOGGETTO: [].
 OBSERVER: REGISTRO DANNEGGIATO. RICOSTRUIRE I SOGGETTI.
-# tmp_a: "almeno 2 errori", per far comparire l'aiuto (STORIA §12)
+# tmp_a: "almeno 2 errori", per far comparire l'aiuto.
 clear tmp_a
 if observer_errors < 2 -> observer_registry_menu
 set tmp_a
@@ -252,7 +252,7 @@ if not seen_observer_arrival -> observer_done
 special bia_to_spot
 end
 
-# Bia accanto alla sedia girevole (§6, MENU bia_observer). Seduta non si può: gira lei.
+# Bia accanto alla sedia girevole. Seduta non si può: gira lei.
 
 @observer_bia
 call bia_return_things
@@ -403,7 +403,7 @@ CAT: I log mentono.
 BIA: Questo no.
 end
 
-# TBD-03 (STORIA §15): lo scopo dichiarato è provvisorio
+# Scopo dichiarato dal registro degli accessi.
 @observer_log_entries
 SYSTEM: REGISTRO ACCESSI:
 SYSTEM: ENTITÀ "BIA" — PRIMO ACCESSO: PRIMA DELL'AVVIO.
@@ -477,7 +477,7 @@ end
 CAT: Non fare domande. Gli shinigami hanno i loro metodi.
 end
 
-# Il mana wireless (piano-espansione): la griglia di piastrelle sul pavimento, prima di O02.
+# Il mana wireless: la griglia di piastrelle sul pavimento, prima del registro.
 # Ogni contatore pipe_R_C conta i quarti di giro orari dalla partenza. Contano solo le piastrelle
 # bagnate: delle 12 reti senza perdite una sola evita il bollino di DIN e sta nei 9 lampi di NAYRU.
 # Nessuna spia prima della soluzione. Geometria e disegno in src/game/observer_effects.cpp.
@@ -697,7 +697,7 @@ end
 : Adesivo: "OGNI DEA HA I SUOI TUBI. NON SI PRESTANO."
 return
 
-# Un capitano pirata senza volto che parla per simboli: omaggio al trend "Pirate Gaster" (ricordi.md)
+# Un capitano pirata senza volto che parla per simboli: omaggio a "Pirate Gaster".
 @observer_pirate
 if ex_observer_pirate -> observer_pirate_again
 set ex_observer_pirate

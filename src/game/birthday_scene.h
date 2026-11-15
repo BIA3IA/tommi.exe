@@ -6,7 +6,7 @@
 
 namespace game {
 
-// La schermata finale dell'epilogo (STORIA §10).
+// La schermata finale dell'epilogo.
 class BirthdayScene : public SideScene {
  public:
   explicit BirthdayScene(engine::SceneManager& scenes) : scenes_(scenes) {}

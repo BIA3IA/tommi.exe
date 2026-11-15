@@ -733,7 +733,7 @@ void test_objects_change_after_the_drawing() {
   set(state, "cat_drawing");
   Reader clock(state, "station_clock_middle");
   TEST_ASSERT_TRUE(clock.said("Ha ripreso a ticchettare."));
-  // STORIA §5: l'ora del biglietto resta leggibile anche dopo che l'orologio è ripartito.
+  // L'ora del biglietto resta leggibile anche dopo che l'orologio è ripartito.
   TEST_ASSERT_TRUE(clock.said("17:11"));
   Reader table(state, "station_table");
   TEST_ASSERT_TRUE(table.said("Il tavolino è vuoto."));

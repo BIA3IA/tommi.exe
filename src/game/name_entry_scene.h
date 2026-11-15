@@ -8,7 +8,7 @@
 
 namespace game {
 
-// La tastiera con cui Tommi dà il nome al gatto (STORIA §9). Scrive in state.cat_name;
+// La tastiera con cui Tommi dà il nome al gatto. Scrive in state.cat_name;
 // confermare e salvare spetta allo script, che subito dopo mostra l'anteprima.
 class NameEntryScene : public SideScene {
  public:

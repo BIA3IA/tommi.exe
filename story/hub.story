@@ -1,4 +1,4 @@
-# HUB, la Stanza di Mezzo: STORIA.md §2 (porta, specchio), §3, interludi H1-H3, §7
+# HUB, la Stanza di Mezzo: incontri, oggetti e passaggi fra le memorie.
 
 @hub_skip
 end
@@ -144,7 +144,7 @@ CAT: {p:400}...Non hai visto niente.
 CAT: Questo non era nel copione.
 end
 
-# Porta (§3.2 e §7)
+# Porta delle quattro memorie.
 
 @hub_door
 if story_completed -> hub_door_home
@@ -218,14 +218,14 @@ BIA: E comunque... buon compleanno.
 CAT: Spoiler. Leggerissimamente spoiler.
 goto bia_hub_kiss
 
-# Bia sulla panchina (§3.1)
+# Bia sulla panchina.
 
 @bia_hub
 call bia_return_things
 if not bia_met -> bia_hub_first
 # salvataggi di prima che lo seguisse: la prima volta che le si parla si aggrega
 if not bia_following -> bia_hub_join
-# dopo memory_3 niente menu (§7): la prima volta le battute della porta, poi bia_hub_door
+# Dopo memory_3 niente menu: la prima volta le battute della porta, poi bia_hub_door.
 if memory_3 -> bia_hub_three
 goto bia_hub_menu
 
@@ -426,7 +426,7 @@ call bia_return_things
 BIA: Sono qui, ig.
 end
 
-# Oggetti (§3.2)
+# Oggetti esaminabili.
 
 # Dopo il primo ricordo la seconda lettura è Halloween, una volta sola; poi di nuovo lo stato.
 @hub_mirror
@@ -489,7 +489,7 @@ CAT: ...Ok, ti stava bene. Lo ammetto solo perché è un riflesso.
 special mirror_clear
 end
 
-# L'alberello con le luci volumetriche di Tommi (ricordi.md, Natale).
+# L'alberello con le luci volumetriche di Tommi.
 @hub_tree
 if ex_hub_tree -> hub_tree_again
 set ex_hub_tree
@@ -698,7 +698,7 @@ end
 room AULA from_hub
 end
 
-# Il gatto (§3.3)
+# Il gatto.
 
 @cat_interact
 choice

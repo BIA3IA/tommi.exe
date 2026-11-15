@@ -35,7 +35,7 @@ constexpr int kPipeCount = ObserverEffects::kPipeRows * ObserverEffects::kPipeCo
 constexpr int kSource = 12;  // in basso a sinistra, il mana entra da ovest (NAYRU)
 constexpr int kSink = 3;     // in alto a destra, esce a est verso l'occhio
 // Partenza (contatori a zero), riga per riga; 0 è la piastrella bruciata. Le piastrelle asciutte non
-// contano: tra le 12 reti senza perdite solo una evita DIN e sta nei lampi (STORIA §6, forza bruta).
+// contano: tra le 12 reti senza perdite solo una evita DIN e sta nei lampi.
 constexpr uint8_t kPipeStart[kPipeCount] = {0, 6, 1, 9, 4, 9, 7, 6, 9, 11, 14, 8, 9, 4, 3, 12};
 constexpr int kLocked = 12;  // avvitata accanto a NAYRU, col suo bollino blu
 constexpr int kRed = 11;     // bollino di DIN: il mana di NAYRU non ci entra

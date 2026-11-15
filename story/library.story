@@ -1,4 +1,4 @@
-# Memory I, Biblioteca dei Nomi: STORIA.md §4
+# Biblioteca dei Nomi: dialoghi ed enigmi della prima memoria.
 
 @library_arrival
 if seen_library_arrival -> library_done
@@ -128,7 +128,7 @@ end
 
 @library_accuse
 LIBRARIAN: Quale dichiarazione è impossibile?
-# tmp_a: "almeno 2 errori", per far comparire l'aiuto (STORIA §12)
+# tmp_a: "almeno 2 errori", per far comparire l'aiuto.
 clear tmp_a
 if library_errors < 2 -> library_accuse_choice
 set tmp_a
@@ -443,7 +443,7 @@ if not seen_library_arrival -> library_done
 special bia_to_spot
 end
 
-# Scaffale dei nomi (STORIA.md §4, espansione v2). Si apre dopo il "chi mente";
+# Scaffale dei nomi. Si apre dopo il "chi mente";
 # memory_1 arriva solo con i cinque libri in ordine: N, A, Y, R, U.
 @library_name_shelf
 if memory_1 -> library_name_shelf_done
