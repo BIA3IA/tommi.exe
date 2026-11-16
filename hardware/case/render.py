@@ -33,14 +33,12 @@ COLORI = {
     "batteria": (0.86, 0.74, 0.36),
     "rosa": (0.96, 0.58, 0.72),
     "bianco": (0.97, 0.96, 0.93),
-    "lilla": (0.72, 0.62, 0.92),
     "legenda_blu": (0.22, 0.42, 0.80),
 }
 
-# piano colori suggerito, lo stesso del README
+# Colori delle anteprime.
 COLORE_TASTO = {"A": "rosa", "B": "rosa", "MENU": "bianco"}
 COLORE_LEGENDA = {"A": "bianco", "B": "bianco", "MENU": "rosa"}
-COLORE_SEGNO = {"cuore": "rosa", "scritta": "bianco", "zampa": "lilla"}
 
 
 def colore_tasto(nome: str) -> str:
@@ -49,10 +47,6 @@ def colore_tasto(nome: str) -> str:
 
 def colore_legenda(nome: str) -> str:
     return COLORE_LEGENDA.get(nome, "legenda_blu")
-
-
-def segni_retro():
-    return [(case.segno_retro(sk), COLORE_SEGNO[k]) for k, sk in case.segni_retro_2d().items()]
 
 
 def orecchie_interno():
@@ -196,16 +190,12 @@ def main(argv: list[str] | None = None) -> int:
 
     viste = []
     viste.append(
-        ("fronte", [(fr, "frontale"), (retro, "posteriore"), *sch, *caps, *orecchie], (0, 0, 1), (0, 1, 0), "Fronte")
-    )
-    viste.append(
         (
             "retro",
             [
                 (fr, "frontale"),
                 (retro, "posteriore"),
                 *interni(),
-                *[(Pos(0, 0, -0.01) * p, c) for p, c in segni_retro()],
             ],
             (0, 0, -1),
             (0, 1, 0),
@@ -272,7 +262,6 @@ def main(argv: list[str] | None = None) -> int:
         (posa * cavo(), "cavo"),
     ]
     viste.append(("supporto", su_supporto, (0.55, -1.0, 0.45), (0, 0, 1), "Sul supporto da scrivania"))
-    viste.append(("supporto_lato", su_supporto, (1, 0, 0), (0, 0, 1), "Supporto, di lato"))
 
     esplosa = [
         *[(Pos(0, 0, 45) * k, c) for k, c in caps],
@@ -291,24 +280,6 @@ def main(argv: list[str] | None = None) -> int:
             (0.35, -0.6, 1.0),
             (0, 1, 0),
             "Keycap sul piatto di stampa (a testa in giù)",
-        )
-    )
-    sopra = [(t, colore_tasto(n)) for n, t, _ in pezzi] + [
-        (Pos(0, 0, -0.01) * l, colore_legenda(n)) for n, _, l in pezzi
-    ]
-    viste.append(("tasti_sopra", sopra, (0, 0, -1), (0, -1, 0), "Keycap dal lato delle legende"))
-    vicino = [(fr, "frontale"), *caps, *orecchie]
-    viste.append(("tasti_console", vicino, (0.55, -0.55, 1.0), (0, 1, 0), "Keycap montati"))
-
-    # primo piano delle orecchie: solo la parte alta della console
-    alto = Pos(0, case.ALTEZZA / 2 + 6, -case.PROFONDITA / 2) * Box(150, 50, case.PROFONDITA + 2)
-    viste.append(
-        (
-            "orecchie",
-            [(fr & alto, "frontale"), (retro & alto, "posteriore"), *orecchie],
-            (0.35, 0.25, 1.0),
-            (0, 1, 0),
-            "Orecchie con l'interno rosa",
         )
     )
 

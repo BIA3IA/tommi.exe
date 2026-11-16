@@ -12,7 +12,6 @@ from __future__ import annotations
 import math
 import os
 import sys
-import tomllib
 import zipfile
 from dataclasses import dataclass
 from pathlib import Path
@@ -44,7 +43,6 @@ from build123d import (
     export_stl,
     extrude,
     import_step,
-    mirror,
     offset,
     scale,
     sweep,
@@ -53,7 +51,6 @@ from shapely import affinity
 from shapely.geometry import MultiPoint
 from shapely.geometry import Polygon as SPoly
 from shapely.geometry import box as sbox
-from shapely.geometry.polygon import orient
 from shapely.ops import unary_union
 
 QUI = Path(__file__).resolve().parent
@@ -136,7 +133,7 @@ USB_CAVO_LUNGHEZZA = 100.0  # tratto morbido tra i due passacavi
 USB_CURVA_RAGGIO = 10.0  # curva stretta all'uscita del maschio
 USB_CAVO_DISCESA = 50.0  # tratto in cui il cavo scende dall'asse del maschio a quello della femmina
 
-# VEXUNGA B0CSJTHZHR, variante Mini 2 Pin-Nero: foro dichiarato 13 x 9 mm.
+# Interruttore KCD11: foro da verificare con il provino.
 INTERRUTTORE_X = 70.0
 INTERRUTTORE_FORO = (13.0, 9.0)
 INTERRUTTORE_CORNICE = (15.0, 10.0)
@@ -144,7 +141,7 @@ INTERRUTTORE_CORPO_PROFONDITA = 21.0  # disegno venditore: 18 mm con terminali, 
 INTERRUTTORE_PANNELLO = 1.6
 INTERRUTTORE_Z = -15.5
 
-# Ingombro massimo dichiarato nell'annuncio B0HBQBDXJ5; variante da confermare.
+# Ingombro della batteria previsto nel modello, da confrontare con la cella reale.
 BATTERIA = (65.0, 35.0, 10.0)
 BATTERIA_CENTRO = (5.0, 0.0)  # libera il modulo ESP32 sul retro del PCB
 BATTERIA_GIOCO = 1.0
@@ -179,21 +176,6 @@ COLONNINE = [(-100.0, -26.0), (-98.0, 30.0), (98.0, 30.0), (98.0, -27.0), (-25.0
 
 # Fori per RESET e BOOT (si premono con una graffetta)
 FORO_PULSANTI = 2.5
-
-TESTO_RETRO = ""  # retro liscio, senza cuore, scritta o zampina decorativa
-TESTO_DIMENSIONE = 10.0
-TESTO_INCLINAZIONE = 12.0  # gradi, sale verso destra guardando il retro
-TESTO_CENTRO = (0.0, 0.0)  # centro dell'intero gruppo sul corpo, guardando il retro
-TESTO_PROFONDITA = 1.0  # cinque layer da 0,2: inserti a colori o cambio filamento
-FONT_GIOCO = QUI.parents[1] / "assets" / "fonts" / "main.toml"
-CUORE_SCALA = 1.5
-ZAMPA_SCALA = 1.4
-INCASTRO_GIOCO = 0.15
-TESTO_FONT = [
-    "/usr/share/fonts/TTF/JetBrainsMonoNerdFont-Bold.ttf",
-    "/usr/share/fonts/noto/NotoSans-Bold.ttf",
-    "/usr/share/fonts/TTF/DejaVuSans-Bold.ttf",
-]
 
 # Supporto da scrivania
 SUPPORTO_ANGOLO = 65.0
@@ -612,87 +594,6 @@ def zampa_2d(scala: float = 1.0) -> Sketch:
     return scale(Pos(-centro.X, -centro.Y) * s, scala, about=(0, 0, 0))
 
 
-def cuore_2d(scala: float = 1.0) -> Sketch:
-    s = Pos(-1.2 * scala, 0.6 * scala) * Circle(1.4 * scala) + Pos(1.2 * scala, 0.6 * scala) * Circle(1.4 * scala)
-    # antiorario, altrimenti la punta si fonde al contrario
-    s += Polygon((-2.5 * scala, 0.2 * scala), (0, -2.7 * scala), (2.5 * scala, 0.2 * scala), align=None)
-    return s
-
-
-def testo_gioco_2d(testo: str, altezza: float) -> Sketch:
-    """Vettorizza i pixel e gli avanzamenti del font usato dal titolo del gioco."""
-    from matplotlib.image import imread
-
-    font = tomllib.loads(FONT_GIOCO.read_text(encoding="utf-8"))
-    alpha = imread(FONT_GIOCO.parent / font["image"])[:, :, 3]
-    glifi = {g["char"]: g for g in font["glyphs"]}
-    pixel, penna = [], 0
-    for c in testo:
-        g = glifi[c]
-        for y in range(font["cell_height"]):
-            for x in range(g["w"]):
-                if alpha[g["y"] + y, g["x"] + x] > 0:
-                    pixel.append(sbox(penna + x, -y - 1, penna + x + 1, -y))
-        penna += g["advance"]
-    if not pixel:
-        raise ValueError("La scritta del retro deve contenere almeno un pixel del font")
-    sagoma = unary_union(pixel)
-    x0, y0, x1, y1 = sagoma.bounds
-    sagoma = affinity.translate(sagoma, -(x0 + x1) / 2, -(y0 + y1) / 2)
-    scala = altezza / (y1 - y0)
-    sagoma = affinity.scale(sagoma, scala, scala, origin=(0, 0))
-    poligoni = [sagoma] if isinstance(sagoma, SPoly) else sagoma.geoms
-    facce = []
-    for p in poligoni:
-        p = orient(p, sign=1.0)
-        f = Polygon(*list(p.exterior.coords)[:-1], align=None)
-        for foro in p.interiors:
-            f -= Polygon(*reversed(list(foro.coords)[:-1]), align=None)
-        facce.extend(f.faces())
-    return Sketch() + facce
-
-
-def segni_retro_2d() -> dict[str, Sketch]:
-    """Cuore, scritta e zampa centrati come gruppo, ognuno con il suo colore."""
-    if not TESTO_RETRO:
-        return {}
-    t = testo_gioco_2d(TESTO_RETRO, TESTO_DIMENSIONE)
-    meta = t.bounding_box().size.X / 2
-    segni = {
-        "cuore": Pos(-meta - 3.2 - 2.5 * CUORE_SCALA, 0.3) * cuore_2d(CUORE_SCALA),
-        "scritta": t,
-        "zampa": Pos(meta + 3.0 + 3.4 * ZAMPA_SCALA, 0.0) * zampa_2d(ZAMPA_SCALA),
-    }
-    segni = {k: Rot(0, 0, TESTO_INCLINAZIONE) * v for k, v in segni.items()}
-    centro = Compound(list(segni.values())).bounding_box().center()
-    posa = Pos(TESTO_CENTRO[0] - centro.X, TESTO_CENTRO[1] - centro.Y)
-    # Visti da dietro l'asse x è rovesciato.
-    return {k: mirror(posa * v, Plane.YZ) for k, v in segni.items()}
-
-
-def scritta_retro_2d() -> Sketch | None:
-    segni = list(segni_retro_2d().values())
-    if not segni:
-        return None
-    tutto = segni[0]
-    for s_ in segni[1:]:
-        tutto += s_
-    return tutto
-
-
-def segno_retro(sk: Sketch, gioco: float = 0.0) -> Part:
-    if gioco:
-        sk = offset(sk, -gioco)
-    return Pos(0, 0, -PROFONDITA) * extrude(sk, TESTO_PROFONDITA)
-
-
-def testo_retro() -> Part | None:
-    sk = scritta_retro_2d()
-    if sk is None:
-        return None
-    return Pos(0, 0, -PROFONDITA - 0.01) * extrude(sk, TESTO_PROFONDITA + 0.01)
-
-
 def guscio_posteriore() -> Part:
     g = guscio_esterno(-PROFONDITA, Z_DIVISIONE, smusso_retro=SMUSSO_RETRO) - cavita(Z_RETRO_INTERNO, Z_DIVISIONE + 1)
 
@@ -752,9 +653,6 @@ def guscio_posteriore() -> Part:
     g -= interruttore_tasca()
     g -= interruttore_foro()
     g -= usb_apertura()
-    t = testo_retro()
-    if t is not None:
-        g -= t
     return g
 
 
@@ -1090,23 +988,6 @@ def controlla(parti: dict[str, Part], scheda_step: Part | None = None) -> list[E
             Esito("Viti M3 x 8 del fermo USB libere da componenti e frontale", not urti_viti, ", ".join(urti_viti))
         )
 
-    sk = scritta_retro_2d()
-    if sk is not None:
-        ostacoli = [Pos(x, y) * Circle(TESTA_M3[0] / 2 + 1.0) for x, y in COLONNINE]
-        ostacoli += [Pos(x, y) * Circle(FORO_PULSANTI / 2 + 1.0) for x, y in PULSANTI_RETRO.values()]
-        ax, ay = ALTOPARLANTE_CENTRO
-        b = volume_altoparlante()
-        ostacoli.append(Pos(ax, ay) * Rectangle(b[1] - b[0] + 2, b[3] - b[2] + 2))
-        urto = sum((sk & o).area for o in ostacoli)
-        fuori = (sk - offset(contorno(), -SMUSSO_RETRO - 1.0)).area
-        esiti.append(
-            Esito(
-                "Scritta sul retro libera da viti, fori RESET/BOOT, griglia e smusso",
-                urto < 0.01 and fuori < 0.01,
-                f"area in conflitto {urto + fuori:.2f} mm²",
-            )
-        )
-
     cont = poly(contorno())
     pareti_orecchie = min(cont.exterior.distance(poly(sk)) for sk in interni_orecchie())
     esiti.append(
@@ -1116,32 +997,6 @@ def controlla(parti: dict[str, Part], scheda_step: Part | None = None) -> list[E
             f"parete attorno all'incavo {pareti_orecchie:.2f} mm, orecchie piene alla base ({ORECCHIE_BASE:.0f} mm di larghezza, {PROFONDITA} mm di spessore)",
         )
     )
-
-    # segni sul retro: tratti e creste stampabili con ugello da 0,4
-    segni = segni_retro_2d()
-    if segni:
-        righe, ok = [], True
-        for k, sk in segni.items():
-            p = poly_multi(sk)
-            tratti = p.buffer(-0.4).buffer(0.4).area / p.area
-            creste = p.area / p.buffer(0.4).buffer(-0.4).area
-            ok &= tratti >= 0.85 and creste >= 0.85
-            righe.append(f"{k} {tratti:.0%}/{creste:.0%}")
-        esiti.append(
-            Esito(
-                "Cuore, scritta e zampa: tratti e spazi >= 0,8 mm",
-                ok,
-                "area che resta con tratti/spazi da 0,8: " + ", ".join(righe),
-            )
-        )
-        dist = min(
-            poly_multi(a).distance(poly_multi(b))
-            for i, a in enumerate(segni.values())
-            for b in list(segni.values())[i + 1 :]
-        )
-        esiti.append(
-            Esito("Cuore, scritta e zampa separati (inserti distinti)", dist >= 0.8, f"distanza minima {dist:.2f} mm")
-        )
 
     griglia = griglia_2d()
     aperture = [poly_multi(Sketch() + f) for f in griglia.faces()]
@@ -1299,17 +1154,11 @@ def ingombro_su_piatto(hull: SPoly, lato: float) -> tuple[bool, str]:
 RIFERIMENTO = {
     "frontale_orecchie": "frontale",
     "orecchie_interno": "frontale",
-    "posteriore_cuore": "posteriore",
-    "posteriore_scritta": "posteriore",
-    "posteriore_zampa": "posteriore",
-    "incastro_cuore": "posteriore",
-    "incastro_zampa": "posteriore",
     "tasti_legende": "tasti",
 }
-A_REGISTRO = {"frontale_orecchie", "posteriore_cuore", "posteriore_scritta", "posteriore_zampa", "tasti_legende"}
+A_REGISTRO = {"frontale_orecchie", "tasti_legende"}
 MULTICOLORE = {
     "frontale_multicolore": ["frontale", "frontale_orecchie"],
-    "posteriore_multicolore": ["posteriore", "posteriore_cuore", "posteriore_scritta", "posteriore_zampa"],
     "tasti_multicolore": ["tasti", "tasti_legende"],
 }
 
@@ -1343,12 +1192,6 @@ def parti_colori() -> dict[str, Part]:
             [prisma(sk, -ORECCHIE_INTERNO[2], 0) for sk in interni_orecchie(ORECCHIE_INTERNO_GIOCO)]
         ),
     }
-    segni = segni_retro_2d()
-    for k, sk in segni.items():
-        parti[f"posteriore_{k}"] = segno_retro(sk)
-    for k in ("cuore", "zampa"):
-        if k in segni:
-            parti[f"incastro_{k}"] = segno_retro(segni[k], INCASTRO_GIOCO)
     return parti
 
 

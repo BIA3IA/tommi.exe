@@ -1,507 +1,270 @@
-# Scocca 3D di TOMMI.exe
+# Scocca di TOMMI.exe
 
-Console orizzontale in stile Game Boy Advance per la scheda E32R40T (ESP32-32E,
-4.0" 480×320): schermo al centro, croce direzionale a sinistra, A/B in diagonale
-a destra, MENU in basso a destra, due orecchie da gatto sul bordo superiore e un
-supporto da scrivania separato.
+Scocca per la scheda E32R40T con display da 4", sette switch MX e supporto da
+scrivania. I gusci si chiudono con sei viti; batteria, speaker e prolunga USB
+stanno nel posteriore.
 
-**Stato: prototipo da verificare prima della stampa completa.** I controlli CAD
-confrontano gli ingombri impostati nel modello: non confermano da soli le misure
-dei componenti comprati. In particolare, batteria, speaker e interruttore hanno
-ancora quote da confermare (vedi [Verifica del carrello](#verifica-del-carrello)).
-La revisione USB usa una prolunga corta maschio–femmina, misurata: terminali da
-27 × 13 × 6,5 mm più un passacavo tondo, 10 cm di cavo morbido. Prima dei gusci
-stampare e provare anche `provino_usb.stl` con `fermo_usb.stl` (vedi
-[Presa di ricarica](#presa-di-ricarica)).
+![Console assemblata](preview/isometrica.png)
 
-![Fronte](preview/fronte.png)
+Il modello misura circa 218 × 104,2 × 23,7 mm, orecchie comprese. Il corpo è
+218 × 84 mm; il piano di giunzione è a 9,5 mm dal fronte. Il supporto misura
+circa 100 × 54,4 × 55,2 mm e tiene la console a 65°.
 
-| Isometrica | Sul supporto | Esplosa |
+## File della cartella
+
+| File o cartella | Uso |
+|---|---|
+| `out/*.stl` | Pezzi già orientati per la stampa |
+| `out/*.3mf` | Frontale e keycap con le parti colorate allineate |
+| `out/*.step` | Modelli CAD dei singoli pezzi, per misure e modifiche |
+| `out/console_assemblata.step` | Frontale, posteriore e fermo USB assemblati |
+| `case.py` | Geometria della scocca, supporto, provini e controlli degli ingombri |
+| `tasti.py` | Keycap, legende e provino degli steli |
+| `render.py`, `preview/` | Generatore e immagini delle viste di montaggio |
+| `tests/` | Test di esportazione, sede USB e anteprime |
+| `pyproject.toml`, `uv.lock` | Dipendenze e comandi Python |
+
+## Prima di stampare
+
+Il CAD controlla gli ingombri impostati in `case.py`. Confrontarli con i
+componenti reali prima di stampare i gusci:
+
+| Componente | Misura prevista nel modello | Da verificare |
 |---|---|---|
-| ![](preview/isometrica.png) | ![](preview/supporto.png) | ![](preview/esplosa.png) |
+| Batteria | 65 × 35 × 10 mm | Dimensioni della cella con protezione, spinotto e polarità |
+| Altoparlante | 22 × 16 × 7 mm | Scatoletta, posizione del foro e innesto nei dentini |
+| Interruttore KCD11 | Foro 13 × 9 mm, spazio interno profondo 21 mm | Corpo, terminali e scatto sulla parete |
+| Switch MX | Foro 14 × 14 mm su placca da 1,5 mm | Scatto dello switch e innesto dei keycap |
+| Prolunga USB-C | Terminali misurati 27 × 13 × 6,5 mm, cavo morbido da 10 cm | Pieghe e montaggio del cavo intero |
 
-Altre viste in [`preview/`](preview/): retro, interni dei due gusci, supporto di
-lato, keycap montati, sul piatto e dal lato delle legende.
-Nelle anteprime i gusci sono blu, A/B rosa e il supporto grigio caldo, solo per
-leggerle bene: il colore vero è quello del filamento scelto.
+Batteria e altoparlante hanno ancora quote da confermare. Per la batteria è
+previsto biadesivo spesso al massimo 0,5 mm: con le quote attuali resta circa
+1 mm dai componenti sul retro del PCB.
 
-## Misure
+## Cosa stampare
 
-- Console chiusa: **218 × 104 × 23,7 mm** (corpo 218 × 84, orecchie alte 22 mm).
-- Guscio frontale 9,5 mm, guscio posteriore 14,2 mm.
-- Supporto: 100 × 54 × 55 mm, tiene la console a 65°.
-- Piatto **256 × 256**: tutto entra dritto.
-- Piatto **220 × 220**: i gusci entrano solo **ruotati di circa 36°** (ingombro
-  209 × 179 mm). Disattivare skirt e brim, o tenerli molto vicini.
+Stampare prima i tre provini, poi i pezzi della console.
 
-## Generare i file
+| File in `out/` | Quantità | Uso |
+|---|---:|---|
+| `provino.stl` | 1 | Foro MX, viti M3 e foro dell'interruttore |
+| `provino_tasti.stl` | 1 | Tre giochi diversi per la croce degli steli |
+| `provino_usb.stl` | 1 | Sede della presa USB, da provare con il fermo |
+| `frontale.stl` | 1 | Guscio frontale, faccia esterna sul piatto |
+| `posteriore.stl` | 1 | Guscio posteriore, retro sul piatto |
+| `supporto.stl` | 1 | Base da scrivania |
+| `fermo_usb.stl` | 1 | Fissa la presa USB; si riusa quello del provino |
+| `tasti.stl` | 1 | Sette keycap su un piatto, facce sul piatto e steli in alto |
 
-Serve [uv](https://docs.astral.sh/uv/).
+Per la stampa a colori:
+
+| File in `out/` | Uso |
+|---|---|
+| `frontale_multicolore.3mf` | Frontale e interno delle orecchie nello stesso oggetto |
+| `tasti_multicolore.3mf` | Keycap e legende nello stesso oggetto |
+| `frontale_orecchie.stl` | Parte colorata delle orecchie, allineata a `frontale.stl` |
+| `tasti_legende.stl` | Legende allineate a `tasti.stl` |
+| `orecchie_interno.stl` | Inserti separati per una stampante a un solo colore |
+
+Con i 3MF assegnare i filamenti alle singole parti. Con gli STL multicolore,
+caricare insieme guscio e inserti come parti dello stesso oggetto, mantenendo
+le origini allineate. Gli inserti separati `orecchie_interno.stl` hanno invece
+0,15 mm di gioco per lato e vanno premuti negli incavi dopo la stampa.
+
+Il retro è monocolore. I colori delle anteprime sono indicativi: gusci blu,
+orecchie e A/B rosa, croce e MENU bianchi.
+
+### Impostazioni di stampa
+
+Per i gusci, il modello prevede layer da 0,2 mm, quattro perimetri e infill al
+20 %. I due ponti sopra gli svasi delle viti sono alti un layer ciascuno:
+se si cambia altezza, adeguare `STRATO_PONTE` in `case.py`. Gli STL sono
+orientati per stampare senza supporti.
+
+Per i keycap usare layer da 0,12–0,16 mm e infill pieno. Le legende sono incise
+per 0,6 mm; in monocolore si possono riempire a mano dopo la stampa.
+
+I gusci entrano dritti su un piatto da 256 × 256 mm. Su 220 × 220 mm occorre
+ruotarli di circa 36° e controllare nello slicer lo spazio per skirt o brim.
+Il generatore calcola anche l'ingombro sul piatto.
+
+![Keycap orientati per la stampa](preview/tasti_piatto.png)
+
+### Provini
+
+- `provino.stl` ha un foro MX, due fori per il KCD11 e tre torrette M3.
+  Le torrette hanno fori da 2,5, 2,7 e 2,9 mm, segnati da una, due e tre tacche.
+  Provare la vite senza spaccare la torretta e riportare la misura scelta in
+  `FORO_PILOTA_M3`. Controllare anche lo scatto di switch e interruttore.
+- `provino_tasti.stl` contiene tre steli con giochi di 0,15, 0,20 e 0,25 mm.
+  Il keycap deve entrare con una pressione decisa, restare fermo e sfilarsi
+  senza pinze. Impostare il valore scelto in `GIOCO_STELO`, dentro `tasti.py`.
+- `provino_usb.stl` riproduce sede e apertura della presa. Provarlo con la
+  prolunga vera, `fermo_usb.stl` e il cavo di ricarica che verrà usato.
+
+I keycap sporgono sopra la scocca: 12,4 mm per la croce, 13,6 mm per MENU e
+14,2 mm per A/B. I fori MX fissano gli switch; non guidano il movimento dei
+cappucci. Il generatore controlla le distanze a riposo e a fine corsa.
+
+## Presa USB
+
+La prolunga porta la presa sul lato destro. La femmina entra dall'interno,
+con la bocca verso l'esterno e il passacavo rivolto al centro. La battuta del
+guscio la ferma; il fermo superiore la trattiene con due viti M3 × 8.
+
+| Parte | Ingombro nel modello |
+|---|---|
+| Maschio | 27 × 13 × 7 mm |
+| Sede della femmina | 27 × 13 × 7,5 mm |
+| Passacavo | Lunghezza 6 mm, diametro 7,6 mm |
+| Cavo tra i passacavi | Lunghezza 100 mm, diametro di progetto 7 mm |
+| Apertura USB | 10,4 × 5,2 mm, arretrata di 2 mm dal bordo |
+
+Con il terminale alto 6,5 mm il fermo scende nella sede. Se la bocca non è
+centrata nell'apertura, aggiungere un sottile spessore isolante sotto il corpo.
+Provare inserimento e sfilamento del caricatore prima di chiudere la console.
+
+Il cavo segue un giro a U sotto A, B e la scheda. La prima curva ha raggio di
+progetto 10 mm: va provata con il cavo reale, senza forzare i passacavi.
+Montare gli switch con i piedini verso le orecchie per liberare il passaggio.
+
+![Sede della presa e fermo sollevato](preview/presa_usb.png)
+![Percorso della prolunga USB](preview/cavo_usb.png)
+
+## Componenti e viti
+
+| Componente | Quantità |
+|---|---:|
+| Scheda E32R40T | 1 |
+| Switch MX | 7 |
+| Altoparlante 6 Ω, 1 W | 1 |
+| LiPo 1S da 3,7 V, compatibile con il vano | 1 |
+| Interruttore KCD11 a due pin | 1 |
+| Prolunga USB-C maschio–femmina con cavo morbido da 10 cm | 1 |
+| Viti M3 × 6 per la scheda | 4 |
+| Viti M3 × 12 per i gusci | 6, più una per il provino |
+| Viti M3 × 8 per il fermo USB | 2 |
+| Resistenza 10 kΩ per MENU | 1 |
+| Spinotti PB1.25 da quattro poli per I2C e SPI | 2 |
+| Spinotto PB1.25 da due poli per IO35/IO39 | 1 |
+| Filo 26–28 AWG, termorestringente e biadesivo sottile | Quanto serve |
+
+Verificare l'innesto degli spinotti sulla scheda reale. Le viti fanno il filetto
+direttamente nella plastica: le teste devono passare nelle sedi. Per la scheda
+usare teste di diametro massimo 5,6 mm; per i gusci massimo 6 mm; per il fermo
+USB massimo 5,6 mm, alte non più di 3 mm.
+
+## Cablaggio
+
+L'assegnazione dei tasti ai GPIO è nella [guida hardware](../../docs/hardware.md#tasti).
+Il profilo firmware da usare con i tasti fisici è `esp32`; `esp32_usb` riceve
+invece i comandi dal PC.
+
+Un contatto di ogni switch va al suo GPIO, l'altro al GND comune del connettore
+I2C. MENU richiede una resistenza da 10 kΩ fra IO35 e 3,3 V. La presa IO35/IO39
+contiene due segnali: IO39 resta libero e non va usato come massa. Anche i
+quattro contatti della presa SPI sono segnali; prendere il GND dal connettore I2C.
+
+Lo speaker si collega a SPEAKER. La batteria si collega a BAT, verificando
+la polarità effettiva della spina. L'interruttore interrompe il positivo della
+batteria. Con l'USB collegata la console può restare accesa anche su OFF;
+per ricaricare la batteria attraverso la scheda, l'interruttore deve essere ON.
+Fare il cablaggio con USB e batteria scollegate.
+
+`DEEP SLEEP` è disponibile nei menu del gioco. Per riaccendere la scheda si
+tiene premuto MENU per tre secondi e si riparte dall'ultimo salvataggio.
+L'interruttore scollega la batteria anche dal resto del circuito della scheda.
+
+## Montaggio
+
+1. Provare le viti nei fori con i gusci ancora vuoti. Prefilettare le sei
+   colonnine con una M3 × 12 e le quattro torrette della scheda con una M3 × 6.
+2. Se si usano gli inserti separati, premerli nelle orecchie. Appoggiare la
+   scheda nel frontale con lo schermo verso la finestra e l'USB-C a destra,
+   guardando il display. Fissarla con quattro M3 × 6 senza forzare.
+3. Inserire gli switch con i piedini verso le orecchie e preparare il cablaggio.
+   Tenere i fili lungo i bordi, lontani dalle colonnine e dal percorso USB.
+4. Inserire lo speaker nel posteriore, con il foro verso la griglia. La
+   scatoletta deve entrare sotto i due dentini senza deformarli; il filo esce
+   dalla tacca rivolta al centro.
+5. Montare interruttore e batteria. Fissare la cella tra le squadrette con
+   biadesivo spesso al massimo 0,5 mm e isolare tutti i collegamenti.
+6. Inserire il maschio USB nella scheda, disporre il cavo nel suo percorso e
+   fissare la femmina con il fermo e due M3 × 8. Controllare ricarica e
+   collegamento al PC prima di chiudere.
+7. Accostare i gusci e verificare che nessun filo venga schiacciato. Chiudere
+   con sei M3 × 12 dal retro.
+8. Premere i keycap sugli steli: frecce verso l'esterno, A in alto, B in basso
+   e MENU sotto. Controllare la corsa completa di ogni tasto.
+
+RESET e BOOT si raggiungono dai due fori piccoli sul retro: guardando il retro,
+sono a sinistra, RESET in alto e BOOT in basso.
+
+| Interno del frontale | Interno del posteriore |
+|---|---|
+| ![Frontale](preview/interno_frontale.png) | ![Posteriore](preview/interno_posteriore.png) |
+
+![Vista esplosa](preview/esplosa.png)
+
+| Retro | Console sul supporto |
+|---|---|
+| ![Retro](preview/retro.png) | ![Supporto](preview/supporto.png) |
+
+## Modificare e rigenerare
+
+I parametri sono all'inizio di `case.py` e `tasti.py`.
+
+| Misura da cambiare | Parametro |
+|---|---|
+| Batteria e posizione | `BATTERIA`, `BATTERIA_CENTRO` |
+| Speaker | `ALTOPARLANTE` |
+| Foro del KCD11 | `INTERRUTTORE_FORO` |
+| Foro pilota delle viti | `FORO_PILOTA_M3` |
+| Incavo e posizione dei tasti | `MX_FORO`, `DPAD`, `TASTO_A`, `TASTO_B`, `TASTO_MENU` |
+| Terminali e percorso USB | `USB_MASCHIO`, `USB_FEMMINA`, `USB_PASSACAVO`, `USB_CAVO_*` |
+| Orecchie | `ORECCHIE_*` |
+| Supporto | `SUPPORTO_ANGOLO`, `SUPPORTO_*` |
+| Croce degli steli dei keycap | `GIOCO_STELO` in `tasti.py` |
+
+Servono [uv](https://docs.astral.sh/uv/) e Python 3.11 o 3.12. Dalla cartella
+`hardware/case/`:
 
 ```sh
-cd hardware/case
-uv run make      # out/*.stl (già orientati per la stampa) e out/*.step + controllo ingombri
-uv run render    # anteprime PNG in preview/
+uv run make
+uv run render
 ```
 
-Per salvare le anteprime altrove, usare `uv run render --out cartella`: in quel
-caso `preview/` non viene modificata. Gli STEP esportati vengono riletti per
-verificare che conservino solidi e volume.
+`make` esporta STL, STEP e 3MF e controlla geometria e ingombri. Gli STEP
+vengono riletti per verificare numero di solidi e volume. `render` genera le
+nove anteprime mostrate in questa guida. Per scriverle altrove:
 
-Test delle esportazioni e dei controlli, dalla radice del repository:
+```sh
+uv run render --out /percorso/anteprime
+```
+
+I controlli possono usare anche lo STEP della scheda. Estrarre il
+[modello del produttore](https://www.lcdwiki.com/res/E32R40T/E32R40T_3D.zip)
+in `ref/E32R40T_3D.step` oppure indicarlo con `--scheda`:
+
+```sh
+uv run make --scheda /percorso/E32R40T_3D.step
+```
+
+Dalla radice del repository, eseguire i test con:
 
 ```sh
 uv run --project hardware/case python -m unittest discover -s hardware/case/tests -v
 ```
 
-Il controllo stampa le misure e una lista di verifiche `[ok]` / `[NO]`, ed esce
-con errore se qualcosa non torna. Per il controllo completo contro il modello 3D
-della scheda, scaricare lo STEP del produttore
-([E32R40T_3D.zip](https://www.lcdwiki.com/res/E32R40T/E32R40T_3D.zip)) ed
-estrarre `E32R40T_3D.step` in `hardware/case/ref/` (cartella ignorata da git),
-oppure passarlo con `--scheda percorso/del/file.step`. Con lo STEP il controllo
-impiega circa tre minuti.
-
-## Cosa stampare
-
-| File | Quantità | Orientamento | Supporti |
-|---|---|---|---|
-| `out/provino.stl` | 1, **per primo** | piatto | no |
-| `out/frontale.stl` | 1 | faccia con lo schermo sul piatto | no |
-| `out/posteriore.stl` | 1 | retro liscio sul piatto | no |
-| `out/supporto.stl` | 1 | base sul piatto | no |
-| `out/provino_tasti.stl` | 1, prima dei tasti | già orientato | no |
-| `out/provino_usb.stl` | 1, prima dei gusci | fondo sul piatto | no |
-| `out/fermo_usb.stl` | 1, riutilizzabile dal provino | faccia piatta sul piatto | no |
-| `out/tasti.stl` | 1 piatto da 7 | a testa in giù, stelo in alto | no |
-| `out/tasti_legende.stl` | facoltativo | stesso piatto di `tasti.stl` | no |
-
-Pezzi per i colori (vedi [Piano colori](#piano-colori)):
-
-| File | A cosa serve |
-|---|---|
-| `out/frontale_multicolore.3mf` | guscio frontale + interno delle orecchie, già accoppiati |
-| `out/tasti_multicolore.3mf` | keycap + legende, già accoppiati |
-| `out/frontale_orecchie.stl` | interno delle orecchie a filo, stessa origine di `frontale.stl` |
-| `out/orecchie_interno.stl` | inserti a pressione per le orecchie (senza stampante multicolore) |
-
-Gli STL sono già orientati. Impostazioni consigliate: PLA o PETG, layer 0,2 mm,
-4 perimetri (così torrette e colonnine, dove si avvitano le viti, vengono piene),
-infill 20 % gyroid, nessun supporto. Le orecchie fanno parte del
-contorno, quindi non hanno sbalzi. Gli spigoli sul piatto sono smussati a 45°
-anziché raccordati, per lo stesso motivo.
-
-Le orecchie sono alte 22 mm, con il lato esterno curvo, la punta arrotondata
-(raggio 2,6) e piegate di 7 mm verso l'esterno. Sono piene per tutto lo spessore
-della console: la cavità interna segue solo il corpo, quindi alla base sono
-solide per 32 mm di larghezza. Sul fronte hanno un incavo da 1,2 mm per
-l'interno rosa, a 1,5 mm o più dal bordo.
-
-Il retro è liscio, senza scritte, cuori, zampine decorative o incavi per inserti.
-Restano la griglia dello speaker, le viti e i fori di accesso a RESET e BOOT.
-Il guscio posteriore si stampa in un solo colore, senza cambi di filamento.
-
-La zampa del pulsante MENU e della griglia usa lo stesso profilo: cuscinetto
-centrale a tre lobi, con una piccola rientranza alla base, e quattro dita ovali
-inclinate. Sulla griglia sono **cinque aperture sagomate**, anziché una trama di
-forellini tondi. Il disegno mantiene le proporzioni della zampa senza schiacciarla
-per riempire il rettangolo dello speaker.
-
-Dietro la griglia un incavo da **0,5 mm** collega l'intera faccia dello speaker
-alle aperture; quattro appoggi da Ø **1,8 mm** tengono la scatoletta alla quota
-originale, evitando che si appoggi sul fondo dell'incavo e chiuda il passaggio.
-La parete esterna resta spessa **1,5 mm**, con almeno **0,8 mm**
-di plastica tra i cuscinetti. La griglia si stampa a faccia in giù senza supporti.
-
-Tolleranze: 0,2 mm tra i gusci e 0,6 mm attorno alla finestra dello schermo.
-I fori per le viti, il foro dell'interruttore e quelli degli switch dipendono
-dalla stampante. Per questo esiste il **provino**, che contiene:
-
-- un foro MX 14 × 14 su placca da 1,5 mm: lo switch deve entrare a scatto e non ballare;
-- tre torrette con fori pilota da Ø 2,5, 2,7 e 2,9 mm (una, due e tre tacche sul
-  lato): avvitare una M3 × 12 in ognuna e scegliere quella in cui la vite entra
-  con un certo sforzo, tiene stretta e non spacca la torretta;
-- due fori per il KCD11, 13,0 × 9,0 e 13,4 × 9,4 mm, su pannello da 1,6 mm.
-
-Riportare il valore migliore in `case.py` (`MX_FORO`, `FORO_PILOTA_M3`,
-`INTERRUTTORE_FORO`) e rigenerare.
-
-## Presa di ricarica
-
-La presa USB-C della scheda resta dov'è. Una prolunga corta maschio–femmina
-la porta sul lato destro. Non tagliare il cavo.
-Nel posteriore ci sono la sede della femmina, una battuta anteriore e un fermo
-rimovibile. Il frontale non ha aperture per l'USB.
-
-Il fermo si avvita con **due M3 × 8**, testa cilindrica Ø ≤ 5,6 mm e alta ≤ 3 mm.
-È inclinato in pianta per lasciare spazio ai tasti, alle viti dei gusci e al
-terminale maschio. Stampare il fermo pieno, layer 0,16–0,20 mm. Le viti servono
-a trattenere la presa: non stringerle fino a deformare il corpo del connettore o
-il fermo.
-
-| Parte | Misura | Spazio nel modello |
-|---|---|---|
-| Corpo di ciascun terminale | 27 × 13 × 6,5 mm | maschio 27 × 13 × 7, femmina 27 × 13 × 7,5 |
-| Passacavo tondo dietro il corpo | 6 mm, Ø 7,6 | uguale |
-| Cavo morbido tra i due passacavi | 10 cm, Ø poco meno di 7,6 | percorso da 100 mm, Ø 7 |
-
-Il cavo fa un giro a U: esce dal maschio verso il bordo destro, curva sotto A,
-passa sotto B e sotto la scheda e arriva alla femmina da dietro. La prima curva
-ha raggio 10 mm, il resto del percorso almeno 9,8 mm. Il cavo resta a 0,6 mm dal
-fondo e sotto i piedini degli switch.
-
-`provino_usb.stl` riproduce la sede e la parete d'accesso; usare lo stesso
-`fermo_usb.stl` che andrà poi nella console. Inserire la femmina dall'interno,
-con la bocca verso l'esterno e il cavo verso il centro, finché il corpo tocca la
-battuta posteriore. Il passacavo tondo passa nella tacca della battuta. La sede è
-alta 7,5 mm: con il corpo da 6,5 il fermo scende di 1 mm, e se la bocca non è
-centrata nell'apertura basta un sottile spessore di gomma isolante sotto il corpo.
-
-Provare il cavo di ricarica che verrà usato davvero: deve entrare fino in fondo,
-funzionare e sfilarsi senza muovere la femmina. Se qualcosa forza o non raggiunge
-il connettore, aggiornare le quote e ripetere il provino prima dei gusci.
-
-![Sede USB e fermo](preview/presa_usb.png)
-![Percorso del cavo](preview/cavo_usb.png)
-
-Il percorso è calcolato su misure prese a mano: la curva stretta all'uscita del
-maschio va provata con il cavo vero prima di chiudere, senza forzare i passacavi.
-
-## Keycap stampati
-
-![Keycap sul piatto](preview/tasti_piatto.png)
-
-Sette keycap a tema in `out/tasti.stl`, tutti su un piatto:
-
-- **croce**: quattro tasti quadrati da 18 mm con una freccia incisa, che insieme
-  formano la croce. Hanno la gonna, come i keycap normali;
-- **A e B**: tondi da Ø 22,4 mm con la lettera incisa;
-- **MENU**: quadrato da 18 mm con angoli arrotondati, con la stessa zampetta della griglia sul retro.
-
-A, B e MENU non hanno gonna: sono "sospesi" sopra lo switch. Una gonna tonda o
-stretta, scendendo di 4 mm, urterebbe gli angoli dell'alloggiamento quadrato
-dello switch. Il controllo verifica le altezze:
-
-| Tasto | Sommità a riposo | A fine corsa (4 mm) | Margine |
-|---|---|---|---|
-| Croce | 12,4 mm sopra la scocca | 8,4 mm | la gonna resta 0,8 mm sopra la scocca; 0,5 mm di gioco attorno all'alloggiamento, anche agli angoli |
-| MENU | 13,6 mm | 9,6 mm | il fondo passa 0,4 mm sopra l'alloggiamento |
-| A, B | 14,2 mm | 10,2 mm | il fondo passa 0,4 mm sopra l'alloggiamento |
-
-I fori quadrati da 14 × 14 mm fissano il **meccanismo MX**, non guidano i keycap.
-A e B sono tondi da Ø 22,4 mm: coprono gli angoli dell'alloggiamento da 15,6 mm
-e sono distanziati quanto basta per non toccarsi. MENU è da
-18 mm con raggi di 1,5 mm: copre anch'esso gli angoli del suo switch.
-Il controllo verifica copertura, distanza tra i cappucci, distanza dal bordo
-della console e corsa completa. I keycap sporgono da 12,4 a 14,2 mm a riposo:
-non sono pulsanti a filo scocca.
-
-Tra un keycap e l'altro resta almeno 1 mm; dalla cornice dello schermo almeno
-4,3 mm.
-
-**Stampa.** Layer 0,12–0,16 mm, infill 100 % (oppure almeno 4 perimetri:
-a queste dimensioni è quasi lo stesso), nessun supporto, piatto pulito perché
-la faccia superiore è quella appoggiata. Lo stelo ha alla base un colletto a 45°
-che lo rinforza, e all'imbocco della croce un invito che aiuta l'inserimento. Il
-PLA va bene. Il PETG è più tenace e perdona di più se lo stelo è un po' stretto,
-ma lascia la superficie un po' più lucida e filante.
-
-**Legende a due colori.** Frecce, lettere e zampa sono incise per 0,6 mm sulla
-faccia che tocca il piatto. I modi per colorarle sono descritti nel
-[Piano colori](#piano-colori).
-
-**Scegliere il gioco dello stelo.** La croce femmina segue le misure di
-[KeyV2](https://github.com/rsheldiii/KeyV2/blob/master/src/functions.scad):
-braccio orizzontale 4,03 × 1,25 mm e verticale 1,15 × 4,23 mm, stelo esterno
-7,2 × 5,5 mm, profondità 4 mm, di cui 3,6 occupati dalla croce dello switch. Il
-gioco `GIOCO_STELO` (0,20 mm) allarga la croce: tutto sulla lunghezza dei bracci,
-un terzo sulla larghezza, come fa KeyV2. Prima dei tasti stampare
-`out/provino_tasti.stl`. Sono tre dischetti con lo stelo, segnati da una, due e
-tre tacche: 0,15, 0,20 e 0,25 mm. Infilarli su uno switch: quello giusto entra
-con una pressione decisa, non cade capovolgendo lo switch e si sfila senza
-pinze. Riportare il valore in `GIOCO_STELO` (in `tasti.py`) e rigenerare. Se
-anche 0,15 è largo, provare 0,10. Se 0,25 è ancora troppo duro, 0,30.
-
-## Piano colori
-
-Palette suggerita, la stessa delle anteprime:
-
-| Parte | Colore | File |
-|---|---|---|
-| Gusci frontale e posteriore | blu | `frontale`, `posteriore` |
-| Interno delle orecchie | rosa | `frontale_orecchie` oppure `orecchie_interno` |
-| Croce | bianco, frecce blu | `tasti` + `tasti_legende` |
-| A e B | rosa, lettere bianche | `tasti` + `tasti_legende` |
-| MENU | bianco, zampetta rosa | `tasti` + `tasti_legende` |
-| Supporto | bianco o grigio | `supporto` |
-
-![Retro liscio](preview/retro.png)
-![Orecchie](preview/orecchie.png)
-
-### Con stampante multicolore (AMS, MMU, Prusa XL…)
-
-Aprire `frontale_multicolore.3mf` e `tasti_multicolore.3mf` e assegnare un
-filamento a ogni parte. Oppure caricare insieme `frontale.stl` e
-`frontale_orecchie.stl`, o `tasti.stl` e `tasti_legende.stl`, come un unico oggetto
-con più parti. Le origini sono già allineate.
-
-Gli inserti colorati occupano i primi 1,2 mm sulle orecchie e i primi 0,6 mm sui
-keycap. Il retro usa soltanto `posteriore.stl`: è liscio e monocolore.
-
-### Con un solo estrusore
-
-- **Interno delle orecchie:** stampare a parte `orecchie_interno.stl` nel suo
-  colore, con la faccia liscia sul piatto. Gli inserti sono 0,15 mm più piccoli
-  dell'incavo per lato. Premerli dentro; se ballano, usare una goccia di colla.
-- **Keycap, con un cambio filamento.** Stessa idea, con le legende profonde 0,6 mm:
-  colore della legenda sul primo layer che inizia a 0,6 mm (con layer da 0,12 è
-  quello "0.72"), poi di nuovo il colore del tasto due layer dopo. Un cambio vale
-  per tutto il piatto. Per avere lettere bianche su A/B e frecce blu sulla croce,
-  dividere il piatto nello slicer e stampare A e B a parte.
-- **In alternativa, a mano:** un pennarello acrilico a punta fine (Uniposca PC-1M
-  o PC-3M) riempie bene incavi da 0,6–1,2 mm. Passare il pennarello, aspettare un
-  minuto e togliere l'eccesso dalla superficie con un panno appena umido o un
-  cotton fioc con un po' d'alcol. Con il PETG la vernice tiene meno: fissare con
-  uno spray trasparente opaco.
-
-## Minuteria
-
-| Cosa | Quantità | Dove |
-|---|---|---|
-| Viti M3 × 6, testa cilindrica (ISO 4762 / DIN 912) Ø ≤ 5,6 | 4 | scheda, nelle torrette del guscio frontale |
-| Viti M3 × 12, testa cilindrica o bombata Ø ≤ 6 | 6 | chiusura, dal retro nelle colonnine |
-| Vite M3 × 12 in più | 1 | per provare i fori del provino |
-| Viti M3 × 8, testa cilindrica Ø ≤ 5,6 mm, alta ≤ 3 mm | 2 | fermo della presa USB |
-| Prolunga USB-C maschio–femmina, 10 cm (terminali 27 × 13 × 6,5 mm) | 1 | dalla scheda alla presa esterna |
-| Spessori di gomma isolante | quanto serve | centraggio della presa |
-| Switch MX (keycap stampati, vedi [sopra](#keycap-stampati)) | 7 | |
-| Interruttore a bilanciere KCD11 2 pin | 1 | bordo superiore, a destra |
-| Altoparlante a scatoletta 6 Ω 1 W (kit Waveshare ESP32-C6-LCD-1.69) e LiPo 1100 mAh (JST 1,25) | 1 + 1 | |
-| Resistenza 10 kΩ | 1 | pull-up di MENU (IO35) verso 3,3 V |
-| Biadesivo sottile (spessore ≤ 0,5 mm), filo 26–28 AWG | | fissaggio batteria e cablaggio |
-| Piedini in gomma per il supporto | 4 | facoltativi |
-
-Niente inserti a caldo: le viti si filettano da sole nella plastica, dentro fori
-pilota da Ø 2,7 mm a disegno. I fori stampati escono di solito 0,1–0,2 mm più
-stretti, quindi in pratica sono circa 2,5–2,6 mm. È il valore indicato per M3 in
-plastica rigida come il PLA ([tabella Accu](https://accu-components.com/us/p/505-selftapping-threaded-insert-pilot-hole-size-charts-for-metal-plastic-wood):
-2,5 mm; [Rigid Prints](https://rigid-prints.pages.dev/design-guide/holes-bosses-threads):
-diametro della vite meno 0,4 mm). Il provino serve a confermarlo.
-
-- Torrette della scheda: Ø esterno 8 mm, foro profondo 5,5 mm. La M3 × 6, dopo
-  aver attraversato il PCB, ha 4,4 mm di filetto e la punta resta 1,1 mm prima del
-  fondo. Sopra rimangono 1,35 mm di plastica: la faccia frontale non si buca.
-- Colonnine di chiusura: Ø esterno 7,5 mm nel frontale, foro profondo 6,5 mm. La
-  M3 × 12 entra dallo svaso del retro (Ø 6,4, profondo 7,7 mm) e ha 5,5 mm di
-  filetto, con 1 mm di margine sul fondo. Nel guscio posteriore le colonnine sono
-  da Ø 9 mm, perché contengono lo svaso della testa.
-
-In alternativa vanno bene le **viti autofilettanti per plastica** da 3 mm (tipo
-PT o WN 1452 K30, oppure le comuni "viti per plastica" a testa cilindrica) nelle
-stesse lunghezze, 6 e 12 mm. Hanno un filetto più largo, fatto apposta per la
-plastica: tengono meglio e si possono svitare più volte. Se il provino le trova
-troppo dure nel foro da 2,7, usare 2,9.
-
-Perché solo viti e niente incastri a scatto: con i gusci stampati a faccia in giù,
-le linguette di un incastro verrebbero verticali e si fletterebbero proprio tra
-uno strato e l'altro, il punto più debole del PLA. Si spezzerebbero o
-cederebbero col tempo, e andrebbero tarate con più stampe di prova. Sei viti sono
-più semplici e permettono di riaprire la console per cambiare la batteria.
-
-## Cablaggio
-
-Usare due spinotti **PB1.25 da 4 poli** (I2C e SPI) e uno **PB1.25 da 2 poli**
-(IO35/IO39). Leggere le sigle sulla scheda per assegnare i fili: i colori del kit
-non stabiliscono la funzione del contatto. Saldare con USB e batteria scollegate.
-
-| Tasto | GPIO | Presa |
-|---|---|---|
-| SU | IO25 | I2C, sigla SCL |
-| GIÙ | IO32 | I2C, sigla SDA |
-| SINISTRA | IO23 | SPI, sigla MOSI |
-| DESTRA | IO19 | SPI, sigla MISO |
-| A | IO18 | SPI, sigla SCK |
-| B | IO21 | SPI, sigla CS |
-| MENU | IO35 | IO35/IO39 |
-
-Un contatto metallico di ogni switch va al suo GPIO; l'altro va alla **massa
-comune GND**, presa dal connettore I2C. I due contatti dello switch sono
-intercambiabili. Il perno in plastica non va saldato.
-
-Collegare una sola resistenza **10 kΩ** tra **IO35** e **3,3 V** del connettore
-I2C. La presa IO35/IO39 contiene due segnali, **nessuna massa**: lasciare IO39
-libero e isolare il suo filo. Anche i quattro contatti della presa SPI sono
-segnali: la massa dei relativi switch viene sempre dal GND comune.
-
-Lo speaker già funzionante resta nella presa **SPEAKER**. La LiPo 1S da 3,7 V
-va nella presa **BAT**, dopo avere verificato che la polarità della spina
-corrisponda ai segni + e − della scheda. L'interruttore a due pin interrompe
-soltanto il positivo della batteria. Con USB collegata la console può rimanere
-accesa anche se l'interruttore è OFF; per ricaricare la batteria, l'interruttore
-deve essere ON.
-
-Senza toccare l'interruttore si può usare la voce **DEEP SLEEP** del menu di
-pausa (o del menu del gatto): schermo, audio e LED si spengono e l'ESP32 dorme
-con la batteria ancora collegata. Si sveglia tenendo premuto **MENU per 3
-secondi**: è IO35 a svegliarlo, grazie alla stessa resistenza da 10 kΩ. Una
-pressione più breve lo lascia dormire. Al risveglio la scheda riparte da capo,
-dall'ultimo salvataggio. Per lunghi periodi resta meglio l'interruttore su OFF:
-il resto della scheda consuma qualcosa anche mentre l'ESP32 dorme.
-
-Per leggere i tasti cablati servirà il firmware **esp32**; il profilo
-**esp32_usb** usato nella prova con la tastiera del PC li esclude.
-
-## Montaggio
-
-Se gli interni delle orecchie sono stampati a parte, premerli negli incavi per
-primi, con il guscio appoggiato su un panno.
-
-1. **Prefilettare i fori.** Avvitare e svitare una volta una M3 × 12 in ciascuna
-   delle 6 colonnine del guscio frontale, tenendola dritta. Fare lo stesso con una
-   M3 × 6 nelle 4 torrette attorno alla finestra. Così il filetto si forma prima,
-   con il guscio ancora vuoto, e dopo le viti entrano senza sforzare la scheda.
-2. **Scheda.** Togliere la pellicola dal touch, appoggiare la scheda nel guscio
-   frontale con lo schermo verso la finestra e **l'USB-C verso destra** (guardando
-   lo schermo), poi avvitare le 4 M3 × 6. Basta che la scheda non si muova:
-   stringendo troppo il filetto nella plastica si rovina. Tra cornice e
-   touch restano 0,3 mm d'aria, così il resistivo non registra tocchi fantasma.
-3. **Switch e cavi.** Inserire i 7 switch dal davanti fino allo scatto, tutti con
-   i **piedini rivolti verso l'alto** (verso le orecchie), per lasciare libera
-   il passaggio della prolunga USB sotto A e B. Ogni switch va tra il suo
-   GPIO e GND (vedi [Cablaggio](#cablaggio)). I GPIO sono sui
-   connettori JST del bordo superiore della scheda (I2C: 25 e 32; SPI: 18, 19, 21
-   e 23; IO35). MENU richiede la resistenza da 10 kΩ verso il 3,3 V del
-   connettore I2C. Far correre i fili lungo i bordi, lontano dai terminali e dal
-   giro della prolunga USB.
-4. **Altoparlante.** La scatoletta va nel recinto del guscio posteriore, dietro
-   la croce, con il **foro del suono verso la griglia a zampa**. L'incavo interno
-   sotto la scatoletta lascia passare il suono verso le cinque aperture anche
-   quando il foro dello speaker è decentrato.
-   Spingerla giù finché i due dentini sui lati lunghi scattano sopra il bordo:
-   non serve colla. Il filo esce dalla tacca sul lato corto verso il centro e va
-   al connettore SPEAKER. Se la scatoletta misurata è diversa, aggiornare
-   `ALTOPARLANTE` (con 0,3 mm di gioco già compreso nel recinto).
-5. **Batteria e interruttore.** Far scattare il KCD11 dall'esterno nel foro del
-   bordo superiore. Tagliare il **filo rosso** della batteria e farlo passare
-   dall'interruttore: batteria → KCD11 → connettore BAT. Isolare con
-   termorestringente. Fissare la batteria tra le quattro squadrette con biadesivo
-   spesso al massimo **0,5 mm**. Non usare velcro o spugna spessa sotto la cella:
-   ridurrebbero il margine dai componenti. Il JST va verso il connettore BAT,
-   sul bordo inferiore della scheda.
-6. **Prolunga USB.** Dopo la prova della sede, inserire il maschio nella scheda.
-   Far fare al cavo il giro a U verso il bordo destro, sotto A e poi sotto B e
-   la scheda, senza piegare i passacavi. Posizionare la femmina nella sede del
-   retro, con gli spessori già provati, e fissarla con `fermo_usb.stl` e due
-   M3 × 8. Verificare carica e collegamento al PC prima di chiudere.
-7. **Chiusura.** Controllare che nessun filo passi sopra le colonnine e che il
-   cavo USB non venga schiacciato, accostare i gusci (il bordino del retro centra
-   il frontale) e chiudere con
-   le 6 M3 × 12 dal retro, senza forzare.
-8. **Keycap.** Premerli dritti sugli switch: le frecce puntano verso l'esterno
-   della croce, A in alto a destra, B in basso a sinistra, MENU sotto. Per
-   toglierli si tirano dritti, meglio con un estrattore a filo.
-
-Per riaprire, ad esempio per cambiare la batteria, basta svitare le 6 viti del
-retro. Quando si richiude conviene girare prima la vite all'indietro finché si
-sente il piccolo scatto con cui ritrova il filetto, e solo dopo avvitarla. Così
-non se ne taglia uno nuovo e il foro dura molte aperture.
-
-**USB-C.** Il caricatore si collega alla femmina fissata sul lato destro, senza
-attraversare l'impugnatura. La sede è arretrata di 2 mm, con un incavo esterno
-per il corpo della spina. Nel supporto il lato destro resta libero. Confermare
-l'inserimento completo della spina sul provino USB.
-
-**RESET e BOOT** si premono con una graffetta dai due fori piccoli sul retro, a
-sinistra guardando il retro: in alto RESET, in basso BOOT. Il LED RGB della
-scheda è coperto dalla batteria; il firmware lo tiene comunque spento.
-
-## Prima di stampare: due verifiche sulla scheda
-
-- **Verso dell'immagine.** Il modello presume che, con `lcd.setRotation(1)`,
-  l'immagine del gioco sia dritta tenendo l'USB-C a destra. Basta accendere la
-  scheda e controllare. Se fosse capovolta, conviene cambiare la rotazione nel
-  firmware (`setRotation(3)` in `src/platform/esp32/platform_esp32.cpp`,
-  verificando anche il touch) invece di ridisegnare la scocca.
-- **Ingombro dei JST.** Sono previsti 7 mm oltre il bordo della scheda per spine e
-  fili, sopra e sotto.
-
-## Verifica del carrello
-
-Controllo del **9 novembre 2026** sulle inserzioni Amazon. Le descrizioni dei
-venditori sono riportate come tali, senza considerarle disegni dimensionali
-certificati.
-
-| Componente | Riscontro | Stato rispetto alla scocca attuale |
-|---|---|---|
-| [Viti B0DR1ZTWWX](https://www.amazon.it/dp/B0DR1ZTWWX) | La confezione dichiara M3×6 e M3×12, rispettivamente 55 e 30 pezzi. | Lunghezze corrette: 4 M3×6 per la scheda e 6 M3×12 per chiudere, più una per il provino. Verificare la testa: Ø ≤ 5,6 mm sulla scheda, Ø ≤ 6 mm per chiudere. Niente inserti in ottone. |
-| [Interruttore VEXUNGA B0CSJTHZHR](https://www.amazon.it/dp/B0CSJTHZHR) | Variante **Mini Interruttore 2 Pin – Nero**, ON/OFF; il venditore dichiara un foro di circa **13 × 9 mm** e un ingombro totale di 15 × 10 × 20 mm. | Il foro CAD è **13 × 9 mm**, come dichiarato dal venditore. Il provino offre anche 13,4 × 9,4 mm. Sono riservati **21 mm dietro il pannello**: 18 mm indicati nel disegno del venditore fino ai terminali, più spazio per i fili. L'innesto a scatto va confermato col provino. I 3 A/250 V e 6 A/125 V dichiarati sono valori **AC**, non una portata DC verificata. |
-| [Resistenze BOJACK B08FD1XVL6](https://www.amazon.it/dp/B08FD1XVL6) | Assortimento che include 10 kΩ, ¼ W. | Adatto: serve una sola resistenza, tra IO35 e 3,3 V. |
-| [Kit saldatore B09B3GRVTM](https://www.amazon.it/dp/B09B3GRVTM) | Il venditore dichiara saldatore regolabile da 80 W, spina EU, punte, stagno, pompetta e supporto con spugna. | Dotazione adatta al cablaggio; non è un componente da inserire nella scocca. |
-| [Kit cavetti B0D33JCWM2](https://www.amazon.it/dp/B0D33JCWM2) | Include corpi e fili precablati SH1.0 e PB1.25/PicoBlade, anche da 2 e 4 poli. | Usare i **PB1.25**, non gli SH1.0. Il confronto delle quote nello STEP ufficiale con il disegno Molex PicoBlade 53261 è coerente: corpi da 4,25 mm a 2 poli, 6,75 mm a 4 poli e profondità 4,2 mm. È un'identificazione geometrica, non un codice componente dichiarato da LCDwiki: confermare l'innesto sul pezzo reale. Servono due cavetti da 4 poli e uno da 2 poli per i tasti. |
-| [Switch B0H2HPJPKW](https://www.amazon.it/dp/B0H2HPJPKW) | Descritti come compatibili Cherry MX, blu, 3 pin; la descrizione del rumore è contraddittoria. | Compatibili come principio elettrico e attacco previsto. Foro da 14 mm e innesto dei keycap devono essere provati: mancano quote complete di questo modello. I 3 pin indicano normalmente due contatti metallici più il perno plastico. |
-| [Batterie B0HBQBDXJ5](https://www.amazon.it/dp/B0HBQBDXJ5) | Variante selezionata **2pcs 1100mAh**, ma titolo e descrizione indicano 2000 mAh e **65 × 35 × 10 mm**; dichiarati 3,7 V, 1S, protezione e connettore Micro JST 1,25. | Il vano CAD accoglie l'ingombro dichiarato **65 × 35 × 10 mm**, con 1 mm di gioco per lato. È spostato di 5 mm per evitare il modulo ESP32 e lascia **1,55 mm** sotto i componenti. Con biadesivo da 0,5 mm rimangono 1,05 mm di aria. Se la variante 1100 mAh è più piccola si fissa con lo stesso biadesivo sottile. Capacità effettiva, forma della spina e polarità restano da confermare: le informazioni del venditore sono contraddittorie. |
-
-La [documentazione LCDwiki della E32R40T](https://www.lcdwiki.com/4.0inch_ESP32-32E_Display)
-conferma l'ingresso per una LiPo da 3,7 V e la ricarica sulla scheda (corrente
-effettiva dichiarata 290 mA). Non specifica la famiglia commerciale delle spine.
-Il confronto geometrico con il [disegno ufficiale Molex PicoBlade 53261](https://www.molex.com/content/dam/molex/molex-dot-com/products/automated/en-us/salesdrawingpdf/532/53261/532610271_sd.pdf)
-consente di scegliere i PB1.25 del kit: le larghezze e la profondità del corpo
-coincidono con quelle delle prese rappresentate nello STEP della scheda. Questo
-rende il kit coerente con il modello ufficiale, ma non certifica eventuali
-varianti della scheda o dei connettori spediti dal venditore.
-
-Per i tasti, i GPIO 25/32/21/18/19/23/35 corrispondono a quelli esposti e al
-firmware. IO35 richiede il pull-up esterno da 10 kΩ; la microSD resta inutilizzata
-perché condivide dei pin. Con i tasti saldati serve il profilo **esp32**: quello
-**esp32_usb** caricato per la prova esclude gli ingressi dei tasti fisici.
-
-Lo **speaker già posseduto** si collega e funziona, come confermato dalla prova
-fisica; questo non ne conferma le misure nel vano stampato. `ALTOPARLANTE` resta
-una stima di **22 × 16 × 7 mm**. La tasca e i dentini a scatto non possono essere
-garantiti senza misure o una prova di montaggio.
-
-Prima di stampare i gusci completi, confermare ingombro effettivo e polarità
-della batteria, verificare gli spinotti e provare
-`provino.stl`, `provino_tasti.stl` e `provino_usb.stl` con i componenti reali.
-La prolunga va provata intera: la curva da 10 mm all'uscita del maschio dipende
-da quanto è morbido il cavo.
-
-## Parametri da aggiornare dopo le misure
-
-Tutti in cima a `case.py`; poi `uv run make` ricontrolla gli ingombri.
-
-| Cosa misurare | Parametro | Valore attuale |
-|---|---|---|
-| Batteria: lunghezza, larghezza, spessore (con il circuito di protezione) | `BATTERIA` | 65 × 35 × 10 mm (ingombro dichiarato B0HBQBDXJ5) |
-| Posizione della batteria, se serve spostarla | `BATTERIA_CENTRO` | (5, 0) mm: 5 mm verso destra guardando il fronte |
-| Altoparlante: lunghezza, larghezza, spessore della scatoletta | `ALTOPARLANTE` | 22 × 16 × 7 mm (abbondante per una scatoletta da circa 20 × 14 × 6) |
-| Foro dell'interruttore (dal provino) | `INTERRUTTORE_FORO` | 13,0 × 9,0 mm |
-| Foro pilota delle viti (dal provino) | `FORO_PILOTA_M3` | Ø 2,7 mm |
-| Corpo dei terminali USB, senza passacavo | `USB_MASCHIO`, `USB_FEMMINA` | 27 × 13 × 7 e 27 × 13 × 7,5 mm (misurati 6,5 di altezza) |
-| Passacavo tondo | `USB_PASSACAVO` | 6 mm, Ø 7,6 |
-| Cavo morbido | `USB_CAVO_LUNGHEZZA`, `USB_CAVO_DIAMETRO`, `USB_CURVA_RAGGIO` | 100 mm, Ø 7 mm, prima curva da 10 mm |
-| Ingresso della spina esterna | `USB_APERTURA`, `USB_ACCESSO` | 10,4 × 5,2 mm; incavo 17 × 11 mm |
-
-La batteria deve restare almeno 0,5 mm sotto i componenti della scheda. Con lo
-spessore di 10 mm restano 1,55 mm senza adesivo, oppure **1,05 mm** con
-biadesivo da 0,5 mm. Oltre 11 mm il controllo segnala `[NO]` e
-bisogna aumentare `PROFONDITA`.
-
-Altri parametri utili: forma e posizione delle orecchie (`ORECCHIE_*`), tasti
-(`DPAD`, `TASTO_A`, `TASTO_B`, `TASTO_MENU`, `PASSO_DPAD`), angolo del supporto
-(`SUPPORTO_ANGOLO`), keycap (`tasti.py`: altezze, forme, gioco dello stelo).
-
-## Da dove vengono le misure
-
-- Contorno, fori (4 × Ø 3,2 a 104,11 × 53,28 mm), area visibile e spessori:
-  [disegno LCDwiki](https://www.lcdwiki.com/res/E32R40T/E32R40T_Size.pdf).
-- Posizione e altezza di USB-C, JST, RESET/BOOT e modulo ESP32: STEP del produttore.
-- Switch MX: foro 14 × 14 su placca da 1,5 mm, corpo 15,6 mm, 5 mm sotto la placca
-  più 3,3 mm di piedini.
-- VEXUNGA B0CSJTHZHR: il venditore dichiara un foro di circa 13 × 9 mm.
-  Il suo disegno indica 18 mm fino ai terminali, con circa 7 mm di linguette.
-  Sono riservati 21 mm dietro il pannello per terminali e fili; il provino
-  verifica l'innesto reale nella plastica stampata.
-- La scocca di riferimento su Thingiverse (thing:7361145, CC BY-NC-SA) è servita
-  solo come confronto: anche lì la scheda è fissata con 4 viti M3 nei suoi fori.
-  La geometria qui è disegnata da zero.
+I controlli CAD confrontano le quote del modello. L'innesto dei connettori,
+la flessibilità del cavo e le tolleranze della stampa si verificano con i
+componenti e i provini.
+
+## Riferimenti
+
+- [Disegno dimensionale E32R40T](https://www.lcdwiki.com/res/E32R40T/E32R40T_Size.pdf),
+  per scheda, display e fori di fissaggio.
+- [KeyV2](https://github.com/rsheldiii/KeyV2/blob/master/src/functions.scad),
+  riferimento per le quote della croce degli steli.
+- [Scocca Thingiverse 7361145](https://www.thingiverse.com/thing:7361145),
+  usata come confronto per il fissaggio della scheda con quattro viti M3.

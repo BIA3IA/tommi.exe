@@ -29,7 +29,7 @@ class RenderTests(unittest.TestCase):
             patches.enter_context(patch.object(case, "QUI", repo))
             patches.enter_context(patch.object(case, "costruisci", return_value=parts))
             patches.enter_context(patch.object(case, "carica_scheda", return_value=None))
-            for function in ("keycaps", "orecchie_interno", "scheda_parti", "interni", "segni_retro"):
+            for function in ("keycaps", "orecchie_interno", "scheda_parti", "interni"):
                 patches.enter_context(patch.object(render, function, return_value=[]))
             patches.enter_context(patch.object(tasti, "piatto_pezzi", return_value=[]))
 
@@ -38,7 +38,13 @@ class RenderTests(unittest.TestCase):
 
             patches.enter_context(patch.object(render, "disegna", side_effect=draw))
             self.assertEqual(render.main(["--out", str(output)]), 0)
-            self.assertEqual(len(list(output.glob("*.png"))), 12)
+            self.assertEqual(
+                {path.name for path in output.glob("*.png")},
+                {
+                    "retro.png", "isometrica.png", "interno_frontale.png", "interno_posteriore.png",
+                    "supporto.png", "esplosa.png", "tasti_piatto.png",
+                },
+            )
             self.assertEqual(list(preview.iterdir()), [sentinel])
             self.assertEqual(sentinel.read_bytes(), b"anteprima esistente")
 

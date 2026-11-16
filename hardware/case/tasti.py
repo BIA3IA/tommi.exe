@@ -31,6 +31,12 @@ from shapely.geometry import box as sbox
 
 import case
 
+FONT_LEGENDE = [
+    "/usr/share/fonts/TTF/JetBrainsMonoNerdFont-Bold.ttf",
+    "/usr/share/fonts/noto/NotoSans-Bold.ttf",
+    "/usr/share/fonts/TTF/DejaVuSans-Bold.ttf",
+]
+
 # Switch MX (dati Cherry: alloggiamento 11,6 mm sopra il PCB, placca a 5 mm, stelo 3,6 mm)
 MX_ALLOGGIO_ALTEZZA = 6.6
 MX_ALLOGGIO_LATO = 15.0
@@ -111,7 +117,7 @@ def zampa(scala: float) -> Sketch:
 
 
 def lettera(c: str) -> Sketch:
-    font = next((f for f in case.TESTO_FONT if os.path.exists(f)), None)
+    font = next((f for f in FONT_LEGENDE if os.path.exists(f)), None)
     t = Text(c, font_size=10, font_path=font) if font else Text(c, font_size=10)
     bb = t.bounding_box()
     return Pos(-bb.center().X, -bb.center().Y) * t
