@@ -35,6 +35,13 @@ ritaglia alla fascia corrente. Il disegno non deve far avanzare timer,
 contatori o numeri casuali: viene richiamato una volta per fascia. Lo stato
 delle animazioni avanza in `update()`.
 
+Il touch distingue il contatto iniziale, il click al rilascio e il trascinamento.
+Uno spostamento oltre 12 pixel o una pressione di almeno 180 ms avvia il
+movimento; il rilascio ferma Tommi e non produce un click dopo un trascinamento.
+Il movimento usa le stesse collisioni dei tasti. Il tap vale A, mentre le
+scelte usano le hitbox del proprio layout. MENU e B sul margine destro si
+spostano sotto il riquadro quando il dialogo occupa la parte alta.
+
 `Input` conserva le pressioni fra due tick. I tasti hanno un debounce di 5 ms
 e vengono letti anche fra le fasce; il touch richiede 80 ms senza contatto
 prima di considerare un rilascio.
@@ -231,6 +238,32 @@ di una scena del gioco. I WAV sono PCM mono, 8 bit, 11025 Hz, senza
 normalizzazione: permettono di confrontare anche il bilanciamento.
 L'export e il test del margine di mix non certificano il suono sulla cassa:
 restano da ascoltare su PC e sul dispositivo nel contenitore finale.
+
+## Post-it
+
+`DrawingScene` è una side scene condivisa dalla pausa, dalla quest e dal
+companion. `Postit` contiene una bitmap da 96×96 pixel, un bit per pixel,
+mostrata a scala 2 su carta rosa. Penna nera e gomma lavorano sulla bitmap;
+i tratti vengono interpolati fra letture consecutive del touch. Uno stacco
+fisico o l'uscita dalla carta interrompe il tratto.
+
+`PostitAlbum` conserva otto fogli in record separati: firma PI, versione 1,
+indicatore di presenza, 1152 byte di bitmap e checksum FNV-1a a 32 bit.
+Un record ha 1160 byte. L'eliminazione scrive un record valido vuoto, senza
+spostare gli altri fogli. Un record danneggiato resta distinguibile da uno
+spazio libero e richiede un'eliminazione esplicita per riutilizzarlo.
+
+Il PC usa `postit-N.bin`, con temporaneo e rinomina; l'ESP32 le chiavi
+`postit0` … `postit7` nel namespace NVS `tommi`. L'album non usa il formato
+TMS1 e non viene azzerato da RIGIOCA o `--fresh`. Non cambia la tabella
+partizioni. Errori di scrittura lasciano aperto il disegno e non impostano
+il flag di successo della quest.
+
+La quest in `story/postit.story` registra `postit_drawn`, `postit_given` e
+`postit_slot`. Il disegno non viene valutato: basta un foglio non vuoto.
+Prima della consegna si verifica che il foglio sia ancora leggibile.
+Se viene eliminato, si può disegnare di nuovo. La consegna è disponibile
+anche quando Bia segue Tommi in altre stanze.
 
 ## Stato e salvataggi
 

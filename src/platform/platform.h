@@ -33,6 +33,10 @@ void log(const char* message);
 bool save_read(uint8_t* data, size_t capacity, size_t& size);
 bool save_write(const uint8_t* data, size_t size);
 
+// Album separato dal checkpoint. size=0 indica uno spazio vuoto; size>capacity un record troppo grande.
+bool postit_read(int slot, uint8_t* data, size_t capacity, size_t& size);
+bool postit_write(int slot, const uint8_t* data, size_t size);
+
 // 0 spento, 255 massimo. Nel simulatore non fa niente.
 void set_backlight(uint8_t level);
 

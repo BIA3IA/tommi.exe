@@ -7,6 +7,7 @@
 #include "engine/synth.h"
 #include "game/birthday_scene.h"
 #include "game/companion_room.h"
+#include "game/drawing_scene.h"
 #include "game/name_entry_scene.h"
 #include "game/story_room.h"
 #include "platform/platform.h"
@@ -38,13 +39,14 @@ class TitleScene : public engine::Scene {
 
   void update(const engine::Input& input) override {
     ++blink_;
-    if (input.pressed(platform::BTN_A)) app.scenes().change(next);
+    int x = 0, y = 0;
+    if (input.pressed(platform::BTN_A) || input.clicked(x, y)) app.scenes().change(next);
   }
   void draw(Canvas& c) override {
     c.fill(TFT_BLACK);
     const uint16_t tint = title_tint(blink_);
     draw_centered(c, "tommi.exe", 120, 4, tint);
-    if ((blink_ / 15) % 2 == 0) draw_centered(c, "premi A", 190, 2, tint);
+    if ((blink_ / 15) % 2 == 0) draw_centered(c, "tocca / premi A", 190, 2, tint);
   }
 
  private:
@@ -55,6 +57,7 @@ TitleScene title;
 game::StoryRoom room(app.scenes(), state, synth);
 game::NameEntryScene name_entry(app.scenes(), state, synth);
 game::BirthdayScene birthday(app.scenes());
+game::DrawingScene drawing(app.scenes(), state);
 game::CompanionRoom companion(app.scenes(), state, synth, room);
 
 }  // namespace
@@ -68,6 +71,8 @@ void setup() {
   }
   room.set_side_scenes(&name_entry, &birthday);
   room.set_companion(&companion);
+  room.set_drawing_scene(&drawing);
+  companion.set_drawing_scene(&drawing);
   companion.set_side_scenes(&name_entry, &birthday);
   if (!synth.begin()) platform::log("audio non disponibile: si gioca senza suoni");
   // Con un salvataggio valido si riprende da lì; altrimenti si parte dal prologo.

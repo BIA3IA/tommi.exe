@@ -92,7 +92,7 @@ int pupil_center(const Frame& frame, bool vertical) {
   return total / count;
 }
 
-// Righe con almeno un pixel acceso in [from, to): la prima, l'ultima e quanti pixel in tutto.
+// Righe del muso in [from, to), esclusa la colonna dei comandi touch (x >= 424).
 struct Lit {
   int first = -1, last = -1, count = 0;
 };
@@ -100,7 +100,7 @@ struct Lit {
 Lit lit_rows(const Frame& frame, int from, int to) {
   Lit lit;
   for (int y = from; y < to; ++y) {
-    for (int x = 0; x < 480; ++x) {
+    for (int x = 0; x < 424; ++x) {
       if (frame[y * 480 + x] == 0) continue;
       if (lit.first < 0) lit.first = y;
       lit.last = y;
@@ -813,7 +813,7 @@ void test_face_is_centered_when_nothing_is_open() {
   TEST_ASSERT_GREATER_OR_EQUAL(140, face.last - face.first + 1);
   int left = 480, right = -1;
   for (int y = face.first; y <= face.last; ++y) {
-    for (int x = 0; x < 480; ++x) {
+    for (int x = 0; x < 424; ++x) {
       if (frame[y * 480 + x] == 0) continue;
       left = x < left ? x : left;
       right = x > right ? x : right;

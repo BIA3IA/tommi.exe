@@ -435,6 +435,12 @@ void RoomScene::move_player(const Input& input) {
   if (input.held(platform::BTN_RIGHT)) dx += kSpeed;
   if (input.held(platform::BTN_UP)) dy -= kSpeed;
   if (input.held(platform::BTN_DOWN)) dy += kSpeed;
+  int tx = 0, ty = 0;
+  if (dx == 0 && dy == 0 && input.dragging(tx, ty) && !(tx >= 424 && ty < 80)) {
+    const int across = tx - player_.x(), down = ty - player_.y();
+    if (std::abs(across) > 6) dx = across < 0 ? -kSpeed : kSpeed;
+    if (std::abs(down) > 6) dy = down < 0 ? -kSpeed : kSpeed;
+  }
 
   if (dy != 0) player_.face(dy < 0 ? Facing::Up : Facing::Down);
   if (dx != 0) player_.face(dx < 0 ? Facing::Left : Facing::Right);
@@ -750,7 +756,8 @@ void RoomScene::update(const Input& input) {
   if (frozen) {
     if (player_walk_.mode == Walk::None) player_.set_walking(false);
   } else {
-    if (input.pressed(platform::BTN_A)) interact();
+    int tx = 0, ty = 0;
+    if (input.pressed(platform::BTN_A) || input.clicked(tx, ty)) interact();
     if (!busy()) {
       move_player(input);
       update_follower();

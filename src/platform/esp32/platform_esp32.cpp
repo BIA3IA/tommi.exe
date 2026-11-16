@@ -390,4 +390,21 @@ bool save_write(const uint8_t* data, size_t size) {
   return open_prefs() && prefs.putBytes("save", data, size) == size;
 }
 
+bool postit_read(int slot, uint8_t* data, size_t capacity, size_t& size) {
+  if (!open_prefs()) return false;
+  char key[16];
+  std::snprintf(key, sizeof(key), "postit%d", slot);
+  size = prefs.getBytesLength(key);
+  if (size == 0) return true;
+  if (size > capacity) return true;
+  return prefs.getBytes(key, data, size) == size;
+}
+
+bool postit_write(int slot, const uint8_t* data, size_t size) {
+  if (!open_prefs()) return false;
+  char key[16];
+  std::snprintf(key, sizeof(key), "postit%d", slot);
+  return prefs.putBytes(key, data, size) == size;
+}
+
 }  // namespace platform

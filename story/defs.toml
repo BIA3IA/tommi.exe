@@ -92,6 +92,7 @@ bool = [
   "bia_clip_found", "bia_clip_returned", "bia_keys_found", "bia_keys_returned",
   "bia_esp32_found", "bia_esp32_returned", "bia_switch_found", "bia_switch_returned",
   "ex_library_spellbook",
+  "postit_drawn", "postit_given",
 ]
 counter = ["aula_step", "aula_errors", "library_errors", "clock_errors", "observer_errors", "cat_clues", "cat_pets",
   # carezze al gatto nella modalità companion (si ferma a 255)
@@ -102,4 +103,5 @@ counter = ["aula_step", "aula_errors", "library_errors", "clock_errors", "observ
   "shelf_1", "shelf_2", "shelf_3", "shelf_4", "shelf_5", "shelf_hand", "shelf_dest", "shelf_tmp", "shelf_tmp2",
   # griglia del mana dell'osservatore: rotazioni orarie dalla partenza (pipe_R_C, riga e colonna)
   "pipe_0_1", "pipe_0_2", "pipe_0_3", "pipe_1_0", "pipe_1_1", "pipe_1_2", "pipe_1_3",
-  "pipe_2_0", "pipe_2_1", "pipe_2_2", "pipe_2_3", "pipe_3_0", "pipe_3_1", "pipe_3_2", "pipe_3_3"]
+  "pipe_2_0", "pipe_2_1", "pipe_2_2", "pipe_2_3", "pipe_3_0", "pipe_3_1", "pipe_3_2", "pipe_3_3",
+  "postit_slot"]

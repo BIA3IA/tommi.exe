@@ -1,5 +1,8 @@
 #include "story_room.h"
 
+#include "drawing_scene.h"
+#include "touch_controls.h"
+
 #include <algorithm>
 #include <cstdio>
 #include <cstring>
@@ -138,6 +141,7 @@ void StoryRoom::draw(engine::Canvas& canvas) {
     pause_.draw(canvas);
     draw_led_indicator(canvas);
   } else RoomScene::draw(canvas);
+  draw_touch_controls(canvas, touch_controls_y());
 }
 
 void StoryRoom::apply_sound_setting() {
@@ -163,7 +167,8 @@ void StoryRoom::toggle_sound() {
   if (!engine::save_game(saved, point)) platform::log("salvataggio audio non riuscito");
 }
 
-void StoryRoom::update(const engine::Input& input) {
+void StoryRoom::update(const engine::Input& raw_input) {
+  const engine::Input input = touch_controls(raw_input, touch_controls_y());
   apply_sound_setting();
   apply_music();
   if (paused()) {
@@ -171,6 +176,8 @@ void StoryRoom::update(const engine::Input& input) {
     if (action == PauseMenu::Action::ToggleSound) {
       toggle_sound();
       pause_.open(state_);
+    } else if (action == PauseMenu::Action::Draw && drawing_) {
+      drawing_->open(this);
     } else if (action == PauseMenu::Action::Sleep) {
       platform::deep_sleep();
     }
@@ -368,7 +375,7 @@ void StoryRoom::draw_led_indicator(engine::Canvas& canvas) {
 #ifndef ARDUINO
   if (led_rgb_) {
     const uint16_t color = ((led_rgb_ >> 8) & 0xF800) | ((led_rgb_ >> 5) & 0x07E0) | ((led_rgb_ >> 3) & 0x001F);
-    canvas.fill_rect(462, 4, 10, 10, color);
+    canvas.fill_rect(408, 4, 10, 10, color);
   }
 #endif
 }
@@ -630,6 +637,22 @@ void StoryRoom::special(const char* scene) {
     return;
   }
   side_ = nullptr;
+  if (std::strcmp(scene, "check_postit") == 0) {
+    Postit note;
+    const int slot = state_.counter(gen::story::Counter::C_postit_slot) - 1;
+    state_.flag(Flag::F_postit_drawn) = PostitAlbum().read(slot, note) == PostitAlbum::Status::Saved;
+    return;
+  }
+  if (drawing_ && (std::strcmp(scene, "draw_postit") == 0 || std::strcmp(scene, "postit_album") == 0 ||
+                   std::strcmp(scene, "show_postit") == 0)) {
+    side_ = drawing_;
+    if (std::strcmp(scene, "draw_postit") == 0) drawing_->open_new(this);
+    else if (std::strcmp(scene, "show_postit") == 0)
+      drawing_->open_present(this, state_.counter(gen::story::Counter::C_postit_slot) - 1);
+    else drawing_->open(this);
+    waiting_ = Waiting::Side;
+    return;
+  }
   if (handle_special(scene)) return;
   if (visual_room_ == VisualRoom::Station && std::strcmp(scene, "station_calm") == 0) {
     station_effects_.solve();

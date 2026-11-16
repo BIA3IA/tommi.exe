@@ -9,9 +9,19 @@ choice
   "MEMORIE" -> companion_memories
   "TORNA NEL GIOCO" -> companion_visit
   "AUDIO" -> companion_sound
+  "DISEGNI" -> companion_drawings
+  "ALTRO" -> companion_options
+  "CHIUDI" -> companion_close
+
+@companion_drawings
+special postit_album
+end
+
+@companion_options
+choice
   "RIGIOCA" -> companion_replay
   "DEEP SLEEP" -> companion_sleep
-  "CHIUDI" -> companion_close
+  "INDIETRO" -> companion_close
 
 @companion_talk
 special chatter

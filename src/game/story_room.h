@@ -17,6 +17,7 @@
 namespace game {
 
 struct AulaState;
+class DrawingScene;
 
 // La cornice di una battuta dello script: chi parla, o una parola chiave; Narrator per tutto il resto.
 engine::DialogBox::Frame dialogue_frame(const engine::ScriptSpeaker* speaker, const char* text);
@@ -37,6 +38,7 @@ class StoryRoom : public engine::RoomScene, private engine::ScriptHost {
   }
   // Dove va "special companion" alla fine della storia.
   void set_companion(engine::Scene* companion) { companion_ = companion; }
+  void set_drawing_scene(DrawingScene* drawing) { drawing_ = drawing; }
   bool script_running() const { return vm_.running(); }
 
   void enter() override;
@@ -64,6 +66,10 @@ class StoryRoom : public engine::RoomScene, private engine::ScriptHost {
   }
   engine::GameState& state() { return state_; }
   engine::Synth& synth() { return synth_; }
+  int touch_controls_y() const {
+    return (dialog().is_open() && dialog().on_top()) ||
+                   (choice_menu().is_open() && choice_menu().on_top()) ? 120 : 0;
+  }
   void save();
   void toggle_sound();
   void apply_sound_setting();
@@ -128,6 +134,7 @@ class StoryRoom : public engine::RoomScene, private engine::ScriptHost {
   SideScene* name_entry_ = nullptr;
   SideScene* birthday_ = nullptr;
   SideScene* side_ = nullptr;
+  DrawingScene* drawing_ = nullptr;
   engine::Scene* companion_ = nullptr;
   const engine::Voice* voice_ = nullptr;
   int letters_ = 0;

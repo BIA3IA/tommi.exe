@@ -348,8 +348,39 @@ void test_framed_scroll_arrows_follow_the_options() {
   harness::snapshot(f, "choice_menu_cat_scrolled");
 }
 
+void click(engine::ChoiceMenu& menu, int x, int y) {
+  fake::set_touch(true, x, y);
+  for (int i = 0; i < 20; ++i) { fake::advance_millis(1); input.poll(platform::millis()); }
+  fake::set_touch(false);
+  for (int i = 0; i < 90; ++i) { fake::advance_millis(1); input.poll(platform::millis()); }
+  input.update();
+  menu.update(input);
+}
+
+void test_touch_selects_choices_and_scrolls_without_confirming() {
+  engine::ChoiceMenu menu;
+  const char* two[] = {"NO", "SI"};
+  menu.open(two, 2, false);
+  click(menu, 300, 258);
+  TEST_ASSERT_FALSE(menu.is_open());
+  TEST_ASSERT_EQUAL(1, menu.selected());
+  const char* many[] = {"UNO", "DUE", "TRE", "QUATTRO", "CINQUE", "SEI"};
+  menu.open(many, 6, true);
+  click(menu, 440, 92);
+  TEST_ASSERT_TRUE(menu.is_open());
+  TEST_ASSERT_EQUAL(1, menu.first_visible());
+  click(menu, 440, 92);
+  TEST_ASSERT_TRUE(menu.is_open());
+  TEST_ASSERT_EQUAL(2, menu.first_visible());
+  const int line = engine::Font::line_height() * engine::DialogBox::kTextScale;
+  click(menu, 100, engine::DialogBox::kTopY + 8 + 3 * (line + 2) + 3);
+  TEST_ASSERT_FALSE(menu.is_open());
+  TEST_ASSERT_EQUAL(5, menu.selected());
+}
+
 int main(int, char**) {
   UNITY_BEGIN();
+  RUN_TEST(test_touch_selects_choices_and_scrolls_without_confirming);
   RUN_TEST(test_two_short_choices_remain_horizontal);
   RUN_TEST(test_long_second_choice_is_complete_inside_both_dialog_positions);
   RUN_TEST(test_a_long_label_in_either_column_uses_vertical_navigation);

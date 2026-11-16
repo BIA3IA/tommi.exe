@@ -59,6 +59,19 @@ tutto il testo della pagina. MENU apre la pausa nelle stanze esplorabili,
 anche durante dialoghi e scelte. La pausa contiene oggetti raccolti, audio
 e `DEEP SLEEP` con conferma.
 
+Il gioco si usa anche solo col touch: tieni il dito sullo schermo o trascinalo
+per far camminare Tommi verso il punto; al rilascio si ferma. Un tocco breve
+vale A. Le scelte si toccano direttamente e le frecce a destra scorrono le
+liste lunghe. I pulsanti MENU e B sono sul margine destro; B mostra subito
+la pagina di dialogo o torna indietro nella pausa.
+
+DISEGNI, nella pausa e nel menu del companion, apre un album di otto post-it
+rosa. Si disegna in nero, con penna e gomma; SALVA conserva il foglio.
+PULISCI, l'uscita con modifiche e l'eliminazione chiedono conferma. Nell'HUB
+Bia può chiedere un gatto disegnato a mano: è una quest facoltativa.
+L'album rimane anche rigiocando la storia. Sul PC i fogli sono i file
+`postit-0.bin` … `postit-7.bin` accanto al salvataggio.
+
 Nel companion, A fa parlare il gatto e B lo accarezza. Il mouse nel simulatore
 funziona come il touch: il gatto segue il dito, reagisce alle carezze sugli
 occhi e ai giri attorno al muso. Il menu permette anche di tornare nelle stanze

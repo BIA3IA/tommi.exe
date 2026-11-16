@@ -45,8 +45,8 @@ void centered(engine::Canvas& canvas, const char* text, int y, int scale = 2) {
 void PauseMenu::open(const engine::GameState& state) {
   page_ = Page::Main;
   const char* sound = state.flag(Flag::F_audio_muted) ? "AUDIO: SPENTO" : "AUDIO: ATTIVO";
-  const char* labels[] = {"RIPRENDI", "OGGETTI", sound, "DEEP SLEEP"};
-  choices_.open(labels, 4, false, engine::DialogBox::Frame::Narrator, &kPauseFrame);
+  const char* labels[] = {"RIPRENDI", "OGGETTI", sound, "DEEP SLEEP", "DISEGNI"};
+  choices_.open(labels, 5, false, engine::DialogBox::Frame::Narrator, &kPauseFrame);
 }
 
 void PauseMenu::ask_sleep() {
@@ -82,12 +82,14 @@ PauseMenu::Action PauseMenu::update(const engine::Input& input, const engine::Ga
     }
     return Action::None;
   }
+  int tx = 0, ty = 0;
+  const bool tapped = input.clicked(tx, ty);
   if (page_ == Page::Item) {
-    if (input.pressed(platform::BTN_A)) show_items(state);
+    if (input.pressed(platform::BTN_A) || tapped) show_items(state);
     return Action::None;
   }
   if (page_ == Page::Items && count_ == 0) {
-    if (input.pressed(platform::BTN_A)) open(state);
+    if (input.pressed(platform::BTN_A) || tapped) open(state);
     return Action::None;
   }
   choices_.update(input);
@@ -109,6 +111,9 @@ PauseMenu::Action PauseMenu::update(const engine::Input& input, const engine::Ga
     show_items(state);
   } else if (choices_.selected() == 2) {
     return Action::ToggleSound;
+  } else if (choices_.selected() == 4) {
+    open(state);
+    return Action::Draw;
   } else {
     ask_sleep();
   }

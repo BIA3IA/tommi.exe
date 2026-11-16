@@ -291,6 +291,7 @@ choice
   "COSA SUCCEDE?" -> bia_hub_what
   "IL GATTO?" -> bia_hub_cat_0
   "CIAO" -> bia_hub_bye
+  "UN DISEGNO PER TE" -> postit_quest [if not postit_given]
 
 @bia_hub_menu_1
 choice
@@ -298,6 +299,7 @@ choice
   "IL BIBLIOTECARIO?" -> bia_hub_librarian
   "IL GATTO?" -> bia_hub_cat_1
   "CIAO" -> bia_hub_bye
+  "UN DISEGNO PER TE" -> postit_quest [if not postit_given]
 
 @bia_hub_menu_2
 choice
@@ -305,6 +307,7 @@ choice
   "IL DISEGNO?" -> bia_hub_drawing
   "IL GATTO?" -> bia_hub_cat_2
   "CIAO" -> bia_hub_bye
+  "UN DISEGNO PER TE" -> postit_quest [if not postit_given]
 
 @bia_hub_what
 BIA: Non lo so.

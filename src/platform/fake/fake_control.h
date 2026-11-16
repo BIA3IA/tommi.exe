@@ -18,6 +18,8 @@ void set_millis(uint32_t ms);
 void advance_millis(uint32_t ms);
 
 void clear_save();
+void clear_postits();
+void fail_postit_writes(bool fail);
 uint8_t* save_bytes(size_t& size);  // per rovinarlo apposta nei test
 
 }  // namespace platform::fake

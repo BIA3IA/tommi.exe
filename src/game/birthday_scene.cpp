@@ -23,7 +23,8 @@ void BirthdayScene::open(engine::Scene* back) {
 void BirthdayScene::update(const engine::Input& input) {
   ++ticks_;
   if (finished_ || ticks_ < kUnlockTicks) return;
-  if (input.pressed(platform::BTN_A)) {
+  int x = 0, y = 0;
+  if (input.pressed(platform::BTN_A) || input.clicked(x, y)) {
     finished_ = true;
     scenes_.change(back_, 24);
   }

@@ -66,6 +66,10 @@ end
 
 # Chiamato quando si parla a Bia, anche se sta seguendo Tommi in un'altra stanza.
 @bia_return_things
+if not postit_drawn -> bia_return_clip
+call postit_delivery
+
+@bia_return_clip
 if not bia_clip_found -> bia_return_keys
 if bia_clip_returned -> bia_return_keys
 set bia_clip_returned

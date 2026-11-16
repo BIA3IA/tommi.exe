@@ -68,7 +68,7 @@ void stand_below(ProbeRoom& room, const gen::map::Object& npc) {
 
 }  // namespace
 
-void setUp() { input = engine::Input(); }
+void setUp() { input = engine::Input(); fake::set_touch(false); }
 void tearDown() {}
 
 void test_walls_stop_the_player() {
@@ -151,8 +151,49 @@ void test_once_triggers_reset_when_entering_another_room() {
   TEST_ASSERT_EQUAL_STRING(first, room.last_script);
 }
 
+void test_touch_drag_walks_stops_and_respects_walls() {
+  ProbeRoom room;
+  room.start_in("HUB", "start");
+  scenes.start(&room);
+  fake::set_touch(false);
+  tick();
+  const int start_y = room.player().y();
+  fake::set_touch(true, room.player().x(), 0);
+  for (int i = 0; i < 200; ++i) tick();
+  TEST_ASSERT_LESS_THAN(start_y, room.player().y());
+  TEST_ASSERT_GREATER_THAN(0, room.player().y() - 10);
+  const int wall = room.player().y();
+  for (int i = 0; i < 20; ++i) tick();
+  TEST_ASSERT_EQUAL(wall, room.player().y());
+  fake::set_touch(false);
+  for (int i = 0; i < 4; ++i) tick();
+  const int stopped = room.player().y();
+  for (int i = 0; i < 10; ++i) tick();
+  TEST_ASSERT_EQUAL(stopped, room.player().y());
+}
+
+void test_short_touch_interacts_without_moving_player() {
+  ProbeRoom room;
+  room.start_in("HUB", "start");
+  scenes.start(&room);
+  fake::set_touch(false);
+  const auto* npc = find(room.room(), Kind::Npc, "bia");
+  TEST_ASSERT_NOT_NULL(npc);
+  stand_below(room, *npc);
+  const int x = room.player().x(), y = room.player().y();
+  fake::set_touch(true, x, y);
+  tick();
+  fake::set_touch(false);
+  for (int i = 0; i < 4; ++i) tick();
+  TEST_ASSERT_EQUAL_STRING(npc->script, room.last_script);
+  TEST_ASSERT_EQUAL(x, room.player().x());
+  TEST_ASSERT_EQUAL(y, room.player().y());
+}
+
 int main(int, char**) {
   UNITY_BEGIN();
+  RUN_TEST(test_touch_drag_walks_stops_and_respects_walls);
+  RUN_TEST(test_short_touch_interacts_without_moving_player);
   RUN_TEST(test_walls_stop_the_player);
   RUN_TEST(test_talking_to_an_npc_opens_dialogue_and_blocks_movement);
   RUN_TEST(test_a_on_the_cat_runs_its_script);

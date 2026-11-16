@@ -78,6 +78,35 @@ uint8_t* save_bytes(size_t& size) {
 }
 }  // namespace fake
 
+namespace {
+uint8_t postits[8][1200] = {};
+size_t postit_sizes[8] = {};
+bool postit_failure = false;
+}
+
+bool postit_read(int slot, uint8_t* data, size_t capacity, size_t& size) {
+  if (slot < 0 || slot >= 8) return false;
+  size = postit_sizes[slot];
+  if (size > capacity) return true;
+  std::memcpy(data, postits[slot], size);
+  return true;
+}
+
+bool postit_write(int slot, const uint8_t* data, size_t size) {
+  if (postit_failure || slot < 0 || slot >= 8 || size > sizeof(postits[slot])) return false;
+  std::memcpy(postits[slot], data, size);
+  postit_sizes[slot] = size;
+  return true;
+}
+
+namespace fake {
+void clear_postits() {
+  for (auto& size : postit_sizes) size = 0;
+  postit_failure = false;
+}
+void fail_postit_writes(bool fail) { postit_failure = fail; }
+}
+
 bool audio_begin(uint32_t sample_rate, AudioFill fill, void* context) {
   if (audio_fill || !fill || sample_rate != 11025) return false;
   audio_fill = fill;

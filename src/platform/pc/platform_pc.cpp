@@ -3,6 +3,7 @@
 #include <LGFX_AUTODETECT.hpp>
 
 #include <cstdio>
+#include <cerrno>
 #include <cstdlib>
 #include <cstring>
 
@@ -146,6 +147,31 @@ bool save_write(const uint8_t* data, size_t size) {
   const bool ok = std::fwrite(data, 1, size, f) == size && std::fflush(f) == 0;
   std::fclose(f);
   return ok && std::rename(kSaveTempPath, kSavePath) == 0;
+}
+
+bool postit_read(int slot, uint8_t* data, size_t capacity, size_t& size) {
+  char path[32];
+  std::snprintf(path, sizeof(path), "postit-%d.bin", slot);
+  FILE* file = std::fopen(path, "rb");
+  size = 0;
+  if (!file) return errno == ENOENT;
+  size = std::fread(data, 1, capacity, file);
+  const int extra = std::fgetc(file);
+  if (extra != EOF || size == 0) size = capacity + 1;
+  const bool read = !std::ferror(file);
+  const int closed = std::fclose(file);
+  return read && closed == 0;
+}
+
+bool postit_write(int slot, const uint8_t* data, size_t size) {
+  char path[32], temp[36];
+  std::snprintf(path, sizeof(path), "postit-%d.bin", slot);
+  std::snprintf(temp, sizeof(temp), "%s.tmp", path);
+  FILE* file = std::fopen(temp, "wb");
+  if (!file) return false;
+  const bool written = std::fwrite(data, 1, size, file) == size && std::fflush(file) == 0;
+  const int closed = std::fclose(file);
+  return written && closed == 0 && std::rename(temp, path) == 0;
 }
 
 }  // namespace platform

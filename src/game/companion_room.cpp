@@ -1,4 +1,5 @@
 #include "companion_room.h"
+#include "touch_controls.h"
 
 #include <cmath>
 #include <cstdio>
@@ -468,7 +469,8 @@ void CompanionRoom::react(const engine::Input& input) {
   }
 }
 
-void CompanionRoom::update(const engine::Input& input) {
+void CompanionRoom::update(const engine::Input& raw_input) {
+  const engine::Input input = touch_controls(raw_input, touch_controls_y());
   apply_sound_setting();
   ++ticks_;
   slide_face();

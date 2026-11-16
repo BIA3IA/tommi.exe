@@ -45,6 +45,27 @@ void ChoiceMenu::open(const char* const* texts, int count, bool on_top, DialogBo
 
 void ChoiceMenu::update(const Input& input) {
   if (!open_) return;
+  int x = 0, y = 0;
+  if (input.clicked(x, y)) {
+    const int top = DialogBox::box_y(on_top_);
+    if (x >= DialogBox::kX && x < DialogBox::kX + DialogBox::kWidth && y >= top && y < top + DialogBox::kHeight) {
+      if (!horizontal_ && count_ > kVisible && x >= kArrowX - 20) {
+        if (y < top + DialogBox::kHeight / 2 && first_ > 0) --first_;
+        else if (y >= top + DialogBox::kHeight / 2 && first_ + kVisible < count_) ++first_;
+        selected_ = first_;
+        return;
+      }
+      const int line = Font::line_height() * kScale;
+      const int rows = count_ < kVisible ? count_ : kVisible;
+      const int start = top + 8 + (kVisible - rows) * (line + 2) / 2;
+      const int row = (y - start) / (line + 2);
+      if (horizontal_) selected_ = x >= DialogBox::kX + DialogBox::kWidth / 2 ? 1 : 0;
+      else if (y < start || row >= rows) return;
+      else selected_ = first_ + row;
+      open_ = false;
+      return;
+    }
+  }
   const auto back = horizontal_ ? platform::BTN_LEFT : platform::BTN_UP;
   const auto next = horizontal_ ? platform::BTN_RIGHT : platform::BTN_DOWN;
   if (input.pressed(back) && selected_ > 0) --selected_;

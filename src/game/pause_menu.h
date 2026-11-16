@@ -7,7 +7,7 @@ namespace game {
 
 class PauseMenu {
  public:
-  enum class Action { None, Resume, ToggleSound, Sleep };
+  enum class Action { None, Resume, ToggleSound, Sleep, Draw };
 
   void open(const engine::GameState& state);
   Action update(const engine::Input& input, const engine::GameState& state);

@@ -139,6 +139,48 @@ void test_added_press_is_local_and_does_not_hold_the_button() {
   TEST_ASSERT_FALSE(input.pressed(BTN_A));
 }
 
+void test_click_arrives_on_release_and_drag_does_not_click() {
+  int x = 0, y = 0;
+  fake::set_touch(true, 120, 80);
+  run_ms(20);
+  input.update();
+  TEST_ASSERT_FALSE(input.clicked(x, y));
+  TEST_ASSERT_TRUE(input.contacting(x, y));
+  fake::set_touch(false);
+  run_ms(10);
+  input.update();
+  TEST_ASSERT_FALSE(input.contacting(x, y));
+  run_ms(80);
+  input.update();
+  TEST_ASSERT_TRUE(input.clicked(x, y));
+  TEST_ASSERT_EQUAL(120, x);
+  input.update();
+  TEST_ASSERT_FALSE(input.clicked(x, y));
+  fake::set_touch(true, 120, 80);
+  run_ms(20);
+  fake::set_touch(true, 160, 80);
+  run_ms(20);
+  input.update();
+  TEST_ASSERT_TRUE(input.dragging(x, y));
+  fake::set_touch(false);
+  run_ms(90);
+  input.update();
+  TEST_ASSERT_FALSE(input.clicked(x, y));
+}
+
+void test_long_hold_becomes_movement_without_a_click() {
+  int x = 0, y = 0;
+  fake::set_touch(true, 220, 180);
+  run_ms(220);
+  input.update();
+  TEST_ASSERT_TRUE(input.dragging(x, y));
+  fake::set_touch(false);
+  run_ms(90);
+  input.update();
+  TEST_ASSERT_FALSE(input.clicked(x, y));
+  TEST_ASSERT_FALSE(input.dragging(x, y));
+}
+
 int main(int, char**) {
   UNITY_BEGIN();
   RUN_TEST(test_short_tap_between_ticks_is_not_lost);
@@ -149,5 +191,7 @@ int main(int, char**) {
   RUN_TEST(test_stylus_bounce_is_one_tap);
   RUN_TEST(test_resting_finger_flicker_is_one_touch);
   RUN_TEST(test_added_press_is_local_and_does_not_hold_the_button);
+  RUN_TEST(test_click_arrives_on_release_and_drag_does_not_click);
+  RUN_TEST(test_long_hold_becomes_movement_without_a_click);
   return UNITY_END();
 }

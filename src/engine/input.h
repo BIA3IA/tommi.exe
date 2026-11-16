@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <cstdlib>
 
 #include "../platform/platform.h"
 
@@ -29,12 +30,20 @@ class Input {
         pending_tap_ = true;
         pending_tap_x_ = x;
         pending_tap_y_ = y;
+        touch_started_ms_ = now_ms;
+        drag_ = false;
+      } else if (!drag_) {
+        pending_click_ = true;
+        click_now_x_ = touch_now_x_;
+        click_now_y_ = touch_now_y_;
       }
       touch_stable_ = down;
     }
     if (touch_stable_ && down) {
       touch_now_x_ = x;
       touch_now_y_ = y;
+      drag_ |= std::abs(x - pending_tap_x_) > 12 || std::abs(y - pending_tap_y_) > 12 ||
+               now_ms - touch_started_ms_ >= 180;
     }
   }
 
@@ -62,6 +71,12 @@ class Input {
     touching_ = touch_stable_;
     touch_x_ = touch_now_x_;
     touch_y_ = touch_now_y_;
+    clicked_ = pending_click_;
+    click_x_ = click_now_x_;
+    click_y_ = click_now_y_;
+    pending_click_ = false;
+    dragging_ = touching_ && touch_candidate_ && drag_;
+    contacting_ = touching_ && touch_candidate_;
   }
 
   bool held(platform::Button b) const { return held_ & b; }
@@ -69,6 +84,11 @@ class Input {
   Input with_press(platform::Button button) const {
     Input result = *this;
     result.presses_ |= button;
+    return result;
+  }
+  Input without_touch() const {
+    Input result = *this;
+    result.clicked_ = result.tapped_ = result.touching_ = result.contacting_ = result.dragging_ = false;
     return result;
   }
   // Un tocco del pennino in questo tick, come pressed(): uno per appoggio.
@@ -82,6 +102,23 @@ class Input {
     x = touch_x_;
     y = touch_y_;
     return touching_;
+  }
+  // Un click arriva al rilascio; una camminata o un tratto non confermano anche un comando.
+  bool clicked(int& x, int& y) const {
+    x = click_x_;
+    y = click_y_;
+    return clicked_;
+  }
+  bool dragging(int& x, int& y) const {
+    x = touch_x_;
+    y = touch_y_;
+    return dragging_;
+  }
+  // Per il disegno: uno stacco interrompe il tratto senza aspettare gli 80 ms del debounce.
+  bool contacting(int& x, int& y) const {
+    x = touch_x_;
+    y = touch_y_;
+    return contacting_;
   }
 
  private:
@@ -105,6 +142,14 @@ class Input {
   bool touching_ = false;
   int touch_x_ = 0;
   int touch_y_ = 0;
+  uint32_t touch_started_ms_ = 0;
+  bool drag_ = false;
+  bool dragging_ = false;
+  bool contacting_ = false;
+  bool pending_click_ = false;
+  bool clicked_ = false;
+  int click_now_x_ = 0, click_now_y_ = 0;
+  int click_x_ = 0, click_y_ = 0;
 };
 
 }  // namespace engine

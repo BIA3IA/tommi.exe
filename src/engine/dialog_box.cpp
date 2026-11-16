@@ -303,9 +303,11 @@ void DialogBox::update(const Input& input) {
   ++ticks_;
   letter_this_tick_ = 0;
   if (!open_) return;
+  int tx = 0, ty = 0;
+  const bool tap = input.clicked(tx, ty);
 
   if (page_complete()) {
-    if (input.pressed(platform::BTN_A)) {
+    if (input.pressed(platform::BTN_A) || tap) {
       if (page_ + 1 < layout_.page_count()) {
         ++page_;
         shown_ = 0;

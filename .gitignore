@@ -17,3 +17,7 @@ save.bin.tmp
 
 # log di build e test: non vanno nel repo
 *.log
+
+# album dei disegni nel simulatore
+postit-*.bin
+postit-*.bin.tmp
