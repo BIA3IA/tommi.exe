@@ -1205,7 +1205,12 @@ def parti_tasti() -> dict[str, Part]:
     import tasti  # importa case: dentro la funzione per evitare il ciclo
 
     piatto, legende = tasti.piatto()
-    return {"tasti": piatto, "tasti_legende": legende, "provino_tasti": tasti.provino_tasti()}
+    return {
+        "tasti": piatto,
+        "tasti_legende": legende,
+        "provino_tasti": tasti.provino_tasti(),
+        "cornici_tasti": tasti.cornici_piatto(),
+    }
 
 
 def scrivi_3mf(percorso: Path, parti: dict[str, Part]) -> None:

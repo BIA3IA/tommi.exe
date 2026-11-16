@@ -55,6 +55,7 @@ Stampare prima i tre provini, poi i pezzi della console.
 | `supporto.stl` | 1 | Base da scrivania |
 | `fermo_usb.stl` | 1 | Fissa la presa USB; si riusa quello del provino |
 | `tasti.stl` | 1 | Sette keycap su un piatto, facce sul piatto e steli in alto |
+| `cornici_tasti.stl` | 1 | Tre cornici da incollare sul frontale: croce, A/B, MENU |
 
 Per la stampa a colori:
 
@@ -102,9 +103,18 @@ Il generatore calcola anche l'ingombro sul piatto.
 - `provino_usb.stl` riproduce sede e apertura della presa. Provarlo con la
   prolunga vera, `fermo_usb.stl` e il cavo di ricarica che verrà usato.
 
-I keycap sporgono sopra la scocca: 12,4 mm per la croce, 13,6 mm per MENU e
-14,2 mm per A/B. I fori MX fissano gli switch; non guidano il movimento dei
-cappucci. Il generatore controlla le distanze a riposo e a fine corsa.
+I keycap sporgono sopra la scocca: 15,4 mm per la croce, 16,6 mm per MENU e
+17,2 mm per A/B. Sono tutti cavi, con una gonna che scende attorno allo switch,
+e lo stelo è tondo da 5,5 mm come nei keycap commerciali: a fine corsa entra
+nell'apertura dello switch. I fori MX fissano gli switch; non guidano il
+movimento dei cappucci. Il generatore controlla le distanze a riposo e a fine
+corsa.
+
+Lo switch scende di 4 mm, quindi a riposo la gonna resta 4,5 mm sopra la
+scocca. Le cornici, alte 5 mm, chiudono quella fessura: la gonna ci sta sempre
+dentro e la parte bassa dello switch non si vede. A e B distano 24 mm, quindi
+le loro gonne hanno parete da 0,8 mm e restano a 0,6 mm l'una dall'altra; la
+loro cornice ha un solo foro per entrambi.
 
 ## Presa USB
 
@@ -196,6 +206,9 @@ L'interruttore scollega la batteria anche dal resto del circuito della scheda.
    con sei M3 × 12 dal retro.
 8. Premere i keycap sugli steli: frecce verso l'esterno, A in alto, B in basso
    e MENU sotto. Controllare la corsa completa di ogni tasto.
+9. Infilare le cornici attorno ai keycap montati: si centrano da sole sui
+   tasti. Controllare che ogni tasto scenda senza strisciare, poi incollarle al
+   frontale con poca colla, senza farla colare nei fori.
 
 RESET e BOOT si raggiungono dai due fori piccoli sul retro: guardando il retro,
 sono a sinistra, RESET in alto e BOOT in basso.

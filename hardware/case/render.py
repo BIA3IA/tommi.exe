@@ -92,6 +92,7 @@ def keycaps(posa: Location | None = None):
             (Pos(x, y) * cap, colore_tasto(nome)),
             (Pos(x, y, 0.01) * legenda, colore_legenda(nome)),
         ]
+    parti += [(tasti.cornice(g), "frontale") for g in tasti.CORNICE_GRUPPI]
     if posa is not None:
         parti = [(posa * p, c) for p, c in parti]
     return parti
