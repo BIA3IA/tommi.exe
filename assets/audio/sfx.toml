@@ -7,23 +7,23 @@ waveform = "triangle"
 frequency = 392
 duty = 50
 volume = 22
-duration = 42
-attack = 8
-release = 28
+duration = 30
+attack = 5
+release = 21
 variation = 10
-every = 2
+every = 1
 
-# Un borbottio breve e rotondo; le sillabe sonore lasciano respirare la frase.
+# Un borbottio breve e rotondo per ogni lettera, con pause fra le parole.
 [voices.cat]
 waveform = "triangle"
 frequency = 330
 duty = 50
 volume = 24
-duration = 48
-attack = 10
-release = 32
+duration = 28
+attack = 5
+release = 20
 variation = 14
-every = 2
+every = 1
 
 # Un impulso regolare e pieno, discreto anche nelle frasi lunghe.
 [voices.system]
@@ -31,23 +31,23 @@ waveform = "pulse"
 frequency = 440
 duty = 50
 volume = 12
-duration = 30
-attack = 5
-release = 22
+duration = 24
+attack = 4
+release = 17
 variation = 0
-every = 2
+every = 1
 
-# Registro basso, intonazione quasi immobile e pause larghe.
+# Registro basso e intonazione quasi immobile.
 [voices.observer]
 waveform = "triangle"
 frequency = 196
 duty = 50
 volume = 20
-duration = 52
-attack = 10
-release = 36
+duration = 30
+attack = 6
+release = 22
 variation = 3
-every = 3
+every = 1
 
 # Registro medio, poche irregolarità e coda smorzata.
 [voices.librarian]
@@ -55,23 +55,23 @@ waveform = "triangle"
 frequency = 294
 duty = 50
 volume = 22
-duration = 50
-attack = 9
-release = 33
+duration = 30
+attack = 6
+release = 22
 variation = 7
-every = 2
+every = 1
 
-# La voce più bassa e paziente, con attacco lungo.
+# Voce bassa e paziente, con attacco smussato.
 [voices.clockkeeper]
 waveform = "triangle"
 frequency = 220
 duty = 50
 volume = 21
-duration = 60
-attack = 14
-release = 40
+duration = 32
+attack = 7
+release = 23
 variation = 3
-every = 3
+every = 1
 
 # Un accenno rotondo e distante fra le parole.
 [voices.narrator]
@@ -79,11 +79,11 @@ waveform = "triangle"
 frequency = 262
 duty = 50
 volume = 18
-duration = 34
-attack = 6
-release = 23
+duration = 28
+attack = 5
+release = 20
 variation = 5
-every = 3
+every = 1
 
 # Passo di menu: una scintilla breve, senza coda sopra il passo successivo.
 [sfx.select]

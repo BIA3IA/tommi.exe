@@ -160,6 +160,34 @@ void test_fixed_seed_is_deterministic_and_pitch_varies() {
   TEST_ASSERT_TRUE(different);
 }
 
+void test_triangle_voice_keeps_music_audible_and_uses_its_own_channel() {
+  constexpr engine::MusicNote notes[] = {{262, 500}};
+  const engine::Music track{notes, 1, 12};
+  Voice voice;
+  voice.waveform = Waveform::Triangle;
+  voice.variation_hz = 0;
+  voice.tone = {330, 330, 28, 5, 20, 24, 50};
+  Sfx effect{Waveform::Triangle, voice.tone};
+  Synth together, music_only, voice_only, effect_only;
+  TEST_ASSERT_TRUE(together.play_music(&track));
+  TEST_ASSERT_TRUE(music_only.play_music(&track));
+  TEST_ASSERT_TRUE(together.blip(voice));
+  TEST_ASSERT_TRUE(voice_only.blip(voice));
+  TEST_ASSERT_TRUE(effect_only.play(effect));
+  std::array<uint8_t, 1000> mixed{}, music{}, spoken{}, triangle{};
+  together.fill(mixed.data(), mixed.size());
+  music_only.fill(music.data(), music.size());
+  voice_only.fill(spoken.data(), spoken.size());
+  effect_only.fill(triangle.data(), triangle.size());
+  TEST_ASSERT_EQUAL_UINT8_ARRAY(triangle.data(), spoken.data(), spoken.size());
+  TEST_ASSERT_FALSE(silent(spoken.data(), 300));
+  for (size_t i = 0; i < mixed.size(); ++i) {
+    TEST_ASSERT_EQUAL_INT(music[i] + spoken[i] - 128, mixed[i]);
+  }
+  voice.waveform = Waveform::Noise;
+  TEST_ASSERT_FALSE(together.blip(voice));
+}
+
 void test_chunk_size_does_not_change_audio() {
   Synth whole, split;
   std::array<uint8_t, 1000> a{}, b{};
@@ -235,6 +263,7 @@ int main(int, char**) {
   RUN_TEST(test_mixer_clamps_both_extremes_instead_of_wrapping);
   RUN_TEST(test_blips_leave_other_three_channels_running);
   RUN_TEST(test_fixed_seed_is_deterministic_and_pitch_varies);
+  RUN_TEST(test_triangle_voice_keeps_music_audible_and_uses_its_own_channel);
   RUN_TEST(test_chunk_size_does_not_change_audio);
   RUN_TEST(test_generated_lookup_and_all_effects_finish);
   RUN_TEST(test_asset_mix_has_headroom_for_every_channel);

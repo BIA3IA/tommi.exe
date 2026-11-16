@@ -197,13 +197,23 @@ cedendo il suono agli effetti che usano quel canale senza fermare il tempo
 musicale. Le cinque stanze hanno brani distinti; finale e companion non
 hanno musica di sottofondo.
 
-La tavolozza usa il motivo Mi–Sol–La–Mi–Re: incompleto nell'aula, disteso
-nell'hub, interrogativo in biblioteca, ritmico in stazione e alterato
-nell'Observer. I loop durano 24–32 secondi circa e terminano con una pausa.
-Le voci mantengono registri e duty distinti; i blip ogni due o tre lettere e
-le code morbide lasciano spazio al testo. Conferma e oggetti interrompono
+Ogni stanza ha una melodia autonoma: aula lenta e discendente in Re minore,
+hub come una ninna nanna in Fa maggiore a tre tempi, biblioteca arpeggiata
+in Re maggiore in 6/8, stazione sincopata in Sol maggiore e Observer con
+frasi cromatiche irregolari. I loop durano 24–32 secondi circa e terminano
+con una pausa; registro, ritmo e contorno cambiano già dall'apertura.
+
+Le voci usano `waveform = "triangle"` oppure `"pulse"` sul proprio canale
+dedicato: una voce triangolare non occupa il canale degli effetti triangle
+e non nasconde la musica. Il default resta pulse per compatibilità.
+I preset del parlato privilegiano la triangolare a 196–440 Hz, con blip
+da 24–32 ms, ogni lettera o cifra (`every = 1`). Spazi e punteggiatura
+restano muti, le pause seguono il testo e il salto della pagina non genera
+blip arretrati. Non viene effettuata alcuna divisione in sillabe.
+Il sistema mantiene una pulse al 50%, a volume più basso.
+Conferma e oggetti interrompono
 brevemente la melodia; l'apparizione lo fa intenzionalmente più a lungo.
-I picchi nominali combinati degli asset arrivano al massimo a 107 su 127,
+I picchi nominali combinati degli asset arrivano al massimo a 100 su 127,
 considerando la sostituzione fra musica ed effetto triangle.
 
 Per esportare WAV dal vero `Synth::fill()`, con blocchi da 128 campioni:

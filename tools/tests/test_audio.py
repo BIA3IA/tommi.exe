@@ -48,6 +48,17 @@ def test_missing_assets_generate_empty_valid_tables(tmp_path, syntax_check):
     compile_generated(out, syntax_check)
 
 
+def test_triangle_voice_survives_generation(tmp_path, syntax_check):
+    path = source(tmp_path, '[voices.cat]\nwaveform = "triangle"\nfrequency = 330\n')
+    out = tmp_path / "generated"
+    entries = audio.parse_sfx(path)
+    assert entries["voices"][0][1]["waveform"] == "triangle"
+    audio.build(tmp_path, out)
+    cpp = (out / "audio.cpp").read_text()
+    assert "const Voice voice_cat = {{330, 330, 40, 2, 15, 40, 50}, 20, 1, engine::Waveform::Triangle}" in cpp
+    compile_generated(out, syntax_check)
+
+
 def test_repository_starting_set(tmp_path, syntax_check):
     audio.build(ROOT, tmp_path / "generated")
     cpp = (tmp_path / "generated/audio.cpp").read_text()
@@ -81,7 +92,7 @@ def test_repository_starting_set(tmp_path, syntax_check):
         ("[voices.bia]\nvariation = -1\n", 2, "variation"),
         ("[voices.bia]\nvariation = 440\n", 2, "variation"),
         ("[voices.bia]\nduty = 13\n", 2, "duty"),
-        ('[voices.bia]\nwaveform = "triangle"\n', 2, "pulse dedicato"),
+        ('[voices.bia]\nwaveform = "noise"\n', 2, "pulse o triangle"),
         ('[sfx.kiss]\nwaveform = "sine"\n', 2, "waveform"),
         ("[sfx.kiss]\nend_frequency = 5001\n", 2, "end_frequency"),
         ("[sfx.kiss]\nduration = 0\n", 2, "duration"),
