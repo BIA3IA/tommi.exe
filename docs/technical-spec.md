@@ -197,6 +197,31 @@ cedendo il suono agli effetti che usano quel canale senza fermare il tempo
 musicale. Le cinque stanze hanno brani distinti; finale e companion non
 hanno musica di sottofondo.
 
+La tavolozza usa il motivo Mi–Sol–La–Mi–Re: incompleto nell'aula, disteso
+nell'hub, interrogativo in biblioteca, ritmico in stazione e alterato
+nell'Observer. I loop durano 24–32 secondi circa e terminano con una pausa.
+Le voci mantengono registri e duty distinti; i blip ogni due o tre lettere e
+le code morbide lasciano spazio al testo. Conferma e oggetti interrompono
+brevemente la melodia; l'apparizione lo fa intenzionalmente più a lungo.
+I picchi nominali combinati degli asset arrivano al massimo a 107 su 127,
+considerando la sostituzione fra musica ed effetto triangle.
+
+Per esportare WAV dal vero `Synth::fill()`, con blocchi da 128 campioni:
+
+```sh
+mkdir -p /tmp/tommi-audio
+TOMMI_FRAMES=/tmp/tommi-audio pio test -e test -f test_synth -f test_music -f test_story
+```
+
+La cartella deve esistere. Si ottengono cinque loop ripetuti per almeno due
+minuti ciascuno, otto effetti ripetuti tre volte e sette voci sulla stessa
+frase ripetuta, a un carattere per tick con pause sulla punteggiatura.
+Le voci sono provini della sintesi con cadenza controllata, non registrazioni
+di una scena del gioco. I WAV sono PCM mono, 8 bit, 11025 Hz, senza
+normalizzazione: permettono di confrontare anche il bilanciamento.
+L'export e il test del margine di mix non certificano il suono sulla cassa:
+restano da ascoltare su PC e sul dispositivo nel contenitore finale.
+
 ## Stato e salvataggi
 
 `GameState` contiene flag, contatori e `cat_name`, fino a dieci caratteri

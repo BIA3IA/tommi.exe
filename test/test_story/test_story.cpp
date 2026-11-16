@@ -8,6 +8,7 @@
 #include "game/birthday_scene.h"
 #include "game/name_entry_scene.h"
 #include "generated/audio.h"
+#include "../support/audio_preview.h"
 #include "../support/story_harness.h"
 
 using namespace harness;
@@ -285,37 +286,31 @@ void test_name_entry_stylus_rejects_a_blank_name() {
   TEST_ASSERT_TRUE(scenes.current() == &k.scene);
 }
 
-// Con TOMMI_FRAMES=<cartella> scrive un WAV per ogni voce: una frase al ritmo dei dialoghi.
+// Una frase ripetuta, identica per tutte le voci, con pause e cadenza controllate.
 void test_dump_voice_samples() {
   const char* dir = std::getenv("TOMMI_FRAMES");
   if (!dir) TEST_IGNORE_MESSAGE("TOMMI_FRAMES non impostata");
-  const char* phrase = "Oh, eccoti. Ciao amore! Vuoi un bacino?";
-  const int per_tick = engine::Synth::kSampleRate / 30;
-  static uint8_t audio[engine::Synth::kSampleRate * 4];
-  for (std::size_t v = 0; v < gen::audio::kVoiceCount; ++v) {
-    engine::Synth voice_synth;
-    const engine::Voice& voice = *gen::audio::kVoices[v].voice;
-    int length = 0;
-    int letters = 0;
-    for (const char* c = phrase; *c && length + per_tick * 10 < static_cast<int>(sizeof(audio)); ++c) {
-      const bool sounding = (*c >= 'a' && *c <= 'z') || (*c >= 'A' && *c <= 'Z');
-      if (sounding && letters++ % voice.every == 0) voice_synth.blip(voice);
-      const int ticks = (*c == '.' || *c == '!' || *c == '?') ? 10 : (*c == ',' ? 5 : 1);
-      voice_synth.fill(audio + length, per_tick * ticks);
-      length += per_tick * ticks;
+  for (std::size_t i = 0; i < gen::audio::kVoiceCount; ++i) {
+    const auto& named = gen::audio::kVoices[i];
+    engine::Synth synth(12345);
+    std::vector<uint8_t> audio;
+    // Stesso testo, un carattere per tick a 30 Hz; spazi e punteggiatura restano muti.
+    const char* phrase = "Ti aspettavo qui. Facciamo ancora due passi, poi torniamo a casa. ";
+    unsigned letters = 0;
+    unsigned tick = 0;
+    for (int repeat = 0; repeat < 3; ++repeat) {
+      for (const char* c = phrase; *c; ++c) {
+        if ((*c >= 'a' && *c <= 'z') || (*c >= 'A' && *c <= 'Z')) {
+          if (letters++ % named.voice->every == 0) TEST_ASSERT_TRUE(synth.blip(*named.voice));
+        }
+        const unsigned frames = (*c == '.' || *c == ',') ? 8 : 1;
+        const auto start = tick * engine::Synth::kSampleRate / 30;
+        tick += frames;
+        audio_preview::append(synth, audio, tick * engine::Synth::kSampleRate / 30 - start);
+      }
     }
-    char path[256];
-    std::snprintf(path, sizeof(path), "%s/voce_%s.wav", dir, gen::audio::kVoices[v].name);
-    FILE* f = std::fopen(path, "wb");
-    if (!f) continue;
-    const uint32_t rate = engine::Synth::kSampleRate, data = length, riff = 36 + data, fmt_size = 16;
-    const uint16_t pcm = 1, channels = 1, block = 1, bits = 8;
-    std::fwrite("RIFF", 1, 4, f); std::fwrite(&riff, 4, 1, f); std::fwrite("WAVEfmt ", 1, 8, f);
-    std::fwrite(&fmt_size, 4, 1, f); std::fwrite(&pcm, 2, 1, f); std::fwrite(&channels, 2, 1, f);
-    std::fwrite(&rate, 4, 1, f); std::fwrite(&rate, 4, 1, f); std::fwrite(&block, 2, 1, f);
-    std::fwrite(&bits, 2, 1, f); std::fwrite("data", 1, 4, f); std::fwrite(&data, 4, 1, f);
-    std::fwrite(audio, 1, length, f);
-    std::fclose(f);
+    audio_preview::append(synth, audio, engine::Synth::kSampleRate / 2);
+    audio_preview::write(dir, std::string("voce_") + named.name, audio);
   }
 }
 

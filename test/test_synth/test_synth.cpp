@@ -11,6 +11,7 @@
 #include "generated/audio.h"
 #include "platform/platform.h"
 #include "platform/fake/fake_control.h"
+#include "../support/audio_preview.h"
 
 using engine::Sfx;
 using engine::Synth;
@@ -186,6 +187,44 @@ void test_generated_lookup_and_all_effects_finish() {
   }
 }
 
+// Contratto di mix degli asset: persino i picchi simultanei restano sotto il clamp.
+void test_asset_mix_has_headroom_for_every_channel() {
+  int voice_peak = 0;
+  int pulse_peak = 0;
+  int triangle_peak = 0;
+  int noise_peak = 0;
+  int music_peak = 0;
+  for (size_t i = 0; i < gen::audio::kVoiceCount; ++i) {
+    voice_peak = std::max<int>(voice_peak, gen::audio::kVoices[i].voice->tone.volume);
+  }
+  for (size_t i = 0; i < gen::audio::kSfxCount; ++i) {
+    const auto& sound = *gen::audio::kSfx[i].sfx;
+    int& peak = sound.waveform == Waveform::Pulse ? pulse_peak :
+                sound.waveform == Waveform::Triangle ? triangle_peak : noise_peak;
+    peak = std::max<int>(peak, sound.tone.volume);
+  }
+  for (size_t i = 0; i < gen::audio::kMusicCount; ++i) {
+    music_peak = std::max<int>(music_peak, gen::audio::kMusic[i].music->volume);
+  }
+  TEST_ASSERT_LESS_THAN(127, voice_peak + pulse_peak + noise_peak + std::max(triangle_peak, music_peak));
+}
+
+void test_dump_effect_samples() {
+  const char* dir = std::getenv("TOMMI_FRAMES");
+  if (!dir) TEST_IGNORE_MESSAGE("TOMMI_FRAMES non impostata");
+  for (size_t i = 0; i < gen::audio::kSfxCount; ++i) {
+    const auto& named = gen::audio::kSfx[i];
+    Synth synth;
+    std::vector<uint8_t> audio;
+    // Tre ripetizioni per valutare anche gli effetti usati spesso nei menu.
+    for (int repeat = 0; repeat < 3; ++repeat) {
+      TEST_ASSERT_TRUE(synth.play(*named.sfx));
+      audio_preview::append(synth, audio, (named.sfx->tone.duration_ms + 350) * Synth::kSampleRate / 1000);
+    }
+    audio_preview::write(dir, std::string("effetto_") + named.name, audio);
+  }
+}
+
 int main(int, char**) {
   UNITY_BEGIN();
   RUN_TEST(test_idle_and_fake_backend_are_silent);
@@ -198,5 +237,7 @@ int main(int, char**) {
   RUN_TEST(test_fixed_seed_is_deterministic_and_pitch_varies);
   RUN_TEST(test_chunk_size_does_not_change_audio);
   RUN_TEST(test_generated_lookup_and_all_effects_finish);
+  RUN_TEST(test_asset_mix_has_headroom_for_every_channel);
+  RUN_TEST(test_dump_effect_samples);
   return UNITY_END();
 }

@@ -2,12 +2,12 @@
 
 #include <algorithm>
 #include <array>
-#include <cstdio>
 #include <cstdlib>
 #include <vector>
 
 #include "engine/synth.h"
 #include "generated/audio.h"
+#include "../support/audio_preview.h"
 
 using engine::Music;
 using engine::MusicNote;
@@ -133,30 +133,22 @@ void test_generated_music_registry_and_invalid_scores() {
   TEST_ASSERT_FALSE(synth.play_music(&empty));
 }
 
-// Con TOMMI_FRAMES=<cartella> scrive un WAV per brano: due giri, per sentire anche la ripresa del loop.
+// Almeno due minuti e due giri completi, inclusa la ripresa esatta del loop.
 void test_dump_music_samples() {
   const char* dir = std::getenv("TOMMI_FRAMES");
   if (!dir) TEST_IGNORE_MESSAGE("TOMMI_FRAMES non impostata");
   for (std::size_t t = 0; t < gen::audio::kMusicCount; ++t) {
     const Music& track = *gen::audio::kMusic[t].music;
-    uint32_t loop_ms = 0;
-    for (std::size_t i = 0; i < track.count; ++i) loop_ms += track.notes[i].duration_ms;
-    std::vector<uint8_t> audio(static_cast<std::size_t>(loop_ms) * 2 * Synth::kSampleRate / 1000);
+    std::size_t loop_samples = 0;
+    for (std::size_t i = 0; i < track.count; ++i) {
+      loop_samples += track.notes[i].duration_ms * Synth::kSampleRate / 1000;
+    }
+    const std::size_t loops = std::max<std::size_t>(2, (120 * Synth::kSampleRate + loop_samples - 1) / loop_samples);
+    std::vector<uint8_t> audio;
     Synth synth;
     TEST_ASSERT_TRUE(synth.play_music(&track));
-    synth.fill(audio.data(), audio.size());
-    char path[256];
-    std::snprintf(path, sizeof(path), "%s/musica_%s.wav", dir, gen::audio::kMusic[t].name);
-    FILE* f = std::fopen(path, "wb");
-    if (!f) continue;
-    const uint32_t rate = Synth::kSampleRate, data = audio.size(), riff = 36 + data, fmt_size = 16;
-    const uint16_t pcm = 1, channels = 1, block = 1, bits = 8;
-    std::fwrite("RIFF", 1, 4, f); std::fwrite(&riff, 4, 1, f); std::fwrite("WAVEfmt ", 1, 8, f);
-    std::fwrite(&fmt_size, 4, 1, f); std::fwrite(&pcm, 2, 1, f); std::fwrite(&channels, 2, 1, f);
-    std::fwrite(&rate, 4, 1, f); std::fwrite(&rate, 4, 1, f); std::fwrite(&block, 2, 1, f);
-    std::fwrite(&bits, 2, 1, f); std::fwrite("data", 1, 4, f); std::fwrite(&data, 4, 1, f);
-    std::fwrite(audio.data(), 1, audio.size(), f);
-    std::fclose(f);
+    audio_preview::append(synth, audio, loops * loop_samples);
+    audio_preview::write(dir, std::string("musica_") + gen::audio::kMusic[t].name, audio);
   }
 }
 

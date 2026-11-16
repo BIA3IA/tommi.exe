@@ -1,141 +1,174 @@
+# Voci prevalentemente triangolari; nessun impulso stretto nel parlato.
+# I volumi lasciano margine anche con una voce e tutti gli effetti insieme.
+
+# Una voce calda e leggera, senza il bordo delle onde quadre.
 [voices.bia]
-frequency = 920
+waveform = "triangle"
+frequency = 392
 duty = 50
-volume = 26
+volume = 22
 duration = 42
-attack = 7
-release = 26
-variation = 65
+attack = 8
+release = 28
+variation = 10
 every = 2
 
+# Un borbottio breve e rotondo; le sillabe sonore lasciano respirare la frase.
 [voices.cat]
-frequency = 640
-duty = 25
-volume = 39
-duration = 22
-attack = 1
-release = 6
-variation = 45
-every = 1
-
-[voices.system]
-frequency = 1240
-duty = 12
-volume = 32
-duration = 30
-attack = 1
-release = 5
-variation = 0
-every = 1
-
-[voices.observer]
-frequency = 235
-duty = 12
-volume = 42
-duration = 48
-attack = 2
-release = 18
-variation = 17
-every = 2
-
-[voices.librarian]
-frequency = 310
-duty = 25
-volume = 40
-duration = 54
-attack = 4
-release = 30
-variation = 38
-every = 2
-
-[voices.clockkeeper]
-frequency = 185
-duty = 50
-volume = 30
-duration = 60
-attack = 12
-release = 35
-variation = 8
-every = 2
-
-[voices.narrator]
-frequency = 520
+waveform = "triangle"
+frequency = 330
 duty = 50
 volume = 24
-duration = 30
-attack = 4
-release = 18
-variation = 16
+duration = 48
+attack = 10
+release = 32
+variation = 14
 every = 2
 
-[sfx.select]
-frequency = 740
-end_frequency = 880
-duration = 35
-volume = 32
-duty = 25
+# Un impulso regolare e pieno, discreto anche nelle frasi lunghe.
+[voices.system]
+waveform = "pulse"
+frequency = 440
+duty = 50
+volume = 12
+duration = 30
+attack = 5
+release = 22
+variation = 0
+every = 2
 
+# Registro basso, intonazione quasi immobile e pause larghe.
+[voices.observer]
+waveform = "triangle"
+frequency = 196
+duty = 50
+volume = 20
+duration = 52
+attack = 10
+release = 36
+variation = 3
+every = 3
+
+# Registro medio, poche irregolarità e coda smorzata.
+[voices.librarian]
+waveform = "triangle"
+frequency = 294
+duty = 50
+volume = 22
+duration = 50
+attack = 9
+release = 33
+variation = 7
+every = 2
+
+# La voce più bassa e paziente, con attacco lungo.
+[voices.clockkeeper]
+waveform = "triangle"
+frequency = 220
+duty = 50
+volume = 21
+duration = 60
+attack = 14
+release = 40
+variation = 3
+every = 3
+
+# Un accenno rotondo e distante fra le parole.
+[voices.narrator]
+waveform = "triangle"
+frequency = 262
+duty = 50
+volume = 18
+duration = 34
+attack = 6
+release = 23
+variation = 5
+every = 3
+
+# Passo di menu: una scintilla breve, senza coda sopra il passo successivo.
+[sfx.select]
+waveform = "pulse"
+frequency = 440
+end_frequency = 494
+duration = 28
+attack = 2
+release = 22
+volume = 14
+duty = 50
+
+# Conferma: salita dolce di quinta, breve spazio nella melodia.
 [sfx.confirm]
 waveform = "triangle"
-frequency = 520
-end_frequency = 1040
-duration = 130
-attack = 3
-release = 70
-volume = 56
+frequency = 523
+end_frequency = 784
+duration = 105
+attack = 4
+release = 85
+volume = 30
+duty = 50
 
+# Diniego leggibile, basso e corto, senza il vecchio cicalino lungo.
 [sfx.error]
+waveform = "pulse"
 frequency = 220
-end_frequency = 110
-duration = 180
-attack = 2
-release = 100
-volume = 44
-duty = 12
+end_frequency = 175
+duration = 115
+attack = 5
+release = 90
+volume = 18
+duty = 50
 
+# Bacio/carezza: fruscio soffice che si apre e svanisce.
 [sfx.kiss]
 waveform = "noise"
-frequency = 900
-end_frequency = 2200
-duration = 85
-attack = 14
-release = 65
-volume = 38
+frequency = 1100
+end_frequency = 1800
+duration = 75
+attack = 9
+release = 60
+volume = 18
+duty = 50
 
+# Porta: fruscio discendente, breve e smorzato.
 [sfx.door]
 waveform = "noise"
-frequency = 170
-end_frequency = 55
-duration = 260
-attack = 4
-release = 220
-volume = 52
+frequency = 240
+end_frequency = 100
+duration = 190
+attack = 6
+release = 160
+volume = 24
+duty = 50
 
-# Un ronzio basso e lungo: deve sentirsi sotto la voce del gatto, non coprirla.
+# Fusa: respiro granuloso spostato verso il medio-basso, da provare sulla cassa.
 [sfx.purr]
 waveform = "noise"
-frequency = 70
-end_frequency = 55
-duration = 900
-attack = 120
-release = 400
-volume = 30
+frequency = 280
+end_frequency = 220
+duration = 840
+attack = 130
+release = 510
+volume = 16
+duty = 50
 
+# Oggetto: salita luminosa, nel registro medio.
 [sfx.item]
 waveform = "triangle"
-frequency = 660
-end_frequency = 1760
-duration = 240
-attack = 6
-release = 170
-volume = 52
+frequency = 392
+end_frequency = 784
+duration = 175
+attack = 5
+release = 145
+volume = 34
+duty = 50
 
-# L'anello nello specchio: sale piano e resta nell'aria, sotto la stanza che si spegne.
+# Specchio: salita sospesa; la musica cede intenzionalmente.
 [sfx.apparition]
 waveform = "triangle"
-frequency = 440
-end_frequency = 1320
-duration = 900
-attack = 260
-release = 600
-volume = 40
+frequency = 330
+end_frequency = 659
+duration = 720
+attack = 190
+release = 500
+volume = 29
+duty = 50

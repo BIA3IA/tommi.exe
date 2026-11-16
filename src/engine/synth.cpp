@@ -47,8 +47,10 @@ bool Synth::enqueue(const Command& command) {
 }
 
 bool Synth::blip(const Voice& voice) {
+  if (voice.waveform != Waveform::Pulse && voice.waveform != Waveform::Triangle) return false;
   Command command;
   command.action = Action::Note;
+  command.sound.waveform = voice.waveform;
   command.sound.tone = voice.tone;
   Tone& tone = command.sound.tone;
   const uint32_t random = next_random(random_);

@@ -131,8 +131,8 @@ def parse_sfx(path: Path) -> Entries:
                 if key == "waveform":
                     if not isinstance(value, str) or value not in WAVES:
                         fail(section, key, "waveform: usare pulse, triangle o noise")
-                    if kind == "voices" and value != "pulse":
-                        fail(section, key, "le voci usano il canale pulse dedicato")
+                    if kind == "voices" and value not in ("pulse", "triangle"):
+                        fail(section, key, "le voci usano pulse o triangle sul canale dedicato")
                 elif key == "duty":
                     if type(value) is not int or value not in (12, 25, 50):
                         fail(section, key, "duty: usare 12 (12,5%), 25 o 50")
@@ -177,7 +177,10 @@ def generate(entries: Entries, tracks: list[Track]) -> tuple[str, str]:
             header.append(f"extern const {ctype} {symbol};")
             tone = "{" + ", ".join(str(values[key]) for key in TONE_DEFAULTS) + "}"
             if kind == "voices":
-                initializer = f"{{{tone}, {values['variation']}, {values['every']}}}"
+                initializer = (
+                    f"{{{tone}, {values['variation']}, {values['every']}, "
+                    f"engine::Waveform::{WAVES[values['waveform']]}}}"
+                )
             else:
                 initializer = f"{{engine::Waveform::{WAVES[values['waveform']]}, {tone}}}"
             source.append(f"const {ctype} {symbol} = {initializer};")

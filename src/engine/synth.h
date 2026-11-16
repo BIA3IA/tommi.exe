@@ -22,6 +22,7 @@ struct Voice {
   Tone tone;
   uint16_t variation_hz = 20;
   uint8_t every = 1;
+  Waveform waveform = Waveform::Pulse;
 };
 
 struct Sfx {
