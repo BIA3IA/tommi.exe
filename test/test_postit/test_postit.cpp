@@ -277,15 +277,19 @@ void test_companion_album_returns_to_cat_and_keeps_drawings() {
   TEST_ASSERT_TRUE(loaded.ink(12, 24));
 }
 
-void test_touch_menu_and_back_do_not_move_the_player() {
+void test_screen_corner_does_not_act_as_menu_or_back() {
   engine::GameState state;
   game::StoryRoom room(scenes, state, synth);
   room.start_in("HUB", "start");
   scenes.start(&room);
   const int x = room.player().x(), y = room.player().y();
   tap(460, 14);
+  TEST_ASSERT_FALSE(room.paused());
+  tick(platform::BTN_MENU);
   TEST_ASSERT_TRUE(room.paused());
   tap(460, 50);
+  TEST_ASSERT_TRUE(room.paused());
+  tick(platform::BTN_B);
   TEST_ASSERT_FALSE(room.paused());
   TEST_ASSERT_EQUAL(x, room.player().x());
   TEST_ASSERT_EQUAL(y, room.player().y());
@@ -324,7 +328,7 @@ int main(int, char**) {
   RUN_TEST(test_optional_quest_can_be_postponed_and_gifted);
   RUN_TEST(test_album_returns_to_pause_without_opening_again);
   RUN_TEST(test_companion_album_returns_to_cat_and_keeps_drawings);
-  RUN_TEST(test_touch_menu_and_back_do_not_move_the_player);
+  RUN_TEST(test_screen_corner_does_not_act_as_menu_or_back);
   RUN_TEST(test_deleted_note_cannot_be_given_from_an_already_open_choice);
   return UNITY_END();
 }

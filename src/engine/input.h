@@ -86,11 +86,6 @@ class Input {
     result.presses_ |= button;
     return result;
   }
-  Input without_touch() const {
-    Input result = *this;
-    result.clicked_ = result.tapped_ = result.touching_ = result.contacting_ = result.dragging_ = false;
-    return result;
-  }
   // Un tocco del pennino in questo tick, come pressed(): uno per appoggio.
   bool tapped(int& x, int& y) const {
     x = tap_x_;

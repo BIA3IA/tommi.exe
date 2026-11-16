@@ -1,7 +1,6 @@
 #include "story_room.h"
 
 #include "drawing_scene.h"
-#include "touch_controls.h"
 
 #include <algorithm>
 #include <cstdio>
@@ -141,7 +140,6 @@ void StoryRoom::draw(engine::Canvas& canvas) {
     pause_.draw(canvas);
     draw_led_indicator(canvas);
   } else RoomScene::draw(canvas);
-  draw_touch_controls(canvas, touch_controls_y());
 }
 
 void StoryRoom::apply_sound_setting() {
@@ -167,8 +165,7 @@ void StoryRoom::toggle_sound() {
   if (!engine::save_game(saved, point)) platform::log("salvataggio audio non riuscito");
 }
 
-void StoryRoom::update(const engine::Input& raw_input) {
-  const engine::Input input = touch_controls(raw_input, touch_controls_y());
+void StoryRoom::update(const engine::Input& input) {
   apply_sound_setting();
   apply_music();
   if (paused()) {
@@ -375,7 +372,7 @@ void StoryRoom::draw_led_indicator(engine::Canvas& canvas) {
 #ifndef ARDUINO
   if (led_rgb_) {
     const uint16_t color = ((led_rgb_ >> 8) & 0xF800) | ((led_rgb_ >> 5) & 0x07E0) | ((led_rgb_ >> 3) & 0x001F);
-    canvas.fill_rect(408, 4, 10, 10, color);
+    canvas.fill_rect(462, 4, 10, 10, color);
   }
 #endif
 }

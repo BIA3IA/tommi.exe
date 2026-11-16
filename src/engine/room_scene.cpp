@@ -436,7 +436,7 @@ void RoomScene::move_player(const Input& input) {
   if (input.held(platform::BTN_UP)) dy -= kSpeed;
   if (input.held(platform::BTN_DOWN)) dy += kSpeed;
   int tx = 0, ty = 0;
-  if (dx == 0 && dy == 0 && input.dragging(tx, ty) && !(tx >= 424 && ty < 80)) {
+  if (dx == 0 && dy == 0 && input.dragging(tx, ty)) {
     const int across = tx - player_.x(), down = ty - player_.y();
     if (std::abs(across) > 6) dx = across < 0 ? -kSpeed : kSpeed;
     if (std::abs(down) > 6) dy = down < 0 ? -kSpeed : kSpeed;

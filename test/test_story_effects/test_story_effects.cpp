@@ -67,7 +67,7 @@ void test_bia_lights_purple_and_the_led_clears_after_dialogue() {
   band.createSprite(engine::Canvas::kWidth, 32);
   engine::Canvas canvas(band, 0);
   w.room.draw(canvas);
-  TEST_ASSERT_EQUAL_HEX16(0x1FA2, canvas.row(4)[408]);
+  TEST_ASSERT_EQUAL_HEX16(0x1FA2, canvas.row(4)[462]);
   TEST_ASSERT_EQUAL_HEX32(0xA040FF, fake::led_rgb());
   tick(platform::BTN_MENU);
   const int yes = 0;

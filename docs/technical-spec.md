@@ -39,8 +39,8 @@ Il touch distingue il contatto iniziale, il click al rilascio e il trascinamento
 Uno spostamento oltre 12 pixel o una pressione di almeno 180 ms avvia il
 movimento; il rilascio ferma Tommi e non produce un click dopo un trascinamento.
 Il movimento usa le stesse collisioni dei tasti. Il tap vale A, mentre le
-scelte usano le hitbox del proprio layout. MENU e B sul margine destro si
-spostano sotto il riquadro quando il dialogo occupa la parte alta.
+scelte usano le hitbox del proprio layout. MENU e B restano sui tasti fisici;
+non ci sono pulsanti o zone touch dedicate a quei comandi.
 
 `Input` conserva le pressioni fra due tick. I tasti hanno un debounce di 5 ms
 e vengono letti anche fra le fasce; il touch richiede 80 ms senza contatto

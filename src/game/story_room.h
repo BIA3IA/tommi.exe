@@ -66,10 +66,6 @@ class StoryRoom : public engine::RoomScene, private engine::ScriptHost {
   }
   engine::GameState& state() { return state_; }
   engine::Synth& synth() { return synth_; }
-  int touch_controls_y() const {
-    return (dialog().is_open() && dialog().on_top()) ||
-                   (choice_menu().is_open() && choice_menu().on_top()) ? 120 : 0;
-  }
   void save();
   void toggle_sound();
   void apply_sound_setting();

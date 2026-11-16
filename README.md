@@ -59,11 +59,11 @@ tutto il testo della pagina. MENU apre la pausa nelle stanze esplorabili,
 anche durante dialoghi e scelte. La pausa contiene oggetti raccolti, audio
 e `DEEP SLEEP` con conferma.
 
-Il gioco si usa anche solo col touch: tieni il dito sullo schermo o trascinalo
+Il touch affianca i tasti: tieni il dito sullo schermo o trascinalo
 per far camminare Tommi verso il punto; al rilascio si ferma. Un tocco breve
 vale A. Le scelte si toccano direttamente e le frecce a destra scorrono le
-liste lunghe. I pulsanti MENU e B sono sul margine destro; B mostra subito
-la pagina di dialogo o torna indietro nella pausa.
+liste lunghe. MENU e B si usano dai tasti fisici; B mostra subito la pagina
+di dialogo o torna indietro nella pausa.
 
 DISEGNI, nella pausa e nel menu del companion, apre un album di otto post-it
 rosa. Si disegna in nero, con penna e gomma; SALVA conserva il foglio.
