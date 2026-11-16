@@ -61,7 +61,6 @@ class Reader : public engine::ScriptHost {
   void music(const char*) override {}
   void sfx(const char*) override {}
   void led(uint8_t r, uint8_t g, uint8_t b) override { leds.push_back((r << 16) | (g << 8) | b); }
-  void give(const char*, const char*, const char*) override {}
   void checkpoint() override {}
   void special(const char*) override {}
   bool action_done() const override { return true; }

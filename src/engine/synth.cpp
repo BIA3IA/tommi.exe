@@ -72,7 +72,6 @@ bool Synth::play(const Sfx& sfx) {
     case Waveform::Pulse: command.channel = 1; break;
     case Waveform::Triangle: command.channel = 2; break;
     case Waveform::Noise: command.channel = 3; break;
-    default: return false;
   }
   return enqueue(command);
 }
@@ -177,7 +176,7 @@ int Synth::sample(Channel& channel) {
   const int frequency = tone.frequency_hz +
       (static_cast<int32_t>(tone.end_frequency_hz) - tone.frequency_hz) *
       static_cast<int32_t>(channel.age) / static_cast<int32_t>(channel.duration);
-  const uint32_t step = static_cast<uint32_t>((static_cast<uint64_t>(frequency) << 32) / kSampleRate);
+  const uint32_t step = static_cast<uint32_t>(frequency) * kStepPerHz;
   int wave = 0;
   switch (channel.sound.waveform) {
     case Waveform::Pulse: {

@@ -2,6 +2,8 @@
 
 #include <cstdint>
 
+#include "tick.h"
+
 namespace engine {
 
 struct LaidGlyph {
@@ -38,7 +40,6 @@ class TextLayout {
   static constexpr int kMaxPages = 8;
   static constexpr int kMaxGlyphs = kMaxPages * kMaxLines * 45;
   static constexpr int kMaxWidth = 255;  // x a 8 bit
-  static constexpr int kTicksPerSecond = 30;
   static constexpr uint16_t kLongPause = 9;   // . ! ? …
   static constexpr uint16_t kShortPause = 4;  // , ; :
 

@@ -40,7 +40,8 @@ class LGFX_E32R40T : public lgfx::LGFX_Device {
       auto cfg = bus_.config();
       cfg.spi_host = HSPI_HOST;
       cfg.spi_mode = 0;
-      cfg.freq_write = 40000000;
+      // 80 MHz solo perché i pin sono quelli nativi di HSPI. Fra 40 e 80 non c'è niente: 60 diventa 40.
+      cfg.freq_write = 80000000;
       cfg.freq_read = 16000000;
       cfg.spi_3wire = false;
       cfg.use_lock = true;
@@ -182,7 +183,10 @@ constexpr SleepLevel kSleepLevels[] = {
     gpio_hold_en(static_cast<gpio_num_t>(p.pin));
   }
   gpio_deep_sleep_hold_en();
+#ifndef TOMMI_USB_CONTROLS
+  // Nella prova senza switch IO35 è flottante e sveglierebbe a caso: lì si riparte solo con RST.
   esp_sleep_enable_ext0_wakeup(static_cast<gpio_num_t>(kPinMenu), 0);
+#endif
   esp_deep_sleep_start();
 }
 
@@ -312,7 +316,11 @@ void deep_sleep() {
   audio_end();
   lcd.setBrightness(0);
   lcd.sleep();
+#ifdef TOMMI_USB_CONTROLS
+  Serial.println("deep sleep: premi RST per svegliare");
+#else
   Serial.println("deep sleep: tieni premuto MENU per svegliare");
+#endif
   Serial.flush();
   sleep_now();
 }

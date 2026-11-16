@@ -88,7 +88,6 @@ class StoryRoom : public engine::RoomScene, private engine::ScriptHost {
   void music(const char* music) override;
   void sfx(const char* sound) override;
   void led(uint8_t red, uint8_t green, uint8_t blue) override;
-  void give(const char* item, const char* image, const char* display_name) override;
   void checkpoint() override;
   void special(const char* scene) override;
   bool action_done() const override;

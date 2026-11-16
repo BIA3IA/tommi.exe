@@ -27,7 +27,7 @@ bool compare(uint8_t left, uint16_t comparison, uint16_t right) {
 ScriptProgram ScriptProgram::generated() {
   using namespace gen::story;
   return {kCode, kCodeSize, kStrings, kStringCount, kLabels, kLabelCount,
-          kSpeakers, kSpeakerCount, kItems, kItemCount, kFlagCount, kCounterCount};
+          kSpeakers, kSpeakerCount, kFlagCount, kCounterCount};
 }
 
 ScriptVM::ScriptVM(const ScriptProgram& program, GameState& state, ScriptHost& host)
@@ -160,7 +160,7 @@ void ScriptVM::tick() {
     // Operandi di ogni opcode, nell'ordine di gen::story::Op (CHOICE li legge da sé).
     static constexpr uint8_t kOperands[] = {
         0, 3, 0, 1, 1, 1, 1, 3, 4, 1, 1, 0, 0, 1, 1,
-        2, 2, 3, 2, 1, 1, 3, 0, 1, 1, 3, 1, 0, 1, 2};
+        2, 2, 3, 2, 1, 1, 3, 0, 1, 1, 3, 0, 1, 2};
     static_assert(sizeof(kOperands) == static_cast<std::size_t>(gen::story::Op::WALK_TO) + 1,
                   "un opcode nuovo in storyc.py va aggiunto anche qui");
     if (opcode == 0 || opcode >= sizeof(kOperands)) {
@@ -289,17 +289,6 @@ void ScriptVM::tick() {
         }
         host_.led(args[0], args[1], args[2]);
         break;
-      case Op::GIVE: {
-        if (!program_.items || args[0] >= program_.item_count) {
-          fail("Oggetto fuori intervallo");
-          return;
-        }
-        const auto& item = program_.items[args[0]];
-        if (!flag(item.flag) || !string(item.image, first) || !string(item.display_name, second)) return;
-        state_.flags[item.flag] = true;
-        host_.give(item.name, first, second);
-        break;
-      }
       case Op::CHECKPOINT:
         host_.checkpoint();
         break;

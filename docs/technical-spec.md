@@ -129,7 +129,7 @@ primo carattere non bianco è `#`; i commenti a fine istruzione non sono ammessi
 | `show image pink_cat_notes 128 40` / `hide image` | Immagine sopra la stanza |
 | `music library` / `music stop` / `sfx kiss` | Audio |
 | `led #ff0000` / `led off` | Indicatore RGB |
-| `give cat_drawing` / `checkpoint` | Raccolta di un oggetto / salvataggio |
+| `checkpoint` | Salvataggio |
 | `special name_entry` | Azione C++ del gioco |
 
 La VM è cooperativa: esegue le istruzioni immediate e aspetta l'host per
@@ -275,8 +275,7 @@ salvano lo stato; chiudere il simulatore non crea un nuovo checkpoint.
 Il formato in [`save.cpp`](../src/engine/save.cpp) contiene la firma `TMS1`,
 stanza, spawn, nome, flag veri e contatori non nulli, seguiti da un CRC32.
 Flag e contatori sono salvati per nome: quelli sconosciuti si ignorano,
-quelli nuovi partono da zero. Il compilatore genera anche `kContentHash`,
-che non viene scritto né consultato dal formato di salvataggio attuale.
+quelli nuovi partono da zero.
 Una lettura fallita lascia invariato lo stato passato a `load_game`.
 
 Sul PC si scrive `save.bin.tmp` e lo si rinomina in `save.bin`. Sull'ESP32 si

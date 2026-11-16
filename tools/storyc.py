@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import re
 import sys
 import tomllib
@@ -45,10 +46,9 @@ class Op(IntEnum):
     MUSIC = 23
     SFX = 24
     LED = 25
-    GIVE = 26
-    CHECKPOINT = 27
-    SPECIAL = 28
-    WALK_TO = 29
+    CHECKPOINT = 26
+    SPECIAL = 27
+    WALK_TO = 28
 
 
 @dataclass(frozen=True)
@@ -73,8 +73,8 @@ class Compiler:
         self.flags: dict[str, int] = {}
         self.counters: dict[str, int] = {}
         self.speakers: dict[str, dict] = {}
-        self.items: dict[str, dict] = {}
         self.toml_cache: dict[Path, tuple[dict, str]] = {}
+        self.spawn_cache: dict[str, set[str]] = {}
 
     def read(self, path: Path) -> str:
         self.sources.add(path)
@@ -148,8 +148,20 @@ class Compiler:
         if not isinstance(entries, dict) or name not in entries or not isinstance(entries[name], dict):
             source.fail(f"{kind} non dichiarato: {name}")
 
+    def spawns(self, room: str, source: Source) -> set[str]:
+        if room not in self.spawn_cache:
+            self.asset(f"maps/{room}.tmj", source)
+            path = self.root / "assets/maps" / f"{room}.tmj"
+            try:
+                data = json.loads(path.read_text(encoding="utf-8"))
+                objects = [o for layer in data["layers"] if layer.get("name") == "objects" for o in layer["objects"]]
+                self.spawn_cache[room] = {o.get("name", "") for o in objects if o.get("type") == "spawn"}
+            except (OSError, UnicodeError, ValueError, KeyError, TypeError) as error:
+                raise BuildError(path, 1, f"mappa illeggibile: {error}") from error
+        return self.spawn_cache[room]
+
     def lookup(self, kind: str, name: str, source: Source) -> int:
-        table = {"flag": self.flags, "counter": self.counters, "speaker": self.speakers, "item": self.items}[kind]
+        table = {"flag": self.flags, "counter": self.counters, "speaker": self.speakers}[kind]
         if name not in table:
             source.fail(f"{kind} non dichiarato: {name}")
         return list(table).index(name)
@@ -184,7 +196,7 @@ class Compiler:
         if not path.is_file():
             return
         data = self.toml(path)
-        for section in ("flags", "speakers", "items"):
+        for section in ("flags", "speakers"):
             if not isinstance(data.get(section, {}), dict):
                 self.location(path, "", section).fail(f"{section} deve essere una tabella")
         flags = data.get("flags", {})
@@ -243,25 +255,6 @@ class Compiler:
                 self.audio("voices", voice, loc)
                 speaker["voice"] = self.string(voice, loc)
             self.speakers[name] = speaker
-
-        items = data.get("items", {})
-        self.enum_names(items, self.location(path, "items"))
-        for name, settings in items.items():
-            loc = self.location(path, "items", name)
-            if not isinstance(settings, dict):
-                loc.fail("item deve essere una tabella con image e name")
-            image = self.name(settings.get("image"), loc)
-            display_name = settings.get("name")
-            if not isinstance(display_name, str) or not display_name:
-                loc.fail("item.name deve essere una stringa non vuota")
-            self.asset(f"images/{image}.png", loc)
-            flag = self.lookup("flag", name, loc)
-            self.items[name] = {
-                "name": name,
-                "image": self.string(image, loc),
-                "display_name": self.string(display_name, loc),
-                "flag": flag,
-            }
 
     def text(self, text: str, source: Source, warn: bool = True) -> int:
         shaking = False
@@ -440,7 +433,8 @@ class Compiler:
             elif match := re.fullmatch(r"fade\s+(out|in)", text):
                 self.emit(Op.FADE, int(match[1] == "in"))
             elif match := re.fullmatch(r"room\s+(" + NAME + r")\s+(" + NAME + ")", text):
-                self.asset(f"maps/{match[1]}.tmj", source)
+                if match[2] not in self.spawns(match[1], source):
+                    source.fail(f"lo spawn '{match[2]}' non esiste in maps/{match[1]}.tmj")
                 self.emit(Op.ROOM, self.string(match[1], source), self.string(match[2], source))
             elif match := re.fullmatch(r"move\s+(" + NAME + r")\s+to\s+(" + NAME + ")", text):
                 self.emit(Op.MOVE_TO, self.string(match[1], source), self.string(match[2], source))
@@ -478,8 +472,6 @@ class Compiler:
             elif match := re.fullmatch(r"led\s+(#[0-9a-fA-F]{6}|off)", text):
                 color = 0 if match[1] == "off" else int(match[1][1:], 16)
                 self.emit(Op.LED, color >> 16, (color >> 8) & 255, color & 255)
-            elif match := re.fullmatch(r"give\s+(" + NAME + ")", text):
-                self.emit(Op.GIVE, self.lookup("item", match[1], source))
             elif match := re.fullmatch(r"special\s+(" + NAME + ")", text):
                 self.emit(Op.SPECIAL, self.string(match[1], source))
             else:
@@ -500,14 +492,6 @@ class Compiler:
                 source.fail(f"etichetta sconosciuta: {name}")
             self.code[offset] = self.labels[name]
 
-    def content_hash(self) -> int:
-        value = 2166136261
-        for kind, names in ((b"F", self.flags), (b"C", self.counters)):
-            for name in names:
-                for byte in kind + name.encode("utf-8") + b"\0":
-                    value = ((value ^ byte) * 16777619) & 0xFFFFFFFF
-        return value
-
     def header(self) -> str:
         enums = []
         for name, prefix, entries in (
@@ -526,7 +510,6 @@ class Compiler:
 
 namespace gen::story {
 inline constexpr uint16_t kNone = 0xFFFF;
-inline constexpr uint16_t kBytecodeVersion = 1;
 enum class Op : uint16_t {
 """
             + opcodes
@@ -537,11 +520,10 @@ struct LabelEntry { const char* name; uint16_t offset; };
 struct StateName { const char* name; uint16_t id; };
 struct Speaker {
   const char* name;
-  uint16_t portrait, voice, default_expression, speed;
+  uint16_t portrait, voice, speed;
   bool asterisk, show_name;
   int32_t led;
 };
-struct Item { const char* name; uint16_t image, display_name, flag; };
 
 extern const uint16_t kCode[];
 extern const std::size_t kCodeSize;
@@ -559,9 +541,6 @@ inline constexpr std::size_t kCounterCount = """
             + """;
 extern const Speaker kSpeakers[];
 extern const std::size_t kSpeakerCount;
-extern const Item kItems[];
-extern const std::size_t kItemCount;
-extern const uint32_t kContentHash;
 }  // namespace gen::story
 """
         )
@@ -600,21 +579,12 @@ extern const uint32_t kContentHash;
         speakers = []
         for speaker in self.speakers.values():
             fields = [c_string(speaker["name"])]
-            fields.extend(str(speaker[key]) for key in ("portrait", "voice", "default_expression", "speed"))
+            fields.extend(str(speaker[key]) for key in ("portrait", "voice", "speed"))
             fields.extend(str(speaker[key]).lower() for key in ("asterisk", "show_name"))
             fields.append(str(speaker["led"]))
             speakers.append("{" + ", ".join(fields) + "}")
-        table("Speaker", "kSpeakers", "kSpeakerCount", speakers, "{nullptr, kNone, kNone, kNone, 1, true, false, -1}")
-        items = [
-            "{"
-            + c_string(item["name"])
-            + ", "
-            + ", ".join(str(item[key]) for key in ("image", "display_name", "flag"))
-            + "}"
-            for item in self.items.values()
-        ]
-        table("Item", "kItems", "kItemCount", items, "{nullptr, kNone, kNone, kNone}")
-        chunks.append(f"const uint32_t kContentHash = 0x{self.content_hash():08X}u;\n}}  // namespace gen::story\n")
+        table("Speaker", "kSpeakers", "kSpeakerCount", speakers, "{nullptr, kNone, kNone, 1, true, false, -1}")
+        chunks.append("}  // namespace gen::story\n")
         return "".join(chunks)
 
 

@@ -20,10 +20,10 @@ led = "#a040ff"
 voice = "system"
 asterisk = false
 show_name = true
-
-[items]
-owned = { image = "drawing", name = "SMALL CAT DRAWING" }
 """
+
+
+HUB_MAP = '{"layers": [{"name": "objects", "objects": [{"name": "entry", "type": "spawn"}]}]}'
 
 
 def put(root: Path, name: str, text: str = "") -> Path:
@@ -40,10 +40,10 @@ def project(tmp_path):
         "portraits/cat_neutral.png",
         "portraits/cat_smile.png",
         "images/drawing.png",
-        "maps/HUB.tmj",
         "audio/music/library.mus",
     ):
         put(tmp_path, f"assets/{asset}")
+    put(tmp_path, "assets/maps/HUB.tmj", HUB_MAP)
     put(tmp_path, "assets/audio/sfx.toml", "[voices.cat]\n[voices.system]\n[sfx.kiss]\n")
     return tmp_path
 
@@ -137,7 +137,6 @@ music stop
 sfx kiss
 led #fF1234
 led off
-give owned
 checkpoint
 special name_entry
 goto done
@@ -177,10 +176,9 @@ def test_every_opcode_and_tables(project):
         23: 1,
         24: 1,
         25: 3,
-        26: 1,
-        27: 0,
-        28: 1,
-        29: 2,
+        26: 0,
+        27: 1,
+        28: 2,
     }
     instructions = []
     index = 0
@@ -190,7 +188,7 @@ def test_every_opcode_and_tables(project):
         instructions.append((op, words[index + 1 : index + 1 + width]))
         index += 1 + width
     assert index == len(words)
-    assert {op for op, _ in instructions} == set(range(1, 30))
+    assert {op for op, _ in instructions} == set(range(1, 29))
     assert [operands[1:3] for op, operands in instructions if op == 8] == [[i, i] for i in range(6)]
     assert [operands[-1] for op, operands in instructions if op == 18] == [2, 0, 1, 3]
     assert [65534, 3] in [operands[1:] for op, operands in instructions if op == 17]
@@ -202,7 +200,6 @@ def test_every_opcode_and_tables(project):
     assert '"* Ciao {CAT_NAME}! {p:400}{s:2}{shake}\\342\\231\\241{/shake} led #ff0000"' in cpp
     assert "2, true, false, 10502399}" in cpp
     assert "1, false, true, -1}" in cpp
-    assert '"SMALL CAT DRAWING"' in cpp
     assert "F_owned = 0," in header and "F_ready = 1," in header
     assert dependencies == sorted(set(dependencies))
     assert set(dependencies) == {
@@ -242,7 +239,7 @@ def test_every_opcode_and_tables(project):
         ("if errors -> end\n@end", 1, "flag non dichiarato"),
         ("if not errors -> end\n@end", 1, "flag non dichiarato"),
         ("if ready >= 2 -> end\n@end", 1, "counter non dichiarato"),
-        ("give missing", 1, "item non dichiarato"),
+        ("room HUB nowhere", 1, "spawn 'nowhere' non esiste"),
         ("room NOWHERE entry", 1, "risorsa inesistente"),
         ("show image missing 0 0", 1, "risorsa inesistente"),
         ("music missing", 1, "risorsa inesistente"),
@@ -342,10 +339,6 @@ def test_warning_threshold_uses_worst_case_name_and_removes_commands(project, ca
         ("[flags]\nbool = [1]", 2, "nome non valido"),
         ('[flags]\nbool = "a"', 2, "lista"),
         ("speakers = []", 1, "tabella"),
-        ('[items]\nowned = {image="missing", name="Missing"}', 2, "risorsa inesistente"),
-        ('[items]\nowned = {image="drawing", name="Drawing"}', 2, "flag non dichiarato"),
-        ('[items]\nowned = {image="drawing"}', 2, "item.name"),
-        ("[items]\nowned = 3", 2, "tabella"),
         ("[speakers]\nCAT = 3", 2, "tabella"),
         ("[flags]\nbool = [", 2, "Invalid"),
     ],
@@ -402,7 +395,7 @@ def test_empty_story_outputs(tmp_path, with_directory):
     cpp = (tmp_path / "generated/story.cpp").read_text()
     header = (tmp_path / "generated/story.h").read_text()
     assert "kCodeSize = 0;" in cpp
-    for name in ("String", "Label", "Speaker", "Item"):
+    for name in ("String", "Label", "Speaker"):
         assert f"k{name}Count = 0;" in cpp
     for name in ("Flag", "Counter"):
         assert f"inline constexpr std::size_t k{name}Count = 0;" in header
@@ -419,22 +412,6 @@ def test_determinism_and_no_rewrite(project):
     storyc.build(project, other)
     assert (other / "story.h").read_text() == header
     assert (other / "story.cpp").read_text() == cpp
-
-
-def test_content_hash_contract(tmp_path):
-    _, empty, _ = compile_story(tmp_path, "end")
-    assert "kContentHash = 0x811C9DC5u;" in empty
-    put(tmp_path, "story/defs.toml", '[flags]\nbool = ["ready", "owned"]\ncounter = ["errors"]\n')
-    _, first, _ = compile_story(tmp_path, "end")
-    value = 2166136261
-    for byte in b"Fready\0Fowned\0Cerrors\0":
-        value = ((value ^ byte) * 16777619) % (1 << 32)
-    assert f"kContentHash = 0x{value:08X}u;" in first
-    _, second, _ = compile_story(tmp_path, ": changed dialogue\nend")
-    assert re.search(r"kContentHash = .*;", first)[0] == re.search(r"kContentHash = .*;", second)[0]
-    put(tmp_path, "story/defs.toml", '[flags]\nbool = ["owned", "ready"]\ncounter = ["errors"]\n')
-    _, reordered, _ = compile_story(tmp_path, "end")
-    assert re.search(r"kContentHash = .*;", first)[0] != re.search(r"kContentHash = .*;", reordered)[0]
 
 
 @pytest.mark.parametrize("full", [False, True])
@@ -471,7 +448,7 @@ def test_last_word_offset_is_valid(tmp_path):
     script = "wait 0\n" * 32765 + "goto finish\n@entry\ncheckpoint\ncheckpoint\n@finish"
     header, cpp, _ = compile_story(tmp_path, script)
     assert "kCodeSize = 65535;" in cpp
-    assert code(cpp)[-5:] == [9, 65534, 27, 27, 12]
+    assert code(cpp)[-5:] == [9, 65534, 26, 26, 12]
     assert "L_finish = 65534," in header
 
 
@@ -504,7 +481,7 @@ def test_speaker_defaults_and_cpp_keywords_are_safe(tmp_path):
     assert "F_return = 0," in header
     assert "C_while = 0," in header
     assert "L_switch = 0," in header
-    assert '{"class", 65535, 65535, 65535, 1, true, false, -1}' in cpp
+    assert '{"class", 65535, 65535, 1, true, false, -1}' in cpp
 
 
 def test_failed_validation_does_not_overwrite_outputs(tmp_path):

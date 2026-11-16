@@ -3,7 +3,7 @@
 #include <cstring>
 #include <iterator>
 
-#include "game_loop.h"
+#include "tick.h"
 #include "image.h"
 
 namespace engine {
@@ -43,7 +43,7 @@ void Actor::draw(Canvas& canvas) const {
   const gen::img::Animation* a = walking_ ? animation("walk") : nullptr;
   if (!a) a = animation("idle");
   if (a && a->count > 0 && !still) {
-    const uint32_t ms = ticks_ * GameLoop::kTickMs;
+    const uint32_t ms = ticks_ * kTickMs;
     column = a->first + static_cast<int>((ms / sheet_->frame_ms) % a->count);
   }
   draw_frame(canvas, *sheet_, column, row, x_, y_);

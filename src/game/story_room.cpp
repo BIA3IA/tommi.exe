@@ -423,7 +423,7 @@ void StoryRoom::choice(const engine::ScriptChoice* options, uint16_t count) {
 uint16_t StoryRoom::choice_result() const { return choice_index_[choice_menu().selected()]; }
 
 void StoryRoom::wait(uint16_t milliseconds) {
-  timer_ticks_ = static_cast<int>((milliseconds + engine::GameLoop::kTickMs - 1) / engine::GameLoop::kTickMs);
+  timer_ticks_ = static_cast<int>((milliseconds + engine::kTickMs - 1) / engine::kTickMs);
   waiting_ = Waiting::Timer;
 }
 
@@ -437,13 +437,16 @@ void StoryRoom::room(const char* room_name, const char* spawn) {
 }
 
 void StoryRoom::move_to(const char* actor, const char* spawn) {
+  waiting_ = Waiting::Nothing;
   engine::Actor* a = find_actor(actor);
-  const gen::map::Room* current = room();
-  if (!a || !current) return;
-  for (int i = 0; i < current->object_count; ++i) {
-    const auto& o = current->objects[i];
-    if (o.kind == gen::map::Kind::Spawn && std::strcmp(o.name, spawn) == 0) a->place(o.x, o.y);
+  if (!a) return;
+  if (const gen::map::Object* target = find_spawn(spawn)) {
+    a->place(target->x, target->y);
+    return;
   }
+  char message[64];
+  std::snprintf(message, sizeof(message), "spawn inesistente per move: %s", spawn);
+  platform::log(message);
 }
 
 void StoryRoom::walk_to(const char* actor, const char* spawn) {
@@ -484,6 +487,7 @@ void StoryRoom::face_after_approach() {
 }
 
 void StoryRoom::move_by(const char* actor, int16_t dx, int16_t dy) {
+  waiting_ = Waiting::Nothing;
   if (engine::Actor* a = find_actor(actor)) a->place(a->x() + dx, a->y() + dy);
 }
 
@@ -537,9 +541,6 @@ void StoryRoom::led(uint8_t red, uint8_t green, uint8_t blue) {
   led_override_ = rgb != 0;
   set_led_color(rgb);
 }
-
-// Il flag dell'oggetto lo accende già la VM: non serve altro.
-void StoryRoom::give(const char*, const char*, const char*) {}
 
 void StoryRoom::checkpoint() { save(); }
 
@@ -629,6 +630,8 @@ const gen::map::Object* StoryRoom::bia_spot() const {
 }
 
 void StoryRoom::special(const char* scene) {
+  // Solo le scene che aspettano lo reimpostano: un'attesa vecchia bloccherebbe lo script.
+  waiting_ = Waiting::Nothing;
   if (visual_room_ == VisualRoom::Library && std::strcmp(scene, "library_spell") == 0) {
     library_magic_.start();
     return;

@@ -16,8 +16,6 @@ struct ScriptProgram {
   std::size_t label_count = 0;
   const gen::story::Speaker* speakers = nullptr;
   std::size_t speaker_count = 0;
-  const gen::story::Item* items = nullptr;
-  std::size_t item_count = 0;
   std::size_t flag_count = 0;
   std::size_t counter_count = 0;
 
@@ -59,7 +57,6 @@ class ScriptHost {
   virtual void music(const char* music) = 0;
   virtual void sfx(const char* sound) = 0;
   virtual void led(uint8_t red, uint8_t green, uint8_t blue) = 0;
-  virtual void give(const char* item, const char* image, const char* display_name) = 0;
   virtual void checkpoint() = 0;
   virtual void special(const char* scene) = 0;
   virtual bool action_done() const = 0;

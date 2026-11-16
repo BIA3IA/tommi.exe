@@ -132,7 +132,6 @@ choice
   "MODIFICA" -> finale_name
 
 @finale_name_ok
-set companion_unlocked
 checkpoint
 SYSTEM: NOME REGISTRATO: {CAT_NAME}
 SYSTEM: IDENTITÀ COMPLETA.
@@ -178,6 +177,8 @@ BIA: Decidi tu.
 EYES: Mi pento di aver imparato a parlare.
 
 @finale_credits
+# Sblocco e fine storia si salvano insieme: spegnendo prima, si riparte dall'HUB e la porta riporta qui.
+set companion_unlocked
 set story_completed
 clear replay_active
 checkpoint

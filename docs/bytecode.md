@@ -1,4 +1,4 @@
-# Bytecode degli script, versione 1
+# Bytecode degli script
 
 `tools/storyc.py` compila `story/defs.toml` e i file `story/*.story` in
 `src/generated/story.h` e `story.cpp`. Questa pagina definisce il contratto
@@ -40,7 +40,7 @@ di bytecode, indipendenti dagli enum del compilatore.
 ## Opcode
 
 `str` indica un indice in `kStrings`; `target` un offset assoluto in
-`kCode`; `speaker`, `flag`, `counter` e `item` sono indici nelle rispettive
+`kCode`; `speaker`, `flag` e `counter` sono indici nelle rispettive
 tabelle. La colonna «operandi» elenca le parole **dopo** l'opcode.
 
 | Valore | `Op` | Operandi | Effetto |
@@ -70,10 +70,9 @@ tabelle. La colonna «operandi» elenca le parole **dopo** l'opcode.
 | 23 | `MUSIC` | `music:str` | Avvia la musica; `kNone` la interrompe. |
 | 24 | `SFX` | `sound:str` | Riproduce l'effetto. |
 | 25 | `LED` | `red, green, blue` | Componenti `0..255`; `led off` è `(0,0,0)`. |
-| 26 | `GIVE` | `item` | Aggiunge l'oggetto impostando il suo flag booleano. |
-| 27 | `CHECKPOINT` | nessuno | Salvataggio immediato dello stato corrente. |
-| 28 | `SPECIAL` | `scene:str` | Invoca l'azione C++ identificata dal nome: una scena, un effetto o un'altra operazione dell'host. |
-| 29 | `WALK_TO` | `actor:str, spawn:str` | Come `MOVE_TO`, ma l'attore cammina fino allo spawn e lo script aspetta l'arrivo. |
+| 26 | `CHECKPOINT` | nessuno | Salvataggio immediato dello stato corrente. |
+| 27 | `SPECIAL` | `scene:str` | Invoca l'azione C++ identificata dal nome: una scena, un effetto o un'altra operazione dell'host. |
+| 28 | `WALK_TO` | `actor:str, spawn:str` | Come `MOVE_TO`, ma l'attore cammina fino allo spawn e lo script aspetta l'arrivo. |
 
 `IF_COUNTER.comparison` usa questa mappatura stabile:
 
@@ -115,7 +114,6 @@ Tutti i simboli sono in `namespace gen::story`.
 
 ```cpp
 inline constexpr uint16_t kNone = 0xFFFF;
-inline constexpr uint16_t kBytecodeVersion = 1;
 enum class Op : uint16_t;       // valori nella tabella sopra
 enum class Flag : uint16_t;     // F_<nome>, id di stato
 enum class Counter : uint16_t;  // C_<nome>, id di stato
@@ -125,11 +123,10 @@ struct LabelEntry { const char* name; uint16_t offset; };
 struct StateName { const char* name; uint16_t id; };
 struct Speaker {
   const char* name;
-  uint16_t portrait, voice, default_expression, speed;
+  uint16_t portrait, voice, speed;
   bool asterisk, show_name;
   int32_t led;
 };
-struct Item { const char* name; uint16_t image, display_name, flag; };
 
 extern const uint16_t kCode[];
 extern const std::size_t kCodeSize;
@@ -143,9 +140,6 @@ extern const StateName kCounterNames[];
 inline constexpr std::size_t kCounterCount = /* quanti contatori */;
 extern const Speaker kSpeakers[];
 extern const std::size_t kSpeakerCount;
-extern const Item kItems[];
-extern const std::size_t kItemCount;
-extern const uint32_t kContentHash;
 ```
 
 Ogni array vuoto ha un elemento sentinella compilabile; il relativo conteggio
@@ -153,9 +147,8 @@ Ogni array vuoto ha un elemento sentinella compilabile; il relativo conteggio
 che **non** è un opcode valido. Gli enum vuoti non hanno enumeratori.
 
 I nomi simbolici rimangono nelle tabelle come `const char*`. I riferimenti
-alle risorse sono invece indici di stringa, compresi `Speaker.portrait`,
-`Speaker.voice`, `Speaker.default_expression` e `Item.image`.
-`Item.display_name` è anch'esso un indice di stringa. Per ottenere il nome
+alle risorse sono invece indici di stringa, compresi `Speaker.portrait` e
+`Speaker.voice`. Per ottenere il nome
 del ritratto o `nullptr`:
 
 ```cpp
@@ -170,15 +163,14 @@ Il binding al registro grafico può quindi cercare `portraits/cat_smile`.
 Analogamente, i nomi per immagini (`drawing`), stanze (`HUB`), voci e audio
 non includono directory o estensioni. Gli attori non sono necessariamente
 speaker: un attore muto è valido. Spawn, attori e scene speciali vengono
-risolti dall'host; qui gli spawn non vengono verificati dentro le mappe.
+risolti dall'host. Il compilatore verifica solo lo spawn di `room`, perché
+lì la mappa è nota; per `move` e `walk` la stanza dipende da dove si trova lo
+script, e uno spawn sconosciuto finisce nel log.
 
 ### Definizioni e valori predefiniti
 
 I flag vengono da `[flags].bool`, i contatori da `[flags].counter`. Un nome
-non può appartenere a entrambe le liste. Ogni oggetto `[items].<nome>` deve
-avere `image` e `name`, e richiede un flag booleano dello stesso nome:
-`GIVE` imposta `kItems[item].flag`. Non vengono creati flag impliciti, che
-altererebbero gli id dichiarati.
+non può appartenere a entrambe le liste.
 
 I default degli speaker sono `speed = 1`, `asterisk = true`,
 `show_name = false`, `led = -1` (nessun colore esplicito), nessuna voce e
@@ -199,7 +191,7 @@ default = "neutral"
 default = "smile"
 ```
 
-Il ritratto predefinito, le voci e le immagini degli oggetti sono verificati
+Il ritratto predefinito e le voci sono verificati
 anche per definizioni mai usate negli script. Per `CAT[smile]` deve esistere
 `assets/portraits/cat_smile.png`. Specificare un'espressione per uno speaker
 senza ritratto è un errore.
@@ -210,27 +202,15 @@ diventano `_` tramite `common.c_identifier`; i prefissi `F_`, `C_` e `L_`
 evitano conflitti con parole riservate C++. Collisioni come `a-b` e `a_b`
 nello stesso enum vengono rifiutate.
 
-### Hash dello schema e salvataggi
+### Salvataggi
 
-`kContentHash` è FNV-1a a 32 bit: valore iniziale `2166136261`, quindi
-per ogni byte `h = ((h XOR byte) * 16777619) modulo 2^32`.
-L'ingresso è la concatenazione dei nomi in ordine di dichiarazione,
-prima i flag poi i contatori. Ogni flag contribuisce `b"F" + UTF8(nome) + b"\0"`;
-ogni contatore contribuisce `b"C" + UTF8(nome) + b"\0"`.
-I prefissi distinguono i tipi; gli zero distinguono i confini dei nomi.
-Senza nomi l'hash è `0x811C9DC5`.
-
-Cambiare il testo non cambia l'hash; aggiungere, rimuovere, riordinare o
-rinominare stato lo cambia. L'hash descrive lo schema dello stato, non
-l'integrità del bytecode.
-
-Il formato attuale in [`save.cpp`](../src/engine/save.cpp) non scrive né
-consulta `kContentHash`: salva direttamente i nomi dei flag veri e dei
-contatori non nulli, poi li risolve con `kFlagNames` e `kCounterNames` al
-caricamento. Nomi sconosciuti si scartano; nuovi flag e contatori partono da
-zero. Il nome del gatto è un campo separato e `companion_unlocked` viene
-conservato come gli altri flag dichiarati. Firma `TMS1` e CRC32 controllano
-il formato e l'integrità del salvataggio.
+Il formato in [`save.cpp`](../src/engine/save.cpp) salva direttamente i nomi
+dei flag veri e dei contatori non nulli, poi li risolve con `kFlagNames` e
+`kCounterNames` al caricamento. Nomi sconosciuti si scartano; nuovi flag e
+contatori partono da zero, quindi il bytecode non porta né una versione né
+un'impronta dello schema. Il nome del gatto è un campo separato e
+`companion_unlocked` viene conservato come gli altri flag dichiarati. Firma
+`TMS1` e CRC32 controllano il formato e l'integrità del salvataggio.
 
 ## Testo, commenti e diagnostica
 

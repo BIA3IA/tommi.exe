@@ -52,8 +52,8 @@ void set_led(uint8_t red, uint8_t green, uint8_t blue);
 bool has_arg(const char* name);
 
 // Spegne schermo e audio e addormenta la scheda: la RAM si perde. Ci si sveglia tenendo premuto
-// MENU per WakeHold::kHoldMs, e si riparte da capo come all'accensione. Sulla scheda non ritorna;
-// il simulatore si chiude.
+// MENU per WakeHold::kHoldMs (nella build esp32_usb, senza switch, con RST) e si riparte da capo
+// come all'accensione. Sulla scheda non ritorna; il simulatore si chiude.
 void deep_sleep();
 
 using AudioFill = void (*)(void* context, uint8_t* samples, size_t count);

@@ -105,6 +105,7 @@ class CompanionRoom : public StoryRoom {
   int egg_count_ = 0;
   int dizzy_count_ = 0;
   int grumpy_count_ = 0;
+  int pet_count_ = 0;
   uint64_t lines_used_ = 0;
   uint64_t eggs_used_ = 0;
   uint64_t dizzy_used_ = 0;

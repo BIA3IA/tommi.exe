@@ -77,9 +77,6 @@ class FakeHost : public engine::ScriptHost {
   void music(const char* music) override { record({Op::MUSIC, music}); }
   void sfx(const char* sound) override { record({Op::SFX, sound}); }
   void led(uint8_t r, uint8_t g, uint8_t b) override { record({Op::LED, nullptr, nullptr, nullptr, r, g, b}); }
-  void give(const char* item, const char* image, const char* name) override {
-    record({Op::GIVE, item, image, name});
-  }
   void checkpoint() override { record({Op::CHECKPOINT}); }
   void special(const char* scene) override { record({Op::SPECIAL, scene}, true); }
   bool action_done() const override { ++polls; return done; }
@@ -163,7 +160,7 @@ void test_dialogue_blocks_and_is_emitted_once() {
 
 void test_dialogue_resolves_speaker_assets_and_settings() {
   const uint16_t code[] = {op(Op::DIALOGUE), 0, 1, 0, op(Op::END)};
-  const gen::story::Speaker speakers[] = {{"CAT", 2, 3, 1, 3, true, true, 0x123456}};
+  const gen::story::Speaker speakers[] = {{"CAT", 2, 3, 3, true, true, 0x123456}};
   auto input = program(code);
   input.speakers = speakers;
   input.speaker_count = 1;
@@ -400,23 +397,19 @@ void test_walk_waits_for_the_host() {
   TEST_ASSERT_FALSE(vm.running());
 }
 
-void test_immediate_host_effects_resolve_assets_and_give_sets_item_flag() {
+void test_immediate_host_effects_resolve_assets() {
   const uint16_t code[] = {
       op(Op::FACE), 2, 3, op(Op::SHOW_ACTOR), 2, op(Op::HIDE_ACTOR), 2,
       op(Op::SHOW_IMAGE), 6, 0xFFFE, 42, op(Op::HIDE_IMAGE),
       op(Op::MUSIC), 3, op(Op::MUSIC), none, op(Op::SFX), 3,
-      op(Op::LED), 0, 128, 255, op(Op::GIVE), 0, op(Op::CHECKPOINT), op(Op::END)};
-  const gen::story::Item items[] = {{"cat_drawing", 6, 7, 0}};
-  auto input = program(code);
-  input.items = items;
-  input.item_count = 1;
-  ScriptVM vm(input, state, host);
+      op(Op::LED), 0, 128, 255, op(Op::CHECKPOINT), op(Op::END)};
+  ScriptVM vm(program(code), state, host);
   start(vm);
   vm.tick();
   TEST_ASSERT_FALSE(vm.running());
   const Op expected[] = {Op::FACE, Op::SHOW_ACTOR, Op::HIDE_ACTOR, Op::SHOW_IMAGE, Op::HIDE_IMAGE,
-                         Op::MUSIC, Op::MUSIC, Op::SFX, Op::LED, Op::GIVE, Op::CHECKPOINT};
-  TEST_ASSERT_EQUAL_UINT32(11, host.count);
+                         Op::MUSIC, Op::MUSIC, Op::SFX, Op::LED, Op::CHECKPOINT};
+  TEST_ASSERT_EQUAL_UINT32(10, host.count);
   for (unsigned i = 0; i < host.count; ++i) TEST_ASSERT_EQUAL_UINT16(op(expected[i]), op(host.calls[i].opcode));
   TEST_ASSERT_EQUAL_STRING("cat", host.calls[0].first);
   TEST_ASSERT_EQUAL_INT(3, host.calls[0].x);
@@ -429,10 +422,6 @@ void test_immediate_host_effects_resolve_assets_and_give_sets_item_flag() {
   TEST_ASSERT_EQUAL_INT(0, host.calls[8].x);
   TEST_ASSERT_EQUAL_INT(128, host.calls[8].y);
   TEST_ASSERT_EQUAL_INT(255, host.calls[8].z);
-  TEST_ASSERT_EQUAL_STRING("cat_drawing", host.calls[9].first);
-  TEST_ASSERT_EQUAL_STRING("drawing", host.calls[9].second);
-  TEST_ASSERT_EQUAL_STRING("SMALL CAT", host.calls[9].third);
-  TEST_ASSERT_TRUE(state.flags[0]);
   TEST_ASSERT_EQUAL_UINT32(0, host.errors);
 }
 
@@ -551,7 +540,7 @@ void test_out_of_range_start_and_jump_error() {
 void test_invalid_indices_and_operands_error_before_host_effects() {
   const uint16_t cases[][5] = {
       {op(Op::SET), 1}, {op(Op::INC), 1}, {op(Op::MUSIC), 0}, {op(Op::DIALOGUE), 0, none, none},
-      {op(Op::GIVE), 0}, {op(Op::IF_FLAG), 0, 2, 5}, {op(Op::IF_COUNTER), 0, 6, 0, 5},
+      {op(Op::IF_FLAG), 0, 2, 5}, {op(Op::IF_COUNTER), 0, 6, 0, 5},
       {op(Op::IF_COUNTER), 0, 0, 256, 5}, {op(Op::FADE), 2}, {op(Op::LED), 256, 0, 0},
       {op(Op::FACE), none, 4}, {0}};
   for (const auto& code : cases) {
@@ -593,7 +582,7 @@ int main(int, char**) {
   RUN_TEST(test_wait_fade_room_and_special_wait_for_host_completion);
   RUN_TEST(test_moves_block_and_decode_signed_offsets);
   RUN_TEST(test_walk_waits_for_the_host);
-  RUN_TEST(test_immediate_host_effects_resolve_assets_and_give_sets_item_flag);
+  RUN_TEST(test_immediate_host_effects_resolve_assets);
   RUN_TEST(test_start_by_label_and_missing_label_error);
   RUN_TEST(test_empty_generated_program_and_program_end_are_valid);
   RUN_TEST(test_immediate_loop_yields_at_instruction_budget);

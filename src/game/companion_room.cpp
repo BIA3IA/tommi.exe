@@ -70,8 +70,9 @@ constexpr char kLinePrefix[] = "companion_line_";
 constexpr char kEggPrefix[] = "companion_egg_";
 constexpr char kDizzyPrefix[] = "companion_dizzy_";
 constexpr char kGrumpyPrefix[] = "companion_grumpy_";
+// Non prende anche companion_pets_: dopo "pet" deve venire "_".
+constexpr char kPetPrefix[] = "companion_pet_";
 constexpr float kPi = 3.14159265f;
-constexpr int kPetLines = 4;
 constexpr uint16_t kFlyBody = 0xA514;
 constexpr uint16_t kFlyWing = 0xC618;
 constexpr uint8_t kPetMilestones[] = {10, 50, 100, 255};
@@ -115,6 +116,7 @@ CompanionRoom::CompanionRoom(engine::SceneManager& scenes, engine::GameState& st
     if (std::strncmp(name, kEggPrefix, sizeof(kEggPrefix) - 1) == 0) ++egg_count_;
     if (std::strncmp(name, kDizzyPrefix, sizeof(kDizzyPrefix) - 1) == 0) ++dizzy_count_;
     if (std::strncmp(name, kGrumpyPrefix, sizeof(kGrumpyPrefix) - 1) == 0) ++grumpy_count_;
+    if (std::strncmp(name, kPetPrefix, sizeof(kPetPrefix) - 1) == 0) ++pet_count_;
   }
 }
 
@@ -228,9 +230,9 @@ void CompanionRoom::pet() {
     run(label);
     return;
   }
-  if (pets % 5 != 0) return;
-  std::snprintf(label, sizeof(label), "companion_pet_%d",
-                static_cast<int>((engine::lcg_next(random_) >> 8) % kPetLines) + 1);
+  if (pets % 5 != 0 || pet_count_ == 0) return;
+  std::snprintf(label, sizeof(label), "%s%d", kPetPrefix,
+                static_cast<int>((engine::lcg_next(random_) >> 8) % static_cast<uint32_t>(pet_count_)) + 1);
   run(label);
 }
 

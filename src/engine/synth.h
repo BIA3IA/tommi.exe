@@ -45,6 +45,8 @@ struct Music {
 class Synth {
  public:
   static constexpr uint32_t kSampleRate = 11025;
+  // Passo di fase per 1 Hz, 2^32 / kSampleRate: una moltiplicazione a campione invece di una divisione a 64 bit.
+  static constexpr uint32_t kStepPerHz = static_cast<uint32_t>(((uint64_t{1} << 32) + kSampleRate / 2) / kSampleRate);
   static constexpr uint32_t kQueueCapacity = 32;
 
   explicit Synth(uint32_t seed = 1) : random_(seed ? seed : 1) {}

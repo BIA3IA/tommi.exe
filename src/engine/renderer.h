@@ -15,9 +15,12 @@ class Drawable {
 };
 
 // Disegna lo schermo a fasce: mentre una fascia parte in DMA si disegna la successiva.
+// Una fascia uguale a quella del fotogramma prima non si rispedisce: la SPI è il collo di bottiglia.
 class Renderer {
  public:
   static constexpr int kBandHeight = 32;
+  static constexpr int kBandCount = Canvas::kHeight / kBandHeight;
+  static_assert(kBandCount * kBandHeight == Canvas::kHeight, "le fasce coprono lo schermo senza resto");
 
   bool begin(lgfx::LGFX_Device& display);
   void render(Drawable& content);
@@ -25,6 +28,8 @@ class Renderer {
  private:
   lgfx::LGFX_Device* display_ = nullptr;
   LGFX_Sprite bands_[2];
+  uint32_t sent_[kBandCount] = {};
+  bool sent_valid_ = false;
 };
 
 }  // namespace engine

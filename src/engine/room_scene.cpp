@@ -97,10 +97,11 @@ bool RoomScene::load(const char* room_name, const char* spawn_name) {
   }
   room_ = room;
 
-  const gen::map::Object* spawn = nullptr;
-  for (int i = 0; i < room_->object_count; ++i) {
-    const auto& o = room_->objects[i];
-    if (o.kind == Kind::Spawn && std::strcmp(o.name, spawn_name) == 0) spawn = &o;
+  const gen::map::Object* spawn = find_spawn(spawn_name);
+  if (!spawn) {
+    char message[64];
+    std::snprintf(message, sizeof(message), "spawn inesistente in %s: %s", room_name, spawn_name);
+    platform::log(message);
   }
   const int x = spawn ? spawn->x : gen::map::kWidth * kTile / 2;
   const int y = spawn ? spawn->y : gen::map::kHeight * kTile / 2;
@@ -303,7 +304,7 @@ bool RoomScene::map_free(int x0, int y0, int x1, int y1) const {
   }
   for (int i = 0; i < room_->object_count; ++i) {
     const auto& o = room_->objects[i];
-    if (o.kind == Kind::Wall && visible(o) && overlaps(x0, y0, x1, y1, o.x, o.y, o.x + o.w, o.y + o.h)) return false;
+    if (o.kind == Kind::Wall && overlaps(x0, y0, x1, y1, o.x, o.y, o.x + o.w, o.y + o.h) && visible(o)) return false;
   }
   return true;
 }

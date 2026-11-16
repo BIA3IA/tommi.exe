@@ -334,6 +334,32 @@ void test_name_entry_field_wears_the_cat_frame() {
   TEST_ASSERT_GREATER_THAN(300, paws);
 }
 
+// Un comando che non aspetta, subito dopo una scena laterale, non deve ereditarne l'attesa.
+void test_commands_after_a_side_scene_do_not_wait_for_it() {
+  engine::GameState state;
+  game::StoryRoom room(scenes, state, synth);
+  game::NameEntryScene name_entry(scenes, state, synth);
+  game::BirthdayScene birthday(scenes);
+  room.set_side_scenes(&name_entry, &birthday);
+  room.start_in("HUB", "start");
+  scenes.start(&room);
+  // ScriptHost è una base privata: il cast in stile C è l'unico modo di parlarle come fa la VM.
+  auto& host = (engine::ScriptHost&)room;
+
+  host.special("name_entry");
+  TEST_ASSERT_FALSE(host.action_done());
+  host.special("cat_heart");
+  TEST_ASSERT_TRUE(host.action_done());
+
+  host.special("name_entry");
+  host.move_to("bia", "start");
+  TEST_ASSERT_TRUE(host.action_done());
+
+  host.special("name_entry");
+  host.move_by("bia", 4, 0);
+  TEST_ASSERT_TRUE(host.action_done());
+}
+
 int main(int, char**) {
   UNITY_BEGIN();
   RUN_TEST(test_boot_the_second_no_reaches_the_hub);
@@ -342,6 +368,7 @@ int main(int, char**) {
   RUN_TEST(test_dialogue_letters_make_the_speaker_blip);
   RUN_TEST(test_chapter_one_from_boot_to_the_first_interlude);
   RUN_TEST(test_finale_names_the_cat_and_unlocks_the_companion);
+  RUN_TEST(test_commands_after_a_side_scene_do_not_wait_for_it);
   RUN_TEST(test_name_normalization);
   RUN_TEST(test_name_entry_stylus_types_and_confirms);
   RUN_TEST(test_name_entry_stylus_deletes_and_moves_the_cursor);
