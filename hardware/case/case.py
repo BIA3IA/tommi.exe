@@ -1221,8 +1221,15 @@ def scrivi_3mf(percorso: Path, parti: dict[str, Part]) -> None:
     oggetti, componenti = [], []
     for i, (nome, parte) in enumerate(parti.items(), start=1):
         vertici, triangoli = parte.tessellate(0.01, 0.15)
-        v = "".join(f'<vertex x="{p.X:.4f}" y="{p.Y:.4f}" z="{p.Z:.4f}"/>' for p in vertici)
-        t = "".join(f'<triangle v1="{a}" v2="{b}" v3="{c}"/>' for a, b, c in triangoli)
+        # tessellate ripete i vertici di bordo per ogni faccia: senza saldarli ogni spigolo
+        # resta aperto e lo slicer vede una mesh piena di "non-manifold edges".
+        indici: dict[str, int] = {}
+        nuovo = []
+        for p in vertici:
+            nuovo.append(indici.setdefault(f'x="{p.X:.4f}" y="{p.Y:.4f}" z="{p.Z:.4f}"', len(indici)))
+        saldati = [(nuovo[a], nuovo[b], nuovo[c]) for a, b, c in triangoli]
+        v = "".join(f"<vertex {xyz}/>" for xyz in indici)
+        t = "".join(f'<triangle v1="{a}" v2="{b}" v3="{c}"/>' for a, b, c in saldati if len({a, b, c}) == 3)
         oggetti.append(
             f'<object id="{i}" name="{nome}" type="model"><mesh><vertices>{v}</vertices><triangles>{t}</triangles></mesh></object>'
         )

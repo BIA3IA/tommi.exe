@@ -4,13 +4,14 @@ import sys
 import tempfile
 import unittest
 import zipfile
+from collections import Counter
 from pathlib import Path
 from unittest.mock import patch
 from xml.etree import ElementTree
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from build123d import Box, Pos, Vector, import_step
+from build123d import Box, Cylinder, Pos, Vector, import_step
 
 import case
 import tasti
@@ -57,6 +58,26 @@ class ExportTests(unittest.TestCase):
         whole = objects[items[0].get("objectid")]
         parts = [objects[c.get("objectid")].get("name") for c in whole.findall("m:components/m:component", ns)]
         self.assertEqual(parts, ["frontale", "frontale_orecchie"])
+
+    def test_multicolor_3mf_parts_are_closed_meshes(self):
+        # Lo slicer conta "non-manifold edges" ogni spigolo che non sta su esattamente due triangoli:
+        # le facce devono condividere i vertici dei bordi, anche fra più solidi e superfici curve.
+        parts = {"tasti": Box(20, 20, 2) + Pos(0, 0, 3) * Cylinder(3, 4), "tasti_legende": Pos(0, 0, 1.5) * Box(5, 5, 1)}
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "tasti_multicolore.3mf"
+            case.scrivi_3mf(path, parts)
+            with zipfile.ZipFile(path) as z:
+                root = ElementTree.fromstring(z.read("3D/3dmodel.model"))
+        ns = {"m": "http://schemas.microsoft.com/3dmanufacturing/core/2015/02"}
+        for mesh in root.findall("m:resources/m:object/m:mesh", ns):
+            edges = Counter()
+            for t in mesh.findall("m:triangles/m:triangle", ns):
+                a, b, c = (int(t.get(k)) for k in ("v1", "v2", "v3"))
+                self.assertEqual(len({a, b, c}), 3)
+                for u, v in ((a, b), (b, c), (c, a)):
+                    edges[(min(u, v), max(u, v))] += 1
+            self.assertTrue(edges)
+            self.assertEqual([e for e, n in edges.items() if n != 2], [])
 
     def test_back_shell_prints_without_flat_ceilings_along_the_lip(self):
         back = case.per_stampa("posteriore", case.guscio_posteriore())
