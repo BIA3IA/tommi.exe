@@ -1,5 +1,6 @@
 #include <unity.h>
 
+#include <cctype>
 #include <cmath>
 #include <cstdio>
 #include <cstring>
@@ -344,6 +345,44 @@ void test_deep_sleep_from_the_cat_menu_asks_first() {
   w.companion.run("companion_sleep");
   play(w.companion, &sleep, 1);
   TEST_ASSERT_EQUAL(asleep_before + 1, platform::fake::deep_sleeps());
+}
+
+// Ogni mazzo entra nel limite: una battuta oltre kMaxDeck non uscirebbe mai.
+void test_every_deck_fits_the_limit() {
+  for (const char* prefix : {"companion_line_", "companion_egg_", "companion_dizzy_", "companion_grumpy_",
+                             "companion_pet_"}) {
+    int count = 0;
+    for (std::size_t i = 0; i < gen::story::kLabelCount; ++i) {
+      const char* name = gen::story::kLabels[i].name;
+      // companion_pet_ non deve prendere companion_pets_: dopo il prefisso viene subito il numero.
+      if (std::strncmp(name, prefix, std::strlen(prefix)) == 0 && std::isdigit(name[std::strlen(prefix)])) ++count;
+    }
+    TEST_ASSERT_GREATER_THAN_MESSAGE(0, count, prefix);
+    TEST_ASSERT_LESS_OR_EQUAL_MESSAGE(game::CompanionRoom::kMaxDeck, count, prefix);
+  }
+}
+
+// Ogni chiacchiera si chiude da sola: le battute semplici e quelle con una domanda, qualunque risposta.
+void test_every_chatter_line_finishes() {
+  for (std::size_t i = 0; i < gen::story::kLabelCount; ++i) {
+    const char* name = gen::story::kLabels[i].name;
+    if (std::strncmp(name, "companion_line_", 15) != 0) continue;
+    for (int answer : {0, 1}) {
+      World w;
+      wait_ticks(60);
+      TEST_ASSERT_TRUE_MESSAGE(w.companion.run(name), name);
+      int t = 0;
+      for (; t < 30 * 60 && (w.companion.script_running() || w.companion.dialog().is_open()); ++t) {
+        if (w.companion.choice_menu().is_open()) {
+          tick(answer ? platform::BTN_DOWN | platform::BTN_RIGHT : 0);
+          tick(platform::BTN_A);
+        } else {
+          tick(w.companion.dialog().is_open() && w.companion.dialog().page_complete() ? platform::BTN_A : 0);
+        }
+      }
+      TEST_ASSERT_LESS_THAN_MESSAGE(30 * 60, t, name);
+    }
+  }
 }
 
 // Nel prologo il gatto ha lo stesso muso del companion: occhi grandi, pupilla con i riflessi, naso.
@@ -1013,6 +1052,8 @@ int main(int, char**) {
   RUN_TEST(test_talk_says_something);
   RUN_TEST(test_replay_keeps_name_and_unlock_and_starts_the_prologue);
   RUN_TEST(test_deep_sleep_from_the_cat_menu_asks_first);
+  RUN_TEST(test_every_deck_fits_the_limit);
+  RUN_TEST(test_every_chatter_line_finishes);
   RUN_TEST(test_prologue_shows_the_companion_face);
   RUN_TEST(test_replay_starts_in_the_same_darkness_as_the_first_prologue);
   RUN_TEST(test_audio_setting_is_saved_in_companion_and_preserved_by_replay);

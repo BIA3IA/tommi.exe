@@ -1,5 +1,6 @@
 #pragma once
 
+#include <bitset>
 #include <cstdint>
 
 #include "cat_face.h"
@@ -29,6 +30,8 @@ class CompanionRoom : public StoryRoom {
   // Troppi tocchi in poco tempo e si imbroncia.
   static constexpr int kGrumpyTaps = 8;
   static constexpr int kTapWindow = 30 * 3;
+  // Battute per mazzo (chiacchiere, uova, giramenti, broncio): oltre, le ultime non escono mai.
+  static constexpr int kMaxDeck = 128;
 
   CompanionRoom(engine::SceneManager& scenes, engine::GameState& state, engine::Synth& synth, StoryRoom& story);
 
@@ -54,15 +57,15 @@ class CompanionRoom : public StoryRoom {
   void count_spin(int direction);
   void get_dizzy();
   void count_tap();
-  void say_from(const char* prefix, int count, uint64_t& used);
   int egg_step() const;
   void start_activity();
   void fly_position(int& x, int& y) const;
   int face_target() const;
   void slide_face();
   // Pesca da un mazzo senza ripetizioni: rimescola solo quando le ha usate tutte.
-  static constexpr int kMaxDeck = 64;
-  int draw_from(uint64_t& used, int count);
+  using Deck = std::bitset<kMaxDeck>;
+  int draw_from(Deck& used, int count);
+  void say_from(const char* prefix, int count, Deck& used);
   cat_face::Look look() const;
 
   StoryRoom& story_;
@@ -107,10 +110,10 @@ class CompanionRoom : public StoryRoom {
   int dizzy_count_ = 0;
   int grumpy_count_ = 0;
   int pet_count_ = 0;
-  uint64_t lines_used_ = 0;
-  uint64_t eggs_used_ = 0;
-  uint64_t dizzy_used_ = 0;
-  uint64_t grumpy_used_ = 0;
+  Deck lines_used_;
+  Deck eggs_used_;
+  Deck dizzy_used_;
+  Deck grumpy_used_;
   int activity_in_ = 30 * 8;
   bool fly_from_left_ = true;
   bool chatter_pending_ = false;

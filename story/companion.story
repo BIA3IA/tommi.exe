@@ -402,3 +402,155 @@ end
 @companion_line_41
 EYES: Mi hanno detto che l'acqua è bagnata. Sto ancora verificando.
 end
+
+@companion_line_42
+EYES: Ma a te Totodile piace?
+choice
+  "SÌ" -> companion_totodile_yes
+  "NO" -> companion_totodile_no
+
+@companion_totodile_yes
+EYES: Bene. Morde, ma con affetto. Come me.
+end
+
+@companion_totodile_no
+EYES: Ok. Non lo dirò a Totodile. Kind of.
+end
+
+@companion_line_43
+EYES: Se fossi un Pokémon sarei di tipo Buio. Ovviamente.
+end
+
+@companion_line_44
+EYES: Una volta ho provato a stare in una Poké Ball. Troppo stretta. Il cartone mi piace di più.
+end
+
+# Qualunque starter scegli, la risposta giusta era un'altra.
+@companion_line_45
+EYES: Quale starter avresti scelto?
+choice
+  "FUOCO" -> companion_starter
+  "ACQUA" -> companion_starter
+  "ERBA" -> companion_starter
+
+@companion_starter
+EYES: Sbagliato. Era il gatto.
+end
+
+@companion_line_46
+EYES: Ma alla fine sei entrato nel Team Rocket a fare cose segrete o no?
+EYES: ...Non rispondere. Le cose segrete restano segrete.
+end
+
+@companion_line_47
+EYES: Sai che gli shinigami adorano le mele?
+end
+
+@companion_line_48
+EYES: Nell'altra stanza c'erano delle mele. Non le ho toccate io. Forse.
+end
+
+@companion_line_49
+EYES: Se avessi un quaderno ci scriverei i nomi. Dei gatti. Per ricordarmeli.
+end
+
+@companion_line_50
+EYES: Kind of. Più o meno.
+end
+
+@companion_line_51
+EYES: Ho capito tutto. Più o meno. Soprattutto meno.
+end
+
+@companion_line_52
+EYES: Sono un gatto serio. Kind of. In certe giornate.
+end
+
+@companion_line_53
+EYES: Sì. No. Ma... {p:400}sì.
+end
+
+@companion_line_54
+EYES: Se una cosa sta sul tavolo, è mia. Se sta per terra, l'ho buttata io.
+end
+
+@companion_line_55
+EYES: Oggi sei entrato e non mi hai salutato. Ho fatto finta di non accorgermene.
+EYES: Me ne sono accorto.
+end
+
+@companion_line_56
+EYES: Le tre di notte sono l'orario perfetto per correre. Te lo dico per esperienza.
+end
+
+@companion_line_57
+EYES: Mi piace quando la console è calda. Non spegnerla mai. Ok, ogni tanto.
+end
+
+@companion_line_58
+EYES: Hai mangiato oggi?
+choice
+  "SÌ" -> companion_ate_yes
+  "NO" -> companion_ate_no
+
+@companion_ate_yes
+EYES: Bene. E io?
+end
+
+@companion_ate_no
+EYES: Neanch'io. Siamo una squadra.
+end
+
+@companion_line_59
+EYES: Pizza o sushi?
+choice
+  "PIZZA" -> companion_pizza
+  "SUSHI" -> companion_sushi
+
+@companion_pizza
+EYES: Accettabile.
+end
+
+@companion_sushi
+EYES: Il pesce. Finalmente qualcuno che capisce.
+end
+
+@companion_line_60
+EYES: Tutto secondo i piani. {p:400}Quali piani? Non chiedere.
+end
+
+@companion_line_61
+EYES: Il tuo nome lo so. Non preoccuparti, non ho un quaderno. Credo.
+end
+
+@companion_line_62
+EYES: Il pensiero di un altro pisolino ti riempie di DETERMINAZIONE.
+end
+
+@companion_line_63
+EYES: Il gatto ti guarda. {p:400}Sembra che stia giudicando.
+end
+
+@companion_line_64
+EYES: Tommi, prendi la banana. {p:400}...Non c'è nessuna banana.
+end
+
+@companion_line_65
+EYES: Il potere dei gatti morbidi brilla dentro di te.
+end
+
+@companion_line_66
+EYES: Ho salvato la partita. Più o meno.
+end
+
+@companion_line_67
+EYES: La torta è una bugia. Il croccantino no.
+end
+
+@companion_line_68
+EYES: È pericoloso andare da solo. Prendi questo: ♡.
+end
+
+@companion_line_69
+EYES: Ho visto un creeper. Era un cespuglio. Ma potevo morire.
+end

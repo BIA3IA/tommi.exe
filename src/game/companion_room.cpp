@@ -332,18 +332,19 @@ int CompanionRoom::egg_step() const {
   return t < kEggTicks / 2 ? t : kEggTicks - t;
 }
 
-int CompanionRoom::draw_from(uint64_t& used, int count) {
+int CompanionRoom::draw_from(Deck& used, int count) {
   if (count <= 0) return 0;
   if (count > kMaxDeck) count = kMaxDeck;
-  const uint64_t all = count == 64 ? ~uint64_t{0} : (uint64_t{1} << count) - 1;
-  if ((used & all) == all) used = 0;
+  bool left = false;
+  for (int i = 0; i < count && !left; ++i) left = !used[i];
+  if (!left) used.reset();
   int pick = static_cast<int>((engine::lcg_next(random_) >> 8) % static_cast<uint32_t>(count));
-  while (used & (uint64_t{1} << pick)) pick = (pick + 1) % count;
-  used |= uint64_t{1} << pick;
+  while (used[pick]) pick = (pick + 1) % count;
+  used.set(pick);
   return pick + 1;
 }
 
-void CompanionRoom::say_from(const char* prefix, int count, uint64_t& used) {
+void CompanionRoom::say_from(const char* prefix, int count, Deck& used) {
   if (count == 0) return;
   char label[32];
   std::snprintf(label, sizeof(label), "%s%d", prefix, draw_from(used, count));
