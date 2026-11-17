@@ -9,7 +9,7 @@ namespace game {
 struct AulaState {
   // Fila 1L, 1R, 2L, 2R, 3L, 3R, 4L, 4R: guardando la cattedra.
   std::array<bool, 8> pc_on{};
-  // Dopo due percorsi sbagliati la slide si guasta: colori dei monitor e freccia girata.
+  // Dopo il primo percorso sbagliato la slide si guasta: colori dei monitor e freccia girata.
   bool slide_glitched = false;
 };
 

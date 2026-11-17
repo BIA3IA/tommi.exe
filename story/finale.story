@@ -7,7 +7,7 @@ fade out
 room VOID center
 hide actor tommi
 hide actor bia
-show image cat_eyes 176 110
+special cat_eyes
 fade in
 wait 1200
 EYES: Allora.
@@ -90,7 +90,7 @@ show image pink_cat_notes 128 40
 EYES: Per la cronaca, io non sono un disegno.
 BIA: Boh.
 EYES: Giusto.
-show image cat_eyes 176 110
+special cat_eyes
 wait 600
 EYES: Da questo schermo non esco.
 EYES: Però posso restare. Se vuoi.
@@ -186,9 +186,9 @@ special birthday
 hide actor bia
 hide image
 wait 1200
-show image cat_eyes_half 176 110
+special cat_eyes_half
 wait 400
-show image cat_eyes 176 110
+special cat_eyes
 wait 600
 EYES: Be'.
 EYES: Quindi adesso siamo coinquilini. I guess.

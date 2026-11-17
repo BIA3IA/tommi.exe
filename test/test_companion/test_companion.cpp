@@ -7,6 +7,7 @@
 #include <string>
 
 #include "engine/save.h"
+#include "game/cat_face.h"
 #include "game/companion_room.h"
 #include "../support/story_harness.h"
 
@@ -254,6 +255,33 @@ void test_unanswered_choice_sleeps_and_wakes_without_selecting_an_answer() {
   TEST_ASSERT_EQUAL(static_cast<int>(Mood::Rain), static_cast<int>(w.companion.mood()));
 }
 
+// Il menu del companion non ha CHIUDI: lo chiude B, senza scegliere niente e senza carezze.
+void test_b_closes_the_menu_without_choosing() {
+  World w;
+  wait_ticks(60);
+  const int pets_before = pets(w.state);
+  tick(platform::BTN_MENU);
+  for (int t = 0; t < 300 && !w.companion.choice_menu().is_open(); ++t) {
+    tick(w.companion.dialog().is_open() && w.companion.dialog().page_complete() ? platform::BTN_A : 0);
+  }
+  TEST_ASSERT_TRUE(w.companion.choice_menu().is_open());
+  snapshot(w.companion, "companion_menu");
+  tick(platform::BTN_DOWN);
+  tick(platform::BTN_B);
+  TEST_ASSERT_FALSE(w.companion.choice_menu().is_open());
+  TEST_ASSERT_FALSE(w.companion.script_running());
+  TEST_ASSERT_FALSE(w.companion.dialog().is_open());
+  wait_ticks(30);
+  TEST_ASSERT_FALSE(w.companion.dialog().is_open());
+  TEST_ASSERT_FALSE(w.companion.choice_menu().is_open());
+  TEST_ASSERT_EQUAL(pets_before, pets(w.state));
+  tick(platform::BTN_MENU);
+  for (int t = 0; t < 300 && !w.companion.choice_menu().is_open(); ++t) {
+    tick(w.companion.dialog().is_open() && w.companion.dialog().page_complete() ? platform::BTN_A : 0);
+  }
+  TEST_ASSERT_TRUE(w.companion.choice_menu().is_open());
+}
+
 void test_navigating_a_choice_counts_as_activity() {
   World w;
   wait_ticks(60);
@@ -316,6 +344,38 @@ void test_deep_sleep_from_the_cat_menu_asks_first() {
   w.companion.run("companion_sleep");
   play(w.companion, &sleep, 1);
   TEST_ASSERT_EQUAL(asleep_before + 1, platform::fake::deep_sleeps());
+}
+
+// Nel prologo il gatto ha lo stesso muso del companion: occhi grandi, pupilla con i riflessi, naso.
+void test_prologue_shows_the_companion_face() {
+  engine::GameState state;
+  game::StoryRoom story(scenes, state, synth);
+  story.start_in("VOID", "center");
+  scenes.start(&story);
+  TEST_ASSERT_TRUE(story.run("boot"));
+  // La prima battuta del gatto ("Oh."), con gli occhi già aperti.
+  for (int t = 0; t < 600 && !(story.dialog().is_open() && story.dialog().frame() == engine::DialogBox::Frame::Cat);
+       ++t) {
+    tick(story.dialog().is_open() && story.dialog().page_complete() ? platform::BTN_A : 0);
+  }
+  TEST_ASSERT_TRUE(story.dialog().is_open());
+  const harness::Frame shown = harness::capture(story);
+  const harness::Frame face = harness::capture([](engine::Canvas& canvas) {
+    canvas.fill(0);
+    game::cat_face::draw(canvas, game::cat_face::kAboveBottomBox, game::cat_face::Look());
+  });
+  snapshot(shown, "prologue_face");
+  const int top = game::cat_face::kAboveBottomBox + game::cat_face::kTop;
+  const int bottom = game::cat_face::kAboveBottomBox + game::cat_face::kBottom;
+  int differences = 0, ink = 0;
+  for (int y = top; y < bottom; ++y) {
+    for (int x = 0; x < engine::Canvas::kWidth; ++x) {
+      differences += shown[y * engine::Canvas::kWidth + x] != face[y * engine::Canvas::kWidth + x];
+      ink += face[y * engine::Canvas::kWidth + x] != 0;
+    }
+  }
+  TEST_ASSERT_GREATER_THAN(20000, ink);
+  TEST_ASSERT_EQUAL(0, differences);
 }
 
 void test_replay_starts_in_the_same_darkness_as_the_first_prologue() {
@@ -949,9 +1009,11 @@ int main(int, char**) {
   RUN_TEST(test_idp_no_makes_it_rain);
   RUN_TEST(test_unanswered_choice_sleeps_and_wakes_without_selecting_an_answer);
   RUN_TEST(test_navigating_a_choice_counts_as_activity);
+  RUN_TEST(test_b_closes_the_menu_without_choosing);
   RUN_TEST(test_talk_says_something);
   RUN_TEST(test_replay_keeps_name_and_unlock_and_starts_the_prologue);
   RUN_TEST(test_deep_sleep_from_the_cat_menu_asks_first);
+  RUN_TEST(test_prologue_shows_the_companion_face);
   RUN_TEST(test_replay_starts_in_the_same_darkness_as_the_first_prologue);
   RUN_TEST(test_audio_setting_is_saved_in_companion_and_preserved_by_replay);
   RUN_TEST(test_tapping_the_eyes_acts_like_a);

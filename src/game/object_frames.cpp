@@ -26,7 +26,7 @@ static_assert(engine::DialogBox::fits(kPoliNetworkFrame));
 
 const ObjectFrame kSharedObjectFrames[] = {
     {"station_billboard", &kPoliNetworkFrame},  {"aula_poster", &kPoliNetworkFrame},
-    {"hub_polinetwork", &kPoliNetworkFrame},    {"library_polinetwork", &kPoliNetworkFrame},
+    {"hub_polinetwork", &kPoliNetworkFrame},
     {"observer_polinetwork", &kPoliNetworkFrame},
 };
 const std::size_t kSharedObjectFrameCount = std::size(kSharedObjectFrames);

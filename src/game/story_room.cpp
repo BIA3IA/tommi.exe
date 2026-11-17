@@ -1,5 +1,6 @@
 #include "story_room.h"
 
+#include "cat_face.h"
 #include "drawing_scene.h"
 
 #include <algorithm>
@@ -31,9 +32,10 @@ constexpr int kCatPurrTicks = 30;
 constexpr int kBeside = 28;
 // Quanto Bia resta indietro prima di uscire anche lei dalla porta: un attimo, non un'attesa.
 constexpr int kBiaLateTicks = 24;
-// Le battute delle carezze si tengono in una maschera a 32 bit, contando anche le fusa.
-constexpr int kMaxPetLines = 32;
+// Le battute di un mazzo si tengono in una maschera a 32 bit, contando anche le fusa.
+constexpr int kMaxDeckLines = 32;
 constexpr char kPetLinePrefix[] = "cat_pet_line_";
+constexpr char kTalkLinePrefix[] = "cat_talk_line_";
 
 bool has_label(const char* name) {
   for (std::size_t i = 0; i < gen::story::kLabelCount; ++i) {
@@ -98,7 +100,8 @@ StoryRoom::StoryRoom(engine::SceneManager& scenes, engine::GameState& state, eng
       vm_(engine::ScriptProgram::generated(), state, *this) {
   for (std::size_t i = 0; i < gen::story::kLabelCount; ++i) {
     const char* name = gen::story::kLabels[i].name;
-    if (std::strncmp(name, kPetLinePrefix, sizeof(kPetLinePrefix) - 1) == 0) ++cat_pet_lines_;
+    if (std::strncmp(name, kPetLinePrefix, sizeof(kPetLinePrefix) - 1) == 0) ++cat_pets_.count;
+    if (std::strncmp(name, kTalkLinePrefix, sizeof(kTalkLinePrefix) - 1) == 0) ++cat_talks_.count;
   }
 }
 
@@ -227,23 +230,29 @@ void StoryRoom::update(const engine::Input& input) {
   if (!vm_.running() && !led_override_) set_led_color(0);
 }
 
-void StoryRoom::pick_cat_pet_line(bool with_purr) {
-  const int count = std::min(cat_pet_lines_ + (with_purr ? 1 : 0), kMaxPetLines);
-  if (count == 0) return;
-  int candidates[kMaxPetLines];
+int StoryRoom::pick_from(LineDeck& deck, int count) {
+  count = std::min(count, kMaxDeckLines);
+  if (count == 0) return -1;
+  int candidates[kMaxDeckLines];
   int n = 0;
   for (int pass = 0; pass < 2 && n == 0; ++pass) {
     // Finito il mazzo si ricomincia, ma mai con la stessa battuta appena detta.
-    if (pass == 1) cat_pet_used_ = 0;
+    if (pass == 1) deck.used = 0;
     for (int i = 0; i < count; ++i) {
-      if (!(cat_pet_used_ & (1u << i)) && (i != cat_pet_last_ || count == 1)) candidates[n++] = i;
+      if (!(deck.used & (1u << i)) && (i != deck.last || count == 1)) candidates[n++] = i;
     }
   }
   if (random_ == 0) random_ = platform::millis() | 1;
   const int pick = candidates[(engine::lcg_next(random_) >> 8) % static_cast<uint32_t>(n)];
-  cat_pet_used_ |= 1u << pick;
-  cat_pet_last_ = pick;
-  if (pick == cat_pet_lines_) {
+  deck.used |= 1u << pick;
+  deck.last = pick;
+  return pick;
+}
+
+void StoryRoom::pick_cat_pet_line(bool with_purr) {
+  const int pick = pick_from(cat_pets_, cat_pets_.count + (with_purr ? 1 : 0));
+  if (pick < 0) return;
+  if (pick == cat_pets_.count) {
     std::snprintf(pending_label_, sizeof(pending_label_), "cat_pet_purr");
   } else {
     std::snprintf(pending_label_, sizeof(pending_label_), "%s%d", kPetLinePrefix, pick + 1);
@@ -308,7 +317,7 @@ AulaState StoryRoom::aula_state() const {
   static_assert(std::size(kPcFlags) == std::tuple_size_v<decltype(aula.pc_on)>);
   const bool completed = state_.flag(Flag::F_memory_aula);
   for (std::size_t i = 0; i < std::size(kPcFlags); ++i) aula.pc_on[i] = completed || state_.flag(kPcFlags[i]);
-  aula.slide_glitched = state_.counter(Counter::C_aula_errors) >= 2;
+  aula.slide_glitched = state_.counter(Counter::C_aula_errors) >= 1;
   return aula;
 }
 
@@ -336,6 +345,10 @@ void StoryRoom::draw_overlay(engine::Canvas& canvas) {
     draw_hub_ring(canvas, ring_level_, hub_ticks_);
   }
   if (image_) engine::draw_image(canvas, *image_, image_x_, image_y_);
+  if (cat_eyes_ != CatEyes::None) {
+    cat_face::draw(canvas, cat_face::kAboveBottomBox,
+                   cat_eyes_ == CatEyes::Half ? cat_face::half_closed() : cat_face::Look());
+  }
   draw_led_indicator(canvas);
   engine::darken(canvas, fade_level_);
 }
@@ -394,7 +407,7 @@ void StoryRoom::dialogue(const engine::ScriptSpeaker* speaker, const char* expre
   }
   say(line);
   spoke_ = true;
-  if (image_ || (visual_room_ == VisualRoom::Hub && (ring_level_ > 0 || mirror_halloween_))) {
+  if (picture_shown() || (visual_room_ == VisualRoom::Hub && (ring_level_ > 0 || mirror_halloween_))) {
     dialog().set_on_top(false);
   }
   waiting_ = Waiting::Dialogue;
@@ -413,11 +426,20 @@ void StoryRoom::choice(const engine::ScriptChoice* options, uint16_t count) {
     // Gli attori delle mappe si chiamano come le voci: il menu di un personaggio ha sempre la sua cornice.
     engine::ScriptSpeaker npc = {};
     npc.voice = talker_;
-    ask(texts, n, image_ != nullptr, dialogue_frame(&npc, ""));
-  } else if (spoke_) ask(texts, n, image_ != nullptr, dialog().frame(), dialog().style());
-  else ask(texts, n, image_ != nullptr, engine::DialogBox::Frame::Narrator);
+    ask(texts, n, picture_shown(), dialogue_frame(&npc, ""));
+  } else if (spoke_) ask(texts, n, picture_shown(), dialog().frame(), dialog().style());
+  else ask(texts, n, picture_shown(), engine::DialogBox::Frame::Narrator);
   last_selected_ = 0;
   waiting_ = Waiting::Choice;
+}
+
+void StoryRoom::cancel_choice() {
+  if (waiting_ != Waiting::Choice) return;
+  close_choice();
+  dialog().close();
+  vm_.stop();
+  waiting_ = Waiting::Nothing;
+  synth_.play(gen::audio::sfx_confirm);
 }
 
 uint16_t StoryRoom::choice_result() const { return choice_index_[choice_menu().selected()]; }
@@ -515,7 +537,10 @@ void StoryRoom::show_image(const char* image, int16_t x, int16_t y) {
   image_y_ = y;
 }
 
-void StoryRoom::hide_image() { image_ = nullptr; }
+void StoryRoom::hide_image() {
+  image_ = nullptr;
+  cat_eyes_ = CatEyes::None;
+}
 
 void StoryRoom::sfx(const char* sound) {
   if (const engine::Sfx* s = gen::audio::find_sfx(sound)) synth_.play(*s);
@@ -690,6 +715,15 @@ void StoryRoom::special(const char* scene) {
   }
   if (std::strcmp(scene, "cat_pet_line") == 0 || std::strcmp(scene, "cat_pet_line_purr") == 0) {
     pick_cat_pet_line(std::strcmp(scene, "cat_pet_line_purr") == 0);
+    return;
+  }
+  if (std::strcmp(scene, "cat_eyes") == 0 || std::strcmp(scene, "cat_eyes_half") == 0) {
+    cat_eyes_ = std::strcmp(scene, "cat_eyes") == 0 ? CatEyes::Open : CatEyes::Half;
+    return;
+  }
+  if (std::strcmp(scene, "cat_talk_line") == 0) {
+    const int pick = pick_from(cat_talks_, cat_talks_.count);
+    if (pick >= 0) std::snprintf(pending_label_, sizeof(pending_label_), "%s%d", kTalkLinePrefix, pick + 1);
     return;
   }
   if (std::strcmp(scene, "cat_purr") == 0) {

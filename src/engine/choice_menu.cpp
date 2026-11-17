@@ -39,39 +39,76 @@ void ChoiceMenu::open(const char* const* texts, int count, bool on_top, DialogBo
   on_top_ = on_top;
   open_ = count_ > 0;
   // Un'etichetta tagliata dal bordo non si legge: meglio impilarle.
-  horizontal_ = count_ == 2;
-  for (int i = 0; i < count_ && horizontal_; ++i) horizontal_ = Font::text_width(texts_[i]) * kScale <= kColumnWidth;
+  bool fit = true;
+  for (int i = 0; i < count_ && fit; ++i) fit = Font::text_width(texts_[i]) * kScale <= kColumnWidth;
+  if (fit && count_ == 2) layout_ = Layout::Row;
+  else if (fit && count_ > kVisible) layout_ = Layout::Columns;
+  else layout_ = Layout::List;
+}
+
+int ChoiceMenu::rows() const {
+  if (layout_ == Layout::Row) return 1;
+  if (layout_ == Layout::Columns) return (count_ + 1) / 2;
+  return count_ < kVisible ? count_ : kVisible;
+}
+
+int ChoiceMenu::row_of(int i) const {
+  if (layout_ == Layout::Row) return 0;
+  if (layout_ == Layout::Columns) return i % rows();
+  return i - first_;
+}
+
+int ChoiceMenu::column_of(int i) const {
+  if (layout_ == Layout::Row) return i;
+  if (layout_ == Layout::Columns) return i / rows();
+  return 0;
 }
 
 void ChoiceMenu::update(const Input& input) {
   if (!open_) return;
+  const int n = rows();
   int x = 0, y = 0;
   if (input.clicked(x, y)) {
     const int top = DialogBox::box_y(on_top_);
     if (x >= DialogBox::kX && x < DialogBox::kX + DialogBox::kWidth && y >= top && y < top + DialogBox::kHeight) {
-      if (!horizontal_ && count_ > kVisible && x >= kArrowX - 20) {
+      if (layout_ == Layout::List && count_ > kVisible && x >= kArrowX - 20) {
         if (y < top + DialogBox::kHeight / 2 && first_ > 0) --first_;
         else if (y >= top + DialogBox::kHeight / 2 && first_ + kVisible < count_) ++first_;
         selected_ = first_;
         return;
       }
       const int line = Font::line_height() * kScale;
-      const int rows = count_ < kVisible ? count_ : kVisible;
-      const int start = top + 8 + (kVisible - rows) * (line + 2) / 2;
+      const int start = top + 8 + (kVisible - n) * (line + 2) / 2;
       const int row = (y - start) / (line + 2);
-      if (horizontal_) selected_ = x >= DialogBox::kX + DialogBox::kWidth / 2 ? 1 : 0;
-      else if (y < start || row >= rows) return;
-      else selected_ = first_ + row;
+      const int column = x >= DialogBox::kX + DialogBox::kWidth / 2 ? 1 : 0;
+      if (layout_ == Layout::Row) selected_ = column;
+      else if (y < start || row >= n) return;
+      else if (layout_ == Layout::Columns) {
+        if (column * n + row >= count_) return;
+        selected_ = column * n + row;
+      } else selected_ = first_ + row;
       open_ = false;
       return;
     }
   }
-  const auto back = horizontal_ ? platform::BTN_LEFT : platform::BTN_UP;
-  const auto next = horizontal_ ? platform::BTN_RIGHT : platform::BTN_DOWN;
-  if (input.pressed(back) && selected_ > 0) --selected_;
-  if (input.pressed(next) && selected_ < count_ - 1) ++selected_;
-  if (selected_ < first_) first_ = selected_;
-  if (selected_ >= first_ + kVisible) first_ = selected_ - kVisible + 1;
+  if (layout_ == Layout::Row) {
+    if (input.pressed(platform::BTN_LEFT) && selected_ > 0) --selected_;
+    if (input.pressed(platform::BTN_RIGHT) && selected_ < count_ - 1) ++selected_;
+  } else if (layout_ == Layout::Columns) {
+    // Su e giù seguono l'ordine di lettura: dal fondo della prima colonna si passa in cima alla seconda.
+    if (input.pressed(platform::BTN_UP) && selected_ > 0) --selected_;
+    else if (input.pressed(platform::BTN_DOWN) && selected_ < count_ - 1) ++selected_;
+    else if (input.pressed(platform::BTN_LEFT) && column_of(selected_) == 1) selected_ -= n;
+    // Nella colonna destra può mancare l'ultima riga: si va su quella sopra.
+    else if (input.pressed(platform::BTN_RIGHT) && column_of(selected_) == 0) {
+      selected_ = selected_ + n < count_ ? selected_ + n : count_ - 1;
+    }
+  } else {
+    if (input.pressed(platform::BTN_UP) && selected_ > 0) --selected_;
+    if (input.pressed(platform::BTN_DOWN) && selected_ < count_ - 1) ++selected_;
+    if (selected_ < first_) first_ = selected_;
+    if (selected_ >= first_ + kVisible) first_ = selected_ - kVisible + 1;
+  }
   if (input.pressed(platform::BTN_A)) open_ = false;
 }
 
@@ -84,8 +121,9 @@ void ChoiceMenu::draw(Canvas& canvas) const {
 
   const int line = Font::line_height() * kScale;
   const int heart_w = (Font::advance(kHeart) + 3) * kScale;
-  const int rows = count_ < kVisible ? count_ : kVisible;
-  const int last = horizontal_ ? count_ : first_ + rows;
+  const int n = rows();
+  const int begin = layout_ == Layout::List ? first_ : 0;
+  const int last = layout_ == Layout::List ? first_ + n : count_;
 
   int arrow_x = kArrowX;
   int arrow_up = y + kBorder + 8;
@@ -97,14 +135,14 @@ void ChoiceMenu::draw(Canvas& canvas) const {
     uint8_t motifs = DialogBox::kAllMotifs;
     // Con quattro righe la prima e l'ultima passano sotto i motivi di sinistra e del centro:
     // resta solo quello a destra, e solo se nessuna etichetta ci arriva.
-    if (!horizontal_ && rows == kVisible) {
-      int widest = 0;
-      for (int i = first_; i < last; ++i) {
-        const int w = Font::text_width(texts_[i]) * kScale;
-        if (w > widest) widest = w;
+    if (layout_ != Layout::Row && n == kVisible) {
+      int reach = 0;
+      for (int i = begin; i < last; ++i) {
+        const int end = (column_of(i) ? kSecondColumnX : kTextX) + Font::text_width(texts_[i]) * kScale;
+        if (end > reach) reach = end;
       }
       const int right = DialogBox::motif_x(style, DialogBox::kMotifRight);
-      motifs = x + kTextX + widest + 8 <= right ? DialogBox::kMotifRight : 0;
+      motifs = x + reach + 8 <= right ? DialogBox::kMotifRight : 0;
       if (motifs) {
         // Le frecce scendono sotto il motivo, dove le righe non arrivano.
         const int motif_h = style.height * style.scale;
@@ -115,17 +153,11 @@ void ChoiceMenu::draw(Canvas& canvas) const {
     }
     DialogBox::draw_frame(canvas, y, style, motifs);
   }
-  for (int i = horizontal_ ? 0 : first_; i < last; ++i) {
-    int tx;
-    int ty;
-    if (horizontal_) {
-      tx = x + (i ? kSecondColumnX : kTextX);
-      ty = y + (h - line) / 2;
-    } else {
-      // Centrate in verticale: con meno opzioni il blocco scende di mezza riga per ognuna in meno.
-      tx = x + kTextX;
-      ty = y + 8 + (kVisible - rows) * (line + 2) / 2 + (i - first_) * (line + 2);
-    }
+  for (int i = begin; i < last; ++i) {
+    const int tx = x + (column_of(i) ? kSecondColumnX : kTextX);
+    // Centrate in verticale: con meno righe il blocco scende di mezza riga per ognuna in meno.
+    const int ty = layout_ == Layout::Row ? y + (h - line) / 2
+                                          : y + 8 + (kVisible - n) * (line + 2) / 2 + row_of(i) * (line + 2);
     if (i == selected_) Font::draw_glyph(canvas, tx - heart_w, ty, kHeart, kHeartColor, kScale);
     Font::draw_text(canvas, tx, ty, texts_[i], i == selected_ ? 0xFFE0 : TFT_WHITE, kScale);
   }

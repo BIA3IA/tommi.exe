@@ -220,9 +220,9 @@ void test_three_and_four_choices_remain_vertical() {
   }
 }
 
-// Con più di quattro opzioni il riquadro mostra quattro righe e scorre con il cursore.
+// Se un'etichetta non entra in una colonna, il riquadro mostra quattro righe e scorre con il cursore.
 void test_long_lists_scroll_with_the_cursor() {
-  const char* texts[] = {"1", "2", "3", "4", "5", "LASCIA STARE"};
+  const char* texts[] = {"1", "2", "3", "4", "5", "LASCIA STARE PER ORA"};
   engine::ChoiceMenu menu;
   menu.open(texts, 6, false);
   const Frame top = render(menu);
@@ -250,7 +250,7 @@ void test_long_lists_scroll_with_the_cursor() {
 
 // Le frecce compaiono solo dal lato in cui ci sono altre opzioni.
 void test_scroll_arrows_show_only_where_more_options_wait() {
-  const char* texts[] = {"1", "2", "3", "4", "5"};
+  const char* texts[] = {"1", "2", "3", "4", "CINQUE O ANCHE SEI"};
   const int x0 = engine::DialogBox::kX + engine::DialogBox::kWidth - 40;
   const int top = engine::DialogBox::kBottomY;
   auto white_in = [&](const Frame& f, int y0, int y1) {
@@ -295,13 +295,18 @@ void test_framed_menus_keep_text_cursor_and_arrows_clear_of_motifs() {
   const char* three[] = {"RIPRENDI", "OGGETTI", "AUDIO: ATTIVO"};
   const char* four[] = {"TOMMI", "BIA", "NAYRU", "IL GATTO"};
   const char* seven[] = {"PARLA", "BIA", "MEMORIE", "TORNA NEL GIOCO", "AUDIO", "RIGIOCA", "CHIUDI"};
+  const char* eight[] = {"PARLA", "BIA", "MEMORIE", "TORNA NEL GIOCO", "AUDIO", "DISEGNI", "RIGIOCA", "DEEP SLEEP"};
+  const char* five[] = {"RIPRENDI", "OGGETTI", "AUDIO: ATTIVO", "DEEP SLEEP", "DISEGNI"};
+  const char* scrolling[] = {"1", "2", "3", "4", "5", "LASCIA STARE PER ORA"};
   const char* wide[] = {"A", "B", "C", "UNA RISPOSTA LUNGHISSIMA CHE ARRIVA"};
   struct Case {
     const char* const* texts;
     int count;
     int downs;
   };
-  const Case cases[] = {{two, 2, 0}, {three, 3, 0}, {four, 4, 0}, {seven, 7, 0}, {seven, 7, 4}, {seven, 7, 6}, {wide, 4, 3}};
+  const Case cases[] = {{two, 2, 0},   {three, 3, 0},     {four, 4, 0},     {five, 5, 3},
+                        {seven, 7, 0}, {seven, 7, 6},     {eight, 8, 0},    {eight, 8, 7},
+                        {wide, 4, 3},  {scrolling, 6, 0}, {scrolling, 6, 5}};
   for (const Look& look : looks) {
     const DialogBox::FrameStyle style = look.style ? *look.style : DialogBox::frame_style(look.frame);
     for (bool on_top : {false, true}) {
@@ -325,7 +330,7 @@ void test_framed_menus_keep_text_cursor_and_arrows_clear_of_motifs() {
 
 // Le frecce si spostano sotto il motivo di destra, ma restano dal lato giusto.
 void test_framed_scroll_arrows_follow_the_options() {
-  const char* texts[] = {"1", "2", "3", "4", "5"};
+  const char* texts[] = {"1", "2", "3", "4", "CINQUE O ANCHE SEI"};
   engine::ChoiceMenu menu;
   menu.open(texts, 5, false, engine::DialogBox::Frame::Cat);
   const int top = engine::DialogBox::kBottomY;
@@ -348,6 +353,75 @@ void test_framed_scroll_arrows_follow_the_options() {
   harness::snapshot(f, "choice_menu_cat_scrolled");
 }
 
+// Da cinque a otto opzioni corte: due colonne lette dall'alto in basso, tutte visibili insieme.
+void test_five_to_eight_short_choices_fill_two_columns() {
+  const char* texts[] = {"PARLA", "BIA", "MEMORIE", "TORNA NEL GIOCO", "AUDIO", "DISEGNI", "RIGIOCA", "DEEP SLEEP"};
+  engine::ChoiceMenu menu;
+  menu.open(texts, 8, false, engine::DialogBox::Frame::Cat);
+  const Frame f = render(menu);
+  harness::snapshot(f, "choice_menu_two_columns");
+  const int top = engine::DialogBox::kBottomY;
+  const int middle = engine::DialogBox::kX + engine::DialogBox::kWidth / 2;
+  int left = 0, right = 0;
+  for (int y = top + 4; y < top + engine::DialogBox::kHeight - 4; ++y) {
+    for (int x = engine::DialogBox::kX + 4; x < engine::DialogBox::kX + engine::DialogBox::kWidth - 4; ++x) {
+      const bool white = f[y * engine::Canvas::kWidth + x] == 0xFFFF;
+      (x < middle ? left : right) += white;
+    }
+  }
+  TEST_ASSERT_EQUAL(glyph_pixels("BIA") + glyph_pixels("MEMORIE") + glyph_pixels("TORNA NEL GIOCO"), left);
+  TEST_ASSERT_EQUAL(glyph_pixels("AUDIO") + glyph_pixels("DISEGNI") + glyph_pixels("RIGIOCA") +
+                        glyph_pixels("DEEP SLEEP"),
+                    right);
+
+  for (int i = 1; i < 8; ++i) {
+    press(menu, platform::BTN_DOWN);
+    TEST_ASSERT_EQUAL(i, menu.selected());
+  }
+  press(menu, platform::BTN_DOWN);
+  TEST_ASSERT_EQUAL(7, menu.selected());
+  press(menu, platform::BTN_LEFT);
+  TEST_ASSERT_EQUAL(3, menu.selected());
+  press(menu, platform::BTN_LEFT);
+  TEST_ASSERT_EQUAL(3, menu.selected());
+  press(menu, platform::BTN_UP);
+  TEST_ASSERT_EQUAL(2, menu.selected());
+  press(menu, platform::BTN_RIGHT);
+  TEST_ASSERT_EQUAL(6, menu.selected());
+  press(menu, platform::BTN_RIGHT);
+  TEST_ASSERT_EQUAL(6, menu.selected());
+  TEST_ASSERT_EQUAL(0, menu.first_visible());
+
+  // Con un numero dispari la colonna destra è più corta: dall'ultima riga a sinistra si va in fondo a destra.
+  menu.open(texts, 5, false);
+  press(menu, platform::BTN_DOWN);
+  press(menu, platform::BTN_DOWN);
+  press(menu, platform::BTN_RIGHT);
+  TEST_ASSERT_EQUAL(4, menu.selected());
+  press(menu, platform::BTN_A);
+  TEST_ASSERT_FALSE(menu.is_open());
+  TEST_ASSERT_EQUAL(4, menu.selected());
+}
+
+void click(engine::ChoiceMenu& menu, int x, int y);
+
+void test_touch_picks_either_column() {
+  const char* texts[] = {"UNO", "DUE", "TRE", "QUATTRO", "CINQUE"};
+  const int line = engine::Font::line_height() * engine::DialogBox::kTextScale;
+  const int start = engine::DialogBox::kBottomY + 8 + (line + 2) / 2;
+  engine::ChoiceMenu menu;
+  menu.open(texts, 5, false);
+  click(menu, 340, start + 2 * (line + 2) + 3);  // sotto CINQUE non c'è niente
+  TEST_ASSERT_TRUE(menu.is_open());
+  click(menu, 340, start + (line + 2) + 3);
+  TEST_ASSERT_FALSE(menu.is_open());
+  TEST_ASSERT_EQUAL(4, menu.selected());
+  menu.open(texts, 5, false);
+  click(menu, 100, start + 2 * (line + 2) + 3);
+  TEST_ASSERT_FALSE(menu.is_open());
+  TEST_ASSERT_EQUAL(2, menu.selected());
+}
+
 void click(engine::ChoiceMenu& menu, int x, int y) {
   fake::set_touch(true, x, y);
   for (int i = 0; i < 20; ++i) { fake::advance_millis(1); input.poll(platform::millis()); }
@@ -364,7 +438,7 @@ void test_touch_selects_choices_and_scrolls_without_confirming() {
   click(menu, 300, 258);
   TEST_ASSERT_FALSE(menu.is_open());
   TEST_ASSERT_EQUAL(1, menu.selected());
-  const char* many[] = {"UNO", "DUE", "TRE", "QUATTRO", "CINQUE", "SEI"};
+  const char* many[] = {"UNO", "DUE", "TRE", "QUATTRO", "CINQUE", "SEI, MA ANCHE DI PIÙ"};
   menu.open(many, 6, true);
   click(menu, 440, 92);
   TEST_ASSERT_TRUE(menu.is_open());
@@ -390,6 +464,8 @@ int main(int, char**) {
   RUN_TEST(test_accented_utf8_over_column_width_uses_vertical_navigation);
   RUN_TEST(test_three_and_four_choices_remain_vertical);
   RUN_TEST(test_long_lists_scroll_with_the_cursor);
+  RUN_TEST(test_five_to_eight_short_choices_fill_two_columns);
+  RUN_TEST(test_touch_picks_either_column);
   RUN_TEST(test_scroll_arrows_show_only_where_more_options_wait);
   RUN_TEST(test_framed_menus_keep_text_cursor_and_arrows_clear_of_motifs);
   RUN_TEST(test_framed_scroll_arrows_follow_the_options);

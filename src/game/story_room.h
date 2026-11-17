@@ -67,6 +67,8 @@ class StoryRoom : public engine::RoomScene, private engine::ScriptHost {
   engine::GameState& state() { return state_; }
   engine::Synth& synth() { return synth_; }
   void save();
+  // Chiude il menu aperto e ferma lo script che lo aveva chiesto.
+  void cancel_choice();
   void toggle_sound();
   void apply_sound_setting();
 
@@ -102,12 +104,20 @@ class StoryRoom : public engine::RoomScene, private engine::ScriptHost {
   void play_voice();
   void play_menu_sounds();
   void face_after_approach();
-  // Battute delle carezze: si pescano senza ripetizioni finché non sono uscite tutte.
+  // Un mazzo di battute numerate: si pescano senza ripetizioni finché non sono uscite tutte.
+  struct LineDeck {
+    int count = 0;
+    uint32_t used = 0;
+    int last = -1;
+  };
+  int pick_from(LineDeck& deck, int count);
   void pick_cat_pet_line(bool with_purr);
   const gen::map::Object* bia_spot() const;
   // L'attore della mappa che parla con questo script, se è un personaggio.
   const char* npc_for(const char* script) const;
   AulaState aula_state() const;
+  // Un'immagine o il muso del gatto: il riquadro dei dialoghi resta in basso per non coprirli.
+  bool picture_shown() const { return image_ || cat_eyes_ != CatEyes::None; }
 
   enum class VisualRoom { None, Hub, Library, Aula, Station, Observer };
   VisualRoom visual_room_ = VisualRoom::None;
@@ -138,9 +148,8 @@ class StoryRoom : public engine::RoomScene, private engine::ScriptHost {
   int timer_ticks_ = 0;
   int heart_ticks_ = 0;
   const char* heart_actor_ = nullptr;
-  int cat_pet_lines_ = 0;
-  uint32_t cat_pet_used_ = 0;
-  int cat_pet_last_ = -1;
+  LineDeck cat_pets_;
+  LineDeck cat_talks_;
   uint32_t random_ = 0;
   char pending_label_[32] = {};
   // L'oggetto che ha avviato lo script in corso: la sua narrazione prende la sua cornice.
@@ -163,6 +172,9 @@ class StoryRoom : public engine::RoomScene, private engine::ScriptHost {
   int fade_step_ = 0;
   uint16_t choice_index_[engine::ChoiceMenu::kMaxOptions] = {};
   const gen::img::Image* image_ = nullptr;
+  // Il muso del gatto sopra il riquadro in basso: nel buio del prologo e del finale, e nell'osservatore.
+  enum class CatEyes : uint8_t { None, Open, Half };
+  CatEyes cat_eyes_ = CatEyes::None;
   int image_x_ = 0;
   int image_y_ = 0;
 };

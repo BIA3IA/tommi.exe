@@ -11,6 +11,7 @@
 #include "../engine/random.h"
 #include "../engine/save.h"
 #include "../generated/audio.h"
+#include "cat_face.h"
 
 namespace game {
 
@@ -20,19 +21,14 @@ using engine::Canvas;
 using gen::story::Counter;
 using gen::story::Flag;
 
-constexpr int kCell = 9;  // gli occhi sono pixel art: celle da 9 px
-constexpr int kEyeW = 16;
-constexpr int kEyeH = 14;
-// Tra un occhio e l'altro c'è circa mezzo occhio, come in un muso di gatto vero.
-constexpr int kEyeGap = 210;
-constexpr int kNosePixel = 4;
-constexpr int kNoseCols = 17;
-constexpr int kNoseRows = 10;
-constexpr int kNoseDrop = 44;  // il naso parte qui sotto il centro degli occhi, nell'incavo tra i due
-constexpr int kFaceTop = -kEyeH * kCell / 2;
-constexpr int kFaceBottom = kNoseDrop + kNoseRows * kNosePixel;
+using cat_face::kBoxMargin;
+using cat_face::kCell;
+using cat_face::kEyeGap;
+using cat_face::kEyeH;
+using cat_face::kEyeW;
+constexpr int kFaceTop = cat_face::kTop;
+constexpr int kFaceBottom = cat_face::kBottom;
 constexpr int kFaceCenterY = Canvas::kHeight / 2 - (kFaceTop + kFaceBottom) / 2;
-constexpr int kBoxMargin = 6;
 constexpr int kSlideTicks = 9;
 static_assert(Canvas::kWidth / 2 - (kEyeGap + kEyeW * kCell) / 2 >= 48, "gli occhi restano dentro lo schermo");
 static_assert(engine::DialogBox::box_y(false) - kBoxMargin - kFaceBottom + kFaceTop >= 40,
@@ -56,15 +52,10 @@ constexpr uint32_t kUnattended = 30 * 20;
 constexpr uint8_t kAwakeLight = 255;
 constexpr uint8_t kAsleepLight = 40;
 
-constexpr uint16_t kIris = engine::DialogBox::kCatOrange;
-constexpr uint16_t kRim = 0xC920;
 constexpr uint16_t kEggIris = engine::DialogBox::kCatPurple;  // il viola di Bia
 constexpr uint16_t kEggRim = 0x5810;
-constexpr uint16_t kNose = 0x1082;
-constexpr uint16_t kShine = 0xFFFC;
 constexpr uint16_t kHeart = 0xF94A;
 constexpr uint16_t kRain = 0x5D9F;
-constexpr uint16_t kPupil = 0x0841;
 
 constexpr char kLinePrefix[] = "companion_line_";
 constexpr char kEggPrefix[] = "companion_egg_";
@@ -84,23 +75,6 @@ bool any_button(const engine::Input& input) {
          input.pressed(platform::BTN_MENU) || input.pressed(platform::BTN_UP) ||
          input.pressed(platform::BTN_DOWN) || input.pressed(platform::BTN_LEFT) ||
          input.pressed(platform::BTN_RIGHT);
-}
-
-constexpr const char* kNoseShape[kNoseRows] = {
-    "...###########...", "..#############..", ".###############.", "#################", "#################",
-    ".###############.", "..#############..", "...###########...", ".....#######.....", "......#####......",
-};
-
-void draw_nose(Canvas& c, int y0) {
-  constexpr int cols = kNoseCols, rows = kNoseRows;
-  constexpr int x0 = Canvas::kWidth / 2 - cols * kNosePixel / 2;
-  if (!c.touches(y0, rows * kNosePixel)) return;
-  for (int r = 0; r < rows; ++r) {
-    for (int k = 0; k < cols; ++k) {
-      if (kNoseShape[r][k] != '#') continue;
-      c.fill_rect(x0 + k * kNosePixel, y0 + r * kNosePixel, kNosePixel, kNosePixel, kNose);
-    }
-  }
 }
 
 }  // namespace
@@ -144,7 +118,7 @@ int CompanionRoom::face_target() const {
   else box = false;
   if (!box) return kFaceCenterY;
   return on_top ? engine::DialogBox::box_y(true) + engine::DialogBox::kHeight + kBoxMargin - kFaceTop
-                : engine::DialogBox::box_y(false) - kBoxMargin - kFaceBottom;
+                : cat_face::kAboveBottomBox;
 }
 
 // Ease-out cubico a tick interi: parte svelto e si posa piano, sempre nella stessa direzione.
@@ -494,6 +468,10 @@ void CompanionRoom::update(const engine::Input& input) {
     update_sleep();
     if (mood_ == Mood::Asleep) return;
     if (idle_ticks_ > kUnattended && dialog().is_open() && dialog().page_complete()) dialog().close();
+    if (choice_menu().is_open() && controls.pressed(platform::BTN_B)) {
+      cancel_choice();
+      return;
+    }
     StoryRoom::update(controls);
     if (egg_dialogue_pending_ && dialog().is_open()) {
       dialog().set_frame(engine::DialogBox::Frame::CatEgg);
@@ -604,81 +582,30 @@ void CompanionRoom::update_sleep() {
   }
 }
 
-void CompanionRoom::draw_eye(Canvas& c, int cx, int cy, bool left) const {
-  const int x0 = cx - kEyeW * kCell / 2;
-  const int y0 = cy - kEyeH * kCell / 2;
-  if (!c.touches(y0, kEyeH * kCell)) return;
-
+cat_face::Look CompanionRoom::look() const {
+  using cat_face::Shape;
+  cat_face::Look look;
+  if (mood_ == Mood::Happy || mood_ == Mood::Kiss) look.shape = Shape::Happy;
+  else if (mood_ == Mood::Content) look.shape = Shape::Content;
+  else if (mood_ == Mood::Asleep || (blink_ticks_ > 0 && mood_ != Mood::Dizzy)) look.shape = Shape::Closed;
+  else if (mood_ == Mood::Dizzy) look.shape = Shape::Dizzy;
+  else if (mood_ == Mood::Grumpy) look.shape = Shape::Grumpy;
   // L'occhiolino chiude solo l'occhio sinistro (quello a sinistra dello schermo).
-  const bool happy = mood_ == Mood::Happy || mood_ == Mood::Kiss || (mood_ == Mood::Wink && left);
-  const bool dizzy = mood_ == Mood::Dizzy;
-  const bool grumpy = mood_ == Mood::Grumpy;
-  const bool content = mood_ == Mood::Content;
-  const bool closed = mood_ == Mood::Asleep || (blink_ticks_ > 0 && mood_ != Mood::Dizzy);
+  look.wink = mood_ == Mood::Wink;
+  look.cross = mood_ == Mood::Curious;
   const int step = egg_step();
-  const uint16_t iris = engine::mix565(kIris, kEggIris, step, kEggTicks / 2);
-  const uint16_t rim = engine::mix565(kRim, kEggRim, step, kEggTicks / 2);
-  // open: quanta parte dell'occhio non è coperta dalla palpebra (1 tutto aperto).
-  float open = mood_ == Mood::Sleepy ? 0.45f : 1.0f;
-  if (mood_ == Mood::SlowBlink) open = std::abs(mood_ticks_ - 18) / 18.0f;
-  // Pupilla larga pw e alta ph celle per lato: grande è un gatto contento di vederti,
-  // piccola uno spaventato.
-  int pw = 3, ph = 4;
-  if (mood_ == Mood::Curious || mood_ == Mood::Rainbow) pw = 4, ph = 5;
-  if (mood_ == Mood::Startled || grumpy) pw = 2, ph = 2;
-  if (mood_ == Mood::Startled) pw = 1;
-  int look = mood_ == Mood::Rain ? 0 : look_;
-  if (mood_ == Mood::Curious) look = left ? 2 : -2;
-  const int look_y = mood_ == Mood::Rain ? 0 : look_y_;
-
-  for (int j = 0; j < kEyeH; ++j) {
-    if (!c.touches(y0 + j * kCell, kCell)) continue;
-    for (int i = 0; i < kEyeW; ++i) {
-      const float nx = (i + 0.5f - kEyeW / 2.0f) / (kEyeW / 2.0f);
-      const float ny = (j + 0.5f - kEyeH / 2.0f) / (kEyeH / 2.0f);
-      uint16_t color = 0;
-      if (happy) {
-        // Occhi a "^": un arco sottile.
-        const float arc = -0.35f + 0.9f * nx * nx;
-        if (nx * nx < 0.8f && ny > arc - 0.25f && ny < arc + 0.15f) color = iris;
-      } else if (content) {
-        // Accarezzato: archetti all'insù.
-        const float arc = -0.25f + 0.65f * nx * nx;
-        if (nx * nx < 0.75f && ny > arc - 0.12f && ny < arc + 0.12f) color = iris;
-      } else if (closed) {
-        if (nx * nx < 0.85f && ny > -0.05f && ny < 0.15f) color = rim;
-      } else if (dizzy) {
-        // Spirale che gira, come un gatto dei cartoni dopo una giostra.
-        const float r = nx * nx + ny * ny;
-        if (r <= 1.0f) {
-          color = r > 0.78f ? rim : iris;
-          const float turn = std::atan2(ny, nx) / (2 * kPi);
-          const float s = std::sqrt(r) * 3.0f + turn + ticks_ / 12.0f;
-          if (s - std::floor(s) < 0.4f && r < 0.7f) color = kPupil;
-        }
-      } else {
-        const float r = nx * nx + ny * ny;
-        // Imbronciato: la palpebra scende di traverso, più bassa verso il naso.
-        const float lid = grumpy ? -0.15f + (left ? 0.45f : -0.45f) * nx : 1.0f - 2.0f * open;
-        if (r <= 1.0f && grumpy && ny >= lid - 0.14f && ny < lid) color = rim;
-        if (r <= 1.0f && ny >= lid) {
-          color = r > 0.78f ? rim : iris;
-          const int di = i - kEyeW / 2 - look, dj = j - kEyeH / 2 - look_y;
-          const bool in_pupil = di >= -pw && di < pw && dj >= -ph && dj < ph;
-          const bool corner = (di == -pw || di == pw - 1) && (dj == -ph || dj == ph - 1);
-          if (in_pupil && !corner) {
-            color = kPupil;
-            // Due riflessi dentro la pupilla: uno grande in alto a destra, uno piccolo in basso.
-            if (open > 0.9f && pw >= 2) {
-              if (di >= pw - 2 && dj >= -ph + 1 && dj <= -ph + 2) color = kShine;
-              if (di == -pw && dj == ph - 2) color = kShine;
-            }
-          }
-        }
-      }
-      if (color) c.fill_rect(x0 + i * kCell, y0 + j * kCell, kCell, kCell, color);
-    }
-  }
+  look.iris = engine::mix565(cat_face::kIris, kEggIris, step, kEggTicks / 2);
+  look.rim = engine::mix565(cat_face::kRim, kEggRim, step, kEggTicks / 2);
+  if (mood_ == Mood::Sleepy) look.open = 0.45f;
+  if (mood_ == Mood::SlowBlink) look.open = std::abs(mood_ticks_ - 18) / 18.0f;
+  // Grande è un gatto contento di vederti, piccola uno spaventato.
+  if (mood_ == Mood::Curious || mood_ == Mood::Rainbow) look.pupil_w = 4, look.pupil_h = 5;
+  if (mood_ == Mood::Startled || mood_ == Mood::Grumpy) look.pupil_w = 2, look.pupil_h = 2;
+  if (mood_ == Mood::Startled) look.pupil_w = 1;
+  look.look_x = mood_ == Mood::Rain ? 0 : look_;
+  look.look_y = mood_ == Mood::Rain ? 0 : look_y_;
+  look.ticks = ticks_;
+  return look;
 }
 
 void CompanionRoom::draw_overlay(Canvas& c) {
@@ -691,9 +618,7 @@ void CompanionRoom::draw_overlay(Canvas& c) {
     c.fill_rect(fx - 4, fy - 6 + flap, 4, 3, kFlyWing);
     c.fill_rect(fx + 1, fy - 6 + flap, 4, 3, kFlyWing);
   }
-  draw_eye(c, Canvas::kWidth / 2 - kEyeGap / 2, face_y_, true);
-  draw_eye(c, Canvas::kWidth / 2 + kEyeGap / 2, face_y_, false);
-  draw_nose(c, face_y_ + kNoseDrop);
+  cat_face::draw(c, face_y_, look());
 
   const int top = face_y_ + kFaceTop;
   if (mood_ == Mood::Kiss) {

@@ -10,9 +10,9 @@ SYSTEM: CARICAMENTO MEMORIE...{p:600}
 SYSTEM: {shake}ERRORE.{/shake}
 SYSTEM: IDENTITÀ INCOMPLETA.
 wait 600
-show image cat_eyes_half 176 110
+special cat_eyes_half
 wait 300
-show image cat_eyes 176 110
+special cat_eyes
 wait 700
 EYES: Oh.
 EYES: Non dovresti essere qui. Non ancora.
@@ -46,9 +46,9 @@ wait 1200
 EYES: ...Siete in ritardo, comunque. Come sempre.
 EYES: Il tempo qui dentro è un'opinione soggettiva.
 EYES: Kind of.
-show image cat_eyes_half 176 110
+special cat_eyes_half
 EYES: Non guardarmi così.
-show image cat_eyes 176 110
+special cat_eyes
 EYES: Le regole non le ho scritte io.
 choice
   "CHI SEI?" -> boot_who

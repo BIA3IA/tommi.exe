@@ -32,6 +32,7 @@ class RoomScene : public Scene {
   DialogBox& dialog() { return dialog_; }
   const DialogBox& dialog() const { return dialog_; }
   const ChoiceMenu& choice_menu() const { return choice_; }
+  void close_choice() { choice_.close(); }
   // "tommi" è il giocatore, gli altri nomi sono gli NPC della stanza (proprietà actor in Tiled).
   Actor* find_actor(const char* name);
   const gen::map::Room* room() const { return room_; }
@@ -117,6 +118,7 @@ class RoomScene : public Scene {
   int nudge_toward_gap(int x, int y, int dx, int dy) const;
   bool map_free(int x0, int y0, int x1, int y1) const;
   bool walk_clear(const Actor& actor, int x, int y, int tx, int ty) const;
+  bool others_clear(const Actor& actor, int x0, int y0, int x1, int y1) const;
   void next_leg(Walker& walker, const Actor& actor) const;
   bool shown(const Npc& npc) const;
   Npc* add_npc(const char* actor, const gen::map::Object* object);

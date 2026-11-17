@@ -1,7 +1,8 @@
 # Memoria VICINO: le file si contano dalla cattedra; L/R guardando la cattedra.
 # Segni sulle coppie: 1 triangolo, 2 cerchio, 3 rombo, 4 quadrato.
 # Cerchio prima del triangolo con una coppia in mezzo; quadrato non agli estremi; rombo ultimo.
-# In ogni coppia, puntino vuoto prima del pieno: 2L,2R,4R,4L,1L,1R,3R,3L; poi torna a 3R.
+# In ogni coppia, puntino vuoto prima del pieno: 2L,2R,4R,4L,1L,1R,3R,3L.
+# Il percorso giusto apre subito il ricordo: non c'è un banco da ritrovare.
 
 @aula_arrival
 if seen_aula_arrival -> aula_skip
@@ -58,10 +59,10 @@ end
 : Sotto, a pennarello: RICOSTRUZIONE DI UN PERCORSO.
 : "Attivare tutti gli otto PC contrassegnati, accanto al corridoio centrale. Gli altri sono scollegati."
 : "Una fila alla volta: entrambi i PC contrassegnati prima di cambiare fila."
-: "Il percorso viene verificato soltanto a completamento. I frammenti restano nascosti fino ad allora."
+: "Il percorso viene verificato soltanto a completamento."
 : "Il cerchio precede il triangolo. Tra le loro coppie passa esattamente un'altra coppia."
 : In fondo alla slide: "Altri vincoli sulla cattedra e sul cartello all'ingresso."
-if aula_errors >= 2 -> aula_projector_glitched
+if aula_errors >= 1 -> aula_projector_glitched
 CAT: Nessuna legenda. Toccherà guardare i banchi.
 end
 
@@ -101,14 +102,15 @@ inc aula_errors
 call aula_reset_pcs
 SYSTEM: PERCORSO INCOERENTE. PC SPENTI. RIPARTIRE DALL'INIZIO.
 CAT: Nessuno ha perso il ricordo. Abbiamo perso il filo.
-if aula_errors == 2 -> aula_slide_glitch
+if aula_errors == 1 -> aula_slide_glitch
 checkpoint
 end
 
-# Dopo due errori la slide si guasta: stessa regola, disegnata come la vedono i monitor.
+# Al primo errore la slide si guasta: stessa regola, disegnata come la vedono i monitor.
+# Il gatto non dice se la regola è cambiata: la risposta sta nei disegni.
 @aula_slide_glitch
 : Il proiettore sfarfalla. Quando si ferma, il disegno sotto il titolo non è più lo stesso.
-CAT: Qualcuno ha messo le mani sulla slide. O l'ha solo guardata dall'altra parte.
+CAT: La freccia adesso va al contrario. Il percorso, chissà.
 checkpoint
 end
 
@@ -133,20 +135,9 @@ if aula_bad_order -> aula_sequence_wrong
 @aula_sequence_complete
 set aula_sequence_done
 SYSTEM: PERCORSO COMPLETO.
-: I frammenti, nell'ordine di accensione: IL POSTO È IN PENULTIMA FILA A DESTRA.
-: Ora basta trovare quel banco. Puoi rileggere ogni frammento sul suo monitor.
-CAT: Guardando la cattedra. Abbiamo stabilito una convenzione, usiamola.
-checkpoint
-end
-
-@aula_wrong_place
-: Non è questo il posto del ricordo.
-: La frase dice: IN PENULTIMA FILA A DESTRA, guardando la cattedra.
-CAT: Quattro file. La penultima non è l'ultima.
-end
 
 @aula_memory
-: Ti fermi accanto al banco della terza fila, a destra del corridoio.
+: Gli otto monitor si accendono insieme. Per un attimo l'aula è di nuovo piena.
 walk bia to tommi
 : Bia ti prende la mano. Per un po' guarda solo il banco.
 BIA: Sì. Era qui.
@@ -161,12 +152,13 @@ CAT: Non ho visto niente.
 sfx item
 set memory_aula
 : Hai trovato un FRAMMENTO DI MEMORIA: VICINO.
+CAT: Qui abbiamo finito. L'uscita è dove l'hai lasciata.
 checkpoint
 call bia_rejoin_later
 end
 
 @aula_memory_again
-: Il banco della terza fila, a destra guardando la cattedra. Il monitor è ancora acceso.
+: Gli otto monitor sono ancora accesi.
 BIA: Non serve rifare il percorso. Questo ce lo teniamo.
 end
 
@@ -180,7 +172,6 @@ choice
 
 @aula_bia_help
 if memory_aula -> aula_memory_again
-if aula_sequence_done -> aula_bia_place_hint
 if aula_errors >= 4 -> aula_hint_second
 if heard_aula_hint -> aula_hint_second
 set heard_aula_hint
@@ -188,12 +179,6 @@ BIA: Prima le forme sulle cornici. Ogni forma compare su due PC della stessa fil
 BIA: Le regole sono sparse: slide, nota sulla cattedra, bordo del cartello.
 BIA: E quei puntini, uno vuoto e uno pieno, non sono due pixel mancanti.
 checkpoint
-end
-
-@aula_bia_place_hint
-BIA: La frase è completa. Adesso dobbiamo ritrovare quel banco.
-BIA: Quattro file, contate dalla cattedra. La penultima è la terza.
-BIA: A destra guardando la cattedra. Resta in piedi accanto al banco, basta quello.
 end
 
 @aula_hint_second
@@ -218,8 +203,8 @@ end
 @aula_desk_1L
 if not seen_aula_arrival -> aula_arrival
 call aula_mark_1L
-if memory_aula -> aula_completed_1L
-if aula_sequence_done -> aula_completed_1L
+if memory_aula -> aula_pcs_already_done
+if aula_sequence_done -> aula_memory
 if aula_pc_1L -> aula_word_1L
 if aula_step == 4 -> aula_accept_1L
 set aula_bad_order
@@ -231,14 +216,14 @@ sfx select
 checkpoint
 
 @aula_word_1L
-: PC 1L: ATTIVO. Frammento in attesa della verifica.
+: PC 1L: ATTIVO. In attesa della verifica.
 goto aula_pc_check
 
 @aula_desk_1R
 if not seen_aula_arrival -> aula_arrival
 call aula_mark_1R
-if memory_aula -> aula_completed_1R
-if aula_sequence_done -> aula_completed_1R
+if memory_aula -> aula_pcs_already_done
+if aula_sequence_done -> aula_memory
 if aula_pc_1R -> aula_word_1R
 if aula_step == 5 -> aula_accept_1R
 set aula_bad_order
@@ -250,14 +235,14 @@ sfx select
 checkpoint
 
 @aula_word_1R
-: PC 1R: ATTIVO. Frammento in attesa della verifica.
+: PC 1R: ATTIVO. In attesa della verifica.
 goto aula_pc_check
 
 @aula_desk_2L
 if not seen_aula_arrival -> aula_arrival
 call aula_mark_2L
-if memory_aula -> aula_completed_2L
-if aula_sequence_done -> aula_completed_2L
+if memory_aula -> aula_pcs_already_done
+if aula_sequence_done -> aula_memory
 if aula_pc_2L -> aula_word_2L
 if aula_step == 0 -> aula_accept_2L
 set aula_bad_order
@@ -269,14 +254,14 @@ sfx select
 checkpoint
 
 @aula_word_2L
-: PC 2L: ATTIVO. Frammento in attesa della verifica.
+: PC 2L: ATTIVO. In attesa della verifica.
 goto aula_pc_check
 
 @aula_desk_2R
 if not seen_aula_arrival -> aula_arrival
 call aula_mark_2R
-if memory_aula -> aula_completed_2R
-if aula_sequence_done -> aula_completed_2R
+if memory_aula -> aula_pcs_already_done
+if aula_sequence_done -> aula_memory
 if aula_pc_2R -> aula_word_2R
 if aula_step == 1 -> aula_accept_2R
 set aula_bad_order
@@ -288,14 +273,14 @@ sfx select
 checkpoint
 
 @aula_word_2R
-: PC 2R: ATTIVO. Frammento in attesa della verifica.
+: PC 2R: ATTIVO. In attesa della verifica.
 goto aula_pc_check
 
 @aula_desk_3L
 if not seen_aula_arrival -> aula_arrival
 call aula_mark_3L
-if memory_aula -> aula_completed_3L
-if aula_sequence_done -> aula_completed_3L
+if memory_aula -> aula_pcs_already_done
+if aula_sequence_done -> aula_memory
 if aula_pc_3L -> aula_word_3L
 if aula_step == 7 -> aula_accept_3L
 set aula_bad_order
@@ -307,14 +292,14 @@ sfx select
 checkpoint
 
 @aula_word_3L
-: PC 3L: ATTIVO. Frammento in attesa della verifica.
+: PC 3L: ATTIVO. In attesa della verifica.
 goto aula_pc_check
 
 @aula_desk_3R
 if not seen_aula_arrival -> aula_arrival
 call aula_mark_3R
-if memory_aula -> aula_completed_3R
-if aula_sequence_done -> aula_completed_3R
+if memory_aula -> aula_pcs_already_done
+if aula_sequence_done -> aula_memory
 if aula_pc_3R -> aula_word_3R
 if aula_step == 6 -> aula_accept_3R
 set aula_bad_order
@@ -326,14 +311,14 @@ sfx select
 checkpoint
 
 @aula_word_3R
-: PC 3R: ATTIVO. Frammento in attesa della verifica.
+: PC 3R: ATTIVO. In attesa della verifica.
 goto aula_pc_check
 
 @aula_desk_4L
 if not seen_aula_arrival -> aula_arrival
 call aula_mark_4L
-if memory_aula -> aula_completed_4L
-if aula_sequence_done -> aula_completed_4L
+if memory_aula -> aula_pcs_already_done
+if aula_sequence_done -> aula_memory
 if aula_pc_4L -> aula_word_4L
 if aula_step == 3 -> aula_accept_4L
 set aula_bad_order
@@ -345,14 +330,14 @@ sfx select
 checkpoint
 
 @aula_word_4L
-: PC 4L: ATTIVO. Frammento in attesa della verifica.
+: PC 4L: ATTIVO. In attesa della verifica.
 goto aula_pc_check
 
 @aula_desk_4R
 if not seen_aula_arrival -> aula_arrival
 call aula_mark_4R
-if memory_aula -> aula_completed_4R
-if aula_sequence_done -> aula_completed_4R
+if memory_aula -> aula_pcs_already_done
+if aula_sequence_done -> aula_memory
 if aula_pc_4R -> aula_word_4R
 if aula_step == 2 -> aula_accept_4R
 set aula_bad_order
@@ -364,51 +349,11 @@ sfx select
 checkpoint
 
 @aula_word_4R
-: PC 4R: ATTIVO. Frammento in attesa della verifica.
+: PC 4R: ATTIVO. In attesa della verifica.
 goto aula_pc_check
 
-@aula_completed_1L
-: PC 1L: "PENULTIMA".
-if memory_aula -> aula_pcs_already_done
-goto aula_wrong_place
-
-@aula_completed_1R
-: PC 1R: "FILA".
-if memory_aula -> aula_pcs_already_done
-goto aula_wrong_place
-
-@aula_completed_2L
-: PC 2L: "IL".
-if memory_aula -> aula_pcs_already_done
-goto aula_wrong_place
-
-@aula_completed_2R
-: PC 2R: "POSTO".
-if memory_aula -> aula_pcs_already_done
-goto aula_wrong_place
-
-@aula_completed_3L
-: PC 3L: "DESTRA".
-if memory_aula -> aula_pcs_already_done
-goto aula_wrong_place
-
-@aula_completed_3R
-: PC 3R: "A".
-if memory_aula -> aula_memory_again
-goto aula_memory
-
-@aula_completed_4L
-: PC 4L: "IN".
-if memory_aula -> aula_pcs_already_done
-goto aula_wrong_place
-
-@aula_completed_4R
-: PC 4R: "È".
-if memory_aula -> aula_pcs_already_done
-goto aula_wrong_place
-
 @aula_pcs_already_done
-: Il PC conserva il suo frammento. Il percorso è già completo.
+: Il monitor è acceso. Il percorso è già completo.
 CAT: Nessun esame supplementare. Per oggi.
 end
 

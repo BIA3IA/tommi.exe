@@ -184,8 +184,6 @@ void test_boot_to_companion_with_kuromi_and_a_saved_restart() {
     TEST_ASSERT_TRUE(room.run(desk));
     finish(room);
   }
-  TEST_ASSERT_TRUE(room.run("aula_desk_3R"));
-  finish(room);
   TEST_ASSERT_EQUAL(1, flag(state, "memory_aula"));
   TEST_ASSERT_FALSE(bia_at_her_spot(room));
   saved_in("AULA", "memory_aula");

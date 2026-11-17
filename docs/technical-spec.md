@@ -84,8 +84,10 @@ A passa alla successiva o chiude una pagina già completa.
 
 I comandi inline sono `{p:ms}`, `{s:n}`, `{shake}…{/shake}` e `{CAT_NAME}`.
 I bordi dipendono dal personaggio, dal testo o dall'oggetto esaminato.
-`ChoiceMenu` accetta da due a otto opzioni: due affiancate, le altre in una
-lista verticale con scorrimento oltre quattro righe.
+`ChoiceMenu` accetta da due a otto opzioni: due affiancate, tre o quattro in
+lista, da cinque a otto in due colonne. Se un'etichetta non entra in mezza
+riga si torna alla lista, che scorre oltre quattro righe. Nel companion il
+tasto B chiude qualsiasi menu.
 
 La pausa è disponibile nelle stanze esplorabili, anche durante dialoghi e
 scelte, e ferma l'avanzamento della stanza. Contiene `RIPRENDI`, `OGGETTI`,

@@ -97,8 +97,7 @@ void test_east_passage_is_open_floor_between_wall_signs() {
   TEST_ASSERT_NOT_EQUAL(frame[170 * 480 + 470], frame[85 * 480 + 463]);
 }
 
-// Oltre il bordo dei muri ovest, sud ed est (sotto il varco) non si disegna niente: a est c'è solo
-// la targa di PoliNetwork, appesa come i cartelli sopra il varco.
+// Oltre il bordo dei muri ovest, sud ed est (sotto il varco) non si disegna niente.
 void test_nothing_is_drawn_beyond_the_walls() {
   for (bool solved : {false, true}) {
     const auto frame = render(solved);
@@ -113,11 +112,7 @@ void test_nothing_is_drawn_beyond_the_walls() {
     };
     TEST_ASSERT_TRUE(empty(0, 0, 29, 320));
     TEST_ASSERT_TRUE(empty(0, 291, 480, 320));
-    TEST_ASSERT_TRUE(empty(451, 224, 480, 230));
-    TEST_ASSERT_TRUE(empty(451, 268, 480, 320));
-    TEST_ASSERT_TRUE(empty(451, 230, 453, 268));
-    TEST_ASSERT_TRUE(empty(477, 230, 480, 268));
-    TEST_ASSERT_FALSE(empty(453, 236, 477, 268));
+    TEST_ASSERT_TRUE(empty(451, 224, 480, 320));
     TEST_ASSERT_TRUE(empty(448, 0, 480, 64));
   }
 }

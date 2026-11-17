@@ -43,7 +43,6 @@ void test_every_drawn_object_answers() {
       {"AULA", "from_hub", 100, 70, Facing::Up, "aula_board"},
       {"HUB", "start", 380, 74, Facing::Up, "hub_polinetwork"},
       {"HUB", "start", 362, 98, Facing::Up, "hub_polinetwork"},
-      {"LIBRARY", "from_hub", 438, 246, Facing::Right, "library_polinetwork"},
       {"OBSERVER", "from_hub", 144, 74, Facing::Up, "observer_polinetwork"},
   };
   for (const Spot& s : spots) {

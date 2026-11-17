@@ -133,7 +133,7 @@ void test_wrong_pc_stays_pending_and_lit_pc_rereads_do_not_advance() {
   TEST_ASSERT_EQUAL(1, flag(w.state, "aula_pc_1R"));
   TEST_ASSERT_EQUAL(0, flag(w.state, "aula_sequence_done"));
   Reader reread(w.state, "aula_desk_1R");
-  TEST_ASSERT_TRUE(reread.said("ATTIVO. Frammento in attesa della verifica."));
+  TEST_ASSERT_TRUE(reread.said("ATTIVO. In attesa della verifica."));
   TEST_ASSERT_FALSE(reread.said("FILA"));
   TEST_ASSERT_FALSE(reread.said("PERCORSO INCOERENTE"));
   TEST_ASSERT_EQUAL(1, counter(w.state, "aula_step"));
@@ -185,7 +185,7 @@ void test_every_wrong_prefix_is_rejected_only_after_all_eight_distinct_pcs() {
         Reader retry(state, label);
       }
       TEST_ASSERT_EQUAL(1, flag(state, "aula_sequence_done"));
-      TEST_ASSERT_EQUAL(0, flag(state, "memory_aula"));
+      TEST_ASSERT_EQUAL(1, flag(state, "memory_aula"));
     }
   }
 }
@@ -198,30 +198,32 @@ void test_correct_prefix_also_hides_fragments_and_rereads_do_not_advance() {
     std::snprintf(label, sizeof(label), "aula_desk_%s", kOrder[i]);
     Reader first(state, label);
     Reader reread(state, label);
-    TEST_ASSERT_TRUE(first.said("ATTIVO. Frammento in attesa della verifica."));
+    TEST_ASSERT_TRUE(first.said("ATTIVO. In attesa della verifica."));
     TEST_ASSERT_EQUAL(first.lines.size(), reread.lines.size());
     TEST_ASSERT_EQUAL_STRING(first.lines.back().c_str(), reread.lines.back().c_str());
     TEST_ASSERT_FALSE(first.said("\""));
     TEST_ASSERT_EQUAL(i + 1, counter(state, "aula_step"));
     TEST_ASSERT_EQUAL(0, counter(state, "aula_errors"));
   }
+  // L'ultimo PC giusto chiude l'aula: niente frase da decifrare, il ricordo parte subito.
   Reader last(state, "aula_desk_3L");
-  TEST_ASSERT_TRUE(last.said("IL POSTO È IN PENULTIMA FILA A DESTRA"));
-  Reader fragment(state, "aula_desk_1L");
-  TEST_ASSERT_TRUE(fragment.said("PENULTIMA"));
+  TEST_ASSERT_TRUE(last.said("PERCORSO COMPLETO"));
+  TEST_ASSERT_TRUE(last.said("Mwah."));
+  TEST_ASSERT_TRUE(last.said("FRAMMENTO DI MEMORIA: VICINO"));
+  TEST_ASSERT_TRUE(last.said("Qui abbiamo finito"));
+  TEST_ASSERT_EQUAL(1, flag(state, "memory_aula"));
+  Reader reread(state, "aula_desk_1L");
+  TEST_ASSERT_TRUE(reread.said("Il percorso è già completo"));
+  TEST_ASSERT_FALSE(reread.said("Mwah."));
 }
 
-void test_actual_desk_interactions_unlock_only_at_the_remembered_place() {
+// Accendendo davvero i PC al banco, l'ottavo giusto apre il ricordo e salva.
+void test_actual_desk_interactions_finish_the_room_on_the_last_pc() {
   World w;
   for (const char* desk : kOrder) press_desk(w.room, desk);
   TEST_ASSERT_EQUAL(8, counter(w.state, "aula_step"));
   TEST_ASSERT_EQUAL(1, flag(w.state, "aula_sequence_done"));
-  TEST_ASSERT_EQUAL(0, flag(w.state, "memory_aula"));
   expect_pcs(w.state, true);
-  snapshot(w.room, "aula_sequence_complete");
-  press_desk(w.room, "3L");
-  TEST_ASSERT_EQUAL(0, flag(w.state, "memory_aula"));
-  press_desk(w.room, "3R");
   TEST_ASSERT_EQUAL(1, flag(w.state, "memory_aula"));
   snapshot(w.room, "aula_memory");
   engine::GameState saved;
@@ -311,7 +313,7 @@ void test_arrival_and_memory_keep_the_actual_facts_and_standing_pose() {
   TEST_ASSERT_TRUE(memory.said("Non ho visto niente."));
   TEST_ASSERT_FALSE(memory.said("Ti siedi"));
   TEST_ASSERT_EQUAL(1, flag(state, "memory_aula"));
-  Reader again(state, "aula_desk_3R");
+  Reader again(state, "bia_aula", {1});
   TEST_ASSERT_TRUE(again.said("Non serve rifare il percorso"));
 }
 
@@ -335,12 +337,12 @@ void test_bia_never_names_the_kiss() {
 
 void test_memory_scene_shows_the_heart_above_bia_and_saves() {
   World w;
-  for (const char* desk : kOrder) run(w.room, desk);
-  // Tommi legge il monitor dal corridoio, come nel gioco: Bia lo raggiunge lì.
+  for (int i = 0; i < 7; ++i) run(w.room, kOrder[i]);
+  // Tommi accende l'ultimo PC dal corridoio, come nel gioco: Bia lo raggiunge lì.
   w.room.player().place(266, 214);
   w.room.player().face(engine::Facing::Right);
   const engine::Actor* bia = w.room.find_actor("bia");
-  TEST_ASSERT_TRUE(w.room.run("aula_desk_3R"));
+  TEST_ASSERT_TRUE(w.room.run("aula_desk_3L"));
   std::vector<std::pair<int, uint32_t>> pages;
   for (int t = 0; t < 3000 && w.room.script_running(); ++t) {
     const bool ready = w.room.dialog().is_open() && w.room.dialog().page_complete();
@@ -371,20 +373,23 @@ void test_memory_scene_shows_the_heart_above_bia_and_saves() {
   snapshot(w.room, "aula_memory_after");
 }
 
-// Al secondo percorso sbagliato il proiettore sfarfalla e il disegno della slide cambia; prima no.
-void test_second_wrong_route_glitches_the_slide() {
+// Al primo percorso sbagliato il proiettore sfarfalla e il disegno della slide cambia, una volta sola.
+void test_first_wrong_route_glitches_the_slide() {
   engine::GameState state;
   set(state, "seen_aula_arrival");
+  TEST_ASSERT_FALSE(Reader(state, "aula_projector").said("è cambiato"));
   Reader first(state, "aula_sequence_wrong");
   TEST_ASSERT_EQUAL(1, counter(state, "aula_errors"));
-  TEST_ASSERT_FALSE(first.said("Il proiettore sfarfalla"));
-  TEST_ASSERT_FALSE(Reader(state, "aula_projector").said("è cambiato"));
-  Reader second(state, "aula_sequence_wrong");
-  TEST_ASSERT_EQUAL(2, counter(state, "aula_errors"));
-  TEST_ASSERT_TRUE(second.said("Il proiettore sfarfalla"));
+  TEST_ASSERT_TRUE(first.said("Il proiettore sfarfalla"));
+  TEST_ASSERT_TRUE(first.said("al contrario"));
   TEST_ASSERT_TRUE(Reader(state, "aula_projector").said("è cambiato"));
-  Reader third(state, "aula_sequence_wrong");
-  TEST_ASSERT_FALSE(third.said("Il proiettore sfarfalla"));
+  Reader second(state, "aula_sequence_wrong");
+  TEST_ASSERT_FALSE(second.said("Il proiettore sfarfalla"));
+
+  World w;
+  const uint32_t clean = render_hash(w.room, 208, 22, 64, 15);
+  set(w.state, "aula_errors", 1);
+  TEST_ASSERT_NOT_EQUAL(clean, render_hash(w.room, 208, 22, 64, 15));
 }
 
 int main(int, char**) {
@@ -393,9 +398,9 @@ int main(int, char**) {
   RUN_TEST(test_each_pc_describes_its_visible_shape_and_hollow_or_solid_dot);
   RUN_TEST(test_wrong_pc_stays_pending_and_lit_pc_rereads_do_not_advance);
   RUN_TEST(test_every_wrong_prefix_is_rejected_only_after_all_eight_distinct_pcs);
-  RUN_TEST(test_second_wrong_route_glitches_the_slide);
+  RUN_TEST(test_first_wrong_route_glitches_the_slide);
   RUN_TEST(test_correct_prefix_also_hides_fragments_and_rereads_do_not_advance);
-  RUN_TEST(test_actual_desk_interactions_unlock_only_at_the_remembered_place);
+  RUN_TEST(test_actual_desk_interactions_finish_the_room_on_the_last_pc);
   RUN_TEST(test_partial_sequence_survives_checkpoint_and_reload);
   RUN_TEST(test_incorrect_partial_sequence_survives_checkpoint_and_reload);
   RUN_TEST(test_hints_escalate_without_spelling_the_route_and_restart_clears_pending_order);

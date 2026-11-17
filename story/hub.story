@@ -708,25 +708,112 @@ choice
   "PARLA" -> cat_talk_hub
   "ACCAREZZA" -> cat_pet
 
+# La battuta di ogni sigillo esce una volta; dopo il gatto pesca a caso fra le cat_talk_line_N
+# (N da 1 in su, senza buchi), senza ripetizioni finché non le ha dette tutte.
 @cat_talk_hub
 if memory_3 -> cat_talk_hub_3
 if memory_2 -> cat_talk_hub_2
 if memory_1 -> cat_talk_hub_1
+if heard_cat_talk_0 -> cat_talk_random
+set heard_cat_talk_0
 CAT: Vuoi chiacchierare? Adesso?
 CAT: Con una porta chiusa PROPRIO lì?
 CAT: ...Va bene. Qui il silenzio mi piace. Non dirlo a nessuno.
 end
 
 @cat_talk_hub_1
+if heard_cat_talk_1 -> cat_talk_random
+set heard_cat_talk_1
 CAT: Sei bravo in questa cosa.
 CAT: Non è un complimento. È un'osservazione.
 CAT: ...È kind of un complimento.
 end
 
 @cat_talk_hub_2
+if heard_cat_talk_2 -> cat_talk_random
+set heard_cat_talk_2
 CAT: Continuo a pensare a quel disegno.
 CAT: Non in modo strano.
 CAT: In modo normale, scientifico, cartaceo.
+end
+
+@cat_talk_random
+special cat_talk_line
+end
+
+@cat_talk_line_1
+CAT: Ho contato le piastrelle. Sono sempre le stesse.
+CAT: Ottimo. Una cosa in meno di cui preoccuparsi.
+end
+
+@cat_talk_line_2
+CAT: Lo specchio mi guarda male. Io guardo male lui.
+CAT: Siamo pari.
+end
+
+@cat_talk_line_3
+CAT: La ciotola è vuota.
+CAT: Lo dico così, senza nessuna intenzione.
+end
+
+@cat_talk_line_4
+CAT: Ho fatto un pisolino. Poi un altro. Poi ho perso il conto.
+CAT: Giornata produttiva, ig.
+end
+
+@cat_talk_line_5
+CAT: Bia dice che parlo troppo.
+CAT: Bia parla con un gatto. Facciamo i conti.
+end
+
+@cat_talk_line_6
+CAT: Non sto fissando il vuoto.
+CAT: È il vuoto che fissa me. Kind of.
+end
+
+@cat_talk_line_7
+CAT: Se stanotte senti correre qualcuno, sono io.
+CAT: Non c'è un motivo. Non serve un motivo.
+end
+
+@cat_talk_line_8
+CAT: Hai mai provato a stare fermo sei ore?
+CAT: Io sì. Lo consiglio.
+end
+
+@cat_talk_line_9
+CAT: Il compressore mi guarda.
+CAT: Io non guardo il compressore. È una strategia.
+end
+
+@cat_talk_line_10
+CAT: Le memorie sono come i calzini.
+CAT: Le trovi quando hai smesso di cercarle. E mai in coppia.
+end
+
+@cat_talk_line_11
+CAT: Ho fame.
+CAT: No, non è vero. Sì, è vero.
+end
+
+@cat_talk_line_12
+CAT: Hai la faccia di uno che ha dormito poco.
+CAT: Anche io. Ma io per scelta.
+end
+
+@cat_talk_line_13
+CAT: Il mio lavoro qui è fondamentale.
+CAT: Non chiedermi quale.
+end
+
+@cat_talk_line_14
+CAT: Prima o poi qualcuno sostituirà quella pianta placeholder.
+CAT: ...No. Resterà così per sempre. Come tutti i placeholder.
+end
+
+@cat_talk_line_15
+CAT: Mi piace quando le porte si aprono.
+CAT: Mi piace di più quando poi resti.
 end
 
 @cat_talk_hub_3

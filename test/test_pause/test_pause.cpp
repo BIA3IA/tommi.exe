@@ -49,7 +49,7 @@ void test_pause_freezes_movement_and_resume_does_not_leak_input() {
   tick(platform::BTN_MENU);
   TEST_ASSERT_TRUE(w.room.paused());
   snapshot(w.room, "pause_main");
-  for (int i = 0; i < 20; ++i) hold(platform::BTN_RIGHT);
+  for (int i = 0; i < 20; ++i) hold(platform::BTN_LEFT);
   TEST_ASSERT_EQUAL(x, w.room.player().x());
   tick(platform::BTN_A);
   TEST_ASSERT_FALSE(w.room.paused());

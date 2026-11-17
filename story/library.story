@@ -389,12 +389,6 @@ CAT: Sai quanti hanno un gatto in copertina?
 CAT: Nessuno. Ho controllato. Che maleducati.
 end
 
-@library_polinetwork
-: Accanto all'uscita, appesa a un chiodo, una targa di PoliNetwork.
-BIA: Entra nel team IT di PoliNetwork.
-CAT: Non c'è nemmeno una bio, qui. Ci sono solo biografie.
-end
-
 @library_cart
 : Un carrello di libri. L'etichetta dice: DA RIMETTERE A POSTO — NOMI.
 if library_bookmark -> library_done

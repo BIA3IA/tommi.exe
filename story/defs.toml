@@ -93,6 +93,8 @@ bool = [
   "bia_esp32_found", "bia_esp32_returned", "bia_switch_found", "bia_switch_returned",
   "ex_library_spellbook",
   "postit_drawn", "postit_given",
+  # HUB: il gatto dice la battuta di ogni sigillo una volta, poi chiacchiera a caso
+  "heard_cat_talk_0", "heard_cat_talk_1", "heard_cat_talk_2",
 ]
 counter = ["aula_step", "aula_errors", "library_errors", "clock_errors", "observer_errors", "cat_clues", "cat_pets",
   # carezze al gatto nella modalità companion (si ferma a 255)

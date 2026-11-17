@@ -19,10 +19,6 @@ constexpr uint16_t kVoid = 0x18A3;
 constexpr uint16_t kMat = 0x3886;
 // Il fondo dello scaffale scolorito dagli anni; dove stavano i libri è rimasto scuro.
 constexpr uint16_t kFaded = 0x8389;
-// Il blu del cartellone in stazione.
-constexpr uint16_t kPoliBlue = 0x12D6;
-constexpr uint16_t kPoliLight = 0x54BC;
-constexpr uint16_t kPoliDark = 0x09CF;
 
 void witness(engine::Canvas& canvas, int x, const char* letter) {
   if (!canvas.touches(128, 32)) return;
@@ -131,27 +127,6 @@ void doormat(engine::Canvas& canvas) {
   canvas.fill_triangle(461, 195, 468, 198, 461, 201, kBrass);
 }
 
-// Sulla parete est, sotto il varco, come i cartelli sopra: gli scaffali non lasciano altro muro libero.
-void polinetwork_plaque(engine::Canvas& canvas) {
-  constexpr int x = 453, y = 236;
-  if (!canvas.touches(y - 6, 38)) return;
-  canvas.fill_rect(x + 11, y - 6, 2, 2, kBrass);
-  for (int i = 0; i < 5; ++i) {
-    canvas.fill_rect(x + 10 - i * 2, y - 4 + i, 2, 1, kBrass);
-    canvas.fill_rect(x + 12 + i * 2, y - 4 + i, 2, 1, kBrass);
-  }
-  canvas.fill_rect(x, y, 24, 32, kWoodDark);
-  canvas.draw_rect(x + 1, y + 1, 22, 30, kWood);
-  canvas.fill_rect(x + 1, y + 1, 22, 1, kWoodLight);
-  // Il logo è blu: su fondo blu resterebbe solo il bordo, quindi sta sulla carta.
-  canvas.fill_rect(x + 2, y + 2, 20, 18, kPaper);
-  engine::draw_image(canvas, gen::img::images_polinetwork_logo_16, x + 4, y + 3);
-  canvas.fill_rect(x + 2, y + 20, 20, 10, kPoliBlue);
-  canvas.fill_rect(x + 2, y + 20, 20, 1, kPoliLight);
-  canvas.fill_rect(x + 2, y + 29, 20, 1, kPoliDark);
-  engine::Font::draw_centered(canvas, x, 24, y + 21, "IT", kPaper);
-}
-
 }  // namespace
 
 void draw_library_background(engine::Canvas& canvas, bool memory_1, const LibraryShelf& shelf) {
@@ -198,7 +173,6 @@ void draw_library_background(engine::Canvas& canvas, bool memory_1, const Librar
   engine::draw_image(canvas, gen::img::images_library_note, 448, 96);
   engine::draw_image(canvas, gen::img::images_library_return_slot, 448, 128);
   doormat(canvas);
-  polinetwork_plaque(canvas);
   // Lo schedario sta in piedi in mezzo alla sala: l'ombra lo appoggia sul pavimento.
   if (canvas.touches(254, 4)) canvas.fill_rect(350, 254, 36, 4, kSeam);
 

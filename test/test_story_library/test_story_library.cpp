@@ -607,7 +607,7 @@ void test_every_object_answers_from_where_you_stand() {
       {"library_bia", 192, 264, Facing::Up},            {"library_name_shelf", 330, 80, Facing::Up},
       {"library_name_shelf", 208, 80, Facing::Up},    {"library_instructions", 78, 118, Facing::Left},
       {"library_instructions", 48, 150, Facing::Up},
-      {"library_clock", 432, 80, Facing::Up},           {"library_polinetwork", 438, 246, Facing::Right},
+      {"library_clock", 432, 80, Facing::Up},
   };
   for (const Spot& s : spots) {
     engine::GameState state;

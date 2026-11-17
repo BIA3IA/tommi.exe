@@ -1,6 +1,7 @@
 # Companion Mode: menu e battute. Gli occhi li disegna CompanionRoom.
 # Le battute casuali sono le etichette companion_line_N (N da 1 in su, senza buchi).
 
+# Niente CHIUDI: nel companion il tasto B chiude qualsiasi menu.
 @companion_menu
 EYES: Sì?
 choice
@@ -10,18 +11,12 @@ choice
   "TORNA NEL GIOCO" -> companion_visit
   "AUDIO" -> companion_sound
   "DISEGNI" -> companion_drawings
-  "ALTRO" -> companion_options
-  "CHIUDI" -> companion_close
+  "RIGIOCA" -> companion_replay
+  "DEEP SLEEP" -> companion_sleep
 
 @companion_drawings
 special postit_album
 end
-
-@companion_options
-choice
-  "RIGIOCA" -> companion_replay
-  "DEEP SLEEP" -> companion_sleep
-  "INDIETRO" -> companion_close
 
 @companion_talk
 special chatter

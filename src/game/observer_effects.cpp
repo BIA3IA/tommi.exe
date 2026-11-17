@@ -255,8 +255,14 @@ void ObserverEffects::draw_eye(engine::Canvas& canvas) const {
       if (radius <= 19 * 19) {
         color = radius > 16 * 16 ? edge : rim;
         if (radius < 15 * 15 && ((ix + y + 48) % 8 < 2)) color = stripe;
-        if (ix >= -2 && ix <= 2) color = kScreen;
-        if (ix >= 4 && ix <= 8 && y >= -10 && y <= -6) color = kShine;
+        // La stessa pupilla del gatto: squadrata, un riflesso grande in alto e uno piccolo in basso.
+        const bool pupil = ix >= -8 && ix < 8 && y >= -12 && y < 12;
+        const bool corner = (ix == -8 || ix == 6) && (y == -12 || y == 10);
+        if (pupil && !corner) {
+          color = kScreen;
+          if (ix >= 2 && y >= -10 && y < -6) color = kShine;
+          if (ix == -8 && y >= 6 && y < 8) color = kShine;
+        }
       }
       if ((44 + y) % 4 == 0 && color == sclera) color = scanline;
       canvas.fill_rect(240 + x, 44 + y, 2, 2, color);

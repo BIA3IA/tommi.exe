@@ -316,7 +316,23 @@ bool RoomScene::walk_clear(const Actor& actor, int x, int y, int tx, int ty) con
   const int top = y < ty ? y : ty, bottom = y > ty ? y : ty;
   // step(..., true) completa prima l'orizzontale, poi la verticale.
   return map_free(left - half_w, y - height, right + half_w, y) &&
-         map_free(tx - half_w, top - height, tx + half_w, bottom);
+         map_free(tx - half_w, top - height, tx + half_w, bottom) &&
+         others_clear(actor, left - half_w, y - height, right + half_w, y) &&
+         others_clear(actor, tx - half_w, top - height, tx + half_w, bottom);
+}
+
+// Chi cammina gira intorno agli altri personaggi. Chi è già addosso a lui non conta,
+// altrimenti nessuno dei due riuscirebbe più a staccarsi.
+bool RoomScene::others_clear(const Actor& actor, int x0, int y0, int x1, int y1) const {
+  if (&actor == &player_) return true;
+  for (int i = 0; i < npc_count_; ++i) {
+    const Actor& other = npcs_[i].actor;
+    if (&other == &actor || !shown(npcs_[i]) || !other.visible) continue;
+    const int ox0 = other.x() - kNpcHalfW, oy0 = other.y() - kNpcH, ox1 = other.x() + kNpcHalfW, oy1 = other.y();
+    if (overlaps(actor.x() - kNpcHalfW, actor.y() - kNpcH, actor.x() + kNpcHalfW, actor.y(), ox0, oy0, ox1, oy1)) continue;
+    if (overlaps(x0, y0, x1, y1, ox0, oy0, ox1, oy1)) return false;
+  }
+  return true;
 }
 
 // Mezzi tile: i corridoi da 24 px fra i banchi non contengono un tile intero da 32.

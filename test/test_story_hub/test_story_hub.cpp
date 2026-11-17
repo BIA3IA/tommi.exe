@@ -268,19 +268,73 @@ void test_cat_pets_say_varied_lines_and_purr_from_the_tenth() {
   TEST_ASSERT_EQUAL(40, counter(state, "cat_pets"));
 }
 
+// Prima riga di ogni battuta cat_talk_line_N di hub.story.
+const char* const kTalkLines[] = {
+    "Ho contato le piastrelle.", "Lo specchio mi guarda male.", "La ciotola è vuota.", "Ho fatto un pisolino.",
+    "Bia dice che parlo troppo.", "Non sto fissando il vuoto.", "Se stanotte senti correre",
+    "stare fermo sei ore", "Il compressore mi guarda.", "Le memorie sono come i calzini.", "Ho fame.",
+    "Hai la faccia di uno", "Il mio lavoro qui è fondamentale.", "quella pianta placeholder",
+    "quando le porte si aprono"};
+constexpr int kTalkLineCount = sizeof(kTalkLines) / sizeof(kTalkLines[0]);
+
+int talk_line(const std::string& said) {
+  int found = -1;
+  for (int i = 0; i < kTalkLineCount; ++i) {
+    if (said.find(kTalkLines[i]) == std::string::npos) continue;
+    TEST_ASSERT_EQUAL_MESSAGE(-1, found, said.c_str());
+    found = i;
+  }
+  return found;
+}
+
+// La battuta di ogni sigillo esce una volta sola; poi il gatto chiacchiera a caso.
 void test_cat_talk_follows_the_seals() {
   engine::GameState state;
   Transcript room(scenes, state, synth);
   enter(room, "start");
 
   expect(talk(room, "cat_interact", {0}), "Qui il silenzio mi piace.");
+  std::string again = talk(room, "cat_interact", {0});
+  expect_not(again, "Qui il silenzio mi piace.");
+  TEST_ASSERT_NOT_EQUAL_MESSAGE(-1, talk_line(again), again.c_str());
   set(state, "memory_1");
   expect(talk(room, "cat_interact", {0}), "kind of un complimento");
+  again = talk(room, "cat_interact", {0});
+  expect_not(again, "kind of un complimento");
+  TEST_ASSERT_NOT_EQUAL_MESSAGE(-1, talk_line(again), again.c_str());
   set(state, "memory_2");
   expect(talk(room, "cat_interact", {0}), "scientifico, cartaceo");
+  again = talk(room, "cat_interact", {0});
+  expect_not(again, "quel disegno");
+  TEST_ASSERT_NOT_EQUAL_MESSAGE(-1, talk_line(again), again.c_str());
   set(state, "memory_3");
   expect(talk(room, "cat_interact", {0}), "apri la porta quando sei pronto");
   TEST_ASSERT_EQUAL(0, counter(state, "cat_pets"));
+}
+
+// Le chiacchiere a caso escono tutte prima di ripetersi, e mai due volte di fila.
+void test_cat_chatter_goes_through_the_whole_deck() {
+  engine::GameState state;
+  set(state, "heard_cat_talk_0");
+  Transcript room(scenes, state, synth);
+  enter(room, "start");
+
+  bool seen[kTalkLineCount] = {};
+  int last = -1;
+  for (int i = 0; i < kTalkLineCount; ++i) {
+    const std::string said = talk(room, "cat_interact", {0});
+    const int line = talk_line(said);
+    TEST_ASSERT_NOT_EQUAL_MESSAGE(-1, line, said.c_str());
+    TEST_ASSERT_FALSE_MESSAGE(seen[line], kTalkLines[line]);
+    seen[line] = true;
+    last = line;
+  }
+  for (int i = 0; i < 20; ++i) {
+    const int line = talk_line(talk(room, "cat_interact", {0}));
+    TEST_ASSERT_NOT_EQUAL(-1, line);
+    TEST_ASSERT_NOT_EQUAL(last, line);
+    last = line;
+  }
 }
 
 void test_objects_have_a_second_reading() {
@@ -466,6 +520,7 @@ int main(int, char**) {
   RUN_TEST(test_door_text_follows_the_seals);
   RUN_TEST(test_cat_pets_say_varied_lines_and_purr_from_the_tenth);
   RUN_TEST(test_cat_talk_follows_the_seals);
+  RUN_TEST(test_cat_chatter_goes_through_the_whole_deck);
   RUN_TEST(test_objects_have_a_second_reading);
   RUN_TEST(test_cat_clues_count_once_per_object);
   RUN_TEST(test_tally_read_first_after_memory_3_still_counts);

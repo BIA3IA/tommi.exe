@@ -336,7 +336,7 @@ void test_objects_have_a_second_reading() {
     const char* again;
   };
   const Case cases[] = {
-      {"observer_eye", "ex_observer_eye", "L'occhio ti segue.", "fessura sottile e verticale"},
+      {"observer_eye", "ex_observer_eye", "L'occhio ti segue.", "con due riflessi"},
       {"observer_static", "ex_observer_static", "NON ██████.", "KIND ██."},
       {"observer_cables", "ex_observer_cables", "PROTOCOLLO_HOME_v3_FINALE_DEFINITIVO", "STA FACENDO IL PISOLINO."},
   };

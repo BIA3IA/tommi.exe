@@ -2,6 +2,7 @@
 
 #include <cstdint>
 
+#include "cat_face.h"
 #include "story_room.h"
 
 namespace game {
@@ -62,7 +63,7 @@ class CompanionRoom : public StoryRoom {
   // Pesca da un mazzo senza ripetizioni: rimescola solo quando le ha usate tutte.
   static constexpr int kMaxDeck = 64;
   int draw_from(uint64_t& used, int count);
-  void draw_eye(engine::Canvas& canvas, int cx, int cy, bool left) const;
+  cat_face::Look look() const;
 
   StoryRoom& story_;
   Mood mood_ = Mood::Idle;

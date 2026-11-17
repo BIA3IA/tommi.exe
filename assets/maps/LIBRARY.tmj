@@ -686,24 +686,6 @@
        "value": "!bia_clip_found"
       }
      ]
-    },
-    {
-     "height": 32,
-     "id": 30,
-     "name": "library_polinetwork",
-     "rotation": 0,
-     "type": "interact",
-     "visible": true,
-     "width": 32,
-     "x": 448,
-     "y": 224,
-     "properties": [
-      {
-       "name": "script",
-       "type": "string",
-       "value": "library_polinetwork"
-      }
-     ]
     }
    ]
   }

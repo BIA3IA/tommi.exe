@@ -75,7 +75,6 @@ void test_polinetwork_logos_hang_on_walls_and_posters_that_answer() {
   };
   const Sticker stickers[] = {
       {"HUB", "start", "hub_polinetwork", 359, 15, "polinetwork_hub"},
-      {"LIBRARY", "from_hub", "library_polinetwork", 457, 239, "polinetwork_library"},
       {"STATION", "from_hub", "station_billboard", 132, 139, "polinetwork_station"},
       {"AULA", "from_hub", "aula_poster", 304, 9, "polinetwork_aula"},
       {"OBSERVER", "from_hub", "observer_polinetwork", 136, 23, "polinetwork_observer"},

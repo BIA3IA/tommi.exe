@@ -79,7 +79,7 @@ void test_lookup_matches_exact_names_and_prefixes() {
   TEST_ASSERT_NOT_NULL(pipe);
   TEST_ASSERT_EQUAL_PTR(pipe, game::object_frame("observer_pipe_3_3"));
   TEST_ASSERT_NULL(game::object_frame("observer_pipes_intro"));
-  for (const char* poster : {"station_billboard", "aula_poster", "hub_polinetwork", "library_polinetwork",
+  for (const char* poster : {"station_billboard", "aula_poster", "hub_polinetwork",
                              "observer_polinetwork"}) {
     TEST_ASSERT_EQUAL_PTR_MESSAGE(&game::kPoliNetworkFrame, game::object_frame(poster), poster);
   }

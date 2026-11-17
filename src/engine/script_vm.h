@@ -75,6 +75,8 @@ class ScriptVM {
   bool start(int offset);
   void tick();
   bool running() const { return running_; }
+  // Interrompe lo script dove si trova, anche a metà di un'azione.
+  void stop();
 
  private:
   enum class Pending : uint8_t { None, Action, Choice };
@@ -85,7 +87,6 @@ class ScriptVM {
   bool flag(uint16_t id);
   bool counter(uint16_t id);
   bool string(uint16_t id, const char*& value);
-  void stop();
   void open_choice();
 
   ScriptProgram program_;

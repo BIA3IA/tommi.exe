@@ -178,9 +178,9 @@ special observer_reveal
 SYSTEM: REGISTRO RICOSTRUITO. CONTRADDIZIONE RISOLTA.
 SYSTEM: UTENTE TOMMI — VERIFICATO.
 SYSTEM: SOGGETTO — ENTITÀ SENZA NOME.
-show image cat_eyes 176 110
+special cat_eyes
 wait 500
-show image cat_eyes_half 176 110
+special cat_eyes_half
 : L'occhio al centro ha la stessa pupilla di quello del gatto.
 CAT: ...Oh.
 hide image
@@ -326,9 +326,9 @@ CAT: Maleducato.
 end
 
 @observer_eye_again
-: Da vicino, la pupilla è una fessura sottile e verticale.
-CAT: Tante cose hanno una fessura.
-CAT: I salvadanai. Le cassette delle lettere. Non farti film.
+: Da vicino, la pupilla è grande e scura, con due riflessi: uno in alto, uno piccolo in basso.
+CAT: Tante cose hanno due riflessi.
+CAT: Le biglie. I bottoni. Non farti film.
 end
 
 @observer_static
