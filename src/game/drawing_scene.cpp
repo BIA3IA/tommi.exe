@@ -94,7 +94,6 @@ void DrawingScene::ask(Question question) {
 
 void DrawingScene::leave() {
   if (page_ == Page::Editor && dirty_) ask(Question::Discard);
-  else if (page_ == Page::Editor && !quest_) select(slot_);
   else finish();
 }
 
@@ -146,8 +145,7 @@ void DrawingScene::update(const engine::Input& input) {
     if (!yes) return;
     if (question_ == Question::Discard) {
       dirty_ = false;
-      if (quest_) finish();
-      else select(slot_);
+      finish();
     } else if (question_ == Question::Clear) {
       note_ = Postit{};
       dirty_ = true;

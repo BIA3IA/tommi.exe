@@ -177,6 +177,35 @@ void test_cancel_dirty_note_requires_confirmation() {
   TEST_ASSERT_EQUAL(Status::Empty, PostitAlbum().read(0, note));
 }
 
+void test_discarding_a_new_album_note_closes_the_drawing() {
+  engine::GameState state;
+  game::DrawingScene drawing(scenes, state);
+  drawing.open(&back);
+  settle();
+  tap(180, 18);  // NUOVO
+  tap(180, 90);
+  tap(400, 18);
+  tick(platform::BTN_RIGHT);
+  tick(platform::BTN_A);  // SI
+  settle();
+  TEST_ASSERT_TRUE(drawing.finished());
+  TEST_ASSERT_EQUAL_PTR(&back, scenes.current());
+  Postit note;
+  TEST_ASSERT_EQUAL(Status::Empty, PostitAlbum().read(0, note));
+}
+
+void test_closing_a_clean_album_note_closes_the_drawing() {
+  engine::GameState state;
+  game::DrawingScene drawing(scenes, state);
+  drawing.open(&back);
+  settle();
+  tap(180, 18);  // NUOVO
+  tap(400, 18);
+  settle();
+  TEST_ASSERT_TRUE(drawing.finished());
+  TEST_ASSERT_EQUAL_PTR(&back, scenes.current());
+}
+
 void test_gallery_full_never_overwrites_and_delete_asks_first() {
   PostitAlbum album;
   Postit note;
@@ -324,6 +353,8 @@ int main(int, char**) {
   RUN_TEST(test_lifting_pen_does_not_join_strokes);
   RUN_TEST(test_blank_and_failed_save_keep_editor_open);
   RUN_TEST(test_cancel_dirty_note_requires_confirmation);
+  RUN_TEST(test_discarding_a_new_album_note_closes_the_drawing);
+  RUN_TEST(test_closing_a_clean_album_note_closes_the_drawing);
   RUN_TEST(test_gallery_full_never_overwrites_and_delete_asks_first);
   RUN_TEST(test_optional_quest_can_be_postponed_and_gifted);
   RUN_TEST(test_album_returns_to_pause_without_opening_again);
