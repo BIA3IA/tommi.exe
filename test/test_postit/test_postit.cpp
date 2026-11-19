@@ -23,6 +23,30 @@ class Back : public engine::Scene {
 void settle() { for (int i = 0; i < 20; ++i) tick(); }
 void contact(int x, int y) { fake::set_touch(true, x, y); tick(); }
 void release() { fake::set_touch(false); for (int i = 0; i < 3; ++i) tick(); }
+// Un tocco breve e fermo: lo stacco arriva in un tick successivo, e da lì il click del rilascio.
+void quick(int x, int y) {
+  fake::set_touch(true, x, y);
+  for (int ms = 0; ms < 40; ++ms) input.poll(++now);
+  input.update();
+  scenes.update(input);
+  fake::set_touch(false);
+  for (uint32_t ms = 0; ms <= engine::Input::kTouchReleaseMs + 10; ++ms) input.poll(++now);
+  input.update();
+  scenes.update(input);
+  tick();
+}
+// Un dito vero: resta giù un terzo di secondo e il punto letto trema di qualche pixel.
+void finger(int x, int y) {
+  for (int ms = 0; ms < 330; ++ms) {
+    fake::set_touch(true, x + (ms / 7) % 3 * 7 - 7, y + (ms / 11) % 3 * 7 - 7);
+    input.poll(++now);
+    if (ms % 33 == 32) {
+      input.update();
+      scenes.update(input);
+    }
+  }
+  release();
+}
 }
 
 void setUp() {
@@ -206,6 +230,120 @@ void test_closing_a_clean_album_note_closes_the_drawing() {
   TEST_ASSERT_EQUAL_PTR(&back, scenes.current());
 }
 
+void test_pen_is_three_pixels_wide_and_the_eraser_wider() {
+  Postit note;
+  note.line(10, 20, 30, 20, true);
+  TEST_ASSERT_TRUE(note.ink(20, 19));
+  TEST_ASSERT_TRUE(note.ink(20, 21));
+  TEST_ASSERT_FALSE(note.ink(20, 22));
+  note.line(20, 20, 20, 20, false);
+  TEST_ASSERT_FALSE(note.ink(18, 19));
+  TEST_ASSERT_FALSE(note.ink(22, 21));
+  TEST_ASSERT_TRUE(note.ink(24, 20));
+}
+
+// Il dito resta giù a lungo e trema: i pulsanti devono prenderlo lo stesso.
+void test_finger_presses_eraser_clear_and_yes() {
+  engine::GameState state;
+  game::DrawingScene drawing(scenes, state);
+  drawing.open_new(&back);
+  settle();
+  contact(160, 72);
+  contact(240, 72);
+  release();
+  finger(176, 20);  // GOMMA
+  contact(200, 72);
+  release();
+  tap(400, 286);
+  Postit note;
+  TEST_ASSERT_EQUAL(Status::Saved, PostitAlbum().read(0, note));
+  TEST_ASSERT_TRUE(note.ink(8, 12));
+  TEST_ASSERT_FALSE(note.ink(28, 12));
+
+  game::DrawingScene again(scenes, state);
+  again.open(&back);
+  settle();
+  finger(200, 20);  // NUOVO
+  contact(160, 72);
+  release();
+  finger(288, 20);  // PULISCI
+  finger(360, 250);  // SI
+  settle();
+  finger(408, 288);  // SALVA
+  TEST_ASSERT_FALSE(again.finished());
+  TEST_ASSERT_EQUAL(Status::Empty, PostitAlbum().read(1, note));
+}
+
+// Senza touch: le frecce scelgono il pulsante, A lo preme.
+// Il rilascio del tocco su ELIMINA non risponde alla domanda; la risposta sul foglio non disegna.
+void test_answers_on_touch_ignore_the_release_and_the_finger_left_on_the_paper() {
+  Postit kept;
+  kept.dot(10, 10, true);
+  TEST_ASSERT_TRUE(PostitAlbum().write(0, kept));
+  engine::GameState state;
+  game::DrawingScene drawing(scenes, state);
+  drawing.open(&back);
+  settle();
+  quick(64, 286);  // ELIMINA
+  quick(360, 250);  // SI
+  Postit note;
+  TEST_ASSERT_EQUAL(Status::Empty, PostitAlbum().read(0, note));
+
+  quick(200, 20);  // NUOVO
+  contact(160, 72);
+  release();
+  quick(288, 20);  // PULISCI
+  fake::set_touch(true, 300, 230);  // SI, dove il riquadro copre il foglio
+  for (int i = 0; i < 6; ++i) hold(0);
+  release();
+  quick(408, 288);  // SALVA
+  TEST_ASSERT_FALSE(drawing.finished());
+  TEST_ASSERT_EQUAL(Status::Empty, PostitAlbum().read(0, note));
+}
+
+void test_arrows_choose_the_buttons() {
+  engine::GameState state;
+  game::DrawingScene drawing(scenes, state);
+  drawing.open(&back);
+  settle();
+  tick(platform::BTN_A);  // NUOVO
+  contact(160, 72);
+  release();
+  contact(240, 140);
+  release();
+  tick(platform::BTN_UP);     // da SALVA a CHIUDI
+  tick(platform::BTN_LEFT);   // PULISCI
+  tick(platform::BTN_LEFT);   // GOMMA
+  tick(platform::BTN_A);
+  contact(160, 72);
+  release();
+  tick(platform::BTN_DOWN);   // SALVA
+  snapshot(drawing, "postit_focus");
+  tick(platform::BTN_A);
+  Postit note;
+  TEST_ASSERT_EQUAL(Status::Saved, PostitAlbum().read(0, note));
+  TEST_ASSERT_FALSE(note.ink(8, 12));
+  TEST_ASSERT_TRUE(note.ink(48, 46));
+  TEST_ASSERT_FALSE(drawing.finished());
+
+  tick(platform::BTN_LEFT);   // galleria: da NUOVO a >
+  tick(platform::BTN_A);      // foglio 2
+  tick(platform::BTN_LEFT);   // <
+  tick(platform::BTN_A);      // di nuovo il foglio 1
+  tick(platform::BTN_DOWN);   // ELIMINA
+  tick(platform::BTN_A);
+  tick(platform::BTN_RIGHT);  // SI
+  tick(platform::BTN_A);
+  TEST_ASSERT_EQUAL(Status::Empty, PostitAlbum().read(0, note));
+  tick(platform::BTN_UP);
+  tick(platform::BTN_RIGHT);
+  tick(platform::BTN_RIGHT);
+  tick(platform::BTN_RIGHT);  // CHIUDI
+  tick(platform::BTN_A);
+  settle();
+  TEST_ASSERT_TRUE(drawing.finished());
+}
+
 void test_gallery_full_never_overwrites_and_delete_asks_first() {
   PostitAlbum album;
   Postit note;
@@ -355,6 +493,10 @@ int main(int, char**) {
   RUN_TEST(test_cancel_dirty_note_requires_confirmation);
   RUN_TEST(test_discarding_a_new_album_note_closes_the_drawing);
   RUN_TEST(test_closing_a_clean_album_note_closes_the_drawing);
+  RUN_TEST(test_pen_is_three_pixels_wide_and_the_eraser_wider);
+  RUN_TEST(test_finger_presses_eraser_clear_and_yes);
+  RUN_TEST(test_answers_on_touch_ignore_the_release_and_the_finger_left_on_the_paper);
+  RUN_TEST(test_arrows_choose_the_buttons);
   RUN_TEST(test_gallery_full_never_overwrites_and_delete_asks_first);
   RUN_TEST(test_optional_quest_can_be_postponed_and_gifted);
   RUN_TEST(test_album_returns_to_pause_without_opening_again);

@@ -53,7 +53,7 @@ void Postit::line(int x0, int y0, int x1, int y1, bool black) {
   const int sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1;
   int error = dx + dy;
   while (true) {
-    const int radius = black ? 0 : 2;
+    const int radius = black ? 1 : 2;  // penna di tre pixel, gomma più larga
     for (int y = y0 - radius; y <= y0 + radius; ++y)
       for (int x = x0 - radius; x <= x0 + radius; ++x) dot(x, y, black);
     if (x0 == x1 && y0 == y1) break;

@@ -64,33 +64,37 @@ int ChoiceMenu::column_of(int i) const {
   return 0;
 }
 
+bool ChoiceMenu::touch(int x, int y) {
+  if (!open_) return false;
+  const int top = DialogBox::box_y(on_top_);
+  if (x < DialogBox::kX || x >= DialogBox::kX + DialogBox::kWidth || y < top || y >= top + DialogBox::kHeight)
+    return false;
+  if (layout_ == Layout::List && count_ > kVisible && x >= kArrowX - 20) {
+    if (y < top + DialogBox::kHeight / 2 && first_ > 0) --first_;
+    else if (y >= top + DialogBox::kHeight / 2 && first_ + kVisible < count_) ++first_;
+    selected_ = first_;
+    return true;
+  }
+  const int n = rows();
+  const int line = Font::line_height() * kScale;
+  const int start = top + 8 + (kVisible - n) * (line + 2) / 2;
+  const int row = (y - start) / (line + 2);
+  const int column = x >= DialogBox::kX + DialogBox::kWidth / 2 ? 1 : 0;
+  if (layout_ == Layout::Row) selected_ = column;
+  else if (y < start || row >= n) return true;
+  else if (layout_ == Layout::Columns) {
+    if (column * n + row >= count_) return true;
+    selected_ = column * n + row;
+  } else selected_ = first_ + row;
+  open_ = false;
+  return true;
+}
+
 void ChoiceMenu::update(const Input& input) {
   if (!open_) return;
   const int n = rows();
   int x = 0, y = 0;
-  if (input.clicked(x, y)) {
-    const int top = DialogBox::box_y(on_top_);
-    if (x >= DialogBox::kX && x < DialogBox::kX + DialogBox::kWidth && y >= top && y < top + DialogBox::kHeight) {
-      if (layout_ == Layout::List && count_ > kVisible && x >= kArrowX - 20) {
-        if (y < top + DialogBox::kHeight / 2 && first_ > 0) --first_;
-        else if (y >= top + DialogBox::kHeight / 2 && first_ + kVisible < count_) ++first_;
-        selected_ = first_;
-        return;
-      }
-      const int line = Font::line_height() * kScale;
-      const int start = top + 8 + (kVisible - n) * (line + 2) / 2;
-      const int row = (y - start) / (line + 2);
-      const int column = x >= DialogBox::kX + DialogBox::kWidth / 2 ? 1 : 0;
-      if (layout_ == Layout::Row) selected_ = column;
-      else if (y < start || row >= n) return;
-      else if (layout_ == Layout::Columns) {
-        if (column * n + row >= count_) return;
-        selected_ = column * n + row;
-      } else selected_ = first_ + row;
-      open_ = false;
-      return;
-    }
-  }
+  if (input.clicked(x, y) && touch(x, y)) return;
   if (layout_ == Layout::Row) {
     if (input.pressed(platform::BTN_LEFT) && selected_ > 0) --selected_;
     if (input.pressed(platform::BTN_RIGHT) && selected_ < count_ - 1) ++selected_;

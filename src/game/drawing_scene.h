@@ -28,6 +28,15 @@ class DrawingScene : public SideScene {
   void ask(Question question);
   void save_note();
   void stroke(const engine::Input& input);
+  struct Button {
+    int x, y, width;
+  };
+  static constexpr int kButtons = 5;
+  static constexpr int kNew = 2;  // in galleria A crea un foglio, come prima delle frecce
+  Button button_at(int index) const;
+  int button_count() const;
+  void press(int index);
+  void move_focus(const engine::Input& input);
 
   engine::SceneManager& scenes_;
   engine::GameState& state_;
@@ -39,6 +48,7 @@ class DrawingScene : public SideScene {
   Page page_ = Page::Gallery;
   Question question_ = Question::Discard;
   int slot_ = 0;
+  int focus_ = kNew;
   int last_x_ = -1, last_y_ = -1;
   bool contact_before_ = false;
   bool paper_gesture_ = false;

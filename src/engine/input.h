@@ -86,6 +86,12 @@ class Input {
     result.presses_ |= button;
     return result;
   }
+  // Senza il click del rilascio: per chi ha già usato il tocco quando il dito è sceso.
+  Input without_click() const {
+    Input result = *this;
+    result.clicked_ = false;
+    return result;
+  }
   // Un tocco del pennino in questo tick, come pressed(): uno per appoggio.
   bool tapped(int& x, int& y) const {
     x = tap_x_;

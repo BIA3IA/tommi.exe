@@ -22,6 +22,8 @@ class ChoiceMenu {
   void open(const char* const* texts, int count, bool on_top, DialogBox::Frame frame = DialogBox::Frame::Plain,
             const DialogBox::FrameStyle* style = nullptr);
   void update(const Input& input);
+  // Un tocco in (x, y): sceglie l'opzione o scorre la lista; false se cade fuori dal riquadro.
+  bool touch(int x, int y);
   void draw(Canvas& canvas) const;
   // Chiude senza scegliere: selected() resta quello che era.
   void close() { open_ = false; }

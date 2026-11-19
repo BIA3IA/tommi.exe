@@ -31,6 +31,7 @@ void DrawingScene::begin(engine::Scene* back) {
   quest_ = dirty_ = eraser_ = contact_before_ = paper_gesture_ = false;
   last_x_ = last_y_ = -1;
   message_ = "";
+  focus_ = kNew;
   scenes_.change(this);
 }
 
@@ -69,6 +70,7 @@ void DrawingScene::start_new() {
     slot_ = i;
     note_ = Postit{};
     page_ = Page::Editor;
+    focus_ = kButtons - 1;  // SALVA: A salva, come prima delle frecce
     dirty_ = eraser_ = false;
     contact_before_ = paper_gesture_ = false;
     last_x_ = last_y_ = -1;
@@ -113,6 +115,7 @@ void DrawingScene::save_note() {
     finish();
   } else {
     select(slot_);
+    focus_ = kNew;
     message_ = "Salvato.";
   }
 }
@@ -134,14 +137,68 @@ void DrawingScene::stroke(const engine::Input& input) {
   contact_before_ = contact;
 }
 
+// In alto quattro pulsanti, in basso al massimo uno: le frecce passano dall'uno all'altro.
+DrawingScene::Button DrawingScene::button_at(int index) const {
+  if (page_ == Page::Editor) {
+    constexpr Button kEditor[] = {{16, 4, 96}, {128, 4, 96}, {240, 4, 96}, {352, 4, 112}, {352, 272, 112}};
+    return kEditor[index];
+  }
+  constexpr Button kGallery[] = {{16, 4, 48}, {80, 4, 48}, {144, 4, 112}, {352, 4, 112}, {16, 272, 112}};
+  return kGallery[index];
+}
+
+int DrawingScene::button_count() const {
+  if (page_ == Page::Editor) return kButtons;
+  const bool deletable = status_ == PostitAlbum::Status::Saved || status_ == PostitAlbum::Status::Damaged;
+  return deletable ? kButtons : kButtons - 1;
+}
+
+void DrawingScene::press(int index) {
+  if (page_ == Page::Editor) {
+    if (index == 0) eraser_ = false;
+    else if (index == 1) eraser_ = true;
+    else if (index == 2) ask(Question::Clear);
+    else if (index == 3) leave();
+    else save_note();
+  } else if (index == 0) {
+    select((slot_ + PostitAlbum::kSlots - 1) % PostitAlbum::kSlots);
+  } else if (index == 1) {
+    select((slot_ + 1) % PostitAlbum::kSlots);
+  } else if (index == 2) {
+    start_new();
+  } else if (index == 3) {
+    leave();
+  } else {
+    ask(Question::Delete);
+  }
+}
+
+void DrawingScene::move_focus(const engine::Input& input) {
+  const int bottom = kButtons - 1;
+  if (focus_ >= button_count()) focus_ = 0;
+  if (input.pressed(platform::BTN_LEFT) && focus_ > 0 && focus_ < bottom) --focus_;
+  if (input.pressed(platform::BTN_RIGHT) && focus_ < bottom - 1) ++focus_;
+  if (input.pressed(platform::BTN_DOWN) && focus_ < bottom && button_count() == kButtons) focus_ = bottom;
+  // Su torna al pulsante in alto dalla stessa parte di quello in basso.
+  if (input.pressed(platform::BTN_UP) && focus_ == bottom) focus_ = page_ == Page::Editor ? bottom - 1 : 0;
+}
+
 void DrawingScene::update(const engine::Input& input) {
   if (finished_) return;
+  // Qui i comandi partono appena il dito tocca: un dito sul touch resistivo resta giù troppo a
+  // lungo, o trema troppo, per valere come click al rilascio.
+  int x = 0, y = 0;
+  const bool tapped = input.tapped(x, y);
   if (page_ == Page::Question) {
     const bool back = input.pressed(platform::BTN_B) || input.pressed(platform::BTN_MENU);
-    if (!back) choices_.update(input);
+    // Il rilascio del tocco che ha aperto la domanda cadrebbe sul riquadro e risponderebbe NO.
+    if (!back && !(tapped && choices_.touch(x, y))) choices_.update(input.without_click());
     if (!back && choices_.is_open()) return;
     const bool yes = !back && choices_.selected() == 1;
     page_ = question_ == Question::Delete ? Page::Gallery : Page::Editor;
+    // Il riquadro copre il fondo del foglio: il dito che ha risposto non deve anche disegnare.
+    contact_before_ = true;
+    paper_gesture_ = false;
     if (!yes) return;
     if (question_ == Question::Discard) {
       dirty_ = false;
@@ -153,38 +210,32 @@ void DrawingScene::update(const engine::Input& input) {
     else message_ = "Eliminazione non riuscita. Riprova.";
     return;
   }
-  int x = 0, y = 0;
-  const bool clicked = input.clicked(x, y);
-  if (input.pressed(platform::BTN_B) || input.pressed(platform::BTN_MENU) ||
-      (clicked && inside(x, y, 352, 4, 112, 32))) {
+  if (input.pressed(platform::BTN_B) || input.pressed(platform::BTN_MENU)) {
     leave();
     return;
   }
   if (page_ == Page::Present) {
-    if (clicked || input.pressed(platform::BTN_A)) finish();
+    if (tapped || input.pressed(platform::BTN_A)) finish();
     return;
   }
   if (page_ == Page::Editor) {
     stroke(input);
-    if (clicked && inside(x, y, kLeft, kTop, 192, 192)) {
-      note_.line((x - kLeft) / kScale, (y - kTop) / kScale,
-                 (x - kLeft) / kScale, (y - kTop) / kScale, !eraser_);
+    if (tapped && inside(x, y, kLeft, kTop, Postit::kSize * kScale, Postit::kSize * kScale)) {
+      note_.line((x - kLeft) / kScale, (y - kTop) / kScale, (x - kLeft) / kScale, (y - kTop) / kScale, !eraser_);
       dirty_ = true;
       message_ = "";
     }
-    if (clicked && inside(x, y, 16, 4, 96, 32)) eraser_ = false;
-    else if (clicked && inside(x, y, 128, 4, 96, 32)) eraser_ = true;
-    else if (clicked && inside(x, y, 240, 4, 96, 32)) ask(Question::Clear);
-    else if (input.pressed(platform::BTN_A) || (clicked && inside(x, y, 352, 272, 112, 32))) save_note();
-  } else {
-    if (input.pressed(platform::BTN_LEFT) || (clicked && inside(x, y, 16, 4, 48, 32)))
-      select((slot_ + PostitAlbum::kSlots - 1) % PostitAlbum::kSlots);
-    else if (input.pressed(platform::BTN_RIGHT) || (clicked && inside(x, y, 80, 4, 48, 32)))
-      select((slot_ + 1) % PostitAlbum::kSlots);
-    else if (input.pressed(platform::BTN_A) || (clicked && inside(x, y, 144, 4, 112, 32))) start_new();
-    else if (clicked && inside(x, y, 16, 272, 112, 32) &&
-             (status_ == PostitAlbum::Status::Saved || status_ == PostitAlbum::Status::Damaged)) ask(Question::Delete);
   }
+  if (tapped) {
+    for (int i = 0; i < button_count(); ++i) {
+      const Button b = button_at(i);
+      if (!inside(x, y, b.x, b.y, b.width, 32)) continue;
+      press(i);
+      return;
+    }
+  }
+  move_focus(input);
+  if (input.pressed(platform::BTN_A)) press(focus_);
 }
 
 void DrawingScene::draw(Canvas& canvas) {
@@ -209,14 +260,19 @@ void DrawingScene::draw(Canvas& canvas) {
     button(canvas, 16, 4, 48, "<");
     button(canvas, 80, 4, 48, ">");
     button(canvas, 144, 4, 112, "NUOVO");
-    if (status_ == PostitAlbum::Status::Saved || status_ == PostitAlbum::Status::Damaged)
-      button(canvas, 16, 272, 112, "ELIMINA");
+    if (button_count() == kButtons) button(canvas, 16, 272, 112, "ELIMINA");
     char label[32];
     std::snprintf(label, sizeof(label), "FOGLIO %d / %d", slot_ + 1, PostitAlbum::kSlots);
     Font::draw_text(canvas, 276, 12, label, kPink, 1);
     if (status_ == PostitAlbum::Status::Empty) Font::draw_centered(canvas, kLeft, 192, 136, "Spazio libero", TFT_BLACK, 1);
   }
   button(canvas, 352, 4, 112, "CHIUDI");
+  if ((page_ == Page::Editor || page_ == Page::Gallery) && focus_ < button_count()) {
+    // Il cursore delle frecce: una cornice bianca staccata dal pulsante.
+    const Button b = button_at(focus_);
+    canvas.draw_rect(b.x - 3, b.y - 3, b.width + 6, 38, TFT_WHITE);
+    canvas.draw_rect(b.x - 2, b.y - 2, b.width + 4, 36, TFT_WHITE);
+  }
   Font::draw_centered(canvas, 0, Canvas::kWidth, 310, message_, kPink, 1);
   if (page_ == Page::Question) {
     Font::draw_centered(canvas, 0, Canvas::kWidth, 176,

@@ -67,6 +67,8 @@ di dialogo o torna indietro nella pausa.
 
 DISEGNI, nella pausa e nel menu del companion, apre un album di otto post-it
 rosa. Si disegna in nero, con penna e gomma; SALVA conserva il foglio.
+I pulsanti rispondono appena il dito li tocca; con i tasti, le frecce
+spostano la cornice bianca da un pulsante all'altro e A lo preme.
 PULISCI, l'uscita con modifiche e l'eliminazione chiedono conferma. Nell'HUB
 Bia può chiedere un gatto disegnato a mano: è una quest facoltativa.
 L'album rimane anche rigiocando la storia. Sul PC i fogli sono i file
