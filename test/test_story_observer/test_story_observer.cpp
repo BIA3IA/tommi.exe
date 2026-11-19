@@ -1,5 +1,6 @@
 #include <unity.h>
 
+#include <algorithm>
 #include <cstring>
 #include <string>
 #include <utility>
@@ -8,6 +9,7 @@
 #include "../support/script_reader.h"
 #include "../support/story_harness.h"
 #include "engine/save.h"
+#include "game/cat_face.h"
 #include "game/observer_effects.h"
 
 using namespace harness;
@@ -244,6 +246,45 @@ void test_right_answer_reveals_the_subject_and_gives_the_fragment() {
   Reader again(fresh, "observer_monitors");
   TEST_ASSERT_EQUAL(0, again.menus.size());
   TEST_ASSERT_TRUE(again.said("ENTITÀ SENZA NOME"));
+}
+
+// Nella rivelazione il muso compare intero, sopra scrivania, monitor e personaggi.
+void test_reveal_draws_the_whole_cat_face_over_the_room() {
+  engine::GameState state;
+  set(state, "seen_observer_arrival");
+  set(state, "observer_mana");
+  game::StoryRoom room(scenes, state, synth);
+  enter(room);
+  const uint16_t rim = static_cast<uint16_t>((game::cat_face::kRim >> 8) | (game::cat_face::kRim << 8));
+  const auto rim_pixels = [rim](const Frame& frame) {
+    int count = 0;
+    for (uint16_t pixel : frame) count += pixel == rim;
+    return count;
+  };
+  const int whole = rim_pixels(capture([](engine::Canvas& canvas) {
+    game::cat_face::draw(canvas, game::cat_face::kAboveBottomBox, game::cat_face::Look());
+  }));
+  TEST_ASSERT_GREATER_THAN(0, whole);
+
+  const std::vector<int> answers = with(kRight, {0});
+  std::size_t answered = 0;
+  int seen = 0;
+  room.run("observer_monitors");
+  for (int t = 0; t < 30 * 120 && room.script_running(); ++t) {
+    seen = std::max(seen, rim_pixels(capture(room)));
+    if (room.choice_menu().is_open()) {
+      const int target = answered < answers.size() ? answers[answered++] : 0;
+      for (int i = 0; i < 4; ++i) tick(platform::BTN_LEFT | platform::BTN_UP);
+      for (int i = 0; i < target; ++i) tick(platform::BTN_RIGHT | platform::BTN_DOWN);
+      tick(platform::BTN_A);
+    } else if (room.dialog().is_open()) {
+      tick(room.dialog().page_complete() ? platform::BTN_A : platform::BTN_B);
+    } else {
+      tick();
+    }
+  }
+  TEST_ASSERT_EQUAL(1, flag(state, "memory_3"));
+  TEST_ASSERT_EQUAL(whole, seen);
 }
 
 void test_postponed_kiss_comes_back_in_bia_menu() {
@@ -782,6 +823,7 @@ int main(int, char**) {
   RUN_TEST(test_registry_hints_point_to_the_method_never_to_a_name);
   RUN_TEST(test_bia_help_follows_the_errors);
   RUN_TEST(test_right_answer_reveals_the_subject_and_gives_the_fragment);
+  RUN_TEST(test_reveal_draws_the_whole_cat_face_over_the_room);
   RUN_TEST(test_postponed_kiss_comes_back_in_bia_menu);
   RUN_TEST(test_observer_menu_changes_after_memory_3);
   RUN_TEST(test_access_log_opens_only_after_memory_3);

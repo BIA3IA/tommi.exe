@@ -107,6 +107,7 @@ bool RoomScene::load(const char* room_name, const char* spawn_name) {
   const int y = spawn ? spawn->y : gen::map::kHeight * kTile / 2;
   player_.place(x, y);
   player_.set_walking(false);
+  player_.visible = true;  // come per gli NPC, un "hide actor tommi" vale solo nella sua stanza
 
   player_walk_ = Walker();
   arrival_ = {static_cast<int16_t>(x), static_cast<int16_t>(y)};

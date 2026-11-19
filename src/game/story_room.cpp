@@ -307,6 +307,8 @@ void StoryRoom::draw_background(engine::Canvas& canvas) {
     station_effects_.draw_background(canvas);
   }
   if (visual_room_ == VisualRoom::Observer) observer_effects_.draw_background(canvas);
+  // Nel buio il muso è lo sfondo e Bia gli passa davanti; nelle stanze vere compare sopra a tutto.
+  if (face_in_background()) draw_cat_eyes(canvas);
   if (room()) draw_bia_things(canvas, room()->name, state_);
 }
 
@@ -345,12 +347,17 @@ void StoryRoom::draw_overlay(engine::Canvas& canvas) {
     draw_hub_ring(canvas, ring_level_, hub_ticks_);
   }
   if (image_) engine::draw_image(canvas, *image_, image_x_, image_y_);
-  if (cat_eyes_ != CatEyes::None) {
-    cat_face::draw(canvas, cat_face::kAboveBottomBox,
-                   cat_eyes_ == CatEyes::Half ? cat_face::half_closed() : cat_face::Look());
-  }
+  if (!face_in_background()) draw_cat_eyes(canvas);
   draw_led_indicator(canvas);
   engine::darken(canvas, fade_level_);
+}
+
+bool StoryRoom::face_in_background() const { return room() && std::strcmp(room()->name, "VOID") == 0; }
+
+void StoryRoom::draw_cat_eyes(engine::Canvas& canvas) const {
+  if (cat_eyes_ == CatEyes::None) return;
+  cat_face::draw(canvas, cat_face::kAboveBottomBox,
+                 cat_eyes_ == CatEyes::Half ? cat_face::half_closed() : cat_face::Look());
 }
 
 void StoryRoom::draw_cat_purr(engine::Canvas& canvas) {
@@ -533,6 +540,7 @@ void StoryRoom::show_image(const char* image, int16_t x, int16_t y) {
   char path[48];
   std::snprintf(path, sizeof(path), "images/%s", image);
   image_ = gen::img::find(path);
+  cat_eyes_ = CatEyes::None;  // come un'immagine: quella nuova prende il posto del muso
   image_x_ = x;
   image_y_ = y;
 }
@@ -719,6 +727,7 @@ void StoryRoom::special(const char* scene) {
   }
   if (std::strcmp(scene, "cat_eyes") == 0 || std::strcmp(scene, "cat_eyes_half") == 0) {
     cat_eyes_ = std::strcmp(scene, "cat_eyes") == 0 ? CatEyes::Open : CatEyes::Half;
+    image_ = nullptr;
     return;
   }
   if (std::strcmp(scene, "cat_talk_line") == 0) {
@@ -761,6 +770,8 @@ void StoryRoom::special(const char* scene) {
     return;
   }
   if (std::strcmp(scene, "companion") == 0 && companion_) {
+    // Il companion ha il suo muso; tornando qui a camminare non deve restare quello del finale.
+    hide_image();
     switch_scene(companion_);
     return;
   }

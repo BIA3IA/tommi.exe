@@ -35,6 +35,21 @@ void wait_ticks(int n) {
   for (int i = 0; i < n; ++i) tick();
 }
 
+int face_rim_pixels(const harness::Frame& frame) {
+  const uint16_t rim = static_cast<uint16_t>((game::cat_face::kRim >> 8) | (game::cat_face::kRim << 8));
+  int count = 0;
+  for (uint16_t pixel : frame) count += pixel == rim;
+  return count;
+}
+
+void advance_story(game::StoryRoom& room) {
+  if (room.choice_menu().is_open() || (room.dialog().is_open() && room.dialog().page_complete())) {
+    tick(platform::BTN_A);
+  } else {
+    tick(room.dialog().is_open() ? platform::BTN_B : 0);
+  }
+}
+
 int prologue_eye_pixels(game::StoryRoom& story) {
   LGFX_Sprite band;
   band.setColorDepth(16);
@@ -432,11 +447,11 @@ void test_replay_starts_in_the_same_darkness_as_the_first_prologue() {
   set(w.state, "audio_muted");
   w.story.set_companion(&w.companion);
   scenes.start(&w.story);
-  TEST_ASSERT_TRUE(w.story.run("finale_credits"));
+  TEST_ASSERT_TRUE(w.story.run("finale"));
   TEST_ASSERT_GREATER_OR_EQUAL(0, play(w.story, nullptr, 0));
   wait_ticks(30);
   TEST_ASSERT_EQUAL_PTR(&w.companion, scenes.current());
-  TEST_ASSERT_GREATER_THAN(0, prologue_eye_pixels(w.story));
+  TEST_ASSERT_EQUAL(0, face_rim_pixels(capture(w.story)));
 
   TEST_ASSERT_TRUE(w.companion.run("companion_replay"));
   const int yes = 0;
@@ -675,6 +690,73 @@ void test_visit_the_game_and_come_back_through_the_door() {
   play(w.story, &home, 1);
   for (int i = 0; i < 40 && scenes.current() != &w.companion; ++i) tick();
   TEST_ASSERT_TRUE(scenes.current() == &w.companion);
+}
+
+// Il muso del finale è sfondo: Bia ci passa davanti, e un disegno mostrato lo sostituisce.
+void test_finale_face_stays_behind_bia_and_gives_way_to_drawings() {
+  World w;
+  w.story.start_in("VOID", "center");
+  scenes.start(&w.story);
+  TEST_ASSERT_TRUE(w.story.run("finale"));
+  bool bia_checked = false, drawing_checked = false;
+  for (int t = 0; t < 30 * 120 && !drawing_checked; ++t) {
+    const bool line = w.story.dialog().is_open() && w.story.dialog().page_complete();
+    if (line && !bia_checked && w.story.dialog().frame() == engine::DialogBox::Frame::Bia) {
+      engine::Actor* bia = w.story.find_actor("bia");
+      TEST_ASSERT_NOT_NULL(bia);
+      const int eye_x = engine::Canvas::kWidth / 2 - game::cat_face::kEyeGap / 2;
+      const int eye_y = game::cat_face::kAboveBottomBox;
+      bia->place(eye_x, eye_y + 24);
+      const harness::Frame with = capture(w.story);
+      bia->visible = false;
+      const harness::Frame without = capture(w.story);
+      bia->visible = true;
+      TEST_ASSERT_GREATER_THAN(0, face_rim_pixels(without));
+      int changed = 0;
+      for (int y = eye_y - 24; y < eye_y + 24; ++y)
+        for (int x = eye_x - 24; x < eye_x + 24; ++x)
+          changed += with[y * engine::Canvas::kWidth + x] != without[y * engine::Canvas::kWidth + x];
+      TEST_ASSERT_GREATER_THAN(0, changed);
+      bia_checked = true;
+    }
+    if (line && bia_checked) {
+      const harness::Frame frame = capture(w.story);
+      int drawing = 0;
+      for (int y = 40; y < 50; ++y)  // sopra gli occhi
+        for (int x = 200; x < 352; ++x) drawing += frame[y * engine::Canvas::kWidth + x] != 0;  // Bia è più a sinistra
+      if (drawing > 20) {
+        TEST_ASSERT_EQUAL(0, face_rim_pixels(frame));
+        drawing_checked = true;
+      }
+    }
+    advance_story(w.story);
+  }
+  TEST_ASSERT_TRUE(bia_checked);
+  TEST_ASSERT_TRUE(drawing_checked);
+}
+
+// Dopo il finale "TORNA NEL GIOCO" riporta Tommi a camminare, senza il muso del finale addosso.
+void test_visit_after_the_finale_brings_back_tommi_without_the_face() {
+  World w;
+  w.story.set_companion(&w.companion);
+  w.story.start_in("VOID", "center");
+  scenes.start(&w.story);
+  TEST_ASSERT_TRUE(w.story.run("finale"));
+  for (int t = 0; t < 30 * 300 && scenes.current() != &w.companion; ++t) advance_story(w.story);
+  TEST_ASSERT_TRUE(scenes.current() == &w.companion);
+  wait_ticks(60);
+  TEST_ASSERT_TRUE(w.companion.run("companion_visit"));
+  play(w.companion, nullptr, 0);
+  for (int i = 0; i < 40 && scenes.current() != &w.story; ++i) tick();
+  TEST_ASSERT_TRUE(scenes.current() == &w.story);
+  wait_ticks(30);
+  TEST_ASSERT_TRUE(w.story.player().visible);
+  TEST_ASSERT_EQUAL(0, face_rim_pixels(capture(w.story)));
+  TEST_ASSERT_GREATER_OR_EQUAL(0, play(w.story, nullptr, 0));
+  const int x = w.story.player().x();
+  for (int i = 0; i < 10; ++i) hold(platform::BTN_LEFT);
+  hold(0);
+  TEST_ASSERT_LESS_THAN(x, w.story.player().x());
 }
 
 // Lasciato solo non dorme subito: per minuti si guarda in giro, segue moscerini, sonnecchia.
@@ -1075,6 +1157,8 @@ int main(int, char**) {
   RUN_TEST(test_easter_egg_dialogue_border_loops_until_a_closes_it);
   RUN_TEST(test_seventeen_quick_down_presses_turn_the_eyes_purple);
   RUN_TEST(test_visit_the_game_and_come_back_through_the_door);
+  RUN_TEST(test_finale_face_stays_behind_bia_and_gives_way_to_drawings);
+  RUN_TEST(test_visit_after_the_finale_brings_back_tommi_without_the_face);
   RUN_TEST(test_left_alone_it_keeps_busy_before_sleeping);
   RUN_TEST(test_easter_egg_lines_do_not_repeat_until_all_are_said);
   RUN_TEST(test_on_the_charger_it_never_sleeps);

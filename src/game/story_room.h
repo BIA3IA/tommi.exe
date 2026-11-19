@@ -101,6 +101,8 @@ class StoryRoom : public engine::RoomScene, private engine::ScriptHost {
   void draw_led_indicator(engine::Canvas& canvas);
   void draw_heart(engine::Canvas& canvas);
   void draw_cat_purr(engine::Canvas& canvas);
+  bool face_in_background() const;
+  void draw_cat_eyes(engine::Canvas& canvas) const;
   void play_voice();
   void play_menu_sounds();
   void face_after_approach();
