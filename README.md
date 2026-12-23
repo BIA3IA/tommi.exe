@@ -23,6 +23,16 @@ Il gioco gira su una mini console ESP32 con schermo da 4" e sul simulatore PC.
 Si esplorano stanze, si parla con i personaggi e si risolvono enigmi. Dopo il
 finale rimane il companion, un gatto da accarezzare e tenere sulla scrivania.
 
+| | |
+|:---:|:---:|
+| ![Il prologo: la console segnala un errore e nel buio si aprono due occhi arancioni che chiamano Tommi](docs/images/prologo.webp) | ![La Stanza di Mezzo: il gatto accoglie Tommi e gli spiega dov'è la porta](docs/images/stanza-di-mezzo.webp) |
+| Si accende male. | Il padrone di casa. |
+| ![La Biblioteca: scaffali, leggii con le lettere, il bibliotecario, Tommi e un gatto](docs/images/biblioteca.webp) | ![Il companion: gli occhi del gatto seguono il dito, si chiudono e poi lui si dichiara leggermente annoiato](docs/images/gatto.webp) |
+| La Biblioteca. | Il gatto, quando resta. |
+
+Sono fotogrammi del gioco vero, a 480×320. Il resto della storia non si
+anticipa.
+
 ## Avvio rapido
 
 Servono [PlatformIO](https://platformio.org/), [uv](https://docs.astral.sh/uv/)
